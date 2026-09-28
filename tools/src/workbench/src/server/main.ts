@@ -1,0 +1,179 @@
+import { packageRoot, repositoryRoot } from '../../../paths.mjs';
+// Thin startup script — replaces main.js. Resolves --app/--project/--port CLI flags and starts
+// one HTTP server that serves EVERY project this process has ever been pointed at concurrently
+// (see registry.ts/project-bundle.ts/request-project.ts) — a request without any project
+// resolvable from it (no "?folder=", no project cookie yet) falls through to a small picker page
+// instead of a single fixed app. This replaces the old "one process = one project, fixed at
+// startup" model; see the multi-project design discussion this implements (Plan A) for the
+// rationale and workbench.old's own _resolve_project()/runtimes-dict precedent.
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseCliArgs, resolveAppConfigPath, type CliArgs } from "./context.ts";
+import { getOrBuildBundle } from "./project-bundle.ts";
+import { registerProject, resolveRegisteredProject } from "./registry.ts";
+import { resolveProjectForRequest, setProjectCookie } from "./request-project.ts";
+import { createWizardRoutes } from "../routes/wizard.ts";
+import { createPickerRoutes } from "../routes/picker.ts";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = repositoryRoot;
+
+const cliArgs = parseCliArgs(process.argv.slice(2));
+const port = Number(cliArgs.port || process.env.PORT || 3091);
+const host = (cliArgs.host as string) || process.env.HOST || "0.0.0.0";
+
+// Defense in depth against the exact failure this file's startFailureServer()/try-catch around
+// bundle building were added for: an unhandled rejection anywhere in this process's lifetime
+// otherwise makes Node exit silently (or, on older/other configurations, crash) with no server
+// left listening and often no visible error — "it switched to the real Workbench, then died"
+// with an empty console. Log loudly instead of disappearing; this is a safety net for a case
+// this file doesn't already catch explicitly, not a replacement for catching it explicitly
+// where the failure is anticipated (see below).
+process.on("unhandledRejection", (reason) => { console.error("[main] Unhandled rejection — the process would otherwise exit silently:", reason); });
+process.on("uncaughtException", (err) => { console.error("[main] Uncaught exception — the process would otherwise crash silently:", err); });
+
+const pickerRoutes = createPickerRoutes();
+const accessLogFile = path.join(root, ".server.log");
+
+// Set once at the bottom of this file, when --app/--project was given at launch and its mde.json
+// already exists — the "convenience default" a request falls back to when NO project resolves at
+// all (no "?folder=", no cookie yet), so `mde workbench <folder> --port <port>` still behaves like the
+// single-project process it used to be: open the browser, land straight in the app, no picker
+// click required. Left null in true multi-project mode (no --project/--app at launch), where the
+// picker is the only sensible thing to show for a request that names no project.
+let defaultProject: string | null = null;
+
+function logStartup(message: string) {
+  console.log(message);
+  try { fs.mkdirSync(path.dirname(accessLogFile), { recursive: true }); fs.appendFileSync(accessLogFile, `${new Date().toISOString()} [-] ${message}\n`); } catch { /* best-effort */ }
+}
+
+// A project whose mde.json fails to load/validate gets its own small error page instead of
+// bringing down request handling for every OTHER already-working project sharing this process —
+// the multi-project equivalent of the old single-project startFailureServer(). Not cached: a
+// fixed-up mde.json should be retried on the very next request, not require a process restart.
+function sendBuildError(res: http.ServerResponse, appConfigPath: string, err: unknown) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`[main] Could not build Workbench context for ${appConfigPath}:`, err);
+  res.statusCode = 500;
+  res.setHeader("content-type", "text/plain; charset=utf-8");
+  res.end(`This project could not be loaded:\n\n${message}\n\nFix the issue above, then reload.`);
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url || "/", `http://${req.headers.host}`);
+
+  (async () => {
+    // "/picker/*" always wins, even when a project cookie/default is already set — otherwise,
+    // once ANY project has ever resolved for this browser (including via defaultProject below),
+    // the picker becomes permanently unreachable: project resolution would keep succeeding first
+    // and dispatch straight into that project's own bundle (which 404s on a path it doesn't
+    // recognize) instead of ever reaching pickerRoutes. Explicit navigation to the picker (a
+    // "switch project" link/bookmark) must work regardless of what's currently resolved.
+    if (url.pathname === "/picker" || url.pathname.startsWith("/picker/") || url.pathname === "/picker.js" || url.pathname === "/picker.css") {
+      if (await pickerRoutes(req, res, url)) return;
+    }
+
+    const explicitOnly = url.pathname === "/" || url.pathname === "/index.html";
+    let project = resolveProjectForRequest(req, res, url, { explicitOnly });
+    // Nothing resolved from "?folder="/cookie, but this process DOES have a launch-time default
+    // (--project/--app pointed at an existing mde.json) — fall back to it and set the cookie, so
+    // a bare first visit lands directly in that app instead of the picker. Real multi-project use
+    // (no launch-time default) still falls through to the picker below when nothing resolves.
+    if (!project && defaultProject) {
+      project = resolveRegisteredProject(defaultProject);
+      if (project) setProjectCookie(res, project);
+    }
+
+    if (!project) {
+      // No project resolved at all: the picker (list registered projects / open one by path).
+      // Every route under it (picker.js/css, /picker/projects, /picker/open) also has to work
+      // with no project resolved, which is exactly picker.ts's own scope.
+      if (await pickerRoutes(req, res, url)) return;
+      res.statusCode = 404;
+      res.end("Not found");
+      return;
+    }
+
+    const appConfigPath = project.path;
+    if (!fs.existsSync(appConfigPath)) {
+      // Registered once, but mde.json is gone now (deleted, moved) — send this one request to
+      // the setup wizard scoped to that same folder rather than erroring, since re-running the
+      // wizard there is the natural recovery.
+      const wizardRoutes = createWizardRoutes({
+        root, frameworkDir: packageRoot, project: path.dirname(appConfigPath),
+        onCreated: async () => { registerProject(appConfigPath); },
+      });
+      if (await wizardRoutes(req, res, url)) return;
+      res.statusCode = 404;
+      res.end("Not found");
+      return;
+    }
+
+    let bundle;
+    try {
+      bundle = await getOrBuildBundle(appConfigPath, cliArgs, root);
+    } catch (err) {
+      sendBuildError(res, appConfigPath, err);
+      return;
+    }
+    await bundle.handleRequest(req, res);
+  })().catch((err) => {
+    console.error("[main] Request handling failed:", err);
+    if (!res.headersSent) { res.statusCode = 500; res.end("Internal error"); }
+  });
+});
+
+// --app/--project at launch pre-registers that project, so a person running
+// `mde workbench app` still lands directly in it via the cookie set on first visit,
+// same as before multi-project serving existed — this is a convenience default, not a
+// requirement; the picker works with zero pre-registered projects too.
+const launchAppConfigPath = resolveAppConfigPath(cliArgs, root);
+if (fs.existsSync(launchAppConfigPath)) {
+  registerProject(launchAppConfigPath);
+  defaultProject = launchAppConfigPath;
+  server.listen(port, host, () => {
+    logStartup(`MDEX Carbon Workbench listening on ${host}:${port} — default project: ${launchAppConfigPath}`);
+  });
+} else if (cliArgs.app || cliArgs.project) {
+  // Explicitly pointed at a folder with no mde.json yet: run the setup wizard for JUST that one
+  // request path, same as the old single-project behavior, rather than dropping to the generic
+  // picker (which has nothing to show for a folder that was just explicitly named). On success,
+  // hand off from wizard mode to the same multi-project `server` declared above, on the same
+  // port, IN THIS SAME PROCESS — same fix as before multi-project serving existed ("refresh got
+  // me back to the wizard" / "switched to full workbench then died"), just handing off to the
+  // multi-project server this time instead of a single-project one.
+  const project = path.dirname(launchAppConfigPath);
+  const wizardRoutes = createWizardRoutes({
+    root, frameworkDir: packageRoot, project,
+    onCreated: async () => {
+      registerProject(launchAppConfigPath);
+      defaultProject = launchAppConfigPath;
+      console.log(`Application created at ${project} — switching this server from setup wizard to the Workbench...`);
+      await new Promise<void>((resolve) => wizardServer.close(() => resolve()));
+      server.listen(port, host, () => {
+        logStartup(`MDEX Carbon Workbench listening on ${host}:${port} — default project: ${launchAppConfigPath}`);
+      });
+    },
+  });
+  const wizardServer = http.createServer((req, res) => {
+    const url = new URL(req.url || "/", `http://${req.headers.host}`);
+    wizardRoutes(req, res, url).then((handled) => {
+      if (!handled) { res.statusCode = 404; res.end("Not found"); }
+    }).catch((err) => {
+      res.statusCode = err?.status || 500;
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ error: err?.message || "Internal error" }));
+    });
+  });
+  wizardServer.listen(port, host, () => {
+    logStartup(`MDEX Setup Wizard listening on ${host}:${port} — no mde.json found at ${launchAppConfigPath}`);
+    console.log(`Open http://${host === "0.0.0.0" ? "127.0.0.1" : host}:${port}/ to create the application.`);
+  });
+} else {
+  server.listen(port, host, () => {
+    logStartup(`MDEX Carbon Workbench listening on ${host}:${port} — no default project; open the picker to choose one.`);
+  });
+}

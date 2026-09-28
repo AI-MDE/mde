@@ -1,0 +1,166 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { FileService } from "../src/services/FileService.ts";
+
+function emptyMap() {
+  const m = new Map();
+  m.sourceFiles = new Map();
+  return m;
+}
+
+function makeAppDir(prefix = "mdex-fileservice-") {
+  const appConfigDir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const root = appConfigDir; // single-directory app, root === appConfigDir, matches the common case
+  const service = new FileService({ root, appConfigDir, entities: emptyMap(), useCases: emptyMap(), rolesFile: path.join(appConfigDir, "roles.json") });
+  return { appConfigDir, root, service, cleanup: () => fs.rmSync(appConfigDir, { recursive: true, force: true }) };
+}
+
+function write(dir, relPath, content) {
+  const full = path.join(dir, relPath);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, content);
+  return full;
+}
+
+test("getFile: renders a plain markdown file with no special blocks", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  write(appConfigDir, "doc.md", "# Title\n\nHello world.\n");
+  try {
+    const result = service.getFile("doc.md");
+    assert.equal(result.mode, "markdown");
+    assert.match(result.html, /Hello world\./);
+  } finally { cleanup(); }
+});
+
+test("getFile: 404s for a missing file, 400s for a path escaping the repository", () => {
+  const { service, cleanup } = makeAppDir();
+  try {
+    assert.equal(service.getFile("does-not-exist.md").error, 404);
+    assert.equal(service.getFile("../../../etc/passwd").error, 400);
+  } finally { cleanup(); }
+});
+
+test("{{list:type}} lists matching concept files by frontmatter type, sorted by title", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  write(appConfigDir, "specs/requirements/entities/zeta.md", "---\ntype: entity\ntitle: Zeta\ndescription: Last alphabetically.\n---\n\n# Zeta\n");
+  write(appConfigDir, "specs/requirements/entities/alpha.md", "---\ntype: entity\ntitle: Alpha\n---\n\n# Alpha\n");
+  write(appConfigDir, "specs/requirements/use-cases/unrelated.md", "---\ntype: use-case\ntitle: Unrelated\n---\n\n# Unrelated\n");
+  write(appConfigDir, "view.md", "# View\n\n{{list:entity}}\n");
+  try {
+    const result = service.getFile("view.md");
+    const zetaIndex = result.html.indexOf("Zeta");
+    const alphaIndex = result.html.indexOf("Alpha");
+    assert.ok(alphaIndex >= 0 && zetaIndex >= 0 && alphaIndex < zetaIndex, "Alpha sorts before Zeta");
+    assert.match(result.html, /list-block-count">2</);
+    assert.doesNotMatch(result.html, /Unrelated/, "a use-case must not appear in an entity list");
+  } finally { cleanup(); }
+});
+
+test("{{list:type}} renders an empty-state message, with no warning, when nothing of that type exists anywhere", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  write(appConfigDir, "view.md", "# View\n\n{{list:entity}}\n");
+  try {
+    const result = service.getFile("view.md");
+    assert.match(result.html, /No entity files found/);
+    assert.doesNotMatch(result.html, /list-block-warning/);
+  } finally { cleanup(); }
+});
+
+test("{{list:type}} surfaces a warning for a file in that type's canonical folder with missing/wrong frontmatter, without hiding the real matches", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  write(appConfigDir, "specs/requirements/entities/good.md", "---\ntype: entity\ntitle: Good\n---\n\n# Good\n");
+  write(appConfigDir, "specs/requirements/entities/broken.md", "# Broken\n\nNo frontmatter at all.\n");
+  write(appConfigDir, "view.md", "# View\n\n{{list:entity}}\n");
+  try {
+    const result = service.getFile("view.md");
+    assert.match(result.html, /list-block-warning/);
+    assert.match(result.html, /broken\.md/);
+    assert.match(result.html, /missing frontmatter type/);
+    // The real match must still render alongside the warning.
+    assert.match(result.html, /Good/);
+    assert.match(result.html, /list-block-count">1</);
+  } finally { cleanup(); }
+});
+
+test("{{list:type}} does not warn about a file OUTSIDE that type's canonical folder that simply isn't that type", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  // A README sitting elsewhere, with no type at all — this is not an authoring gap, just an
+  // unrelated file, and must not be reported as one.
+  write(appConfigDir, "README.md", "# Not a concept file\n");
+  write(appConfigDir, "view.md", "# View\n\n{{list:entity}}\n");
+  try {
+    const result = service.getFile("view.md");
+    assert.doesNotMatch(result.html, /list-block-warning/);
+  } finally { cleanup(); }
+});
+
+test("{{workstatus:folder}} with no goal.md renders the no-active-work-package message", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  write(appConfigDir, "view.md", "# View\n\n{{workstatus:work}}\n");
+  try {
+    const result = service.getFile("view.md");
+    assert.match(result.html, /No goal\.md/);
+  } finally { cleanup(); }
+});
+
+test("{{workstatus:folder}} renders the Goal summary line from the ## Goal section, collapsed with the rest as detail", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  write(appConfigDir, "work/goal.md", "# Work Package\n\n## Goal\n\nShip the thing.\n\n## Scope\n\nJust this feature.\n");
+  write(appConfigDir, "view.md", "# View\n\n{{workstatus:work}}\n");
+  try {
+    const result = service.getFile("view.md");
+    assert.match(result.html, /<summary><strong>Goal<\/strong> — Ship the thing\.<\/summary>/);
+    assert.match(result.html, /Just this feature\./, "the rest of goal.md is rendered inside the collapsible detail");
+  } finally { cleanup(); }
+});
+
+test("{{workstatus:folder}} shows the open-questions link only while a question is genuinely unanswered", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  write(appConfigDir, "work/goal.md", "# Work Package\n\n## Goal\n\nDo the thing.\n");
+  write(appConfigDir, "view.md", "# View\n\n{{workstatus:work}}\n");
+
+  write(appConfigDir, "work/questions.md", "# Questions\n\nNo open questions.\n");
+  try {
+    assert.doesNotMatch(service.getFile("view.md").html, /Questions are waiting/);
+
+    write(appConfigDir, "work/questions.md", "# Questions\n\n**Q:** Ship now or later?\n\n**Answer:**\n\n**Default:** now\n");
+    assert.match(service.getFile("view.md").html, /Questions are waiting/);
+
+    write(appConfigDir, "work/questions.md", "# Questions\n\n**Q:** Ship now or later?\n\n**Answer:**\nNow.\n");
+    assert.doesNotMatch(service.getFile("view.md").html, /Questions are waiting/, "an answered question must not keep nagging");
+  } finally { cleanup(); }
+});
+
+test("{{workstatus:folder}} shows only the latest 'next' record, and caps 'progress' rows at 5 most recent with a caption", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  write(appConfigDir, "work/goal.md", "# Work Package\n\n## Goal\n\nDo the thing.\n");
+  const records = [];
+  for (let i = 1; i <= 7; i++) records.push({ type: "progress", at: `2026-01-0${Math.min(i, 9)}T00:00:00Z`, text: `Progress ${i}` });
+  records.push({ type: "next", text: "Older next", at: "2026-01-01T00:00:00Z" });
+  records.push({ type: "next", text: "Current next", at: "2026-01-08T00:00:00Z" });
+  write(appConfigDir, "work/status.jsonl", records.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  write(appConfigDir, "view.md", "# View\n\n{{workstatus:work}}\n");
+  try {
+    const html = service.getFile("view.md").html;
+    assert.match(html, /Current next/);
+    assert.doesNotMatch(html, /Older next/, "only the LAST next record shows, earlier ones are superseded");
+    assert.match(html, /Progress 7/);
+    assert.match(html, /Progress 3/, "5 most recent of 7 means Progress 3..7");
+    assert.doesNotMatch(html, />Progress 1</, "Progress 1 falls outside the 5 most recent");
+    assert.match(html, /Showing 5 most recent of 7/);
+  } finally { cleanup(); }
+});
+
+test("{{workstatus:folder}} skips malformed JSON lines in status.jsonl rather than failing the whole block", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  write(appConfigDir, "work/goal.md", "# Work Package\n\n## Goal\n\nDo the thing.\n");
+  write(appConfigDir, "work/status.jsonl", '{"type":"progress","text":"Good line","at":"2026-01-01T00:00:00Z"}\nnot valid json\n\n');
+  write(appConfigDir, "view.md", "# View\n\n{{workstatus:work}}\n");
+  try {
+    const html = service.getFile("view.md").html;
+    assert.match(html, /Good line/);
+  } finally { cleanup(); }
+});

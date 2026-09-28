@@ -1,0 +1,144 @@
+<!--
+Mockup template — one STANDALONE, INTERACTIVE HTML file per page (plain HTML/CSS/JS,
+no React/Vite): memory/application/design/UI/pages/mockups/<slug>.html
+
+Source of truth for patterns & components: .mde/ui-patterns/ui-patterns.md
+  - The page spec's `## UI Pattern` is a pattern id from that catalog.
+  - The work area MUST show that pattern's `Required affordances (mockup)`.
+  - Use shadcn/ui-inspired components: buttons, badges, tables, cards, labelled
+    inputs/selects, dialogs, tabs, breadcrumbs, status steppers, audit trails, toasts.
+
+Rules (RULE-CORE-004 + Web UI target):
+  1. Keep the shared shell, EXCEPT for login / pre-auth pages (drop the shell).
+  2. Copy the ONE work-area block matching the page's `## UI Pattern`, fill with
+     REALISTIC sample data, delete the other blocks + comments.
+  3. Make it ACTIVE where relevant: clickable nav between local mock-up pages,
+     filters that update the mock data, tabs/dialogs/confirmations/toasts/inline
+     validation, approve/reject flows, and visible state changes (e.g. a badge
+     updating after an action).
+  4. No two pages may share the same work area — that is a clone (RULE-CORE-004).
+  5. Interactivity is plain inline JS (see <script> at the bottom). No build step.
+-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title><!-- Page Title --> Mockup</title>
+<style>
+  body{margin:0;font-family:Arial,sans-serif;background:#f6f8fb;color:#172033}
+  .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+  .nav{background:#1f2937;color:#fff;padding:20px}.nav a{display:block;color:#dbeafe;text-decoration:none;padding:6px 0}
+  .nav a.active{color:#fff;font-weight:700}
+  .main{padding:24px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .crumb{margin-bottom:10px;font-size:13px}.crumb a{color:#2563eb;text-decoration:none}
+  .btn{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:8px 12px;cursor:pointer}
+  .btn.alt{background:#e5e7eb;color:#172033}.btn.danger{background:#dc2626;color:#fff}
+  .panel{background:#fff;border:1px solid #d9e2ec;border-radius:8px;padding:16px;margin-top:16px}
+  .grid{display:grid;gap:12px}.cols3{grid-template-columns:repeat(3,1fr)}
+  .card{background:#fff;border:1px solid #d9e2ec;border-radius:8px;padding:14px}
+  .input{border:1px solid #cbd5e1;border-radius:6px;padding:8px;background:#fff}
+  .table{width:100%;border-collapse:collapse}.table th,.table td{border-bottom:1px solid #e5e7eb;text-align:left;padding:9px}
+  .badge{display:inline-block;border-radius:999px;background:#dcfce7;color:#166534;padding:2px 8px;font-size:12px}
+  .badge.warn{background:#fef3c7;color:#92400e}
+  .bar{height:8px;border-radius:999px;background:#e5e7eb}.bar>span{display:block;height:100%;border-radius:999px;background:#2563eb}
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}.field label{font-size:13px;color:#475569}
+  .tabs{display:flex;gap:14px;border-bottom:1px solid #e5e7eb;margin-bottom:12px}
+  .tab{padding:8px 2px;cursor:pointer}.tab.active{border-bottom:2px solid #2563eb;font-weight:600}
+  .dialog{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center}
+  .dialog.open{display:flex}.dialog .box{background:#fff;border-radius:8px;padding:18px;max-width:380px}
+  .toast{position:fixed;right:16px;bottom:16px;background:#166534;color:#fff;padding:10px 14px;border-radius:6px;opacity:0;transition:opacity .2s}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- SHARED SHELL — delete entirely for login / pre-auth pages. Link nav to the
+     actual sibling mock-up files so navigation is clickable. -->
+<div class="app">
+  <aside class="nav">
+    <h2>App</h2>
+    <a href="hr-dashboard.html">Dashboard</a>
+    <a href="employee-directory.html">Employees</a>
+    <!-- add the real sibling <slug>.html links for this app -->
+  </aside>
+  <main class="main">
+    <div class="crumb"><a href="hr-dashboard.html">Home</a> / <!-- This Page --></div>
+    <div class="top">
+      <div><h1><!-- Page Title --></h1><p><!-- one-line purpose for THIS page --></p></div>
+      <button class="btn" onclick="toast('Saved')"><!-- concrete primary action, e.g. New Employee --></button>
+    </div>
+
+    <!-- PICK ONE BLOCK BELOW (per the page's `## UI Pattern`). Fill with real data,
+         wire its interactions, delete the rest + comments. -->
+
+    <!-- UI Pattern: list-table — live filter updates the rows -->
+    <section class="panel">
+      <div class="top">
+        <input class="input" placeholder="Search…" oninput="filterTable(this,'emp')">
+        <select class="input" onchange="filterTable(document.querySelector('[oninput]'),'emp')"><option>Status: All</option><option>Active</option></select>
+      </div>
+      <table class="table" id="emp"><thead><tr><th>Name</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td>Avery Johnson</td><td><span class="badge">Active</span></td><td><button class="btn alt" onclick="location.href='employee-detail.html'">Open</button></td></tr>
+          <tr><td>Priya Nair</td><td><span class="badge warn">On leave</span></td><td><button class="btn alt" onclick="location.href='employee-detail.html'">Open</button></td></tr>
+        </tbody></table>
+    </section>
+
+    <!-- UI Pattern: form-page — inline validation + save toast -->
+    <section class="panel"><form onsubmit="event.preventDefault();toast('Saved')">
+      <div class="field"><label>Name</label><input class="input" value="Avery Johnson" required></div>
+      <div class="field"><label>Role</label><select class="input"><option>Consultant</option></select></div>
+      <button class="btn alt" type="button" onclick="history.back()">Cancel</button> <button class="btn" type="submit">Save</button>
+    </form></section>
+
+    <!-- UI Pattern: approval-queue — reject opens a confirm dialog, then updates state -->
+    <section class="panel">
+      <table class="table"><thead><tr><th>Item</th><th>Detail</th><th>Decision</th></tr></thead>
+        <tbody><tr id="req1"><td>Marcus Lee → Northstar</td><td><span class="badge warn">Over 100%</span></td>
+          <td><button class="btn" onclick="approve('req1')">Approve</button> <button class="btn danger" onclick="openDlg('req1')">Reject</button></td></tr></tbody></table>
+    </section>
+
+    <!-- UI Pattern: tabs-layout -->
+    <section class="panel">
+      <div class="tabs"><span class="tab active" onclick="showTab(this,0)">Profile</span><span class="tab" onclick="showTab(this,1)">Skills</span></div>
+      <div class="tabpane">Profile content…</div>
+      <div class="tabpane" hidden>Skills content…</div>
+    </section>
+
+    <!-- UI Pattern: cards / dashboard -->
+    <section class="grid cols3">
+      <div class="card"><strong>Avery Johnson</strong><p>72% allocated</p><div class="bar"><span style="width:72%"></span></div></div>
+    </section>
+
+    <!-- UI Pattern: login (delete the shell above; centered form only)
+    <form class="card" style="max-width:340px;margin:80px auto" onsubmit="event.preventDefault();location.href='hr-dashboard.html'">
+      <div class="field"><label>Email</label><input class="input" type="email"></div>
+      <div class="field"><label>Password</label><input class="input" type="password"></div>
+      <button class="btn" type="submit">Sign in</button>
+    </form> -->
+
+  </main>
+</div>
+
+<!-- reusable confirm dialog + toast (shadcn-inspired) -->
+<div class="dialog" id="dlg"><div class="box">
+  <h3>Reject request</h3><p>Provide a reason and confirm.</p>
+  <input class="input" placeholder="Reason" style="width:100%;margin-bottom:10px">
+  <button class="btn alt" onclick="closeDlg()">Cancel</button> <button class="btn danger" onclick="confirmReject()">Reject</button>
+</div></div>
+<div class="toast" id="toast">Saved</div>
+
+<script>
+  // Minimal interactivity helpers — adapt per page; plain JS, no framework.
+  var pendingRow = null;
+  function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1500);}
+  function openDlg(rowId){pendingRow=rowId;document.getElementById('dlg').classList.add('open');}
+  function closeDlg(){document.getElementById('dlg').classList.remove('open');}
+  function confirmReject(){closeDlg();setState(pendingRow,'Rejected','warn');toast('Rejected');}
+  function approve(rowId){setState(rowId,'Approved','');toast('Approved');}
+  function setState(rowId,label,cls){var r=document.getElementById(rowId);if(!r)return;r.querySelector('td:nth-child(2)').innerHTML='<span class="badge '+cls+'">'+label+'</span>';}
+  function filterTable(input,tableId){var q=(input.value||'').toLowerCase();document.querySelectorAll('#'+tableId+' tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>-1?'':'none';});}
+  function showTab(el,i){document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});el.classList.add('active');document.querySelectorAll('.tabpane').forEach(function(p,n){p.hidden=n!==i;});}
+</script>
+</body>
+</html>

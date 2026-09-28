@@ -1,0 +1,70 @@
+{
+  "$schema_note": "Generated reference catalog for the OKF concept types defined in mde/method/metamodel/{requirements,architecture,design}.md and okf.md §9.2. Consumed by Workbench's spec-type badge (icon + hover description next to a concept file's `type:` frontmatter). Regenerate by hand when a concept type's definition changes in the source .md files — this file is a rendering aid, not a source of truth; the .md files remain authoritative.",
+  "objectTypes": {
+    "domain": {
+      "type": "domain",
+      "icon": "🌐",
+      "description": "The overall business domain the application serves: its purpose, scope/boundaries, and the capabilities it decomposes into. One per application, an overview rather than a per-instance concept."
+    },
+    "diagram": {
+      "type": "diagram",
+      "icon": "DIA",
+      "description": "A text-based, version-controllable visual model that makes requirements, architecture, or design relationships explicit. Requirements diagrams include a Mermaid Use-Case Diagram using UML conventions, a Logical Data Model, and business State-Transition Diagrams for meaningful entity or workflow lifecycles."
+    },
+    "capability": {
+      "type": "capability",
+      "icon": "🧩",
+      "description": "A meaningful business ability or area of responsibility supported by the application."
+    },
+    "entity": {
+      "type": "entity",
+      "icon": "📦",
+      "description": "A durable business concept with identity, information, behavior, relationships, or lifecycle relevant to the application."
+    },
+    "use-case": {
+      "type": "use-case",
+      "icon": "🎯",
+      "description": "A structured behavioral specification describing how an actor or external trigger uses the system to achieve a meaningful goal. One file per use case."
+    },
+    "workflow": {
+      "type": "workflow",
+      "icon": "🔁",
+      "description": "A durable, end-to-end business process or lifecycle that sequences multiple use cases, actors, and states over time — spans more than one actor-triggered interaction."
+    },
+    "business-rule": {
+      "type": "business-rule",
+      "icon": "⚖️",
+      "description": "A durable business constraint, derivation, authorization, eligibility condition, or policy that governs business behavior."
+    },
+    "role": {
+      "type": "role",
+      "icon": "👤",
+      "description": "A business responsibility or actor classification relevant to permissions or use cases."
+    },
+    "page": {
+      "type": "page",
+      "icon": "🖥️",
+      "description": "An application-specific UI realization: purpose, users, presented information, inputs, actions, states, and navigation for one screen/page."
+    },
+    "api-contract": {
+      "type": "api-contract",
+      "icon": "🔌",
+      "description": "An application-specific API endpoint/operation contract: request, response, validation, errors, and authorization."
+    },
+    "integration": {
+      "type": "integration",
+      "icon": "🔗",
+      "description": "An application-specific integration with an external system: direction/protocol, data exchanged, trigger/timing, failure behavior, and security."
+    },
+    "data-model": {
+      "type": "data-model",
+      "icon": "🗄️",
+      "description": "The physical/relational realization of the business entities and relationships within the chosen persistence technology. One per application, an overview rather than a per-instance concept."
+    },
+    "architecture": {
+      "type": "architecture",
+      "icon": "🏗️",
+      "description": "A durable engineering decision or constraint affecting multiple features, components, or future changes: decision, rationale, constraints, consequences."
+    }
+  }
+}

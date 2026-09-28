@@ -1,0 +1,328 @@
+#!/usr/bin/env node
+// MDE product CLI: initialize an initiative or launch its Workbench.
+// Method and Docs are provided by the installed distribution.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import net from 'node:net';
+import readline from 'node:readline';
+import {
+  createApp, listStackPresets, listStrategyPresets, listArchitecturePresets, detectGit, suggestedGoals,
+} from './app-scaffold.mjs';
+
+import { packageRoot, workbenchRoot } from '../paths.mjs';
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const FRAMEWORK_DIR = packageRoot;          // framework/
+const WORKBENCH_MAIN = path.join(workbenchRoot, 'src', 'main.js');
+
+function log(m) { console.log(m); }
+function isFile(p) { try { return fs.statSync(p).isFile(); } catch { return false; } }
+
+function cliVersion() {
+  try { return JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')).version || 'unknown'; }
+  catch { return 'unknown'; }
+}
+
+// The real, resolved location this CLI is running from — `mde` is normally reached through a
+// global npm link (a symlink/junction), so a plain `path.dirname` here would print the link's
+// own path, not where the code actually lives. This is exactly the distinction that made the
+// previous global `mde` install (silently pointing at a different, unrelated repo) hard to
+// notice — `--version` printing it makes that mistake visible immediately.
+function installPath() {
+  try { return fs.realpathSync(FRAMEWORK_DIR); } catch { return FRAMEWORK_DIR; }
+}
+
+function versionLine() { return `mde ${cliVersion()} (${installPath()})`; }
+
+// --- interactive prompting --------------------------------------------------------------------
+// A single readline interface shared by every prompt in one init run, driven by our own
+// queue over its 'line' event rather than repeated rl.question() calls.
+//
+// Two real, verified-here bugs ruled out simpler approaches:
+//  1. A raw synchronous fs.readSync(0, ...) on fd 0 (an earlier version's technique, matching
+//     the prior mde-cli) throws on a real Windows console handle outside a pipe/file redirect;
+//     a naive try/catch silently swallowed that and returned "no answer", so the picker fell
+//     back to "none selected" with no error at all — the prompt was shown, the person picked an
+//     option, but init recorded nothing.
+//  2. Switching to rl.question() fixes a SINGLE prompt, but calling it a SECOND time on either
+//     a fresh or a reused interface hangs forever on piped/redirected stdin (confirmed on both
+//     Git Bash and a real Windows PowerShell pipe): readline eagerly drains and emits every
+//     buffered line as 'line' events as soon as the stream has data, not lazily one per
+//     question() call — by the time the second question() runs, the underlying stream has
+//     already hit EOF with nothing left for it to ever receive, so it never resolves.
+// Consuming 'line' ourselves and matching answers to whichever question is pending avoids both:
+// no line is ever lost between prompts, and it works the same over a pipe, a redirected file,
+// or a real interactive TTY (where lines simply arrive one at a time as the person types).
+// _queue buffers lines that arrive before anything is waiting for them: a piped/redirected
+// (non-TTY) stdin has no backpressure, so readline drains and emits every already-buffered line
+// as soon as the interface is created — e.g. two answers piped in as "0\n0\n" both fire their
+// 'line' event before a second promptAsync() call ever runs to claim one. Buffering makes the
+// order of "line arrives" vs. "promptAsync() asks for one" not matter, matching how a real
+// interactive TTY naturally behaves (one line typed, consumed, then the next prompt shown).
+let _rl = null;
+let _queue = [];
+let _pending = null; // the resolve() for the question currently awaiting an answer, or null
+let _closed = false;
+function rl() {
+  if (_rl) return _rl;
+  _rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: false });
+  _rl.on('line', (line) => {
+    if (_pending) { const resolve = _pending; _pending = null; resolve(line); }
+    else _queue.push(line);
+  });
+  // stdin ended (piped input ran out, or a real TTY sent Ctrl-D/Ctrl-Z) — resolve whatever is
+  // still waiting as an empty answer rather than hanging forever; remember it for later prompts too.
+  _rl.on('close', () => { _closed = true; if (_pending) { const resolve = _pending; _pending = null; resolve(''); } });
+  return _rl;
+}
+async function promptAsync(question) {
+  const iface = rl();
+  if (_queue.length) return _queue.shift().trim(); // an earlier line was already buffered for us
+  if (_closed) return ''; // stdin already ended before this question was even asked
+  iface.setPrompt(question);
+  iface.prompt();
+  const answer = await new Promise((resolve) => { _pending = (line) => resolve(line); });
+  return answer.trim();
+}
+function closePrompts() { if (_rl) { _rl.close(); _rl = null; } }
+
+async function pickFromCatalog(kind, dirLabel, presets, requested, nonInteractive, decideLaterLabel) {
+  if (requested) {
+    const found = presets.find((p) => p.id === requested);
+    if (!found) {
+      process.stderr.write(`ERROR: unknown --${kind} "${requested}". Available: ${presets.map((p) => p.id).join(', ') || '(none found)'}\n`);
+      return { ok: false, value: null };
+    }
+    return { ok: true, value: found };
+  }
+  if (nonInteractive || !presets.length) return { ok: true, value: presets.find((p) => p.default) || null };
+  process.stdout.write(`\nSelect a ${kind} (per ${dirLabel}):\n`);
+  presets.forEach((p, i) => process.stdout.write(`  ${i + 1}. ${p.id}${p.default ? ' (recommended)' : ''}${p.description ? ` — ${p.description}` : ''}\n`));
+  process.stdout.write(`  0. ${decideLaterLabel}\n`);
+  const defaultChoice = presets.length === 1 ? 1 : (presets.findIndex((p) => p.default) + 1 || 0);
+  const answer = await promptAsync(`\nSelection [${defaultChoice}]: `);
+  // An empty answer confirms this catalog's default preset when one exists (a single-preset
+  // catalog's only entry, or a preset explicitly marked default: true) rather than "decide
+  // later" — pressing Enter on a recommended choice means "yes, that one."
+  if (!answer) return { ok: true, value: defaultChoice > 0 ? presets[defaultChoice - 1] : null };
+  const n = Number.parseInt(answer, 10);
+  if (n === 0 || Number.isNaN(n)) return { ok: true, value: null };
+  return { ok: true, value: presets[n - 1] || null };
+}
+
+// --- init ----------------------------------------------------------------------------
+
+async function promptRequirements(nonInteractive) {
+  if (nonInteractive) return '';
+  process.stdout.write('\nRequirements statement (what do you want to build? one or two sentences; Enter to skip):\n> ');
+  return promptAsync('');
+}
+
+async function promptGoal(name, nonInteractive) {
+  if (nonInteractive) return '';
+  const suggestions = suggestedGoals(name);
+  process.stdout.write('\nGoal — suggested:\n');
+  suggestions.forEach((g, i) => process.stdout.write(`  ${i + 1}. ${g}\n`));
+  process.stdout.write(`  0. Custom (type your own)\n\nSelection [1]: `);
+  const answer = await promptAsync('');
+  const n = Number.parseInt(answer, 10);
+  if (!answer) return suggestions[0];
+  if (n === 0) return promptAsync('Goal: ');
+  return suggestions[n - 1] || suggestions[0];
+}
+
+// Git step: mirrors detectGit()'s findings back as the pre-selected default, matching the
+// Workbench wizard's own radio pre-selection — an existing repo defaults to "use existing,"
+// no repo defaults to "initialize new."
+async function promptGitOptions(project, nonInteractive) {
+  const detected = detectGit(project);
+  if (!detected.gitAvailable) return { mode: 'none' };
+  if (nonInteractive) return { mode: detected.insideRepo ? 'existing' : 'init', branch: detected.insideRepo ? undefined : 'main', commit: true };
+  const defaultMode = detected.insideRepo ? '1' : '2';
+  process.stdout.write(`\nGit:\n  1. Use existing repository${detected.insideRepo ? ` (current branch: ${detected.currentBranch || '?'})` : ' (none found here)'}\n  2. Initialize new repository\n  3. Do not configure git\n\nSelection [${defaultMode}]: `);
+  const choice = (await promptAsync('')) || defaultMode;
+  if (choice === '3') return { mode: 'none' };
+  if (choice === '2') {
+    const branch = (await promptAsync('Initial branch name [main]: ')) || 'main';
+    const commit = ((await promptAsync('Commit initial MDEX setup? [Y/n]: ')) || 'y').toLowerCase() !== 'n';
+    return { mode: 'init', branch, commit };
+  }
+  // "1" (use existing) — only meaningful if a repo actually exists; fall back to init otherwise.
+  if (!detected.insideRepo) return { mode: 'init', branch: 'main', commit: true };
+  const branch = await promptAsync(`Branch [${detected.currentBranch || 'current'}] (Enter to keep, or type a new branch name to create): `);
+  const commit = ((await promptAsync('Commit initial MDEX setup? [Y/n]: ')) || 'y').toLowerCase() !== 'n';
+  return { mode: 'existing', branch: branch || undefined, commit };
+}
+
+async function cmdInitApp(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  const name = opts.name?.trim() || path.basename(project);
+  const stacks = listStackPresets(FRAMEWORK_DIR);
+  const strategies = listStrategyPresets(FRAMEWORK_DIR);
+  const architectures = listArchitecturePresets(FRAMEWORK_DIR);
+
+  let requirements = '', goal = '', stack = null, strategy = null, architecture = null, gitOptions = { mode: 'none' };
+  try {
+    requirements = await promptRequirements(opts.nonInteractive);
+    goal = await promptGoal(name, opts.nonInteractive);
+
+    const strategyResult = await pickFromCatalog('strategy', 'mde/method/defaults/strategies/', strategies, opts.strategy, opts.nonInteractive, 'Decide later (no Strategy selected yet)');
+    if (!strategyResult.ok) return 1;
+    strategy = strategyResult.value;
+
+    const architectureResult = await pickFromCatalog('architecture', 'mde/method/defaults/architectures/', architectures, opts.architecture, opts.nonInteractive, 'Decide later');
+    if (!architectureResult.ok) return 1;
+    architecture = architectureResult.value;
+
+    const stackResult = await pickFromCatalog('stack', 'mde/method/defaults/stacks/', stacks, opts.stack, opts.nonInteractive, 'Decide later');
+    if (!stackResult.ok) return 1;
+    stack = stackResult.value;
+
+    gitOptions = await promptGitOptions(project, opts.nonInteractive);
+  } finally {
+    closePrompts();
+  }
+
+  const result = createApp({ project, frameworkDir: FRAMEWORK_DIR, name, requirements, goal, strategy, architecture, stack, gitOptions });
+  if (!result.ok) {
+    process.stderr.write(`${result.error}\nRefusing to overwrite an existing app. Delete it first if you really want to reinitialize.\n`);
+    return 1;
+  }
+
+  for (const relPath of result.created) log(`Created ${path.join(project, relPath)}`);
+  if (stack) log(`Stack: ${stack.id}${stack.description ? ` — ${stack.description}` : ''}`);
+  if (architecture) log(`Architecture: ${architecture.id}${architecture.description ? ` — ${architecture.description}` : ''}`);
+  if (strategy) log(`Strategy: ${strategy.id} — referenced from work/current.md`);
+  else log('Strategy: none selected — no Strategy reference recorded (see mde/method/bootstrap.md for the fallback).');
+  if (result.freshRepo) log(`git init (new repository, branch: ${result.branchCreated})`);
+  else if (result.branchCreated) log(`git checkout -b ${result.branchCreated}`);
+  if (result.committed) log('git commit (baseline: mde init)');
+  log('');
+  log(`Next:`);
+  log(`  mde workbench ${JSON.stringify(project)}`);
+  if (strategy) {
+    log(`  Then, with your AI tool open in ${JSON.stringify(project)} — it already knows your Goal and Strategy — say: "define the requirements" (or /build).`);
+  } else {
+    log(`  Then, with your AI tool open in ${JSON.stringify(project)}, say: /start <your goal>`);
+    log(`  (equivalent natural language works too — see mde/method/commands/start.md)`);
+  }
+  return 0;
+}
+
+// --- workbench -----------------------------------------------------------------------
+
+function portInUse(host, port) {
+  return new Promise((resolve) => {
+    const sock = net.connect({ host, port });
+    sock.setTimeout(500);
+    sock.on('connect', () => { sock.destroy(); resolve(true); });
+    sock.on('error', () => resolve(false));
+    sock.on('timeout', () => { sock.destroy(); resolve(false); });
+  });
+}
+
+async function cmdStartWorkbench(opts) {
+  if (!isFile(WORKBENCH_MAIN)) { process.stderr.write(`ERROR: Workbench not found at ${WORKBENCH_MAIN}\n`); return 1; }
+  const project = path.resolve(opts.project || process.cwd());
+  const host = opts.host || '0.0.0.0';
+  const port = Number.parseInt(opts.port || '3091', 10);
+  const checkHost = host === '0.0.0.0' ? '127.0.0.1' : host;
+  if (await portInUse(checkHost, port)) {
+    process.stderr.write(`ERROR: port ${port} on ${checkHost} is already in use.\n       Pick another with --port, or stop the existing listener.\n`);
+    return 1;
+  }
+  const appJsonPath = path.join(project, 'mde.json');
+  // No mde.json: the Workbench server itself now starts in setup-wizard mode (serves the
+  // browser wizard at "/" instead of the normal app routes) rather than this command refusing
+  // outright — main.ts/context.ts handle the missing-mde.json case; this command's job is only
+  // the port check and process launch, same as the mde.json-found path below.
+  const args = ['--experimental-strip-types'];
+  const envFile = path.join(project, '.env');
+  if (isFile(envFile)) args.push(`--env-file-if-exists=${envFile}`);
+  args.push(WORKBENCH_MAIN, `--project=${project}`, `--port=${port}`, `--host=${host}`);
+  if (isFile(appJsonPath)) {
+    log(`Starting Workbench on http://${checkHost}:${port}/ for ${appJsonPath}`);
+  } else {
+    log(`No mde.json in ${project} — starting Workbench setup wizard on http://${checkHost}:${port}/`);
+  }
+  const result = spawnSync(process.execPath, args, { cwd: workbenchRoot, stdio: 'inherit' });
+  return result.status ?? 1;
+}
+
+// --- arg parsing + entry -------------------------------------------------------------------
+
+function helpText() {
+  const stacks = listStackPresets(FRAMEWORK_DIR);
+  const strategies = listStrategyPresets(FRAMEWORK_DIR);
+  const architectures = listArchitecturePresets(FRAMEWORK_DIR);
+  return `mde — MDEX install/launch CLI (mdex ${cliVersion()})
+
+Usage:
+  mde init [project] [--stack <id>] [--strategy <id>] [--architecture <id>] [--non-interactive]
+  mde workbench [project] [--port <n>] [--host <h>]
+  mde --version
+
+init creates mde.json, App/workbench settings, initial Specs, a Work Goal and a reference
+to the selected Method-owned Strategy. It does not copy the Strategy definition.
+workbench launches the initiative's UI; an uninitialized folder opens the setup wizard.
+
+--stack selects one of:
+${stacks.length ? stacks.map((s) => `  ${s.id}${s.default ? ' (recommended)' : ''}${s.description ? ` — ${s.description}` : ''}`).join('\n') : '  (no presets found under mde/method/defaults/stacks/)'}
+
+--strategy selects one of:
+${strategies.length ? strategies.map((s) => `  ${s.id}${s.description ? ` — ${s.description}` : ''}`).join('\n') : '  (no presets found under mde/method/defaults/strategies/)'}
+
+--architecture selects one of:
+${architectures.length ? architectures.map((a) => `  ${a.id}${a.default ? ' (recommended)' : ''}${a.description ? ` — ${a.description}` : ''}`).join('\n') : '  (no presets found under mde/method/defaults/architectures/)'}
+`;
+}
+
+export function parseArgs(argv) {
+  const [command, ...rest] = argv;
+  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, port: null, host: null };
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === '--stack') opts.stack = rest[++i] ?? null;
+    else if (a === '--strategy') opts.strategy = rest[++i] ?? null;
+    else if (a === '--architecture') opts.architecture = rest[++i] ?? null;
+    else if (a === '--name') opts.name = rest[++i] ?? null;
+    else if (a === '--non-interactive') opts.nonInteractive = true;
+    else if (a === '--port') opts.port = rest[++i] ?? null;
+    else if (a === '--host') opts.host = rest[++i] ?? null;
+    else if (a === '-h' || a === '--help') opts.help = true;
+    else if (a === '-v' || a === '--version') opts.version = true;
+    else if (!a.startsWith('-') && opts.project === null) opts.project = a;
+    else throw new Error(`unexpected argument: ${a}`);
+  }
+  return opts;
+}
+
+export async function main(argv) {
+  if (argv[0] === '-v' || argv[0] === '--version') { process.stdout.write(`${versionLine()}\n`); return 0; }
+  if (!argv.length || argv[0] === '-h' || argv[0] === '--help') { process.stdout.write(helpText()); return argv.length ? 0 : 2; }
+  let opts;
+  try { opts = parseArgs(argv); } catch (e) { process.stderr.write(`ERROR: ${e.message}\n`); return 2; }
+  if (opts.help) { process.stdout.write(helpText()); return 0; }
+  if (opts.version) { process.stdout.write(`${versionLine()}\n`); return 0; }
+  switch (opts.command) {
+    case 'init': return await cmdInitApp(opts);
+    case 'workbench': return await cmdStartWorkbench(opts);
+    default:
+      process.stderr.write(`ERROR: unknown command: ${opts.command}\n${helpText()}`);
+      return 2;
+  }
+}
+
+// Resolve symlinks/junctions on both sides — when installed via `npm link`, argv[1] can be a
+// shim into the global npm bin while import.meta.url is the real file; without realpath they
+// differ and the CLI would silently no-op when required as a module vs. run directly.
+function isMain() {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+  return real(entry) === real(fileURLToPath(import.meta.url));
+}
+if (isMain()) {
+  main(process.argv.slice(2)).then((code) => process.exit(code ?? 0));
+}

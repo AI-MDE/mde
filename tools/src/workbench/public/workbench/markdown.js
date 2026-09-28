@@ -1,0 +1,265 @@
+// Small self-contained Markdown-to-HTML renderer — no library, same "no build step" convention
+// as the rest of the Workbench. Handles the subset MDEX's own knowledge docs actually use:
+// YAML-style --- frontmatter, #/##/###/#### headings, "- " bullet lists, fenced ``` code blocks,
+// `inline code`, plain paragraphs, and GFM-style pipe tables (required by requirements.md's own
+// entity/rule authoring format — Attributes/Features/Source tables). Not a general CommonMark
+// implementation.
+
+const esc = v => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function inlineHtml(text) {
+  return esc(text)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    // [label](url) — url is already HTML-escaped by esc() above (this runs on the whole line's
+    // escaped text, not raw markdown), so it's already safe to drop straight into href="".
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
+}
+
+// Normalizes CRLF/CR line endings to LF — every regex below is line-anchored ("$" without the
+// "s"/"m" flags matches end-of-string or just before a trailing "\n" specifically, never before
+// a bare "\r"), so a Windows-saved file's "\r\n" endings silently failed the frontmatter match,
+// every heading, and every bullet line, falling through to one giant wall of <p> tags for the
+// entire document. Applied once, up front, rather than patched into each regex.
+const normalizeLineEndings = text => String(text ?? "").replace(/\r\n?/g, "\n");
+
+// Strips a leading --- ... --- frontmatter block and returns it separately, so callers can
+// render it as a small metadata table instead of literal document text.
+export function splitFrontmatter(markdown) {
+  markdown = normalizeLineEndings(markdown);
+  const match = markdown.match(/^---\n([\s\S]*?)\n---\n?/);
+  if (!match) return { frontmatter: null, body: markdown };
+  const frontmatter = {};
+  for (const line of match[1].split("\n")) {
+    const pair = line.match(/^([\w-]+):\s*(.*)$/);
+    if (pair) frontmatter[pair[1]] = pair[2];
+  }
+  return { frontmatter, body: markdown.slice(match[0].length) };
+}
+
+const title = s => String(s || "").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+const bullets = lines => lines.filter(Boolean).map(line => `- ${line}`).join("\n") || "- None declared.";
+// Heading anchor: same slug shape GitHub-style Markdown renderers use (lowercase, spaces to
+// hyphens, punctuation stripped) — a metamodel reference link's #fragment (see metamodelRef
+// below) has to land on a real element id, not just scroll to the top of the file.
+const slugify = s => String(s || "").toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/\s+/g, "-");
+
+// Splits a pipe-table row into cells, honoring `\|` as a literal pipe (common in a Description
+// column, e.g. "yes | no") and tolerating optional leading/trailing pipes ("| a | b |" or "a | b").
+function splitTableRow(line) {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+  return trimmed.split(/(?<!\\)\|/).map(cell => cell.trim().replace(/\\\|/g, "|"));
+}
+
+// The GFM delimiter row directly under a table header, e.g. "|---|:---|---:|" — also carries
+// column alignment (:--- left, ---: right, :---: center), which authored tables rarely use but
+// costs nothing to honor since it comes straight from the syntax the delimiter row already has.
+function tableDelimiterRow(line) {
+  if (!/^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/.test(line)) return null;
+  return splitTableRow(line).map(cell => (cell.startsWith(":") && cell.endsWith(":")) ? "center" : cell.endsWith(":") ? "right" : cell.startsWith(":") ? "left" : null);
+}
+
+// Viewing rule for a parsed .json file (see file-viewer.js): check the artifact's own `type`
+// field, and if a viewer is registered for that type, use it — otherwise fall back to the
+// generic JSON viewer. This is an open registry, not a closed if/else on specific type names —
+// entity and use-case are registered below because they're the two shapes MDEX ships with
+// today, not because the file-viewing rule itself knows anything about entities or use cases.
+// Adding a third viewable type means one more registerArtifactViewer call, not editing this file.
+const artifactViewers = new Map();
+const artifactIcons = new Map();
+const artifactMetamodelRefs = new Map();
+export function registerArtifactViewer(type, toMarkdown, icon, metamodelRef) {
+  artifactViewers.set(type, toMarkdown);
+  if (icon) artifactIcons.set(type, icon);
+  if (metamodelRef) artifactMetamodelRefs.set(type, metamodelRef);
+}
+export function isArtifactJson(parsed) { return artifactViewers.has(parsed?.type); }
+export function artifactJsonToMarkdown(parsed, name) { return artifactViewers.get(parsed?.type)(parsed, name); }
+// Icon for a known artifact type (entity/use-case/...), used by the nav tree and File Viewer's
+// header to show "[icon] name-without-extension" instead of a raw filename (notes.txt #9/#10b) —
+// same open-registry shape as the viewers themselves, keyed on the artifact's own `type` field,
+// not on filename/extension.
+export function artifactIcon(type) { return artifactIcons.get(type) || ""; }
+// Where a type's own concept is defined in MDEX's meta-model docs (mde/method/metamodel/)
+// — clicking the "Entity"/"Use Case"/"Page" label in File Viewer's header jumps there, same as
+// the reference Workbench's _metamodel_view_url(). { path, anchor } rather than a prebuilt URL,
+// since File Viewer builds the actual href (?path=...#...) itself.
+export function artifactMetamodelRef(type) { return artifactMetamodelRefs.get(type) || null; }
+
+function entityArtifactMarkdown(e, name) {
+  const attrs = Object.entries(e.attributes || {}).map(([n, a]) => {
+    const traits = [
+      a.type === "reference" ? `reference to ${a.entity}` : a.type,
+      a.required ? "required" : "",
+      a.generated ? "generated" : "",
+      a.readOnly ? "read only" : "",
+      a.default !== undefined ? `default: ${a.default}` : "",
+    ].filter(Boolean).join(", ");
+    return `**${n}** — ${a.description || traits || "No description declared."}${a.description && traits ? ` (${traits})` : ""}`;
+  });
+  const relationships = [
+    ...Object.entries(e.attributes || {}).filter(([, a]) => a.type === "reference").map(([n, a]) => `**${title(n)}** — references ${title(a.entity)} (${a.cardinality || "0..1"})`),
+    ...Object.entries(e.relationships || {}).map(([n, c]) => `**${c.label || title(n)}** — ${c.entity} (${c.cardinality || "0..*"}, ${c.ownership || "association"})`),
+  ];
+  const operations = Object.entries(e.operations || {}).map(([n, o]) => {
+    const behavior = o.description || ({ create: "creates a record", get: "retrieves a record", list: "lists records", update: "updates a record", delete: "deletes a record", transition: `applies the ${o.transition || n} transition`, custom: "runs a declared business operation" }[o.action] || o.action || "declared operation");
+    return `**${o.label || title(n)}** — ${behavior}${(o.rules || []).length ? `; governed by ${o.rules.join(", ")}` : ""}`;
+  });
+  const states = e.states?.values ? Object.entries(e.states.values).map(([s, state]) => `**${s}** — ${s === e.states.initial ? "initial state" : state?.terminal ? "terminal state" : state?.description || "available state"}`) : [];
+  const rules = Object.entries(e.rules || {}).map(([n, rule]) => `**${title(n)}** — ${rule.description || rule.message || rule.kind || "declared rule"}`);
+  return `# ${name || e.name}
+
+### Purpose
+
+${e.description || "No description declared."}
+
+### Attributes
+
+${bullets(attrs)}
+
+### Relationships
+
+${bullets(relationships)}
+
+### Operations
+
+${bullets(operations)}
+${states.length ? `\n### States\n\n${bullets(states)}\n` : ""}
+${rules.length ? `\n### Rules\n\n${bullets(rules)}\n` : ""}`;
+}
+
+function useCaseArtifactMarkdown(u, name) {
+  const inputs = Object.entries(u.inputs || {}).map(([n, i]) => `**${n}** — ${i.entity || i.type}${i.required ? " (required)" : ""}`);
+  const steps = (u.steps || []).map((step, i) => step.invoke ? `Step ${i + 1}: invoke \`${step.invoke.entity}.${step.invoke.operation}\`${step.title ? ` — ${step.title}` : ""}` : `Step ${i + 1}${step.title ? `: ${step.title}` : ""}`);
+  return `# ${name || u.name}
+
+### Purpose
+
+${u.goal || "No goal declared."}
+
+### Inputs
+
+${bullets(inputs)}
+
+### Steps
+
+${bullets(steps)}
+
+### Outcome
+
+${u.outcome || "No outcome declared."}
+`;
+}
+
+function pageArtifactMarkdown(p, name) {
+  const panels = (p.panels || []).map(panel => {
+    const kind = panel.kind ? ` (${title(panel.kind)}${panel.entity ? `, ${panel.entity}` : ""})` : "";
+    return `**${panel.label || panel.id}**${kind} — ${(panel.fields || []).join(", ") || "no fields declared"}`;
+  });
+  const operationsByEntity = new Map();
+  for (const op of p.operations || []) {
+    if (!operationsByEntity.has(op.entity)) operationsByEntity.set(op.entity, []);
+    operationsByEntity.get(op.entity).push(op.label || op.name);
+  }
+  const actions = [...operationsByEntity.entries()].map(([entity, ops]) => `**${entity}** — ${ops.join(", ")}`);
+  return `# ${name || p.name}
+
+### Purpose
+
+${p.description || `A ${p.view || ""} view over ${p.entity || "its declared entity"}.`}
+
+### Panels
+
+${bullets(panels)}
+
+### Actions
+
+${bullets(actions)}
+`;
+}
+
+// Paths are relative to the app's own directory (see file-viewer.js/routes.js's
+// resolveFilesPath, appConfigDir-relative) — MDEX's meta-model docs live one level up from any
+// app directory, at mde/method/metamodel/, not inside the app itself.
+registerArtifactViewer("entity", entityArtifactMarkdown, "🧩", { path: "../mde/method/metamodel/requirements.md", anchor: "entity" });
+registerArtifactViewer("use-case", useCaseArtifactMarkdown, "▶️", { path: "../mde/method/metamodel/requirements.md", anchor: "use-case" });
+registerArtifactViewer("page", pageArtifactMarkdown, "🖥️", { path: "../mde/method/metamodel/design.md", anchor: "page" });
+// Per-role files (see loadRoles' directory form) are already plain markdown with frontmatter —
+// nothing to convert — so this only needs to register the icon/metamodel-link half of the
+// viewer registry (specHeaderFor in routes.js), not a toMarkdown converter. isArtifactJson()
+// only gets called on parsed JSON, and role files here are .md, so a no-op converter is never
+// actually invoked; it exists purely to satisfy registerArtifactViewer's shape.
+registerArtifactViewer("role", (r, name) => "", "🎭", { path: "../mde/method/metamodel/requirements.md", anchor: "role" });
+// Remaining meta-model vocabulary that, in practice, is authored as markdown+frontmatter rather
+// than JSON (no structured toMarkdown conversion needed — same no-op shape as "role" above,
+// since routes.js's real-file .md branch renders these through markdownToHtml directly and only
+// needs the icon/metamodelRef half of this registry to badge them).
+registerArtifactViewer("capability", (r, name) => "", "🧭", { path: "../mde/method/metamodel/requirements.md", anchor: "capability" });
+registerArtifactViewer("domain", (r, name) => "", "🌐", { path: "../mde/method/metamodel/requirements.md", anchor: "domain" });
+registerArtifactViewer("business-rule", (r, name) => "", "⚖️", { path: "../mde/method/metamodel/requirements.md", anchor: "business-rule" });
+registerArtifactViewer("api-contract", (r, name) => "", "🔌", { path: "../mde/method/metamodel/design.md", anchor: "api-contract" });
+registerArtifactViewer("data-model", (r, name) => "", "🗄️", { path: "../mde/method/metamodel/design.md", anchor: "data-model" });
+// "architecture" has no dedicated ## Architecture heading in the metamodel docs the way
+// Entity/Role/Capability do — it's documented as a whole-file concept (this project's single,
+// per-app architecture.json/.md), not a repeatable per-instance type — so this links to the
+// file itself with no anchor rather than guessing at a nonexistent fragment.
+registerArtifactViewer("architecture", (r, name) => "", "🏛️", { path: "../mde/method/metamodel/architecture.md", anchor: null });
+registerArtifactViewer("diagram", (r, name) => "", "📊", { path: "../mde/method/metamodel/requirements.md", anchor: "requirements-diagrams" });
+
+export function markdownToHtml(markdown) {
+  const { frontmatter, body } = splitFrontmatter(markdown);
+  const lines = body.split("\n");
+  const blocks = [];
+  let list = null, code = null;
+  const flushList = () => { if (list) { blocks.push(`<ul>${list.map(item => `<li>${inlineHtml(item)}</li>`).join("")}</ul>`); list = null; } };
+  if (frontmatter) blocks.push(`<dl class="doc-frontmatter">${Object.entries(frontmatter).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (code !== null) {
+      if (line.trim() === "```") { blocks.push(`<pre><code>${code.join("\n")}</code></pre>`); code = null; }
+      else code.push(esc(line));
+      continue;
+    }
+    if (line.trim().startsWith("```")) { flushList(); code = []; continue; }
+    // A GFM pipe table: a header row containing "|", immediately followed by a delimiter row
+    // ("|---|---|" or "---|---"). Both must be present — a lone "|"-containing line is just a
+    // paragraph that happens to mention a pipe, not a table.
+    const align = line.includes("|") ? tableDelimiterRow(lines[i + 1] ?? "") : null;
+    if (align) {
+      flushList();
+      const header = splitTableRow(line);
+      const rows = [];
+      // A blank line strictly ends a table under GFM, but a hand-authored spec occasionally
+      // leaves a stray blank line between two rows of what is clearly still the same table (see
+      // requirements.md's own Attributes/Relationships tables) — tolerate ONE such gap as long
+      // as a real row (matching the header's column count) follows, rather than splitting into a
+      // rendered table plus a broken trailing "| a | b |" paragraph.
+      let j = i + 2;
+      while (j < lines.length) {
+        if (lines[j].trim() && lines[j].includes("|")) { rows.push(splitTableRow(lines[j])); j++; continue; }
+        if (!lines[j].trim() && lines[j + 1] && lines[j + 1].includes("|") && splitTableRow(lines[j + 1]).length === header.length) { j++; continue; }
+        break;
+      }
+      const cell = (tag, text, colIndex) => { const a = align[colIndex]; return `<${tag}${a ? ` style="text-align:${a}"` : ""}>${inlineHtml(text ?? "")}</${tag}>`; };
+      const thead = `<thead><tr>${header.map((h, c) => cell("th", h, c)).join("")}</tr></thead>`;
+      const tbody = `<tbody>${rows.map(row => `<tr>${header.map((_, c) => cell("td", row[c], c)).join("")}</tr>`).join("")}</tbody>`;
+      blocks.push(`<table>${thead}${tbody}</table>`);
+      i = j - 1;
+      continue;
+    }
+    const heading = line.match(/^(#{1,4}) (.*)$/);
+    const bullet = line.match(/^[-*] (.*)$/);
+    if (bullet) { (list ??= []).push(bullet[1]); continue; }
+    flushList();
+    if (heading) {
+      const level = heading[1].length + 1;
+      const slug = slugify(heading[2]);
+      blocks.push(`<h${level} id="${slug}">${inlineHtml(heading[2])}</h${level}>`);
+      continue;
+    }
+    if (line.trim()) blocks.push(`<p>${inlineHtml(line)}</p>`);
+  }
+  flushList();
+  if (code !== null) blocks.push(`<pre><code>${code.join("\n")}</code></pre>`);
+  return blocks.join("\n");
+}

@@ -1,0 +1,143 @@
+/* Standalone stylesheet for the setup wizard (served only in wizard mode — see main.ts/
+   routes/wizard.ts) — deliberately does NOT pull in the full Workbench's style.css (built for
+   the whole app UI), but reuses its color variable names/values so the wizard doesn't look
+   visually foreign the moment it hands off into the real Workbench. */
+:root {
+  --border: #ddd;
+  --bg-page: #fafafa;
+  --bg-panel: #fff;
+  --bg-hover: #eee;
+  --bg-selected: #eef2ff;
+  --text: #222;
+  --text-strong: #1a2233;
+  --text-secondary: #475569;
+  --text-muted: #667085;
+  --accent: #2563eb;
+  --accent-strong: #1d4ed8;
+  --accent-soft-bg: #eef2ff;
+  --accent-border: #93c5fd;
+  --success: #16a34a;
+  --success-bg: #dcfce7;
+  --error: #dc2626;
+  --error-bg: #fee2e2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --border: #333; --bg-page: #16181d; --bg-panel: #1e2128; --bg-hover: #2a2e37;
+    --bg-selected: #1e2a4a; --text: #e5e7eb; --text-strong: #f3f4f6; --text-secondary: #b0b8c4;
+    --text-muted: #8b93a3; --accent: #5b8def; --accent-strong: #7ba3f2; --accent-soft-bg: #1e2a4a;
+    --accent-border: #3a4a7a; --success: #4ade80; --success-bg: #113023; --error: #f87171; --error-bg: #3a1a1a;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 14px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg-page);
+  color: var(--text);
+}
+.wiz-shell { max-width: 760px; margin: 0 auto; padding: 24px 20px 60px; }
+.wiz-header h1 { font-size: 20px; margin: 0 0 2px; color: var(--text-strong); }
+.wiz-subtitle { margin: 0 0 20px; color: var(--text-muted); font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
+
+.wiz-steps {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.wiz-step-btn {
+  flex: 1;
+  min-width: 90px;
+  padding: 10px 6px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.wiz-step-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.wiz-step-btn.done { color: var(--success); }
+.wiz-step-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+
+.wiz-panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px; padding: 24px; }
+.wiz-panel h2 { margin: 0 0 16px; font-size: 15px; color: var(--text-strong); }
+.wiz-field { margin-bottom: 18px; }
+.wiz-field label, .wiz-field-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+.wiz-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+.wiz-field input[type=text], .wiz-field textarea {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-page);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+.wiz-field textarea { min-height: 70px; }
+
+.wiz-radio-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.wiz-radio-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; cursor: pointer; }
+.wiz-radio-row input { margin-top: 3px; }
+
+.wiz-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  background: var(--bg-page);
+}
+.wiz-card.selected { border-color: var(--accent-border); background: var(--bg-selected); }
+.wiz-card-head { display: flex; align-items: center; justify-content: space-between; font-weight: 600; color: var(--text-strong); margin-bottom: 8px; }
+.wiz-card-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--success); }
+.wiz-card-rows { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 12px; color: var(--text-secondary); }
+.wiz-card-rows dt { font-weight: 600; color: var(--text-muted); }
+.wiz-card-rows dd { margin: 0; }
+.wiz-card-desc { font-size: 12px; color: var(--text-secondary); }
+.wiz-card-list { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 0 2px; }
+
+.wiz-actions { display: flex; justify-content: space-between; margin-top: 20px; }
+.wiz-actions-right { display: flex; gap: 8px; }
+.wiz-btn {
+  padding: 9px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wiz-btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wiz-btn-primary:hover { background: var(--accent-strong); }
+.wiz-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.wiz-review-section { margin-bottom: 16px; }
+.wiz-review-section dt { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); margin-bottom: 2px; }
+.wiz-review-section dd { margin: 0 0 2px; font-size: 13px; }
+.wiz-tree {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  white-space: pre;
+  overflow-x: auto;
+  color: var(--text-secondary);
+}
+
+.wiz-banner { padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 16px; }
+.wiz-banner-error { background: var(--error-bg); color: var(--error); }
+.wiz-banner-success { background: var(--success-bg); color: var(--success); }
+
+.wiz-done { text-align: center; padding: 20px 0; }
+.wiz-done h2 { margin-bottom: 8px; }
+.wiz-done ul { text-align: left; display: inline-block; font-size: 13px; color: var(--text-secondary); }

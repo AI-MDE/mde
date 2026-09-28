@@ -1,0 +1,14 @@
+name: web-pug
+
+description: Server-rendered web application using Pug.
+
+language: typescript
+runtime: node
+backend: express
+api: rest-json
+database: postgres
+frontend: pug
+
+testing:
+  unit: vitest
+  browser: playwright

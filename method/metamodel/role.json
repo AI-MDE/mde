@@ -1,0 +1,29 @@
+{
+  "type": "meta-model",
+  "name": "Role",
+  "artifactType": "role",
+  "fileFormat": "json",
+  "cardinality": "one-concept-per-file",
+  "required": [
+    "type",
+    "name"
+  ],
+  "properties": {
+    "type": {
+      "const": "role"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "responsibilities": {
+      "type": "array"
+    }
+  },
+  "authoring": [
+    "Create roles from identified business actors/responsibilities.",
+    "Operation authorization is expressed where the governed operation is defined."
+  ]
+}

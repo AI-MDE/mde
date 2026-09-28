@@ -1,0 +1,54 @@
+{
+  "title": "Design & Technology",
+  "project": "C:\\mde\\hrdemo",
+  "autoplayMs": 2200,
+  "evidence": [
+    { "id": "stack",  "title": "Tech Stack",        "capture": "file:specs/design/tech-stack.md" },
+    { "id": "design", "title": "Design (dashboard)", "capture": "dashboard:Design" }
+  ],
+  "steps": [
+    {
+      "title": "Technology Stack",
+      "actions": [
+        { "type": "evidence",  "id": "stack" },
+        { "type": "caption",   "text": "First we choose the technology stack — MDE records the selected frontend, backend, data, and testing.", "step": "Design - Tech Stack" },
+        { "type": "scroll",    "target": "h1" },
+        { "type": "highlight", "target": "h1", "pad": 10 }
+      ]
+    },
+    {
+      "title": "Architecture",
+      "actions": [
+        { "type": "evidence",  "id": "design" },
+        { "type": "caption",   "text": "MDE then produces the application design. The dashboard's Design view shows the architecture.", "step": "Design - Architecture" },
+        { "type": "scroll",    "target": "#architecture" },
+        { "type": "highlight", "target": "#architecture-summary", "pad": 10 }
+      ]
+    },
+    {
+      "title": "Architecture Diagram",
+      "actions": [
+        { "type": "evidence",  "id": "design" },
+        { "type": "caption",   "text": "It renders the architecture diagram — the three tiers and capability slices.", "step": "Design - Diagram" },
+        { "type": "scroll",    "target": ".mermaid" },
+        { "type": "highlight", "target": ".mermaid", "pad": 12 },
+        { "type": "wait",      "ms": 1200 },
+        { "type": "scroll",    "target": "#layers-boundaries" },
+        { "type": "highlight", "target": "#layers-boundaries", "pad": 8 }
+      ]
+    },
+    {
+      "title": "Cross-cutting",
+      "actions": [
+        { "type": "evidence",  "id": "design" },
+        { "type": "caption",   "text": "Cross-cutting concerns are made explicit — security, transactions, and deployment.", "step": "Design - Cross-cutting" },
+        { "type": "scroll",    "target": "#security-access-control" },
+        { "type": "highlight", "target": "#security-access-control", "pad": 8 },
+        { "type": "wait",      "ms": 1000 },
+        { "type": "scroll",    "target": "#deployment-view" },
+        { "type": "highlight", "target": "#deployment-view", "pad": 8 },
+        { "type": "clearHighlight" }
+      ]
+    }
+  ]
+}

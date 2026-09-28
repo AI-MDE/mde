@@ -1,0 +1,101 @@
+{
+  "title":  "MDE Method Simulator — HR Demo Walkthrough",
+  "model":  "method-simulator",
+  "viewer":  "generated-static",
+  "toc":  "toc.md",
+  "step_schema":  "Sections contain child steps. Each step may point at steps/\u003cstep-id\u003e/step.md.",
+  "sections":  [
+       {
+       "id":  "overview",
+       "title":  "Overview",
+       "file":  "steps/00-overview/step.md"
+       },
+       {
+       "id":  "setup",
+       "title":  "Setup",
+       "file":  "steps/00-setup/step.md"
+       },
+       {
+       "id":  "Reuirements",
+       "title":  "Requirements",
+       "steps":  [
+           {
+             "id":  "ba1",
+             "title":  "Discover Requirements",
+             "file":  "steps/02-business-analysis/ba.md"
+           },
+           {
+             "id":  "ba2",
+             "title":  "Viewing Requirements",
+             "file":  "steps/02-business-analysis/ba2.md"
+           }]       },
+       {
+       "id":  "Design",
+       "title":  "Design",
+       "steps":  [
+           {
+             "id":  "Design1",
+             "title":  "Produce a Design",
+             "file":  "steps/03-design/design.md"
+           },
+           {
+             "id":  "Design2",
+             "title":  "View Design in Dashboard",
+             "file":  "steps/03-design/design2.md"
+           }]
+       },
+       {
+       "id":  "build",
+       "title":  "Build the App",
+       "steps":  [
+           {
+             "id":  "build-backend",
+             "title":  "Build the Backend",
+             "file":  "steps/08-implementation-employee-records/step.md"
+           },
+           {
+             "id":  "view-app",
+             "title":  "View the App",
+             "file":  "steps/09-implement-rest/step.md"
+           }
+        ]
+       },
+       {
+       "id":  "run-examine",
+       "title":  "run and examine",
+       "steps":  [
+           {
+             "id":  "11-manifest-trace",
+             "title":  "Run the App",
+             "file":  "steps/11-manifest-trace/step.md"
+           },
+           {
+             "id":  "12-failure-modes",
+             "title":  "Failure Modes to Provoke",
+             "file":  "steps/12-failure-modes/step.md"
+           },
+           {
+             "id":  "13-acceptance-criteria",
+             "title":  "Acceptance Criteria",
+             "file":  "steps/13-acceptance-criteria/step.md"
+           }
+           ]
+       },
+       {
+       "id":  "reference",
+       "title":  "Reference",
+       "steps":  [
+           {
+             "id":  "14-not-covered",
+             "title":  "What This Walkthrough Does Not Cover",
+             "file":  "steps/14-not-covered/step.md"
+           },
+           {
+             "id":  "15-zip-contents",
+             "title":  "Zip Contents",
+             "file":  "steps/15-zip-contents/step.md"
+           }
+           ]
+       }
+     ]
+}

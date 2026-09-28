@@ -1,0 +1,14 @@
+name: cloudflare
+
+description: Cloudflare-oriented web application starting point.
+
+language: typescript
+runtime: cloudflare-workers
+backend: workers
+api: http-json
+database: d1
+frontend: web
+
+testing:
+  unit: vitest
+  browser: playwright

@@ -1,0 +1,54 @@
+{
+  "type": "meta-model",
+  "name": "UseCase",
+  "artifactType": "use-case",
+  "fileFormat": "json",
+  "cardinality": "one-concept-per-file",
+  "required": [
+    "type",
+    "name",
+    "goal",
+    "steps"
+  ],
+  "properties": {
+    "type": {
+      "const": "use-case"
+    },
+    "name": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "actor": {
+      "type": "string"
+    },
+    "goal": {
+      "type": "string"
+    },
+    "inputs": {
+      "type": "object"
+    },
+    "preconditions": {
+      "type": "array"
+    },
+    "steps": {
+      "type": "array",
+      "description": "Orchestration steps invoking declared semantic operations."
+    },
+    "alternatives": {
+      "type": "array"
+    },
+    "outcome": {
+      "type": "string"
+    }
+  },
+  "authoring": [
+    "Use cases express actor goals and orchestration.",
+    "Do not duplicate business rules in use-case flow.",
+    "Executable steps invoke declared entity operations."
+  ]
+}

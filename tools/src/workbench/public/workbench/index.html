@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Ported from the retired Python Workbench's src/templates/index.html (now
+       framework/workbench.old/src/templates/index.html), Jinja-templated ("{{ }}" / "{% %}")
+       in the original. Full template conversion is deferred (per instruction); this is the
+       minimum de-templating needed to load as static HTML. The multi-project "picker mode" the
+       original branched into here is instead its own separate page now (see
+       public/picker/index.html + src/routes/picker.ts) served only when no project resolves at
+       all — this shell always represents ONE already-resolved project, whichever one main.ts's
+       per-request resolution (registry.ts/request-project.ts) picked for this response; see
+       data-project-root below.
+       The real shell branch is kept, with its two Jinja loops (menus, nav_buttons) left as
+       empty/static containers since app.js populates #tree and the toolbar itself at runtime;
+       remaining {{ }} placeholders are replaced with plain static values. -->
+  <title>MDEX Workbench</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // Apply the persisted theme preference before first paint, so there's no
+    // flash of the wrong theme. "system" (or no stored value) means: leave no
+    // data-theme attribute and let the prefers-color-scheme media query decide.
+    (function () {
+      try {
+        var t = localStorage.getItem('mde-workbench:theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link href="/style.css" rel="stylesheet">
+  <script src="/vendor/mermaid.min.js"></script>
+  <script src="/vendor/cytoscape.min.js"></script>
+</head>
+<!-- data-project-root is stamped server-side (Files.ts's indexHtml()) with THIS project's own
+     appConfigDir on every response — never edit the empty value below directly; it's a template
+     placeholder the server always replaces before this page reaches a browser. -->
+<body data-project-root="">
+  <header>
+    <div class="header-left">
+      <button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-expanded="true" title="Toggle navigation (Ctrl+B)">|||</button>
+      <div class="header-title-block">
+        <h1>MDEX Workbench</h1>
+        <p></p>
+      </div>
+    </div>
+    <div class="review-picker-wrap">
+      <button id="reviewPickerBtn" class="review-picker-btn no-active" type="button" aria-haspopup="true" aria-expanded="false">
+        <span class="review-picker-title">No active review</span>
+        <span class="review-picker-chevron">&#9662;</span>
+      </button>
+      <div id="reviewPickerDropdown" class="review-picker-dropdown" hidden></div>
+    </div>
+    <div class="header-search">
+      <select id="searchScope" title="Search scope">
+        <option value="all">All</option>
+        <option value="specs">Specs</option>
+        <option value="docs">Docs</option>
+        <option value="app">App</option>
+        <option value="method">Method</option>
+        <option value="mde-docs">MDE Docs</option>
+      </select>
+      <input id="searchBox" placeholder="Search..." />
+      <div id="searchResults" class="header-search-results"></div>
+    </div>
+    <div class="current-user-wrap">
+      <button id="currentUserToggle" class="current-user-toggle" type="button" title="Set current user/role — instance-data operations (List/Show/Edit, use-case runs) are role-gated">Set user</button>
+      <div id="currentUserPopover" class="current-user-popover" hidden>
+        <label class="notes-field-label">Name<input id="currentUserName" class="roles-actor-name"></label>
+        <label class="notes-field-label">Role<select id="currentUserRole" class="notes-select"></select></label>
+        <div class="roles-toolbar"><button type="button" id="currentUserSave" class="command-run-btn">Save</button></div>
+      </div>
+    </div>
+    <button type="button" id="aiAssistToggle" class="ai-assist-toggle" title="Ask AI for help on this page" aria-label="Ask AI for help">✨</button>
+  </header>
+
+  <aside id="aiAssistPanel" class="ai-assist-panel" hidden aria-label="AI assist">
+    <div id="aiAssistResizer" class="ai-assist-resizer" role="separator" aria-orientation="vertical" aria-label="Resize AI assist panel"></div>
+    <div id="aiAssistBody" class="ai-assist-body"></div>
+  </aside>
+
+  <main>
+    <aside class="left">
+      <nav class="left-menu-toggle menu-toggle-group" aria-label="Workbench menus" role="tablist">
+        <!-- Populated from app.json's navigation config, not Jinja's `menus` loop — see this
+             Workbench's later reconciliation with the retired React/Carbon Workbench's
+             app.json-driven nav (NavTree.js's grammar). -->
+      </nav>
+      <section id="leftWorkSection" class="left-dashboard-section" data-menu-scope="work" hidden>
+        <button
+          id="timelineNav"
+          class="home-link nav-shortcut"
+          type="button"
+          data-nav-kind="timeline"
+          aria-label="Timeline"
+        >
+          <span>Timeline</span>
+        </button>
+        <button
+          id="currentNav"
+          class="home-link nav-shortcut"
+          type="button"
+          data-nav-kind="current"
+          aria-label="Current"
+        >
+          <span>Current</span>
+        </button>
+        <div class="folder folder-toggle work-tree-folder" id="reviewsNav" data-work-tree="reviews">
+          <span class="chevron">▸</span>
+          <span class="folder-label">Reviews</span>
+        </div>
+        <div class="folder-children" id="reviewsNavChildren" style="display:none">
+          <p class="empty-state work-tree-loading">Loading…</p>
+        </div>
+
+        <div class="folder folder-toggle work-tree-folder" id="releasesNav" data-work-tree="releases">
+          <span class="chevron">▸</span>
+          <span class="folder-label">Releases</span>
+        </div>
+        <div class="folder-children" id="releasesNavChildren" style="display:none">
+          <p class="empty-state work-tree-loading">Loading…</p>
+        </div>
+
+        <div class="folder folder-toggle work-tree-folder" id="gitIssuesNav" data-work-tree="git-issues">
+          <span class="chevron">▸</span>
+          <span class="folder-label">Git Issues</span>
+        </div>
+        <div class="folder-children" id="gitIssuesNavChildren" style="display:none">
+          <p class="empty-state work-tree-loading">Loading…</p>
+        </div>
+      </section>
+      <section class="left-scroll-section">
+        <button id="annotationCountBtn" class="annotation-tree-count" type="button" data-testid="annotation-count" title="Show all annotations">0 notes</button>
+        <!-- nav_buttons (Jinja loop) dropped — same reasoning as the menus nav above. -->
+        <div id="tree" class="tree"></div>
+      </section>
+      <section class="left-dashboard-section left-dashboard-section-row" data-menu-scope="knowledge">
+        <button
+          id="typesNav"
+          class="home-link nav-shortcut"
+          type="button"
+          data-nav-kind="types"
+          aria-label="Types"
+        >
+          <span>Types</span>
+        </button>
+        <button
+          id="tagsNav"
+          class="home-link nav-shortcut"
+          type="button"
+          data-nav-kind="tags"
+          aria-label="Tags"
+        >
+          <span>Tags</span>
+        </button>
+        <button
+          id="graphNav"
+          class="home-link nav-shortcut"
+          type="button"
+          data-nav-kind="graph"
+          aria-label="Graph"
+        >
+          <span>Graph</span>
+        </button>
+      </section>
+      <section class="left-footer-section">
+        <div id="indexStatus" class="index-status" title="Workbench index status">
+          <span class="index-status-spinner" aria-hidden="true"></span>
+          <span class="index-status-text">v0</span>
+        </div>
+        <label class="theme-toggle" title="Color theme">
+          <span class="theme-toggle-label">Theme</span>
+          <select id="themeToggle">
+            <option value="system">Auto</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+      </section>
+      <div class="left-version-tag" title="Workbench version">workbench</div>
+      <div id="appConfigPathTag" class="left-appconfig-tag" title=""></div>
+    </aside>
+
+    <div id="leftResizer" class="col-resizer col-resizer-left" role="separator" aria-orientation="vertical" aria-label="Resize left panel"></div>
+
+    <section class="center">
+      <div class="doc-toolbar">
+        <div class="doc-toolbar-titles">
+          <strong id="docTitle">Select a file</strong>
+          <nav id="docBreadcrumb" class="doc-breadcrumb" aria-label="Breadcrumb"></nav>
+        </div>
+        <button id="docLiveBtn" type="button" class="doc-toolbar-icon-btn" title="Open the live version of this artifact" hidden>⚡ Live</button>
+        <button id="annotationMode" class="doc-toolbar-icon-btn annotation-bar-btn" type="button" data-testid="annotation-mode" title="Annotate">Annotate</button>
+        <button id="docEditToggle" type="button" class="doc-toolbar-icon-btn" title="Edit" hidden aria-label="Edit">✏️</button>
+        <button id="docEditSave" type="button" class="doc-toolbar-text-btn doc-toolbar-text-btn-primary" hidden>Save</button>
+        <button id="docEditCancel" type="button" class="doc-toolbar-text-btn" hidden>Cancel</button>
+        <button id="docTocToggle" type="button" class="doc-toolbar-icon-btn" title="Table of contents" hidden aria-label="Table of contents">📑</button>
+      </div>
+      <div class="doc-body">
+        <article id="doc"></article>
+        <textarea id="docEditor" class="doc-editor" hidden spellcheck="false"></textarea>
+        <!-- Floating, dynamic TOC: generated client-side from the current
+             file's own H1-H3 headings — only shown when there's more than a
+             couple, and only while toggled open. -->
+        <nav id="docToc" class="doc-toc" aria-label="Table of contents" hidden>
+          <div class="doc-toc-header">
+            <span>Contents</span>
+            <button id="docTocClose" type="button" class="doc-toc-close" aria-label="Close table of contents">×</button>
+          </div>
+          <ul id="docTocList" class="doc-toc-list"></ul>
+        </nav>
+      </div>
+      <!-- Persistent host for the live-app iframe: kept across view switches so
+           returning to the App view is instant and the running app/its in-app
+           route are preserved. Hidden (display:none) when another view is open. -->
+      <div id="appHost" hidden></div>
+    </section>
+
+    <div id="rightResizer" class="col-resizer col-resizer-right" role="separator" aria-orientation="vertical" aria-label="Resize right panel"></div>
+
+    <aside class="right">
+      <section class="right-header">
+        <div class="right-tabs" role="tablist" aria-label="Right panel">
+          <button id="rightTabDetails" class="right-tab active" type="button" role="tab"
+                  aria-selected="true" data-right-tab="details">Details</button>
+          <button id="rightTabSystem" class="right-tab" type="button" role="tab"
+                  aria-selected="false" data-right-tab="system" hidden>System</button>
+        </div>
+        <button id="rightToggle" class="right-toggle" type="button" aria-label="Collapse right panel" title="Collapse right panel">>></button>
+      </section>
+
+      <!-- Details (per-file metadata: type, git status, dates, size,
+           referenced-by grouped by concept type, tags) plus the former
+           Trace tab's traceability/git-history/changed-files content,
+           merged in here rather than kept as a separate tab. -->
+      <div id="right-pane-details" class="right-pane" data-right-pane="details" hidden>
+        <section id="details-section">
+          <div id="detailsPanel" class="right-details-panel"></div>
+        </section>
+
+        <!-- This page's annotations (element-anchored notes on the current
+             file only). The editor here is the SAME editor the old
+             Annotations tab had (same ids) -- moved, not duplicated.
+             Placed ABOVE the Review section per instruction. -->
+        <section id="details-page-annotations-section" data-annotations-ui>
+          <h3>Annotations on this page</h3>
+          <div id="annotationSavedTo" class="annotation-saved-to" data-testid="annotation-saved-to" hidden></div>
+          <div id="annotationEditor" class="annotation-editor" data-testid="annotation-editor" hidden>
+            <div id="annotationTargetMeta" class="annotation-target-meta"></div>
+            <textarea id="annotationNote" data-testid="annotation-note" rows="3" placeholder="Reviewer note..."></textarea>
+            <div id="annotationScreenshotPreview" class="annotation-screenshot-preview" hidden>
+              <img id="annotationScreenshotImg" alt="Captured screenshot">
+              <button id="annotationScreenshotRemove" type="button" class="annotation-screenshot-remove" title="Remove screenshot" aria-label="Remove screenshot">×</button>
+            </div>
+            <div class="annotation-editor-actions">
+              <button id="annotationScreenshot" type="button" data-testid="annotation-screenshot" title="Attach a screenshot">📷 Screenshot</button>
+              <button id="annotationSave" type="button" data-testid="annotation-save">Save</button>
+              <button id="annotationCancel" type="button">Cancel</button>
+              <button id="annotationDelete" type="button" class="annotation-delete-action" disabled>Delete</button>
+              <button id="annotationDone" type="button" class="annotation-close-action" disabled>Close</button>
+            </div>
+          </div>
+          <ul id="detailsPageAnnotationList" class="annotation-list"></ul>
+          <p id="annotationActiveNote" class="annotation-active-note"></p>
+        </section>
+
+        <!-- Per-page review status/note/prev-next: shown only while a
+             review is active (see reviewState.activeReviewId, set via the
+             header Review picker or the Work tree's Reviews node) -- moved
+             here from the old Annotations-tab review panel, which is gone. -->
+        <section id="pageReview" class="page-review" data-testid="page-review" hidden>
+          <h3>Review</h3>
+          <div id="reviewProgress" class="review-progress"></div>
+          <label class="review-only-modified" for="reviewOnlyModified">
+            <input id="reviewOnlyModified" type="checkbox" data-testid="review-only-modified">
+            Show only modified
+          </label>
+          <div class="page-review-nav" data-testid="page-review-nav">
+            <button type="button" id="pageReviewPrev" data-testid="page-review-prev" title="Previous concept in this review" aria-label="Previous concept in this review">&larr;</button>
+            <span id="pageReviewCounter" class="page-review-counter" data-testid="page-review-counter"></span>
+            <button type="button" id="pageReviewNext" data-testid="page-review-next" title="Next concept in this review" aria-label="Next concept in this review">&rarr;</button>
+          </div>
+          <label for="pageReviewStatus">Concept review status</label>
+          <select id="pageReviewStatus" data-testid="page-review-status">
+            <option value="Not reviewed">Not reviewed</option>
+            <option value="Looks correct">Looks correct</option>
+            <option value="Needs change">Needs change</option>
+            <option value="Needs clarification">Needs clarification</option>
+            <option value="Not applicable">Not applicable</option>
+          </select>
+          <label for="pageReviewNote">Review notes</label>
+          <textarea id="pageReviewNote" data-testid="page-review-note" rows="3" placeholder="Finding, evidence, or proposed correction..."></textarea>
+          <details id="pageReviewDiff" class="page-review-diff" data-testid="page-review-diff" open>
+            <summary>Changes in this page</summary>
+            <div id="pageReviewDiffBody" class="page-review-diff-body"></div>
+          </details>
+        </section>
+
+        <section id="trace-section" hidden>
+          <div id="tracePanel" class="right-trace-panel"></div>
+        </section>
+
+        <section id="history-section" hidden>
+          <h2>Git history</h2>
+          <ul id="historyList" class="history-list"></ul>
+        </section>
+
+        <section>
+          <div id="selected"></div>
+        </section>
+
+        <section id="changes-section" hidden>
+          <div class="changes-header">
+            <h2>Changed files</h2>
+            <div class="changes-actions">
+              <button id="changesRefresh" type="button" class="changes-btn">Refresh</button>
+              <button id="changesDismiss" type="button" class="changes-btn changes-dismiss">x</button>
+            </div>
+          </div>
+          <ul id="changesList" class="changes-list"></ul>
+        </section>
+      </div>
+
+      <!-- System: server/runtime info (app name, persistence, current role, model
+           counts) -- notes.txt #3. Separate from Details (per-file metadata), which
+           it leaves untouched. -->
+      <div id="right-pane-system" class="right-pane" data-right-pane="system" hidden>
+        <section>
+          <h2>System</h2>
+          <div id="systemInfoPanel" class="right-details-panel"></div>
+        </section>
+      </div>
+    </aside>
+
+    <button id="rightExpand" class="right-expand" type="button" aria-label="Show right panel" title="Show right panel"><<</button>
+  </main>
+
+  <dialog id="reviewCreateDialog" class="review-create-dialog" data-testid="review-create-dialog">
+    <form id="reviewCreateForm" class="review-create-form" method="dialog" data-testid="review-create-form">
+      <h3 id="reviewCreateDialogTitle">Create a Review</h3>
+      <label for="reviewTitle">Title</label>
+      <input id="reviewTitle" data-testid="review-title" placeholder="e.g. Requirements + Architecture review">
+      <label>Scope</label>
+      <div id="reviewScopeOptions" class="review-scope-options" data-testid="review-scope-options"></div>
+      <label for="reviewBaselineCommit">Baseline commit</label>
+      <select id="reviewBaselineCommit" data-testid="review-baseline-commit"></select>
+      <label for="reviewTargetCommit">Target commit</label>
+      <select id="reviewTargetCommit" data-testid="review-target-commit"></select>
+      <div class="review-create-actions">
+        <button id="reviewCreateSubmit" type="button" data-testid="review-create-submit">Create</button>
+        <button id="reviewCreateCancel" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Create Pull Request Package: stages + commits the CURRENT working-tree
+       diff (git status), locally only — no branch, no push, no GitHub call.
+       Once committed, the new commit can be opened as a Review (any two
+       commits) — packaging and reviewing are separate, composable steps. -->
+  <dialog id="prPackageDialog" class="review-create-dialog" data-testid="pr-package-dialog">
+    <form id="prPackageForm" class="review-create-form" method="dialog" data-testid="pr-package-form">
+      <h3>Create Pull Request Package</h3>
+      <p class="pr-package-hint">Stages and commits the selected files locally. No branch is created and nothing is pushed.</p>
+      <label>Files</label>
+      <div id="prPackageFiles" class="pr-package-files" data-testid="pr-package-files"></div>
+      <label for="prPackageMessage">Commit message</label>
+      <textarea id="prPackageMessage" data-testid="pr-package-message" rows="3" placeholder="Describe what this package contains…"></textarea>
+      <p id="prPackageError" class="pr-package-error" hidden></p>
+      <div class="review-create-actions">
+        <button id="prPackageSubmit" type="button" data-testid="pr-package-submit">Commit</button>
+        <button id="prPackageCancel" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Shown after a successful package commit: offers to open the new commit
+       as a Review (baseline = parent commit, target = the new commit). -->
+  <dialog id="prPackageDoneDialog" class="review-create-dialog" data-testid="pr-package-done-dialog">
+    <div class="review-create-form">
+      <h3>Package committed</h3>
+      <p id="prPackageDoneSummary" class="pr-package-hint"></p>
+      <div class="review-create-actions">
+        <button id="prPackageOpenAsReview" type="button" data-testid="pr-package-open-as-review">Open as Review</button>
+        <button id="prPackageDoneClose" type="button">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/guide.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

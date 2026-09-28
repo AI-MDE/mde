@@ -1,0 +1,307 @@
+// Shared initiative initialization for the CLI and Workbench.
+import fs from 'node:fs';
+import { resolveMdeDirectory, workbenchRoot } from '../paths.mjs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+function exists(p) { try { return fs.existsSync(p); } catch { return false; } }
+function isFile(p) { try { return fs.statSync(p).isFile(); } catch { return false; } }
+function isDir(p) { try { return fs.statSync(p).isDirectory(); } catch { return false; } }
+
+// --- catalogs (stacks / strategies / architectures) -----------------------------------------
+
+// Every field a preset YAML may declare, in display order — presets are small, flat key: value
+// files (see each catalog's own README.md), so a hand-rolled parser is enough; no YAML
+// dependency needed for this shape. `testing`/`layers`-style nested blocks are read separately
+// by whichever catalog actually uses them (parseStackYaml keeps testing.*, parseArchitectureYaml
+// keeps layers as a list) rather than taught to this generic pass.
+function parseFlatYaml(text) {
+  const flat = {};
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^([a-zA-Z][\w-]*):\s*(.*)$/);
+    if (!m) continue;
+    const [, key, value] = m;
+    if (value.trim() === '' ) continue; // a nested block's header line (e.g. "testing:") — skip
+    flat[key] = value.trim();
+  }
+  return flat;
+}
+
+function parseYamlList(text, key) {
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((l) => new RegExp(`^${key}:\\s*$`).test(l));
+  if (start < 0) return [];
+  const items = [];
+  for (let i = start + 1; i < lines.length; i++) {
+    const m = lines[i].match(/^\s*-\s*(.+)$/);
+    if (!m) break;
+    items.push(m[1].trim());
+  }
+  return items;
+}
+
+function listPresets(dir, { withLayers = false } = {}) {
+  if (!exists(dir)) return [];
+  return fs.readdirSync(dir)
+    .filter((f) => f.endsWith('.yaml'))
+    .map((f) => {
+      const id = f.replace(/\.yaml$/, '');
+      const text = fs.readFileSync(path.join(dir, f), 'utf8');
+      const parsed = parseFlatYaml(text);
+      const preset = { ...parsed, id, description: parsed.description || '', default: parsed.default === 'true' };
+      if (withLayers) preset.layers = parseYamlList(text, 'layers');
+      return preset;
+    })
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function parseStrategyMd(text) {
+  const title = text.match(/^#\s+(.+)$/m)?.[1]?.trim() || '';
+  const purpose = text.match(/^## Purpose\s*\n+([^\n]+)/m)?.[1]?.trim() || '';
+  return { title, description: purpose };
+}
+
+export function listStackPresets(frameworkDir) {
+  return listPresets(path.join(resolveMdeDirectory(frameworkDir), 'method', 'defaults', 'stacks'));
+}
+
+export function listArchitecturePresets(frameworkDir) {
+  return listPresets(path.join(resolveMdeDirectory(frameworkDir), 'method', 'defaults', 'architectures'), { withLayers: true });
+}
+
+export function listStrategyPresets(frameworkDir) {
+  const dir = path.join(resolveMdeDirectory(frameworkDir), 'method', 'defaults', 'strategies');
+  if (!exists(dir)) return [];
+  return fs.readdirSync(dir)
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => {
+      const id = f.replace(/\.md$/, '');
+      const parsed = parseStrategyMd(fs.readFileSync(path.join(dir, f), 'utf8'));
+      return { id, file: path.join(dir, f), ...parsed };
+    })
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+// Suggested Goal phrasings for the wizard's radio list (mockup's "Suggested goals") — plain
+// templates filled with the application name; "Custom" is always the free-text fallback and is
+// not part of this list.
+export function suggestedGoals(name) {
+  return [
+    `Build the initial ${name} application from requirements.`,
+    `Define and validate the ${name} application requirements.`,
+    `Prototype the ${name} application.`,
+    `Extend an existing ${name} application.`,
+  ];
+}
+
+// --- git -------------------------------------------------------------------------------------
+
+// timeout is required on every one of these: spawnSync blocks Node's entire single-threaded
+// event loop until the child exits, so a git call that hangs for any reason (a stale
+// index.lock, a credential helper prompting for input that never arrives, a stalled
+// filesystem/antivirus scan) freezes the whole wizard server — every open tab, every other
+// request — indefinitely. Confirmed live: this was the actual cause of the wizard's "Failed to
+// fetch" on step 6 (a git call hung inside POST /wizard/create, the server stopped responding
+// entirely, and the browser's fetch eventually gave up with a network-level error, not an HTTP
+// error status). Same fix already applied to VcsService/ReviewsService/FileService/routes.js's
+// execFileSync calls; this file's spawnSync calls needed it too.
+const GIT_TIMEOUT_MS = 10_000;
+export function haveGit() { return spawnSync('git', ['--version'], { stdio: 'ignore', timeout: GIT_TIMEOUT_MS }).status === 0; }
+function git(cwd, args) { return spawnSync('git', args, { cwd, stdio: 'ignore', timeout: GIT_TIMEOUT_MS }); }
+function gitOut(cwd, args) {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', timeout: GIT_TIMEOUT_MS });
+  return result.status === 0 ? result.stdout.trim() : null;
+}
+
+// What the git step needs to show/decide BEFORE the user commits to an answer: is this folder
+// already inside a repository, and if so, what's its current branch. Both the CLI (which only
+// ever auto-detects) and the wizard (which shows this as the pre-selected radio/branch state)
+// call this with the same result.
+export function detectGit(project) {
+  if (!haveGit()) return { gitAvailable: false, insideRepo: false, currentBranch: null };
+  const insideRepo = git(project, ['rev-parse', '--is-inside-work-tree']).status === 0;
+  const currentBranch = insideRepo ? gitOut(project, ['branch', '--show-current']) : null;
+  return { gitAvailable: true, insideRepo, currentBranch };
+}
+
+// gitOptions: { mode: "existing" | "init" | "none", branch?: string, commit?: boolean }.
+// "existing" assumes detectGit() already found insideRepo true and does nothing repo-shaping.
+// "init" creates a new repository (refuses to double-init if one already exists — same
+// safety property the CLI-only version had). "none" skips git entirely. `branch`, given for
+// "init", sets the initial branch name (default "main"); for "existing", optionally creates
+// and checks out a NEW working branch from the current one (never renames/force-checks-out).
+// Returns { freshRepo, branchCreated } so the caller knows whether a baseline commit is
+// meaningful and what actually happened, for status reporting.
+function applyGitOptions(project, gitOptions) {
+  const mode = gitOptions?.mode || 'none';
+  if (mode === 'none') return { freshRepo: false, branchCreated: null };
+  if (mode === 'init') {
+    if (git(project, ['rev-parse', '--is-inside-work-tree']).status === 0) return { freshRepo: false, branchCreated: null }; // already a repo — never double-init
+    const branch = gitOptions?.branch?.trim() || 'main';
+    const result = git(project, ['init', '-q', '-b', branch]);
+    return { freshRepo: result.status === 0, branchCreated: result.status === 0 ? branch : null };
+  }
+  // mode === "existing"
+  if (gitOptions?.branch?.trim()) {
+    const branch = gitOptions.branch.trim();
+    const created = git(project, ['checkout', '-q', '-b', branch]);
+    return { freshRepo: false, branchCreated: created.status === 0 ? branch : null };
+  }
+  return { freshRepo: false, branchCreated: null };
+}
+
+function baselineCommit(project, message) {
+  git(project, ['add', '-A']);
+  return git(project, ['commit', '-q', '-m', message]).status === 0;
+}
+
+// --- file contents -----------------------------------------------------------------------
+
+// FRAMEWORK_DIR expressed as a POSIX-style relative path from `from` — used for every
+// ".../method|docs|workbench/..." pointer in mde.json, which context.ts's resolveAppPath
+// resolves relative to mde.json's own folder. path.relative() handles this correctly and
+// portably (a prior hand-rolled batch version of this arithmetic was the actual bug behind an
+// early mde.json's broken " /method/..." paths — plain path.relative() replaces it).
+export function relFrameworkPath(project, frameworkDir) {
+  const rel = path.relative(project, frameworkDir).split(path.sep).join('/');
+  return rel || '.';
+}
+
+function appJsonContents(name, frameworkRel, stack, mdeRel, workbenchRel) {
+  const specs = {
+    entities: 'specs/requirements/entities',
+    useCases: 'specs/requirements/use-cases',
+    pages: 'specs/design/pages',
+    roles: 'specs/requirements/roles',
+    notes: 'work/notes/annotations.jsonl',
+    architecture: 'specs/architecture/overview.md',
+    features: `${mdeRel}/method/metamodel/features.json`,
+    data: 'app/data/data.json',
+    seed: 'app/data/seed.json',
+  };
+  const application = {
+    name, title: name, version: '1.0.0', description: name,
+    specs,
+  };
+  return {
+    type: 'workbench-config',
+    Application: application,
+    navigation: {
+      'Application Specs': { Requirements: 'specs/requirements', Design: 'specs/design', Architecture: 'specs/architecture' },
+      Work: 'work',
+      'MDE Framework': { Docs: `${mdeRel}/docs`, Method: `${mdeRel}/method` },
+    },
+    views: {
+      Requirements: `${workbenchRel}/views/requirements.md`,
+      Design: `${workbenchRel}/views/design.md`,
+      Architecture: `${workbenchRel}/views/architecture.md`,
+      Work: `${workbenchRel}/views/work.md`,
+    },
+  };
+}
+
+function goalMdContents(name, requirements, goalText) {
+  const lines = [
+    '---', 'type: goal', `title: ${name}`, '---', '',
+    '# Goal', '',
+    goalText?.trim() || `Build the initial ${name} application from requirements.`, '',
+  ];
+  return lines.join('\n');
+}
+
+function statusMdContents() {
+  return `---\ntype: status\n---\n\n# Status\n\n## Progress\n\nNot started.\n\n## Next\n\nRead the Goal and Specs, then begin.\n`;
+}
+
+// specs/requirements/domain.md: seeded from the wizard's requirements statement (a real, if
+// minimal, starting Requirements Spec — see metamodel/requirements.md's "Domain" section) — a
+// separate document from work/goal.md's Goal text, per this session's "two separate fields"
+// decision: a requirements statement is a starting point for durable Specs, not the Goal itself.
+function domainMdContents(name, requirements) {
+  return `---\ntype: domain\ntitle: ${name}\n---\n\n# Domain\n\n## Purpose\n\n${requirements?.trim() || 'Not yet described.'}\n\n## Scope / Boundaries\n\nNot yet described.\n`;
+}
+
+function bootstrapMdContents(name) {
+  return `# ${name}\n\nRead mde.json to locate Specs, App, Work, and Method. Follow the bootstrap.md in the referenced Method directory.\n`;
+}
+
+function agentsMdContents() {
+  return `# AI Agent Instructions\n\nRead \`bootstrap.md\` before doing anything else in this project.\n`;
+}
+
+function gitignoreContents() {
+  return [
+    '# Runtime-generated (created on first save/request; see framework/workbench context.ts)',
+    '/logs/', '',
+  ].join('\n');
+}
+
+// --- createApp ---------------------------------------------------------------------------
+
+/**
+ * Creates a new MDEX application in `project`. Refuses (returns { ok: false }) if mde.json
+ * already exists there — never overwrites. All inputs are already-resolved values (a preset
+ * object or null, plain strings) — no prompting, no HTTP, no stdin; the caller (mde-cli.mjs's
+ * terminal prompts, or the wizard's HTTP handler) is responsible for collecting them.
+ *
+ * @param {object} opts
+ * @param {string} opts.project - absolute path to the application folder (created if missing)
+ * @param {string} opts.frameworkDir - absolute path to framework/ (this repo's checkout)
+ * @param {string} [opts.name] - defaults to the folder's own name
+ * @param {string} [opts.requirements] - free-text requirements statement (seeds specs/requirements/domain.md)
+ * @param {string} [opts.goal] - free-text Goal (defaults to a generated "Build the initial ... " sentence)
+ * @param {{id:string,file:string}|null} [opts.strategy] - from listStrategyPresets()
+ * @param {{id:string,layers?:string[]}|null} [opts.architecture] - from listArchitecturePresets()
+ * @param {{id:string}|null} [opts.stack] - from listStackPresets()
+ * @param {{mode:"existing"|"init"|"none", branch?:string, commit?:boolean}} [opts.gitOptions]
+ * @returns {{ ok: boolean, error?: string, created?: string[], freshRepo?: boolean, committed?: boolean }}
+ */
+export function createApp(opts) {
+  const { project, frameworkDir } = opts;
+  fs.mkdirSync(project, { recursive: true });
+
+  const appJsonPath = path.join(project, 'mde.json');
+  if (isFile(appJsonPath)) {
+    return { ok: false, error: `mde.json already exists: ${appJsonPath}` };
+  }
+
+  const name = opts.name?.trim() || path.basename(project);
+  const frameworkRel = relFrameworkPath(project, frameworkDir);
+  const mdeRel = relFrameworkPath(project, resolveMdeDirectory(frameworkDir));
+  const workbenchRel = relFrameworkPath(project, workbenchRoot);
+  const created = [];
+  const write = (relPath, contents) => {
+    const full = path.join(project, relPath);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, contents);
+    created.push(relPath);
+  };
+
+  // git init (if requested) BEFORE writing anything, so a genuinely fresh repository's baseline
+  // commit (below) captures every file this call creates from a clean start.
+  const { freshRepo, branchCreated } = applyGitOptions(project, opts.gitOptions);
+
+  write('app/workbench.json', JSON.stringify(appJsonContents(name, frameworkRel, opts.stack, mdeRel, workbenchRel), null, 2) + '\n');
+  write('mde.json', JSON.stringify({ type: 'mde', specs: './specs', app: './app', work: './work', method: `${mdeRel}/method` }, null, 2) + '\n');
+  fs.mkdirSync(path.join(project, 'specs'), { recursive: true });
+  write('bootstrap.md', bootstrapMdContents(name, mdeRel));
+  write('AGENTS.md', agentsMdContents());
+  write('work/goal.md', goalMdContents(name, opts.requirements, opts.goal));
+  const strategyLink = opts.strategy ? `[${opts.strategy.title || opts.strategy.id}](${relFrameworkPath(path.join(project, 'work'), opts.strategy.file)})` : 'No Strategy selected.';
+  write('work/current.md', `# Current Work\n\n## Strategy\n\n${strategyLink}\n`);
+  write('work/current/status.md', statusMdContents());
+  fs.mkdirSync(path.join(project, 'work', 'current', 'notes'), { recursive: true });
+  fs.mkdirSync(path.join(project, 'work', 'current', 'reviews'), { recursive: true });
+  fs.mkdirSync(path.join(project, 'work', 'current', 'logs'), { recursive: true });
+  write('specs/requirements/domain.md', domainMdContents(name, opts.requirements));
+  if (opts.architecture || opts.stack) write('specs/architecture/overview.md', `---\ntype: architecture\ntitle: Application architecture\n---\n\n# Application architecture\n\n## Decision or principle\n\n${opts.architecture ? `Selected architecture: ${opts.architecture.id}.` : ''}\n\n${opts.stack ? `Selected stack: ${opts.stack.id}.` : ''}\n`);
+  const gitignorePath = path.join(project, '.gitignore');
+  if (!isFile(gitignorePath)) write('.gitignore', gitignoreContents());
+
+  let committed = false;
+  if (opts.gitOptions?.commit !== false && opts.gitOptions?.mode !== 'none') {
+    committed = baselineCommit(project, 'mde init');
+  }
+
+  return { ok: true, created, freshRepo, branchCreated, committed, name, frameworkRel };
+}

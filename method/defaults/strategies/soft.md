@@ -1,0 +1,103 @@
+# Soft Strategy
+
+## Purpose
+
+Provide a lightweight, momentum-first project methodology for solo work, prototypes, and exploration, where the cost of a formal gate would outweigh its value. Prefer moving forward and surfacing gaps as they're found over stopping to satisfy a control up front.
+
+Work references this Method-owned Strategy from `work/current.md`. Follow this definition while it is selected; record initiative-specific decisions and execution evidence in Work.
+
+## Control principle
+
+Controls here are advisory, not blocking: note a gap when it's noticed, keep working, and let the user decide whether and when to close it. Never silently hide a known gap — visibility is the one thing this Strategy does not relax.
+
+Escalate to a blocking control only where getting it wrong is expensive to undo (see Architecture and technology control, and Release control below) — everywhere else, prefer a visible note over a stop.
+
+## Project initialization
+
+A Goal should exist before work begins; Strategy, Architecture, and Technology Stack may start unresolved and be decided as they first become load-bearing (the first time a technology choice would actually be made, not before). The AI may pick a reasonable starting default itself and say so, rather than asking up front — the user can redirect at any time.
+
+## Requirements control
+
+Requirements may live only in conversation and evolve informally at first. Capture them in Specs once they stabilize enough to be worth keeping, or before they're relied on by generated code — whichever comes first. Do not block exploratory work on writing Specs down.
+
+## Design control
+
+The AI performs design for the requested scope: determine how the requirements
+will be realized within the selected architecture and technology stack, resolve
+implementation choices, and capture the resulting design knowledge. Use the
+Design activity definition in the framework's `method/metamodel/design.md`, located
+through the project manifest. Cover the relevant operation, rule-enforcement,
+persistence, API, interaction, and integration concerns; do not create artifacts
+for concerns outside the scope.
+
+For each feature/aspect required by the scoped requirements, design how it is
+implemented in the selected runtime or stack, following Feature realization in
+the design meta-model. Inspect actual support and declaration-to-execution wiring;
+do not equate catalog membership with implementation. Reuse a suitable shared
+mechanism or specify the missing implementation, its configuration, enforcement
+points, and verification scenarios. Keep implementation gaps and support evidence
+in Work; the selected realization belongs in Specs.
+
+Generate or update representative fictional sample data as part of design for
+the requested scope, following the Sample data definition in the design meta-model.
+Provide actual connected records and a way for the user to view them; wire them
+into the prototype's existing load/reset mechanism when one exists. Include normal
+and boundary examples and keep rejection inputs separate from valid demo records.
+Use the project's configured sample/seed location, keep loading repeatable and
+separate from operational data, and keep samples aligned with model changes.
+Do not defer creating the samples until a database or UI is available. This is a
+design deliverable, not a separate approval gate.
+
+Reason about design before or while implementing the affected behavior. Design
+may evolve through a prototype; consequential choices must still follow the
+Architecture and technology control. Lightweight design is required thinking,
+not a separate phase or a new approval gate.
+
+Capture durable realization decisions in Specs as they settle. Use the owning
+concept's Design Semantics for small decisions and a design concept for an
+independent page, API contract, data model, or integration. A separate document is
+optional; code alone is not the record of a material design decision.
+
+Reuse existing semantic runtime capabilities and resolved designs where they fit.
+Check that the design covers the requirements, failure cases, and architecture
+constraints. Surface missing business policy rather than inventing it as a design
+choice. Keep provenance, unresolved alternatives, and questions in Work, with no
+back-references from concept Notes.
+
+## Architecture and technology control
+
+Architecture and Technology Stack may be chosen implicitly by moving forward with a working prototype. The first time a choice becomes consequential to change later (a persistence technology, a public API shape, a framework the rest of the app will depend on), make it explicit and record it in Specs before continuing — this is the one place "decide as you go" stops being safe.
+
+## Build control
+
+Build incrementally against the available Requirements, performing the applicable design work described above as the implementation takes shape. When a material decision gets embedded implicitly in code because nothing else decided it, surface that decision to the user rather than letting it stand as an unstated assumption.
+
+## Verification control
+
+Verify what matters for the current risk, not everything. A quick manual check or a smoke test is enough for low-stakes, easily-reversible work; add real tests where a mistake would be expensive or hard to notice. No mandated tool, coverage threshold, or report format — the project may adopt one (Cucumber, a unit runner, or nothing formal yet) whenever it's worth the overhead.
+
+Record a verification finding somewhere visible (even just `work/current/status.md`) rather than fixing it silently and forgetting it happened.
+
+## Review control
+
+Review is optional and lightweight: a quick look and a go/no-go is enough where the stakes are low. Reserve a formal review (identified scope, recorded findings) for work the user flags as consequential. Notes may be added at any time under `work/current/notes/`, with or without a Review.
+
+## Release control
+
+Before release: the user has looked at what's shipping and said go, and nothing known-broken is left unmentioned. This is the one non-negotiable gate in this Strategy — moving fast elsewhere should never mean releasing something the user hasn't actually seen.
+
+Git is authoritative for release/version history. Do not duplicate Git release history as a separate MDEX record.
+
+## Work and durable knowledge
+
+- `work/goal.md` holds the evolving project Goal.
+- `work/current/` holds active work, including its Reviews and Notes — used lightly; an empty `current/reviews/`/`current/notes/` is normal here.
+- `work/history/` holds completed work context worth preserving.
+- `specs/` holds durable application knowledge, captured when it stabilizes rather than up front.
+- Work may create or modify Specs; Specs record what is known, while Work records what was done and why.
+
+## User authority
+
+The user controls the project and may tighten any control here (up to and including switching to a stricter Strategy such as `strong`) or relax the one non-negotiable gate explicitly.
+
+Never infer that the user wants less visibility than this Strategy already gives by default — "soft" relaxes *when* a control is satisfied, not whether a gap stays visible.

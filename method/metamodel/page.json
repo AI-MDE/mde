@@ -1,0 +1,92 @@
+{
+  "type": "meta-model",
+  "name": "Page",
+  "artifactType": "page",
+  "fileFormat": "json",
+  "cardinality": "one-concept-per-file",
+  "required": [
+    "type",
+    "id",
+    "entity",
+    "name",
+    "view"
+  ],
+  "properties": {
+    "type": {
+      "const": "page"
+    },
+    "id": {
+      "type": "string"
+    },
+    "entity": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "view": {
+      "type": "string"
+    },
+    "panels": {
+      "type": "array",
+      "description": "Panels displayed by the page. A panel may expose controls."
+    },
+    "actions": {
+      "type": "object",
+      "description": "Named semantic actions exposed by the page. Controls reference these actions rather than embedding business behavior."
+    },
+    "layout": {
+      "type": "object"
+    }
+  },
+  "action": {
+    "required": [
+      "invoke"
+    ],
+    "properties": {
+      "label": {
+        "type": "string"
+      },
+      "panel": {
+        "type": "string"
+      },
+      "invoke": {
+        "oneOf": [
+          {
+            "kind": "operation",
+            "required": [
+              "entity",
+              "operation"
+            ],
+            "properties": {
+              "entity": {
+                "type": "string"
+              },
+              "operation": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "kind": "use-case",
+            "required": [
+              "useCase"
+            ],
+            "properties": {
+              "useCase": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "authoring": [
+    "A page exposes semantic behavior; it does not implement business behavior.",
+    "Use operation invocation for a direct entity operation.",
+    "Use use-case invocation when the user is starting a goal-oriented orchestration.",
+    "Controls refer to named page actions.",
+    "Authorization and business rules remain in the governed semantic model."
+  ]
+}

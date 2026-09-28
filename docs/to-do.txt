@@ -1,0 +1,334 @@
+Work View:
+
+Goal Same as now 
+
+Show Questions If file exists and 
+
+Next:
+    Show Next Task
+Progress
+    list as a table in reverse order (most recent first)
+
+
+Workflow 
+--------
+Work Home Page
+
+Show Progress
+If questions.md exists; ask me to view and edit
+Show Next 
+Allow me invoke AI as a command (see /mde/dev/.mde/workbench)
+
+
+
+Annotations:
+------------
+1 Next to Review Bar at top and before search add Annotation Bar
+Annotation Bar
+--------------
+2    [Annotate] Button , [] Show list # of annotations on click display all annotations on the main page
+3   IF show is on, show an icon next to concepts that has annotation
+
+Details Tab
+-----------
+4    If current page has any annotations show them here
+
+5   Remove Annotations Tab
+
+
+Workflows / Goals
+
+A:  Business Analysis (BACM)
+
+G:  Greenfield New Application 
+
+B:  Brownfield Existing Application
+
+E:  Enhancement and Maintenance
+
+
+ Details Panel File Info
+
+1  Add  full file path
+-   entity      Committed
+-   Created 9/10/2026, 10:52:55 AM
+-   Modified 9/10/2026, 9:42:49 PM
+-   Size 1,974 bytes
+2   merge Derives from with Referenced by
+
+3   Remove Git block , but keep git history
+
+Show me image before making changes
+
+Review Behaviour:
+------------------
+
+   Review Select Bar 
+
+1   default is no Review Selected
+
+2    User can Select Review from drop-down
+
+3   Once Review is selected
+
+    KB Tree has symbols icons
+    Doc Text is marked with changes
+
+4   Details Tab (right panel)
+
+    Shows at top under file info
+        Concept Review Status
+        Review Notes
+        Any Annotations of this page
+        Next 
+        Prev
+
+    
+5   Detauks Tab (without Review)
+
+    Shows at top under file info
+        Any Annotations of this page
+
+Tree Structure defined in json
+
+KB
+Meta
+Help
+Work
+
+
+
+
+--- contents ---
+KB
+Card Types | Tags | Graph 
+Car  Metamodel
+--- Knowledge Tree
+
+
+
+
+Work Tree
+---------
+
+Releases        List of Releases on top + Add Release
+                Release Details
+
+Current
+                Changes files
+
+Reviews
+                List of Reviews + Add Review
+                Review Details
+
+Git Issues      List of Git Issues
+
+
+
+
+
+
+WB GUI Changes:
+
+1.  add bread-crumbs 
+
+
+
+Add Existing folder Wizard
+--------------------------
+Option 1:
+    compliant KB
+1   detect structure , see where KB are
+2   Prompt User for locations of KB
+3   Prompt User for WB Configuration per metamodel
+4   Prompt User for Architecture per metamodel
+
+Option 2: Brownfield App
+1   create new KB
+2   create new goal: expore
+
+Option 3:  Greenfield - New Folder
+1   create new KB
+2   create new goal build
+-------------------------------
+
+Theme Parts
+Page
+├── Header
+------ Title Bar
+------- Menus Left , Right Menus
+------- sub 
+├── Left Panel
+├── Content
+
+└── Right Panel
+└── Foooter
+-------------------------------------------
+Workbench is the main product now
+
+
+
+Workbench 
+
+DashBoard: 
+
+
+1.  remove useless tags that refer to types
+2.  Types and Tags, make list expandable (hide details)
+
+When comparing two version 
+
+Markup
+----------
+
+Allow user to markup any .md file:
+    - Delete
+    - Insert
+    - Rewrite
+    With Markeup
+    Applies to:
+    - Text 
+    - Paragraph 
+    - Bullet
+    
+
+Page Appearance:
+
+
+Insead of QuickStart:
+
+1.  Select existing folder
+2.  New App
+    > a. Empty KB
+    > b. Include
+        [ ] Architecture
+        [ ] Requirement Model 
+            Show List Here
+
+
+Layout:
+    ===================
+    Title
+    menus (left,right)
+    top bar
+    ====================
+    Left | Middle | right
+    =====================
+
+    Left navigation
+    Middle contents - driven by navigation
+    right: driven by middel content
+
+
+
+--------------------------------
+
+UI:
+-
+    Add login page
+    add theme
+    add version # 
+    Add UI-Design
+
+Import specs 
+
+Versioning for all primary folders
+
+
+Validation:
+
+
+Add Application Extensions
+---------------------------
+separate pdd 
+-   Annotation
+-   Object Bookmark
+-   BusEvent Monitor
+
+
+Simple Workflow
+---------------
+
+- mde start <goal>
+    creates process.md
+        process:
+        goal:
+        start-commit-id:
+- mde validate
+    validates the build
+    creates a summary of work
+- mde end 
+    creates PR
+
+
+
+NEW TREE
+
+0000000000000000
+
+
+/                       <--- root of the repository
+├── specs/
+│   ├── requirements/
+│   ├── architecture/
+│   └── design/
+│   └── project/
+│   │   ├── project.md
+│   │   ├── techstack.md
+│   │   ├── configuration/
+│   │   ├── integrations/
+│
+├── verification/
+│   ├── scenarios/
+│   │   ├── *.feature
+│   │   └── screenshots/
+│   ├── results/
+│   └── reports/
+│
+├── app/
+│   ├── src/
+│   ├── tests/
+│   ├── docs/
+│   └── ...
+│
+├── work/
+│   └── process.md
+│
+├── method/   <--- can be local or referenced
+│   ├── defaults/
+│   │   ├── architecture/
+│   │   └── stacks/
+│   │
+│   ├── metamodel/
+│   │
+│   ├── strategies/
+│   │
+│   └── workflow/
+│       ├── commands/
+│       ├── profiles/
+│       └── rules/
+│
+└── README.md
+
+
+
+o the clean mental model is:
+
+Read specs → follow method → build app → produce verification → record activity in work.
+
+But there's one wrinkle: our Gherkin scenarios are inside verification/, and they exist before execution. So verification/ isn't purely evidence.
+
+I think the more accurate wording is:
+
+specs/ — what to build
+method/ — how to work
+app/ — what was built
+verification/ — how we demonstrate that it meets the specs
+work/ — how we got there
+
+Then inside verification:
+
+verification/
+├── scenarios/     # expected demonstrations
+├── results/       # observed execution
+└── reports/       # conclusions/evidence

@@ -1,0 +1,580 @@
+import { packageRoot, knowledgeRoot, repositoryRoot } from '../../../paths.mjs';
+// FileService: the main document viewer/editor — serves and writes back any application
+// knowledge file or artifact, with its metadata, references, and git history. Extracted from
+// routes.js's inline GET/PUT /api/file, /api/file-details, /api/references, /api/file/history,
+// /files/tool-for handlers. The single largest service:
+// resolves a real filesystem path OR a "kind:name" pseudo-path (entity:X, use-case:X, page:<id>,
+// roles:<name>) to renderable content, computes a document's spec-header (icon/type-badge/
+// metamodel-link), expands {{list:type}} view-page placeholders, and writes edits back.
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import {
+  markdownToHtml, isArtifactJson, artifactJsonToMarkdown, artifactIcon, artifactMetamodelRef, splitFrontmatter,
+} from "../../public/workbench/markdown.js";
+import { resolveWithin, isWithin } from "../security/safe-path.ts";
+
+interface Entity { attributes?: Record<string, { type?: string; entity?: string }>; relationships?: Record<string, { entity?: string }>; }
+interface EntityMap extends Map<string, Entity> { sourceFiles?: Map<string, string>; }
+interface UseCaseMap extends Map<string, unknown> { sourceFiles?: Map<string, string>; }
+
+export interface FileServiceContext {
+  root: string;
+  appConfigDir: string;
+  entities: EntityMap;
+  useCases: UseCaseMap;
+  pages?: { sourceFiles?: Map<string, string> };
+  roles?: { sourceFiles?: Map<string, string> };
+  rolesFile: string;
+  toolFiles?: Record<string, string>;
+}
+
+const ESCAPE_HTML: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
+const ESCAPE_HTML_ATTR: Record<string, string> = { ...ESCAPE_HTML, '"': "&quot;" };
+const escHtml = (s: unknown) => String(s).replace(/[&<>]/g, (c) => ESCAPE_HTML[c]);
+const escAttr = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ESCAPE_HTML_ATTR[c]);
+
+// Extensions getFile() must NOT try to read as UTF-8 text — doing so for a real binary file (a
+// screenshot committed next to specs, a vendored .woff, …) reads garbage bytes, HTML-escapes them
+// (doubling/tripling the byte count), sends that AND the raw bytes to the client in one JSON
+// response, and then has the client set a multi-megabyte escaped blob as .innerHTML and run
+// several DOM-walking passes over it — slow at best, and the reported cause of the Workbench
+// hanging for a while on nothing more unusual than a .png sitting in the tree. Kept as its own
+// list rather than reusing Files.ts's CONTENT_TYPES (that one is about which content-type header
+// to send for a STATIC ASSET request; this one is about which extensions must never be decoded as
+// text at all, a narrower and more safety-critical question).
+const BINARY_EXTENSIONS = new Set([
+  ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".svg",
+  ".pdf", ".zip", ".gz", ".tar",
+  ".woff", ".woff2", ".ttf", ".otf", ".eot",
+  ".mp3", ".mp4", ".mov", ".avi", ".wav",
+]);
+
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+const LIST_BLOCK_RE = /\{\{list:([a-z0-9-]+)\}\}/gi;
+const LIST_BLOCK_MAX_DEPTH = 8;
+// {{workstatus:<folder>}} (folder defaults to "work") — a Work Package glance strip composed
+// from goal.md/questions.md/status.jsonl, ported from the retired Python Workbench's
+// _render_workstatus_block (see framework/workbench.old/src/workbench/rendering.py). Distinct
+// from {{list:type}}: that scans for concept files; this composes one specific work/ folder's
+// state. {{agent:panel}} ("Execute Here", a terminal-spawning AI launcher) is deliberately not
+// ported — this Workbench's in-panel AI Assist drawer (components/ai-assist.js) already covers
+// that need without spawning an external process.
+const WORKSTATUS_BLOCK_RE = /\{\{workstatus:([^}]*)\}\}/gi;
+
+// specs/<folder> -> the concept type its .md/.json files are expected to declare, per
+// mde/method/metamodel/folder-catalog.json (itself generated from structure.md — see
+// that file's own $schema_note). Loaded once, relative to this file, since folder-catalog.json
+// is repo-wide method knowledge, not per-application config.
+let FOLDER_CATALOG_TYPES: Map<string, string> | null = null;
+function folderCatalogTypes(): Map<string, string> {
+  if (FOLDER_CATALOG_TYPES) return FOLDER_CATALOG_TYPES;
+  FOLDER_CATALOG_TYPES = new Map();
+  try {
+    const catalogPath = path.join(knowledgeRoot, "method", "metamodel", "folder-catalog.json");
+    const catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
+    for (const section of catalog.sections || []) {
+      for (const folder of section.folders || []) {
+        if (folder.path && folder.type) FOLDER_CATALOG_TYPES.set(folder.path, folder.type);
+      }
+    }
+  } catch { /* folder-catalog.json missing/invalid: fall back to no folder-based expectations */ }
+  return FOLDER_CATALOG_TYPES;
+}
+
+export class FileService {
+  private readonly context: FileServiceContext;
+  constructor(context: FileServiceContext) { this.context = context; }
+
+  // Icon + clickable type name, linking to that concept's own definition in
+  // mde/method/metamodel/ — shown as the document's actual header line.
+  private specHeaderFor(type: string | null, name: string | null): string {
+    if (!type || !name) return "";
+    const icon = artifactIcon(type);
+    const ref = artifactMetamodelRef(type);
+    const typeLabel = type.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    // .spec-header-icon-type wraps icon+type together as one clickable unit, not as separate siblings.
+    const badgeContent = `${icon ? `<span class="spec-header-icon" aria-hidden="true">${escAttr(icon)}</span>` : ""}<span class="spec-header-type">${escAttr(typeLabel)}</span>`;
+    const badgeHtml = ref
+      ? `<a class="spec-header-icon-type" href="?path=${encodeURIComponent(ref.path)}${ref.anchor ? "#" + encodeURIComponent(ref.anchor) : ""}" data-workbench-file="${escAttr(ref.path)}" title="View ${escAttr(typeLabel)} in the meta-model">${badgeContent}</a>`
+      : `<span class="spec-header-icon-type">${badgeContent}</span>`;
+    return `<div class="spec-header">${badgeHtml} <span class="spec-header-id">${escAttr(name)}</span></div>`;
+  }
+
+  // {{list:type}} scans every .md/.json file under appConfigDir for a matching `type`
+  // (frontmatter or parsed JSON) — a full-repo walk rather than an entities/useCases map
+  // lookup, since a view page mixes JSON-model types (entity, use-case, page) with
+  // frontmatter-only doc types (role, capability, business-rule, ...) that have no in-memory
+  // model at all.
+  //
+  // A file that doesn't match `type` is normally just unrelated content — no error. But a file
+  // sitting inside that type's OWN canonical folder (per folder-catalog.json, e.g.
+  // specs/requirements/entities/) and failing to match is a real authoring gap, not an unrelated
+  // file: it's missing frontmatter, missing `type`, or has the wrong `type` for where it lives.
+  // Reported separately as `mismatched` so an empty/incomplete list is visibly a problem rather
+  // than silently indistinguishable from "there are genuinely none of this type yet".
+  private listBlockItemsForType(type: string) {
+    const items: { title: string; description?: string; path: string }[] = [];
+    const mismatched: { path: string; reason: string }[] = [];
+    const catalogTypes = folderCatalogTypes();
+    const appConfigDir = this.context.appConfigDir;
+    const walk = (dir: string, depth: number) => {
+      if (depth > LIST_BLOCK_MAX_DEPTH) return;
+      let entries;
+      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      const dirRelPath = path.relative(appConfigDir, dir).split(path.sep).join("/");
+      const expectedTypeForDir = catalogTypes.get(dirRelPath);
+      for (const entry of entries) {
+        if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) { walk(full, depth + 1); continue; }
+        if (!/\.(md|json)$/i.test(entry.name)) continue;
+        const relPath = path.relative(appConfigDir, full).split(path.sep).join("/");
+        let title: string | undefined, description: string | undefined, actualType: string | undefined;
+        try {
+          const raw = fs.readFileSync(full, "utf8");
+          if (entry.name.toLowerCase().endsWith(".json")) {
+            const parsed = JSON.parse(raw);
+            actualType = parsed?.type;
+            if (actualType !== type) {
+              if (expectedTypeForDir === type) mismatched.push({ path: relPath, reason: actualType ? `declares type "${actualType}"` : "missing type" });
+              continue;
+            }
+            title = parsed.title || parsed.name; description = parsed.description;
+          } else {
+            const parsed = splitFrontmatter(raw).frontmatter;
+            actualType = parsed?.type;
+            if (actualType !== type) {
+              if (expectedTypeForDir === type) mismatched.push({ path: relPath, reason: actualType ? `declares type "${actualType}"` : "missing frontmatter type" });
+              continue;
+            }
+            title = parsed.title || parsed.name; description = parsed.description;
+          }
+        } catch (err) {
+          if (expectedTypeForDir === type) mismatched.push({ path: relPath, reason: "failed to parse" });
+          continue;
+        }
+        items.push({ title: title || path.basename(entry.name, path.extname(entry.name)), description, path: relPath });
+      }
+    };
+    walk(appConfigDir, 0);
+    items.sort((a, b) => a.title.localeCompare(b.title));
+    return { items, mismatched };
+  }
+
+  // markdownToHtml HTML-escapes every plain-text line, so injecting real <div>/<ul> markup
+  // BEFORE that pass would just render as literal escaped text. {{list:type}} and
+  // {{workstatus:folder}} are each replaced with an opaque text token before markdownToHtml
+  // runs — the token lands inside markdownToHtml's own <p> wrapper — and the real HTML is
+  // substituted back in afterward, once escaping is no longer a risk.
+  private tokenizeListBlocks(markdown: string) {
+    const list: string[] = [];
+    const workstatus: string[] = [];
+    let tokenized = markdown.replace(LIST_BLOCK_RE, (_, type) => { const token = `\u0000LISTBLOCK${list.length}\u0000`; list.push(type); return token; });
+    tokenized = tokenized.replace(WORKSTATUS_BLOCK_RE, (_, folder) => { const token = `\u0000WORKSTATUSBLOCK${workstatus.length}\u0000`; workstatus.push(folder); return token; });
+    return { tokenized, pending: { list, workstatus } };
+  }
+
+  private expandListBlocks(rendered: string, pending: { list: string[]; workstatus: string[] }) {
+    // markdownToHtml wraps every plain-text line (including our tokens) in <p>...</p> — strip
+    // that specific wrapper back off before substituting the real (block-level) markup.
+    rendered = rendered.replace(/<p>\u0000LISTBLOCK(\d+)\u0000<\/p>/g, "\u0000LISTBLOCK$1\u0000");
+    rendered = rendered.replace(/<p>\u0000WORKSTATUSBLOCK(\d+)\u0000<\/p>/g, "\u0000WORKSTATUSBLOCK$1\u0000");
+    rendered = rendered.replace(/\u0000LISTBLOCK(\d+)\u0000/g, (_, index) => {
+      const type = pending.list[Number(index)];
+      const { items, mismatched } = this.listBlockItemsForType(type);
+      const icon = artifactIcon(type);
+      // A file sitting in this type's own canonical folder but failing to match `type` is an
+      // authoring gap (missing/wrong frontmatter), not "there are none of this type" — surfaced
+      // so the list's count doesn't look like a false "0" when the real files are just broken.
+      const warning = mismatched.length
+        ? `<p class="list-block-warning">⚠ ${mismatched.length} file${mismatched.length === 1 ? "" : "s"} in this type's folder ${mismatched.length === 1 ? "wasn't" : "weren't"} listed: ${mismatched.map((m) => `<code>${escAttr(m.path)}</code> (${escAttr(m.reason)})`).join(", ")}.</p>`
+        : "";
+      if (!items.length) return warning + `<p class="list-block-empty"><em>No ${escAttr(type)} files found.</em></p>`;
+      const rows = items.map((item) => `<li class="list-block-item"><a class="known-object" href="?path=${encodeURIComponent(item.path)}" data-workbench-file="${escAttr(item.path)}">${escAttr(item.title)}</a>${item.description ? `<span class="list-block-desc">${escAttr(item.description)}</span>` : ""}</li>`).join("");
+      return warning + `<div class="list-block" data-list-type="${escAttr(type)}"><div class="list-block-head">${icon ? `<span class="list-block-icon" aria-hidden="true">${escAttr(icon)}</span> ` : ""}<span class="list-block-count">${items.length}</span></div><ul class="list-block-items">${rows}</ul></div>`;
+    });
+    rendered = rendered.replace(/\u0000WORKSTATUSBLOCK(\d+)\u0000/g, (_, index) => this.renderWorkstatusBlock(pending.workstatus[Number(index)]));
+    return rendered;
+  }
+
+  // Reads a project-relative file's text, or null if it's missing/unreadable/outside the
+  // project root. Shared by renderWorkstatusBlock's several lookups so each one degrades
+  // independently instead of one bad path aborting the whole block.
+  private safeProjectText(relPath: string): string | null {
+    const resolved = resolveWithin([this.context.root, this.context.appConfigDir], this.context.appConfigDir, relPath);
+    if (!resolved || !fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) return null;
+    try { return fs.readFileSync(resolved, "utf8"); } catch { return null; }
+  }
+
+  // One line summarizing a work/goal.md for the collapsed workstatus strip. goal.md's own H1 is
+  // "Work Package" (see /start's Work Package template) — that title names the artifact, not the
+  // outcome — so prefer the first line of its "## Goal" section, which is where /start records
+  // the specific result the Work Package should achieve. Falls back to the H1 (or "Goal") when
+  // there is no such section.
+  private goalSummaryLine(goalText: string): string {
+    const lines = goalText.split(/\r?\n/);
+    const h1 = (lines[0] || "").replace(/^#+/, "").trim();
+    const sections = new Map<string, string[]>();
+    let current: string | null = null;
+    for (const line of lines.slice(1)) {
+      const match = line.match(/^##\s+(.+?)\s*$/);
+      if (match) { current = match[1].trim().toLowerCase(); sections.set(current, []); }
+      else if (current !== null) sections.get(current)!.push(line);
+    }
+    // "goal" is the current Work Package template's section name; "objective" is kept as a
+    // fallback for a goal.md written under the older Goal-Type model.
+    const summaryLines = sections.get("goal") || sections.get("objective") || [];
+    const summaryFirst = summaryLines.map((l) => l.trim()).find(Boolean) || "";
+    if (summaryFirst) return summaryFirst.length > 160 ? summaryFirst.slice(0, 160) + "…" : summaryFirst;
+    return h1 || "Goal";
+  }
+
+  private formatStatusAt(at: unknown): string {
+    const s = String(at || "");
+    if (!s) return "";
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return s;
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  // Reads work/status.jsonl: one JSON object per line, per metamodel/goals.md's "Status"
+  // section. Returns null when the file is missing/unreadable (distinct from an empty array,
+  // which means the file exists but has no records yet). A line that fails to parse as JSON is
+  // skipped rather than aborting the whole read.
+  private readStatusJsonl(relPath: string): Record<string, unknown>[] | null {
+    const text = this.safeProjectText(relPath);
+    if (text === null) return null;
+    const records: Record<string, unknown>[] = [];
+    for (const line of text.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      try {
+        const obj = JSON.parse(trimmed);
+        if (obj && typeof obj === "object") records.push(obj);
+      } catch { /* skip malformed line */ }
+    }
+    return records;
+  }
+
+  // Whether questions.md still has at least one unanswered question, per
+  // question-elicitation.md's format: a "**Answer:**" marker followed by blank content means
+  // that question is still open; content after it means the user answered it.
+  private hasOpenQuestion(questionsText: string): boolean {
+    const re = /\*\*Answer:\*\*[ \t]*\n((?:.*\n)*?)(?=\n#|\*\*Default:\*\*|$)/g;
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(questionsText))) {
+      if (!match[1].trim()) return true;
+    }
+    return false;
+  }
+
+  // Render {{workstatus:<work-folder>}} (folder defaults to "work") as the compact Work Summary
+  // strip, in this order: Goal (collapsed to its first line with a <details> expander for the
+  // rest), Questions (only while genuinely open), Next (the last "next" record in status.jsonl —
+  // earlier ones are superseded history, not shown), Progress (every "progress" record,
+  // most-recent-first). Distinct from {{list:type}}: that scans for concept files; this composes
+  // goal.md, questions.md, and status.jsonl into one glanceable strip and reacts to what exists.
+  private renderWorkstatusBlock(args: string): string {
+    const folder = (args.trim() || "work").replace(/^\/+|\/+$/g, "");
+    const goalText = this.safeProjectText(`${folder}/goal.md`);
+    const statusRecords = this.readStatusJsonl(`${folder}/status.jsonl`);
+
+    const parts: string[] = ['<div class="workstatus-block">'];
+
+    if (goalText === null) {
+      parts.push('<p class="list-block-empty"><em>No goal.md — no active Work Package.</em></p>');
+    } else {
+      const summaryLine = this.goalSummaryLine(goalText);
+      const lines = goalText.split(/\r?\n/);
+      const rest = lines.slice(1).join("\n").trim();
+      parts.push(
+        '<details class="workstatus-goal">'
+        + `<summary><strong>Goal</strong> — ${escHtml(summaryLine)}</summary>`
+        + (rest ? markdownToHtml(rest) : "")
+        + "</details>",
+      );
+    }
+
+    // questions.md is a Workbench-level, file-based elicitation feature (see
+    // workflow/rules/question-elicitation.md and /go) independent of the Project / Work Package
+    // model's own files. Only surfaced while a question is genuinely still open.
+    const questionsPath = `${folder}/questions.md`;
+    const questionsText = this.safeProjectText(questionsPath);
+    if (questionsText !== null && this.hasOpenQuestion(questionsText)) {
+      parts.push(
+        '<p class="workstatus-questions">'
+        + `<a class="known-object" href="?path=${encodeURIComponent(questionsPath)}" data-workbench-file="${escAttr(questionsPath)}">Questions are waiting</a> — view and answer them.`
+        + "</p>",
+      );
+    }
+
+    if (statusRecords && statusRecords.length) {
+      const progressItems = statusRecords.filter((r) => r.type === "progress");
+      const nextRecords = statusRecords.filter((r) => r.type === "next");
+      if (nextRecords.length) {
+        const currentNext = nextRecords[nextRecords.length - 1];
+        const reason = currentNext.reason;
+        parts.push(
+          '<div class="workstatus-next"><p>'
+          + escHtml(String(currentNext.text ?? ""))
+          + (reason ? ` <span class="workstatus-evidence">${escHtml(String(reason))}</span>` : "")
+          + "</p></div>",
+        );
+      }
+      if (progressItems.length) {
+        // Most-recent-first: status.jsonl is append-only (oldest first on disk), but a glance
+        // strip should lead with what just happened, not what happened first. Capped to the 5
+        // most recent — this is a glance strip, not the full history (status.jsonl itself has
+        // every record); a scrollable container is used rather than truncating in case the
+        // count grows, but the cap keeps the default view short.
+        const WORKSTATUS_PROGRESS_LIMIT = 5;
+        const mostRecent = [...progressItems].reverse().slice(0, WORKSTATUS_PROGRESS_LIMIT);
+        const rows = mostRecent.map((r) =>
+          "<tr>"
+          + `<td class="workstatus-progress-at">${escHtml(this.formatStatusAt(r.at))}</td>`
+          + `<td>${escHtml(String(r.text ?? ""))}</td>`
+          + `<td class="workstatus-evidence">${r.evidence ? escHtml(String(r.evidence)) : ""}</td>`
+          + "</tr>",
+        ).join("");
+        const caption = progressItems.length > WORKSTATUS_PROGRESS_LIMIT
+          ? `<p class="workstatus-progress-caption">Showing ${WORKSTATUS_PROGRESS_LIMIT} most recent of ${progressItems.length}.</p>`
+          : "";
+        parts.push(
+          '<div class="workstatus-progress"><table>'
+          + "<thead><tr><th>When</th><th>Progress</th><th>Evidence</th></tr></thead>"
+          + `<tbody>${rows}</tbody>`
+          + "</table>" + caption + "</div>",
+        );
+      }
+    }
+
+    parts.push("</div>");
+    return parts.join("");
+  }
+
+  // Given a resolved absolute path, finds the entity/use-case it belongs to (if any).
+  private artifactForPath(resolved: string): { kind: "entity" | "use-case"; name: string } | null {
+    const { entities, useCases } = this.context;
+    for (const [name, file] of entities.sourceFiles || []) if (file === resolved) return { kind: "entity", name };
+    for (const [name, file] of useCases.sourceFiles || []) if (file === resolved) return { kind: "use-case", name };
+    return null;
+  }
+
+  // Resolves a request path understanding /api/tree's "kind:name" pseudo-paths the same way
+  // getFile does — used by file-details/references, which only had plain appConfigDir-relative
+  // resolution before, so opening either panel for a pseudo-path 404'd.
+  private resolveArtifactPath(requested: string): string | null {
+    const { entities, useCases, root, appConfigDir } = this.context;
+    const pseudoMatch = requested.match(/^(entity|use-case):(.*)$/);
+    if (pseudoMatch) {
+      const [, kind, name] = pseudoMatch;
+      const sourceFile = kind === "entity" ? entities.sourceFiles?.get(name) : useCases.sourceFiles?.get(name);
+      return sourceFile && fs.existsSync(sourceFile) ? sourceFile : null;
+    }
+    return resolveWithin([root, appConfigDir], appConfigDir, requested);
+  }
+
+  private relatedWithPaths(names: string[]) {
+    const { entities, appConfigDir } = this.context;
+    return names.map((n) => {
+      const file = entities.sourceFiles?.get(n);
+      return { path: file ? path.relative(appConfigDir, file).split(path.sep).join("/") : n, title: n };
+    });
+  }
+
+  getFile(requested: string) {
+    const { entities, useCases, pages, roles, rolesFile, appConfigDir, root } = this.context;
+    // Pseudo-path handling: entity:/use-case: resolve to the artifact's own JSON; page: renders
+    // the page spec's own JSON; roles:<name> resolves one actor's own file when roles is the
+    // per-file directory form, or the combined roles file when it's the legacy single-file form.
+    const pseudoMatch = requested.match(/^(entity|use-case|page|roles):(.*)$/);
+    if (pseudoMatch) {
+      const [, kind, name] = pseudoMatch;
+      let sourceFile: string | undefined | null = null;
+      if (kind === "entity") sourceFile = entities.sourceFiles?.get(name);
+      else if (kind === "use-case") sourceFile = useCases.sourceFiles?.get(name);
+      else if (kind === "page") sourceFile = pages?.sourceFiles?.get(name);
+      else if (kind === "roles") sourceFile = roles?.sourceFiles ? roles.sourceFiles.get(name) : rolesFile;
+      if (!sourceFile || !fs.existsSync(sourceFile)) return null;
+      const raw = fs.readFileSync(sourceFile, "utf8");
+      const isRole = kind === "roles" && Boolean(roles?.sourceFiles);
+      let bodyHtml: string, title: string;
+      if (sourceFile.endsWith(".md")) {
+        // Per-role .md files (frontmatter + headings) already render correctly through the
+        // shared markdown pipeline — no artifact-JSON conversion needed.
+        bodyHtml = markdownToHtml(raw);
+        title = name;
+      } else {
+        let parsed: any = null; try { parsed = JSON.parse(raw); } catch { /* keep null */ }
+        title = kind === "roles" && !isRole ? "Roles" : name;
+        bodyHtml = parsed && isArtifactJson(parsed)
+          ? markdownToHtml(artifactJsonToMarkdown(parsed, parsed.name))
+          : `<pre>${escHtml(parsed ? JSON.stringify(parsed, null, 2) : raw)}</pre>`;
+      }
+      // A per-file role is its own "role" (singular) type for the spec-header badge/icon,
+      // distinct from the "roles" container type, which has no header.
+      const artifactType = isRole ? "role" : (kind === "roles" ? null : kind);
+      const artifactName = isRole ? name : (kind === "roles" ? null : name);
+      const specHeader = this.specHeaderFor(artifactType, artifactName);
+      return { path: requested, mode: "markdown", title, html: bodyHtml, raw, hasSpecHeader: Boolean(specHeader), specHeaderHtml: specHeader, references: [], artifactType, artifactName };
+    }
+
+    const resolved = resolveWithin([root, appConfigDir], appConfigDir, requested);
+    if (!resolved) return { error: 400, message: "path must stay within the repository or the application folder" };
+    if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) return { error: 404, message: "File not found" };
+    const ext = path.extname(resolved).toLowerCase();
+    const title = path.basename(resolved, ext);
+    // Binary files (see BINARY_EXTENSIONS's own comment) are never decoded as text — a small,
+    // fixed-size response instead of reading/escaping/doubling a potentially multi-megabyte file.
+    // No inline preview (an <img> would need its own raw-bytes route, which is a real feature
+    // addition, not part of this fix) — just says what it is and how big, so the doc viewer opens
+    // instantly instead of hanging on it.
+    if (BINARY_EXTENSIONS.has(ext)) {
+      const stat = fs.statSync(resolved);
+      const html = `<p class="empty-state">This is a binary file (${escHtml(ext)}, ${stat.size.toLocaleString()} bytes) and can't be shown as text.</p>`;
+      return { path: requested, mode: "binary", title, html, raw: "", hasSpecHeader: false, specHeaderHtml: null, references: [], artifactType: null, artifactName: null };
+    }
+    const raw = fs.readFileSync(resolved, "utf8");
+    let bodyHtml: string, mode: string, artifactType: string | null = null, artifactName: string | null = null;
+
+    if (ext === ".md" || ext === ".mdx") {
+      const { tokenized, pending } = this.tokenizeListBlocks(raw);
+      bodyHtml = this.expandListBlocks(markdownToHtml(tokenized), pending);
+      mode = "markdown";
+      // A real, on-disk .md artifact declares its type in frontmatter, not a parsed JSON
+      // `type` field — checked here so use-cases/roles/capabilities/etc. authored as .md get
+      // the same icon/type-badge/metamodel-link treatment a .json artifact gets below.
+      const { frontmatter } = splitFrontmatter(raw);
+      if (isArtifactJson(frontmatter)) { artifactType = frontmatter.type; artifactName = frontmatter.title || frontmatter.name || title; }
+    } else if (ext === ".json") {
+      let parsed: any = null; try { parsed = JSON.parse(raw); } catch { /* keep null */ }
+      if (parsed && isArtifactJson(parsed)) {
+        bodyHtml = markdownToHtml(artifactJsonToMarkdown(parsed, parsed.name));
+        mode = "markdown";
+        if (parsed.type === "entity" || parsed.type === "use-case" || parsed.type === "page") { artifactType = parsed.type; artifactName = parsed.name; }
+      } else {
+        bodyHtml = `<pre>${escHtml(parsed ? JSON.stringify(parsed, null, 2) : raw)}</pre>`;
+        mode = "json";
+      }
+    } else if (ext === ".jsonl") {
+      // One JSON object per line — each line can have different fields, so the column set is
+      // the union across every line, in first-seen order, rather than a fixed uniform schema.
+      const rows = raw.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return { "(unparsable line)": l }; } });
+      const columns: string[] = [];
+      for (const row of rows) for (const key of Object.keys(row)) if (!columns.includes(key)) columns.push(key);
+      const cellText = (v: unknown) => {
+        if (v === undefined || v === null) return "";
+        if (typeof v === "string" && ISO_TIMESTAMP.test(v)) { const d = new Date(v); if (!isNaN(d.getTime())) return d.toLocaleString(); }
+        return typeof v === "object" ? JSON.stringify(v) : String(v);
+      };
+      bodyHtml = rows.length
+        ? `<table class="jsonl-table"><thead><tr>${columns.map((c) => `<th>${escHtml(c)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${columns.map((c) => `<td>${escHtml(cellText(row[c]))}</td>`).join("")}</tr>`).join("")}</tbody></table>`
+        : `<p class="empty-state">No records.</p>`;
+      mode = "jsonl";
+    } else {
+      bodyHtml = `<pre>${escHtml(raw)}</pre>`;
+      mode = "text";
+    }
+    const specHeader = this.specHeaderFor(artifactType, artifactName);
+    return { path: requested, mode, title, html: bodyHtml, raw, hasSpecHeader: Boolean(specHeader), specHeaderHtml: specHeader, references: [], artifactType, artifactName };
+  }
+
+  // Saves the raw text getFile() returned, back to whatever file it actually came from — a real
+  // repo-relative path, or one of the same pseudo-paths getFile understands.
+  putFile(requested: string, content: string) {
+    const { entities, useCases, pages, roles, rolesFile, appConfigDir, root } = this.context;
+    const pseudoMatch = requested.match(/^(entity|use-case|page|roles):(.*)$/);
+    let target: string | undefined | null = null;
+    if (pseudoMatch) {
+      const [, kind, name] = pseudoMatch;
+      if (kind === "entity") target = entities.sourceFiles?.get(name);
+      else if (kind === "use-case") target = useCases.sourceFiles?.get(name);
+      else if (kind === "page") target = pages?.sourceFiles?.get(name);
+      else if (kind === "roles") target = roles?.sourceFiles ? roles.sourceFiles.get(name) : rolesFile;
+    } else {
+      target = resolveWithin([root, appConfigDir], appConfigDir, requested);
+    }
+    if (!target || !fs.existsSync(target)) return { error: 404, message: "Not found" };
+    // Entity/use-case saves must still be valid, loadable artifacts — a malformed edit would
+    // otherwise crash the NEXT server restart's entity/use-case loader, not just this request.
+    if (target.endsWith(".json")) {
+      let parsed: any;
+      try { parsed = JSON.parse(content); } catch { return { error: 400, message: "Not valid JSON" }; }
+      const owner = this.artifactForPath(target);
+      if (owner?.kind === "entity" && (parsed.type !== "entity" || !parsed.name || !parsed.attributes)) return { error: 400, message: "Invalid entity artifact" };
+      if (owner?.kind === "use-case" && (parsed.type !== "use-case" || !parsed.name)) return { error: 400, message: "Invalid use-case artifact" };
+    }
+    fs.writeFileSync(target, content);
+    const ext = path.extname(target).toLowerCase();
+    let bodyHtml: string;
+    if (ext === ".md") bodyHtml = markdownToHtml(content);
+    else {
+      let parsed: any = null; try { parsed = JSON.parse(content); } catch { /* keep null */ }
+      bodyHtml = parsed && isArtifactJson(parsed) ? markdownToHtml(artifactJsonToMarkdown(parsed, parsed.name)) : `<pre>${escHtml(content)}</pre>`;
+    }
+    return { path: requested, html: bodyHtml, raw: content };
+  }
+
+  // Per-file metadata for the Details panel: type/status/dates/size/tags/referencedBy.
+  fileDetails(requested: string) {
+    const { entities } = this.context;
+    const resolved = this.resolveArtifactPath(requested);
+    if (!resolved || !fs.existsSync(resolved)) return null;
+    const stat = fs.statSync(resolved);
+    let status = "committed";
+    // timeout: execFileSync blocks the whole event loop until git exits — a hung git call would
+    // otherwise freeze every request for every open tab, not just this one file's details.
+    try { status = execFileSync("git", ["status", "--porcelain", "--", resolved], { cwd: path.dirname(resolved), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10_000 }).trim() ? "uncommitted" : "committed"; }
+    catch { /* not a repo, git unavailable, or timed out — default stands */ }
+    const owner = this.artifactForPath(resolved);
+    const referencedBy: Record<string, unknown> = {};
+    if (owner) {
+      const names = owner.kind === "entity"
+        ? [...entities.entries()].filter(([n, e]) => n !== owner.name && [...Object.values(e.attributes || {}), ...Object.values(e.relationships || {})].some((spec) => spec.entity === owner.name)).map(([n]) => n)
+        : [];
+      if (names.length) referencedBy[owner.kind] = this.relatedWithPaths(names);
+    }
+    return {
+      path: requested, type: owner?.kind || null, status,
+      created: stat.birthtime.toISOString(), modified: Math.floor(stat.mtimeMs / 1000), size: stat.size,
+      tags: [], referencedBy,
+    };
+  }
+
+  // "Derives from" (this file's own outgoing references) — only meaningful for entity files today.
+  references(requested: string) {
+    const { entities } = this.context;
+    const resolved = this.resolveArtifactPath(requested);
+    const owner = resolved ? this.artifactForPath(resolved) : null;
+    if (!owner || owner.kind !== "entity") return { derivesFrom: [] };
+    const entity = entities.get(owner.name)!;
+    const targets = new Set<string>();
+    for (const spec of Object.values(entity.attributes || {})) if (spec.type === "reference" && spec.entity) targets.add(spec.entity);
+    for (const spec of Object.values(entity.relationships || {})) if (spec.entity) targets.add(spec.entity);
+    return { derivesFrom: this.relatedWithPaths([...targets]) };
+  }
+
+  // Commit history via `git log --follow`.
+  fileHistory(requested: string) {
+    const { appConfigDir, root } = this.context;
+    const resolved = resolveWithin([root, appConfigDir], appConfigDir, requested);
+    if (!resolved) return { error: 400, message: "path must stay within the repository or the application folder" };
+    let commits: { hash: string; date: string; author: string; subject: string }[] = [];
+    try {
+      const format = "%H%x1f%aI%x1f%an%x1f%s";
+      const raw = execFileSync("git", ["log", "--follow", "-n", "20", `--format=${format}`, "--", resolved], { cwd: path.dirname(resolved), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10_000 });
+      commits = raw.split("\n").filter(Boolean).map((line) => { const [hash, date, author, subject] = line.split("\x1f"); return { hash: hash.slice(0, 7), date, author, subject }; });
+    } catch { /* not a repo, or git unavailable — empty history stands */ }
+    return { commits };
+  }
+
+  // Lets File Viewer recognize a config-declared file that has its own live editor tool
+  // (the ERD's diagram.json, the layout editor's layout.json, roles.json) rather than dumping
+  // its raw JSON, keyed by resolved absolute path so it works for any app's own configured paths.
+  toolFor(requested: string) {
+    const resolved = path.resolve(this.context.appConfigDir, requested);
+    return { tool: this.context.toolFiles?.[resolved] || null };
+  }
+}

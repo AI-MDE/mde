@@ -1,0 +1,30 @@
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #0f1115;
+  color: #e6e6e6;
+}
+.picker {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+h1 { margin: 0 0 4px; font-size: 22px; }
+.lede { color: #9aa0a6; margin: 0 0 32px; }
+h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; color: #9aa0a6; margin: 0 0 12px; }
+section { margin-bottom: 32px; }
+.project-list { list-style: none; margin: 0; padding: 0; border: 1px solid #2a2d34; border-radius: 8px; overflow: hidden; }
+.project-list li { border-bottom: 1px solid #2a2d34; }
+.project-list li:last-child { border-bottom: none; }
+.project-list li.empty { padding: 16px; color: #9aa0a6; }
+.project-list a { display: block; padding: 12px 16px; color: #e6e6e6; text-decoration: none; }
+.project-list a:hover { background: #1a1d24; }
+.project-list .name { font-weight: 600; }
+.project-list .path { display: block; font-size: 12px; color: #9aa0a6; margin-top: 2px; }
+.open-form { display: flex; gap: 8px; }
+.open-form input { flex: 1; padding: 10px 12px; border-radius: 6px; border: 1px solid #2a2d34; background: #1a1d24; color: #e6e6e6; }
+.open-form button { padding: 10px 16px; border-radius: 6px; border: none; background: #4f7cff; color: white; cursor: pointer; }
+.open-form button:hover { background: #3f68e0; }
+.error { color: #ff6b6b; font-size: 13px; }
+.hint { color: #6b7078; font-size: 12px; }
+.hint code { background: #1a1d24; padding: 1px 5px; border-radius: 4px; }

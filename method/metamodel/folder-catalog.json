@@ -1,0 +1,35 @@
+{
+  "$schema_note": "Canonical specs/ folder layout, generated from mde/method/metamodel/structure.md. Maps each well-known specs/ folder to the OKF concept type (see type-catalog.json) its contents carry, and gives it a tree display label. Consumed by Workbench to (a) auto-derive the requirements/ portion of a project's menu tree instead of it being hand-typed per project, and (b) show that concept type's icon next to the folder node in the left nav. Regenerate by hand when structure.md's canonical layout changes.",
+  "specsRoot": "specs",
+  "sections": [
+    {
+      "label": "Requirements",
+      "path": "specs/requirements",
+      "domainFile": {"label": "Domain", "path": "specs/requirements/domain.md", "type": "domain"},
+      "diagramsFile": {"label": "Diagrams", "path": "specs/requirements/diagrams.md", "type": "diagram"},
+      "folders": [
+        {"label": "Capabilities", "path": "specs/requirements/capabilities", "type": "capability"},
+        {"label": "Entities",     "path": "specs/requirements/entities",     "type": "entity"},
+        {"label": "Use Cases",    "path": "specs/requirements/use-cases",    "type": "use-case"},
+        {"label": "Workflows",    "path": "specs/requirements/workflows",    "type": "workflow"},
+        {"label": "Rules",        "path": "specs/requirements/rules",        "type": "business-rule"},
+        {"label": "Roles",        "path": "specs/requirements/roles",        "type": "role"}
+      ]
+    },
+    {
+      "label": "Architecture",
+      "path": "specs/architecture",
+      "type": "architecture"
+    },
+    {
+      "label": "Design",
+      "path": "specs/design",
+      "folders": [
+        {"label": "Pages",        "path": "specs/design/pages",        "type": "page"},
+        {"label": "API",          "path": "specs/design/api",          "type": "api-contract"},
+        {"label": "Data",         "path": "specs/design/data",         "type": "data-model"},
+        {"label": "Integrations", "path": "specs/design/integrations", "type": "integration"}
+      ]
+    }
+  ]
+}

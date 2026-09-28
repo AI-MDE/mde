@@ -1,0 +1,157 @@
+// NavigationService: builds the sidebar tree from app.json's navigation config, and answers
+// /navigation, /features, and /api/search. Extracted from routes.js's inline /api/tree,
+// /navigation, /features, /api/search handlers, plus the SSE live-reload watchers that used to sit at
+// module scope in routes.js (they're a navigation concern: what changed on disk that the
+// tree/current document need to refresh for). Reshapes app.json's "navigation" config into the
+// node shape app.js's loadTree() expects, and resolves the dynamic "kind:name" pseudo-paths
+// (entity:Employee, use-case:X, page:<id>, roles:<name>) that have no file on disk.
+import fs from "node:fs";
+import path from "node:path";
+import { isArtifactJson } from "../../public/workbench/markdown.js";
+
+interface Entity { tags?: string[]; }
+interface UseCase { tags?: string[]; }
+interface Page { id: string; name?: string; tags?: string[]; }
+interface RolesArtifact { sourceFiles?: Map<string, string>; }
+
+export interface NavigationServiceContext {
+  appConfigDir: string;
+  entities: Map<string, Entity> & { sourceFiles?: Map<string, string> };
+  useCases: Map<string, UseCase> & { sourceFiles?: Map<string, string> };
+  pages?: { pages: Page[] };
+  roles?: RolesArtifact;
+  navigation: Record<string, unknown>;
+  views: Record<string, string>;
+  featureCatalog: unknown;
+}
+
+type TreeNode = { name: string; label: string; path?: string; files: { path: string; label: string }[]; folders: TreeNode[] };
+
+const MAX_TREE_DEPTH = 6;
+const MAX_SEARCH_DEPTH = 8;
+const MAX_SEARCH_RESULTS = 50;
+
+function isDynamicLeaf(v: unknown): v is { source: string } { return Boolean(v) && typeof v === "object" && typeof (v as any).source === "string"; }
+function isToolLeaf(v: unknown): boolean { return Boolean(v) && typeof v === "object" && typeof (v as any).tool === "string"; }
+
+export class NavigationService {
+  private readonly context: NavigationServiceContext;
+  constructor(context: NavigationServiceContext) { this.context = context; }
+
+  features() { return this.context.featureCatalog; }
+  navigation() { return { navigation: this.context.navigation }; }
+
+  // Display label only — the tree's own `path` (used for fetches/navigation) always keeps the
+  // real extension. ".md" is always stripped; ".json" is only stripped when the file's own
+  // `type` field has a registered viewer (a "known type") — an arbitrary JSON file (data.json,
+  // seed.json, a config) keeps its extension since there's no type badge implying what it is.
+  private treeFileLabel(absFilePath: string, name: string): string {
+    if (/\.mdx?$/i.test(name)) return name.replace(/\.mdx?$/i, "");
+    if (/\.json$/i.test(name)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(absFilePath, "utf8"));
+        if (isArtifactJson(parsed)) return name.replace(/\.json$/i, "");
+      } catch { /* unreadable or invalid JSON — keep the extension, don't guess */ }
+    }
+    return name;
+  }
+
+  private walkDirectory(name: string, label: string, absPath: string, relPath: string, depth: number): TreeNode {
+    if (depth > MAX_TREE_DEPTH) return { name, label, path: relPath, files: [], folders: [] };
+    let entries;
+    try { entries = fs.readdirSync(absPath, { withFileTypes: true }); }
+    catch { return { name, label, path: relPath, files: [], folders: [] }; }
+    const files: { path: string; label: string }[] = [], folders: TreeNode[] = [];
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (entry.name.startsWith(".")) continue;
+      const childRel = relPath ? relPath + "/" + entry.name : entry.name;
+      const childAbs = path.join(absPath, entry.name);
+      if (entry.isDirectory()) folders.push(this.walkDirectory(entry.name, entry.name, childAbs, childRel, depth + 1));
+      else files.push({ path: childRel, label: this.treeFileLabel(childAbs, entry.name) });
+    }
+    return { name, label, path: relPath, files, folders };
+  }
+
+  private dynamicSourceNode(name: string, label: string, source: string): TreeNode {
+    const { entities, useCases, pages, roles } = this.context;
+    if (source === "entities") return { name, label, files: [...entities.keys()].sort().map(n => ({ path: `entity:${n}`, label: n })), folders: [] };
+    if (source === "use-cases") return { name, label, files: [...useCases.keys()].sort().map(n => ({ path: `use-case:${n}`, label: n })), folders: [] };
+    if (source === "pages") return { name, label, files: (pages?.pages || []).map(p => ({ path: `page:${p.id}`, label: p.name || p.id })), folders: [] };
+    // Per-role directory form (roles.sourceFiles): one tree leaf per actor, keyed
+    // "roles:<name>" so FileService can find that actor's own file. Legacy single-file form
+    // (no sourceFiles) keeps the one combined "Roles" leaf it always had.
+    if (source === "roles") return roles?.sourceFiles
+      ? { name, label, files: [...roles.sourceFiles.keys()].sort().map(n => ({ path: `roles:${n}`, label: n })), folders: [] }
+      : { name, label, files: [{ path: "roles:", label: "Roles" }], folders: [] };
+    if (source === "notes") return { name, label, files: [{ path: "notes:", label: "Notes" }], folders: [] };
+    return { name, label, files: [], folders: [] };
+  }
+
+  private buildNode(label: string, value: unknown): TreeNode | null {
+    if (typeof value === "string") return this.walkDirectory(label, label, path.resolve(this.context.appConfigDir, value), value, 0);
+    if (isDynamicLeaf(value)) return this.dynamicSourceNode(label, label, value.source);
+    if (isToolLeaf(value)) return null;
+    const folders = Object.entries(value as Record<string, unknown>).map(([childLabel, childValue]) => this.buildNode(childLabel, childValue)).filter((n): n is TreeNode => Boolean(n));
+    return { name: label, label, files: [], folders };
+  }
+
+  tree() {
+    const { appConfigDir, navigation, views } = this.context;
+    const tree = Object.entries(navigation || {}).map(([label, value]) => this.buildNode(label, value)).filter((n): n is TreeNode => Boolean(n));
+    // Only entries whose target actually exists become real — a stale/typo'd app.json "views"
+    // entry silently drops the feature for that label rather than 404ing when clicked, same
+    // behavior as the reference Workbench's project_views().
+    const resolvedViews: Record<string, string> = {};
+    for (const [label, rel] of Object.entries(views || {})) {
+      if (typeof rel !== "string" || !rel.trim()) continue;
+      const resolved = path.resolve(appConfigDir, rel);
+      if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) resolvedViews[label] = rel;
+    }
+    return { version: 1, indexing: false, tree, views: resolvedViews };
+  }
+
+  private walkForSearch(absPath: string, relPath: string, depth: number, q: string, results: { type: string; file: string; label: string }[]) {
+    if (depth > MAX_SEARCH_DEPTH || results.length >= MAX_SEARCH_RESULTS) return;
+    let entries;
+    try { entries = fs.readdirSync(absPath, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      if (entry.name.startsWith(".") || results.length >= MAX_SEARCH_RESULTS) continue;
+      const childRel = relPath ? relPath + "/" + entry.name : entry.name;
+      if (entry.isDirectory()) this.walkForSearch(path.join(absPath, entry.name), childRel, depth + 1, q, results);
+      else if (entry.name.toLowerCase().includes(q)) results.push({ type: "file", file: childRel, label: entry.name });
+    }
+  }
+
+  // Header search box: substring match over every filesystem path reachable from app.json's
+  // navigation config plus entity/use-case names, case-insensitive. `scope` narrows by path
+  // prefix when it maps to one of navigation's own top-level group labels (lowercased); "all"
+  // and any unrecognized scope search everything.
+  search(q: string, scope: string) {
+    const { appConfigDir, navigation, entities, useCases } = this.context;
+    const query = q.trim().toLowerCase();
+    if (!query) return [];
+    const results: { type: string; file: string; label: string }[] = [];
+
+    function collectStringLeaves(value: unknown): string[] {
+      if (typeof value === "string") return [value];
+      if (value && typeof value === "object" && !(value as any).source && !(value as any).tool) return Object.values(value as object).flatMap(collectStringLeaves);
+      return [];
+    }
+    const normalizedScope = (scope || "all").toLowerCase();
+    const groups = normalizedScope === "all" ? Object.entries(navigation || {}) : Object.entries(navigation || {}).filter(([label]) => label.toLowerCase() === normalizedScope);
+    const searchIn = groups.length ? groups : Object.entries(navigation || {});
+    for (const [, value] of searchIn) {
+      for (const leaf of collectStringLeaves(value)) this.walkForSearch(path.resolve(appConfigDir, leaf), leaf, 0, query, results);
+    }
+    // Entity/use-case matches are reported as type: "file" (with their own source file as
+    // `file`) so the client's existing search-result click handler (loadFile) can open them
+    // directly, rather than needing a separate object-inspector endpoint.
+    for (const [name, file] of entities.sourceFiles || []) {
+      if (results.length < MAX_SEARCH_RESULTS && name.toLowerCase().includes(query)) results.push({ type: "file", file: path.relative(appConfigDir, file).split(path.sep).join("/"), label: name });
+    }
+    for (const [name, file] of useCases.sourceFiles || []) {
+      if (results.length < MAX_SEARCH_RESULTS && name.toLowerCase().includes(query)) results.push({ type: "file", file: path.relative(appConfigDir, file).split(path.sep).join("/"), label: name });
+    }
+    return results.slice(0, MAX_SEARCH_RESULTS);
+  }
+}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MDEX Workbench — Projects</title>
+  <link rel="stylesheet" href="/picker.css" />
+</head>
+<body>
+  <main class="picker">
+    <h1>MDEX Workbench</h1>
+    <p class="lede">Choose a project to open, or open one by path.</p>
+
+    <section>
+      <h2>Recent projects</h2>
+      <ul id="project-list" class="project-list"><li class="empty">Loading…</li></ul>
+    </section>
+
+    <section>
+      <h2>Open by path</h2>
+      <form id="open-form" class="open-form">
+        <input id="open-path" type="text" placeholder="Path to a project folder or its mde.json" autocomplete="off" />
+        <button type="submit">Open</button>
+      </form>
+      <p id="open-error" class="error" hidden></p>
+      <p class="hint">A brand-new application (no mde.json yet) isn't opened here — start it with
+        <code>mde workbench &lt;folder&gt;</code> to run its setup wizard.</p>
+    </section>
+  </main>
+  <script src="/picker.js"></script>
+</body>
+</html>

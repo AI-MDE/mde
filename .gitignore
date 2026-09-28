@@ -1,0 +1,10 @@
+node_modules/
+tools/dist/
+tools/method/
+tools/docs/
+tools/test-results/
+tools/playwright-report/
+tools/.server-version
+tools/.server.log
+tools/*.tgz
+tools/src/workbench/test/.tmp/

@@ -1,0 +1,15 @@
+name: web-default
+
+description: Default full-stack web application starting point.
+
+language: typescript
+runtime: node
+backend: express
+api: rest-json
+database: postgres
+frontend: react
+build: vite
+
+testing:
+  unit: vitest
+  browser: playwright

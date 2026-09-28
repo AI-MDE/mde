@@ -1,0 +1,16 @@
+name: nest-carbon
+
+description: NestJS backend with a React + IBM Carbon Design System frontend.
+
+language: typescript
+runtime: node
+backend: nestjs
+api: rest-json
+database: postgres
+frontend: react
+ui: carbon
+build: vite
+
+testing:
+  unit: vitest
+  browser: playwright

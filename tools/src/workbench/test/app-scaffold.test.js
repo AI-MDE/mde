@@ -1,0 +1,187 @@
+// src/cli/app-scaffold.mjs — the shared "create a new MDEX application" logic behind
+// both `mde init` (terminal) and the Workbench's browser setup wizard (routes/wizard.ts,
+// served when mde workbench is pointed at a folder with no workbench.json). Tested from here (not
+// framework/scripts/) since it's exercised together with the real catalogs under
+// mde/method/defaults/ and needs a throwaway git-capable folder, same fixture conventions
+// as this test suite's other git-backed tests.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+import {
+  createApp, listStackPresets, listStrategyPresets, listArchitecturePresets, detectGit, suggestedGoals,
+} from "../../cli/app-scaffold.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(here, "..", "..", "..", "..", "..");
+const FRAMEWORK_DIR = path.join(REPO_ROOT, "mde", "tools");
+
+// The OS temp dir, NOT mde/tools/src/workbench/test/.tmp/ (used elsewhere in this suite) — these
+// tests need genuine isolation from any outer git repository (detectGit()/git init/commit
+// behavior would otherwise see mdex's OWN repo, since test/.tmp/ lives inside this checkout).
+function makeScratchDir(prefix) {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+test("listStackPresets / listStrategyPresets / listArchitecturePresets read the real catalogs", () => {
+  const stacks = listStackPresets(FRAMEWORK_DIR);
+  assert.ok(stacks.some((s) => s.id === "nest-carbon"));
+  assert.ok(stacks.every((s) => typeof s.description === "string"));
+
+  const strategies = listStrategyPresets(FRAMEWORK_DIR);
+  assert.deepEqual(strategies.map((s) => s.id).sort(), ["soft", "strong"]);
+  assert.ok(strategies.every((s) => isAbsolutePathToRealFile(s.file)));
+
+  const architectures = listArchitecturePresets(FRAMEWORK_DIR);
+  assert.ok(architectures.some((a) => a.id === "mdex-application" && a.default === true));
+  assert.ok(Array.isArray(architectures[0].layers) && architectures[0].layers.length > 0);
+});
+
+function isAbsolutePathToRealFile(p) { return path.isAbsolute(p) && fs.existsSync(p) && fs.statSync(p).isFile(); }
+
+test("suggestedGoals fills the application name into each template", () => {
+  const goals = suggestedGoals("Acme");
+  assert.ok(goals.every((g) => g.includes("Acme")));
+  assert.equal(new Set(goals).size, goals.length, "no duplicate suggestions");
+});
+
+test("detectGit: reports no repo for a fresh, non-git folder", () => {
+  const dir = makeScratchDir("detect-none-");
+  const result = detectGit(dir);
+  assert.equal(result.gitAvailable, true);
+  assert.equal(result.insideRepo, false);
+  assert.equal(result.currentBranch, null);
+});
+
+test("detectGit: reports the current branch inside a real repo", () => {
+  const dir = makeScratchDir("detect-repo-");
+  execFileSync("git", ["init", "-q", "-b", "feature-x"], { cwd: dir });
+  execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: dir });
+  execFileSync("git", ["config", "user.name", "Test"], { cwd: dir });
+  const result = detectGit(dir);
+  assert.equal(result.insideRepo, true);
+  assert.equal(result.currentBranch, "feature-x");
+});
+
+test("createApp: refuses when mde.json already exists, without touching anything else", () => {
+  const dir = makeScratchDir("existing-");
+  fs.writeFileSync(path.join(dir, "mde.json"), "{}");
+  const before = fs.readFileSync(path.join(dir, "mde.json"), "utf8");
+  const result = createApp({ project: dir, frameworkDir: FRAMEWORK_DIR, name: "Should Not Apply" });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /already exists/);
+  assert.equal(fs.readFileSync(path.join(dir, "mde.json"), "utf8"), before);
+});
+
+test("createApp: a minimal call (no stack/strategy/architecture/requirements/goal) writes the base file set with sane defaults", () => {
+  const dir = makeScratchDir("minimal-");
+  const result = createApp({ project: dir, frameworkDir: FRAMEWORK_DIR, gitOptions: { mode: "none" } });
+  assert.equal(result.ok, true);
+  assert.equal(result.name, path.basename(dir), "defaults the name to the folder's own name");
+  for (const relPath of ["mde.json", "app/workbench.json", "bootstrap.md", "AGENTS.md", ".gitignore", "work/goal.md", "work/current.md", "work/current/status.md"]) {
+    assert.ok(fs.existsSync(path.join(dir, relPath)), `expected ${relPath} to exist`);
+  }
+  for (const sub of ["work/current/notes", "work/current/reviews", "work/current/logs"]) {
+    assert.ok(fs.statSync(path.join(dir, sub)).isDirectory(), `expected ${sub}/ to exist`);
+  }
+  assert.ok(!fs.existsSync(path.join(dir, "work", "strategy.md")), "no strategy selected -> no work/strategy.md");
+  assert.ok(fs.existsSync(path.join(dir, "specs", "requirements", "domain.md")));
+  assert.ok(!fs.existsSync(path.join(dir, "mdex.md")));
+  assert.ok(!fs.existsSync(path.join(dir, "work/current/objective.md")));
+  assert.ok(!fs.existsSync(path.join(dir, ".git")), 'gitOptions.mode "none" -> no repository');
+
+  const appJson = JSON.parse(fs.readFileSync(path.join(dir, "app", "workbench.json"), "utf8"));
+  assert.equal(appJson.type, "workbench-config");
+  assert.equal(appJson.Application.name, path.basename(dir));
+  assert.ok(!("stack" in appJson.Application), "no stack selected -> no stack field at all");
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, "mde.json"), "utf8"));
+  assert.deepEqual(Object.keys(manifest).sort(), ["app", "method", "specs", "type", "work"]);
+  assert.ok(fs.existsSync(path.resolve(dir, manifest.method, "bootstrap.md")));
+});
+
+test("createApp: a full call (requirements, goal, strategy, architecture, stack, git init+commit) wires everything through", () => {
+  const dir = makeScratchDir("full-");
+  const strategy = listStrategyPresets(FRAMEWORK_DIR).find((s) => s.id === "strong");
+  const architecture = listArchitecturePresets(FRAMEWORK_DIR).find((a) => a.id === "mdex-application");
+  const stack = listStackPresets(FRAMEWORK_DIR).find((s) => s.id === "nest-carbon");
+  const result = createApp({
+    project: dir, frameworkDir: FRAMEWORK_DIR, name: "Full App",
+    requirements: "Manage employees and their skills.",
+    goal: "Build the initial Full App application.",
+    strategy, architecture, stack,
+    gitOptions: { mode: "init", branch: "main", commit: true },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.freshRepo, true);
+  assert.equal(result.branchCreated, "main");
+  assert.equal(result.committed, true);
+
+  const appJson = JSON.parse(fs.readFileSync(path.join(dir, "app", "workbench.json"), "utf8"));
+  assert.match(fs.readFileSync(path.join(dir,"specs/architecture/overview.md"),"utf8"), /nest-carbon/);
+
+  const goalMd = fs.readFileSync(path.join(dir, "work", "goal.md"), "utf8");
+  assert.match(goalMd, /Build the initial Full App application\./);
+  assert.doesNotMatch(goalMd, /Manage employees and their skills\./);
+
+  const domainMd = fs.readFileSync(path.join(dir, "specs", "requirements", "domain.md"), "utf8");
+  assert.match(domainMd, /Manage employees and their skills\./);
+
+  const strategyMd = fs.readFileSync(path.join(dir, "work", "current.md"), "utf8");
+  assert.match(strategyMd, /\[Strong Strategy\]\(.+strong.md\)/);
+  assert.ok(!fs.existsSync(path.join(dir,"work/strategy.md")));
+
+  assert.ok(fs.statSync(path.join(dir, ".git")).isDirectory());
+  const branch = execFileSync("git", ["branch", "--show-current"], { cwd: dir, encoding: "utf8" }).trim();
+  assert.equal(branch, "main");
+  const log = execFileSync("git", ["log", "--oneline"], { cwd: dir, encoding: "utf8" }).trim().split("\n");
+  assert.equal(log.length, 1, "exactly one baseline commit");
+  const status = execFileSync("git", ["status", "--porcelain"], { cwd: dir, encoding: "utf8" }).trim();
+  assert.equal(status, "", "everything created was committed, nothing left uncommitted");
+});
+
+test("createApp: git mode 'init' never double-inits or commits into a repo that already exists", () => {
+  const dir = makeScratchDir("already-repo-");
+  execFileSync("git", ["init", "-q", "-b", "existing-branch"], { cwd: dir });
+  execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: dir });
+  execFileSync("git", ["config", "user.name", "Test"], { cwd: dir });
+  fs.writeFileSync(path.join(dir, "pre-existing.txt"), "hello\n");
+  execFileSync("git", ["add", "-A"], { cwd: dir });
+  execFileSync("git", ["commit", "-q", "-m", "pre-existing commit"], { cwd: dir });
+
+  const result = createApp({ project: dir, frameworkDir: FRAMEWORK_DIR, gitOptions: { mode: "init", branch: "main", commit: true } });
+  assert.equal(result.ok, true);
+  assert.equal(result.freshRepo, false, "must not report a fresh repo when one already existed");
+  const branch = execFileSync("git", ["branch", "--show-current"], { cwd: dir, encoding: "utf8" }).trim();
+  assert.equal(branch, "existing-branch", "must not have re-initialized onto a different default branch");
+  const log = execFileSync("git", ["log", "--oneline"], { cwd: dir, encoding: "utf8" }).trim().split("\n");
+  assert.equal(log.length, 2, "the pre-existing commit plus exactly one new baseline commit");
+});
+
+test("createApp: git mode 'existing' with a branch name creates and checks out a new branch from the current one", () => {
+  const dir = makeScratchDir("existing-branch-");
+  execFileSync("git", ["init", "-q", "-b", "main"], { cwd: dir });
+  execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: dir });
+  execFileSync("git", ["config", "user.name", "Test"], { cwd: dir });
+  fs.writeFileSync(path.join(dir, "seed.txt"), "hello\n");
+  execFileSync("git", ["add", "-A"], { cwd: dir });
+  execFileSync("git", ["commit", "-q", "-m", "seed"], { cwd: dir });
+
+  const result = createApp({ project: dir, frameworkDir: FRAMEWORK_DIR, gitOptions: { mode: "existing", branch: "setup-work", commit: true } });
+  assert.equal(result.ok, true);
+  assert.equal(result.branchCreated, "setup-work");
+  const branch = execFileSync("git", ["branch", "--show-current"], { cwd: dir, encoding: "utf8" }).trim();
+  assert.equal(branch, "setup-work");
+});
+
+test("createApp: gitOptions.commit false leaves everything created but uncommitted", () => {
+  const dir = makeScratchDir("no-commit-");
+  const result = createApp({ project: dir, frameworkDir: FRAMEWORK_DIR, gitOptions: { mode: "init", branch: "main", commit: false } });
+  assert.equal(result.ok, true);
+  assert.equal(result.committed, false);
+  assert.throws(() => execFileSync("git", ["log"], { cwd: dir, stdio: "pipe" }), /does not have any commits yet/i);
+  const status = execFileSync("git", ["status", "--porcelain"], { cwd: dir, encoding: "utf8" }).trim();
+  assert.ok(status.length > 0, "created files remain uncommitted");
+});

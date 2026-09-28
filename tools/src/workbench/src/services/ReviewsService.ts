@@ -1,0 +1,476 @@
+// ReviewsService: named review sessions (/api/reviews*) — a scoped, named review of what
+// changed between two commits, saved under work/reviews/<id>.json, with a per-page status +
+// note recorded as the reviewer works through the affected files. Ported from the retired
+// Python Workbench's routes/reviews.py (see
+// framework/workbench.old/src/workbench/routes/reviews.py for the original) — never previously
+// carried over to this Workbench, which left every /api/reviews* endpoint 404ing despite
+// public/workbench/views/review.js (built against this exact contract) calling them.
+//
+// Distinct from PageAnnotationsService's element-anchored reviewer notes: a review session is a
+// whole-page assessment (status + note, no DOM target), grouped under one named, listable review
+// rather than living loose in a single project-wide annotations store.
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+
+export interface ReviewsServiceContext {
+  root: string;        // the git repository root — used as the cwd for every git invocation
+  appConfigDir: string; // the application's own directory — used for path-relative operations
+                        // (scope-file listing, work/reviews/ storage). May be root itself, or a
+                        // subfolder of it when the app lives nested inside a larger repo.
+}
+
+// Scope values map to a root folder (or folders) under the project the review is limited to.
+// "app" covers implementation; the specs scopes match structure.md's canonical layout.
+const SCOPE_ROOTS: Record<string, string[]> = {
+  requirements: ["specs/requirements"],
+  architecture: ["specs/architecture"],
+  design: ["specs/design"],
+  app: ["app"],
+};
+
+export const REVIEW_STATUSES = ["Not reviewed", "Looks correct", "Needs change", "Needs clarification", "Not applicable"];
+
+interface ReviewPage { status: string; note: string; changed?: boolean; updatedAt?: string; }
+interface ReviewDoc {
+  id: string; title: string; scope: string[];
+  baselineCommit: string; targetCommit: string;
+  createdAt: string; lifecycleStatus: "active" | "closed"; closedAt: string | null;
+  pages: Record<string, ReviewPage>; changedFiles: string[];
+}
+interface SectionSplit { heading: string | null; level: number; body: string[]; }
+interface DiffPart { type: "equal" | "del" | "ins"; text: string; }
+interface SectionDiff { heading: string | null; level: number; status: "changed" | "added" | "removed"; diff: DiffPart[] | null; }
+
+function badRequest(message: string) { return Object.assign(new Error(message), { status: 400 }); }
+function notFound(message: string) { return Object.assign(new Error(message), { status: 404 }); }
+
+const ID_UNSAFE_RE = /[^a-z0-9-]+/g;
+function slugify(text: string): string {
+  const slug = String(text || "").trim().toLowerCase().replace(ID_UNSAFE_RE, "-").replace(/^-+|-+$/g, "");
+  return slug || "review";
+}
+
+const HEADING_RE = /^(#{1,6})\s+(.+)$/;
+
+function splitSections(text: string): SectionSplit[] {
+  const sections: SectionSplit[] = [];
+  let heading: string | null = null, level = 0, bodyLines: string[] = [];
+  for (const line of text.split("\n")) {
+    const match = line.match(HEADING_RE);
+    if (match) {
+      sections.push({ heading, level, body: bodyLines });
+      level = match[1].length;
+      heading = match[2].trim();
+      bodyLines = [line];
+    } else {
+      bodyLines.push(line);
+    }
+  }
+  sections.push({ heading, level, body: bodyLines });
+  return sections;
+}
+
+// Longest-common-subsequence word diff via classic O(n*m) DP — section bodies are small (one
+// heading's worth of prose), so this is simple and fast enough without pulling in a diff library.
+function wordDiff(oldText: string, newText: string): DiffPart[] | null {
+  const oldNorm = oldText.replace(/\s+/g, " ").trim();
+  const newNorm = newText.replace(/\s+/g, " ").trim();
+  if (oldNorm === newNorm) return null;
+  const oldWords = oldNorm.match(/\S+|\s+/g) || [];
+  const newWords = newNorm.match(/\S+|\s+/g) || [];
+
+  const n = oldWords.length, m = newWords.length;
+  const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      lcs[i][j] = oldWords[i] === newWords[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    }
+  }
+
+  const out: DiffPart[] = [];
+  const push = (type: DiffPart["type"], text: string) => {
+    const last = out[out.length - 1];
+    if (last && last.type === type) last.text += text;
+    else out.push({ type, text });
+  };
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (oldWords[i] === newWords[j]) { push("equal", oldWords[i]); i++; j++; }
+    else if (lcs[i + 1][j] >= lcs[i][j + 1]) { push("del", oldWords[i]); i++; }
+    else { push("ins", newWords[j]); j++; }
+  }
+  while (i < n) { push("del", oldWords[i]); i++; }
+  while (j < m) { push("ins", newWords[j]); j++; }
+  return out;
+}
+
+// Diff baseline_text against target_text section-by-section, where sections are defined by the
+// BASELINE's own headings — matched into the target by heading text. A section present in target
+// but not baseline is reported as "added"; one present in baseline but not target as "removed".
+// Returns entries in baseline document order, with added-only target sections appended at the
+// end in target document order.
+function sectionDiffs(baselineText: string, targetText: string): SectionDiff[] {
+  const baselineSections = splitSections(baselineText);
+  const targetSections = splitSections(targetText);
+  const targetByHeading = new Map(targetSections.map((s) => [s.heading, s]));
+  const baselineHeadings = new Set(baselineSections.map((s) => s.heading));
+
+  const results: SectionDiff[] = [];
+  for (const section of baselineSections) {
+    const oldBody = section.body.join("\n");
+    const targetSection = targetByHeading.get(section.heading);
+    if (!targetSection) {
+      if (oldBody.trim()) results.push({ heading: section.heading, level: section.level, status: "removed", diff: null });
+      continue;
+    }
+    const newBody = targetSection.body.join("\n");
+    const diff = wordDiff(oldBody, newBody);
+    if (diff !== null) results.push({ heading: section.heading, level: targetSection.level, status: "changed", diff });
+  }
+  for (const section of targetSections) {
+    if (!baselineHeadings.has(section.heading) && section.heading !== null) {
+      results.push({ heading: section.heading, level: section.level, status: "added", diff: null });
+    }
+  }
+  return results;
+}
+
+export class ReviewsService {
+  private readonly context: ReviewsServiceContext;
+  constructor(context: ReviewsServiceContext) { this.context = context; }
+
+  // timeout is required: execFileSync blocks Node's entire single-threaded event loop until the
+  // child exits, so a git call that hangs for any reason (a stale index.lock, a credential
+  // helper prompting for input that never arrives, a stalled network filesystem) would freeze
+  // every request for every open tab, indefinitely, with no way to recover short of killing the
+  // process. A timeout turns that into an ordinary failed call — every caller already handles
+  // runGit() returning null.
+  private runGit(args: string[]): string | null {
+    try {
+      return execFileSync("git", args, { cwd: this.context.appConfigDir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10_000 }).trim();
+    } catch { return null; }
+  }
+
+  private resolveCommit(ref: string): string | null { return this.runGit(["rev-parse", ref]); }
+
+  private commitTimestamp(ref: string): number | null {
+    const out = this.runGit(["log", "-1", "--format=%ct", ref]);
+    if (out === null || !out.trim()) return null;
+    const n = Number.parseInt(out.trim(), 10);
+    return Number.isNaN(n) ? null : n;
+  }
+
+  // True only when both timestamps resolve and target is strictly earlier than baseline.
+  // Unresolvable refs are left for git to complain about elsewhere, not treated as an ordering
+  // error here.
+  private targetBeforeBaseline(baseline: string, target: string): boolean {
+    const baselineTs = this.commitTimestamp(baseline);
+    const targetTs = this.commitTimestamp(target);
+    if (baselineTs === null || targetTs === null) return false;
+    return targetTs < baselineTs;
+  }
+
+  private gitRepoRoot(): string | null {
+    const out = this.runGit(["rev-parse", "--show-toplevel"]);
+    return out ? path.resolve(out) : null;
+  }
+
+  private repoRootPrefix(): string {
+    const repoRoot = this.gitRepoRoot();
+    if (!repoRoot) return "";
+    const rel = path.relative(repoRoot, path.resolve(this.context.appConfigDir)).split(path.sep).join("/");
+    if (!rel || rel === "." || rel.startsWith("..")) return "";
+    return rel.replace(/\/$/, "") + "/";
+  }
+
+  // Content of pagePath as it existed at commit, or null if the file didn't exist there (a
+  // new/deleted file) or git failed. `git show` resolves <commit>:<path> relative to the repo
+  // root, not cwd, so reproject pagePath onto the repo root first.
+  private showFileAtCommit(commit: string, pagePath: string): string | null {
+    const prefix = this.repoRootPrefix();
+    const repoRelPath = prefix ? `${prefix}${pagePath}` : pagePath;
+    return this.runGit(["show", `${commit}:${repoRelPath}`]);
+  }
+
+  // Files that differ between baseline and target, as root-relative posix paths. Empty list
+  // (not an error) when git is unavailable or the diff itself fails — callers fall back to
+  // scanning the scope root fresh.
+  private changedFiles(baseline: string, target: string): string[] {
+    const out = this.runGit(["diff", "--name-only", `${baseline}..${target}`]);
+    if (out === null) return [];
+    const prefix = this.repoRootPrefix();
+    const result: string[] = [];
+    for (const line of out.split("\n")) {
+      let rel = line.trim().replace(/\\/g, "/");
+      if (!rel) continue;
+      if (prefix) {
+        if (!rel.startsWith(prefix)) continue;
+        rel = rel.slice(prefix.length);
+      }
+      result.push(rel);
+    }
+    return result;
+  }
+
+  private scopePaths(scope: string[]): string[] {
+    return scope.flatMap((s) => SCOPE_ROOTS[s] || []);
+  }
+
+  private inScope(relPath: string, scopePaths: string[]): boolean {
+    const relNorm = relPath.replace(/\\/g, "/");
+    return scopePaths.some((root) => relNorm === root || relNorm.startsWith(root + "/"));
+  }
+
+  // Every markdown file under the scope roots, root-relative posix paths. Used when there is no
+  // git diff to work from (e.g. baseline equals target, or git is unavailable) so a review still
+  // has pages to walk instead of coming up empty.
+  private listScopeFiles(scopePaths: string[]): string[] {
+    const found: string[] = [];
+    const walk = (dir: string) => {
+      let entries: fs.Dirent[];
+      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) { walk(full); continue; }
+        if (/\.(md|markdown)$/i.test(entry.name)) found.push(path.relative(this.context.appConfigDir, full).split(path.sep).join("/"));
+      }
+    };
+    for (const rootRel of scopePaths) {
+      const root = path.join(this.context.appConfigDir, rootRel);
+      if (fs.statSync(root, { throwIfNoEntry: false })?.isDirectory()) walk(root);
+    }
+    return found;
+  }
+
+  private reviewsRoot(): string { return path.join(this.context.appConfigDir, "work", "reviews"); }
+  private reviewPath(reviewId: string): string {
+    const safeId = String(reviewId || "").trim().toLowerCase().replace(ID_UNSAFE_RE, "-").replace(/^-+|-+$/g, "");
+    return path.join(this.reviewsRoot(), `${safeId}.json`);
+  }
+
+  private loadReview(filePath: string): ReviewDoc | null {
+    try { return JSON.parse(fs.readFileSync(filePath, "utf8")); } catch { return null; }
+  }
+
+  private saveReview(filePath: string, doc: ReviewDoc): void {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    const tmp = filePath + ".tmp";
+    fs.writeFileSync(tmp, JSON.stringify(doc, null, 2) + "\n");
+    fs.renameSync(tmp, filePath);
+  }
+
+  private reviewSummary(doc: ReviewDoc) {
+    const pages = doc.pages && typeof doc.pages === "object" ? doc.pages : {};
+    const values = Object.values(pages);
+    const reviewed = values.filter((p) => p?.status && p.status !== "Not reviewed").length;
+    const changed = values.filter((p) => p?.changed).length;
+    return {
+      id: doc.id, title: doc.title, scope: doc.scope,
+      baselineCommit: doc.baselineCommit, targetCommit: doc.targetCommit, createdAt: doc.createdAt,
+      // Reviews saved before this field existed have no "lifecycleStatus" key at all — default
+      // them to "active" rather than treating a missing key as "closed".
+      lifecycleStatus: doc.lifecycleStatus || "active", closedAt: doc.closedAt ?? null,
+      pageCount: Object.keys(pages).length, reviewedCount: reviewed, changedCount: changed,
+    };
+  }
+
+  private listCommits(limit = 50) {
+    const out = this.runGit(["log", `--max-count=${limit}`, "--format=%H|%h|%ad|%s", "--date=short"]);
+    if (out === null) return [];
+    const commits: { hash: string; shortHash: string; date: string; label: string }[] = [];
+    for (const line of out.split("\n")) {
+      const parts = line.split("|");
+      if (parts.length < 4) continue;
+      const [full, short, date, ...rest] = parts;
+      commits.push({ hash: full, shortHash: short, date, label: rest.join("|") });
+    }
+    return commits;
+  }
+
+  commits() {
+    return { commits: this.listCommits() };
+  }
+
+  list() {
+    const root = this.reviewsRoot();
+    const summaries: ReturnType<ReviewsService["reviewSummary"]>[] = [];
+    if (fs.statSync(root, { throwIfNoEntry: false })?.isDirectory()) {
+      for (const name of fs.readdirSync(root).filter((f) => f.endsWith(".json")).sort()) {
+        const doc = this.loadReview(path.join(root, name));
+        if (doc) summaries.push(this.reviewSummary(doc));
+      }
+    }
+    summaries.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    return { reviews: summaries, statuses: REVIEW_STATUSES, scopes: Object.keys(SCOPE_ROOTS) };
+  }
+
+  create(body: { title?: unknown; scope?: unknown; baselineCommit?: unknown; targetCommit?: unknown }): ReviewDoc {
+    const title = (typeof body.title === "string" ? body.title.trim() : "") || "Untitled review";
+    const scope = Array.isArray(body.scope) ? body.scope.filter((s): s is string => typeof s === "string" && s in SCOPE_ROOTS) : [];
+    if (!scope.length) throw badRequest("scope is required (requirements, architecture, design, app)");
+
+    const baselineRef = (typeof body.baselineCommit === "string" ? body.baselineCommit.trim() : "") || "HEAD";
+    const targetRef = (typeof body.targetCommit === "string" ? body.targetCommit.trim() : "") || "HEAD";
+    const baselineCommit = this.resolveCommit(baselineRef) || baselineRef;
+    const targetCommit = this.resolveCommit(targetRef) || targetRef;
+    if (this.targetBeforeBaseline(baselineCommit, targetCommit)) throw badRequest("Target commit must be the same as or after the baseline commit");
+
+    const scopePaths = this.scopePaths(scope);
+    // Every file in scope is always a review page, regardless of whether anything changed
+    // between baseline and target — "changed" is a signal on top of the full page set, not a
+    // filter on it.
+    const pagePaths = this.listScopeFiles(scopePaths);
+    const allChanged = this.changedFiles(baselineRef, targetRef);
+    const changedSet = new Set(allChanged.filter((p) => this.inScope(p, scopePaths)));
+
+    let reviewId = `${new Date().toISOString().slice(0, 10)}-${slugify(title)}`;
+    let filePath = this.reviewPath(reviewId);
+    if (fs.statSync(filePath, { throwIfNoEntry: false })) {
+      reviewId = `${reviewId}-${Date.now()}`;
+      filePath = this.reviewPath(reviewId);
+    }
+
+    const doc: ReviewDoc = {
+      id: reviewId, title, scope, baselineCommit, targetCommit,
+      createdAt: new Date().toISOString(), lifecycleStatus: "active", closedAt: null,
+      pages: Object.fromEntries(pagePaths.map((p) => [p, { status: "Not reviewed", note: "", changed: changedSet.has(p) }])),
+      // Every file changed between baseline/target, regardless of the review's scope — separate
+      // from "pages" (intentionally scope-limited) so the tree's changed-dot badge can reflect a
+      // real change on a file the reviewer navigates to outside the review's declared scope.
+      changedFiles: [...allChanged].sort(),
+    };
+    this.saveReview(filePath, doc);
+    return doc;
+  }
+
+  get(reviewId: string): ReviewDoc {
+    const filePath = this.reviewPath(reviewId);
+    const doc = this.loadReview(filePath);
+    if (!doc) throw notFound("Review not found");
+    // Backfill changedFiles for a review saved before this field existed, so the tree's
+    // changed-dot badge works for old reviews too, the first time they're loaded.
+    if (!("changedFiles" in doc)) {
+      doc.changedFiles = doc.baselineCommit && doc.targetCommit ? this.changedFiles(doc.baselineCommit, doc.targetCommit).sort() : [];
+      this.saveReview(filePath, doc);
+    }
+    return doc;
+  }
+
+  // Edit a review's title/scope/baseline/target. Changing scope or either commit recomputes the
+  // page set, but preserves the status/note already recorded for any page that remains in scope.
+  update(reviewId: string, body: { title?: unknown; scope?: unknown; baselineCommit?: unknown; targetCommit?: unknown }): ReviewDoc {
+    const filePath = this.reviewPath(reviewId);
+    const doc = this.loadReview(filePath);
+    if (!doc) throw notFound("Review not found");
+
+    if ("title" in body) {
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      doc.title = title || doc.title || "Untitled review";
+    }
+
+    const scopeChanged = "scope" in body;
+    const commitsChanged = "baselineCommit" in body || "targetCommit" in body;
+
+    if (scopeChanged) {
+      const scope = Array.isArray(body.scope) ? body.scope.filter((s): s is string => typeof s === "string" && s in SCOPE_ROOTS) : [];
+      if (!scope.length) throw badRequest("scope is required (requirements, architecture, design, app)");
+      doc.scope = scope;
+    }
+
+    if (commitsChanged) {
+      const baselineRef = (typeof body.baselineCommit === "string" ? body.baselineCommit : "") || doc.baselineCommit || "HEAD";
+      const targetRef = (typeof body.targetCommit === "string" ? body.targetCommit : "") || doc.targetCommit || "HEAD";
+      const resolvedBaseline = this.resolveCommit(baselineRef) || baselineRef;
+      const resolvedTarget = this.resolveCommit(targetRef) || targetRef;
+      if (this.targetBeforeBaseline(resolvedBaseline, resolvedTarget)) throw badRequest("Target commit must be the same as or after the baseline commit");
+      doc.baselineCommit = resolvedBaseline;
+      doc.targetCommit = resolvedTarget;
+    }
+
+    // Reviews saved before changedFiles existed have no such key — backfill it on any edit
+    // touching this review.
+    const needsChangedFilesBackfill = !("changedFiles" in doc);
+
+    if (scopeChanged || commitsChanged || needsChangedFilesBackfill) {
+      const scopePaths = this.scopePaths(doc.scope || []);
+      const pagePaths = this.listScopeFiles(scopePaths);
+      const allChanged = this.changedFiles(doc.baselineCommit, doc.targetCommit);
+      const changedSet = new Set(allChanged.filter((p) => this.inScope(p, scopePaths)));
+      const existingPages = doc.pages && typeof doc.pages === "object" ? doc.pages : {};
+      const newPages: Record<string, ReviewPage> = {};
+      for (const p of pagePaths) {
+        const existing = existingPages[p] || { status: "Not reviewed", note: "" };
+        newPages[p] = { ...existing, changed: changedSet.has(p) };
+      }
+      doc.pages = newPages;
+      doc.changedFiles = allChanged.sort();
+    }
+
+    this.saveReview(filePath, doc);
+    return doc;
+  }
+
+  remove(reviewId: string): void {
+    const filePath = this.reviewPath(reviewId);
+    if (!fs.statSync(filePath, { throwIfNoEntry: false })) throw notFound("Review not found");
+    fs.unlinkSync(filePath);
+  }
+
+  close(reviewId: string): ReviewDoc {
+    const filePath = this.reviewPath(reviewId);
+    const doc = this.loadReview(filePath);
+    if (!doc) throw notFound("Review not found");
+    doc.lifecycleStatus = "closed";
+    doc.closedAt = new Date().toISOString();
+    this.saveReview(filePath, doc);
+    return doc;
+  }
+
+  // Reopening is a label/filter change only — deliberately does NOT touch per-page status/note
+  // data, which stays exactly as it was while the review was closed.
+  reopen(reviewId: string): ReviewDoc {
+    const filePath = this.reviewPath(reviewId);
+    const doc = this.loadReview(filePath);
+    if (!doc) throw notFound("Review not found");
+    doc.lifecycleStatus = "active";
+    doc.closedAt = null;
+    this.saveReview(filePath, doc);
+    return doc;
+  }
+
+  updatePage(reviewId: string, pagePath: string, body: { status?: unknown; note?: unknown }): ReviewDoc {
+    const filePath = this.reviewPath(reviewId);
+    const doc = this.loadReview(filePath);
+    if (!doc) throw notFound("Review not found");
+    const status = typeof body.status === "string" && REVIEW_STATUSES.includes(body.status) ? body.status : "Not reviewed";
+    const note = typeof body.note === "string" ? body.note : "";
+    const pages = doc.pages && typeof doc.pages === "object" ? doc.pages : {};
+    pages[pagePath] = { status, note, updatedAt: new Date().toISOString() };
+    doc.pages = pages;
+    this.saveReview(filePath, doc);
+    return doc;
+  }
+
+  // Section-by-section diff of one page between the review's baseline and target commits —
+  // "what changed in this concept, by section," shown alongside the status/note widget. Sections
+  // are defined by the BASELINE version's own headings; each section's body is diffed word-level
+  // so the frontend can render <del>/<ins> spans directly under that section's heading, rather
+  // than one undifferentiated unified diff at the top of the page.
+  pageDiff(reviewId: string, pagePath: string) {
+    const doc = this.loadReview(this.reviewPath(reviewId));
+    if (!doc) throw notFound("Review not found");
+    const { baselineCommit: baseline, targetCommit: target } = doc;
+    if (!baseline || !target) return { available: false, reason: "Review has no baseline/target commit." };
+
+    const baselineText = this.showFileAtCommit(baseline, pagePath);
+    const targetText = this.showFileAtCommit(target, pagePath);
+    if (baselineText === null || targetText === null) {
+      return { available: false, reason: "File does not exist at baseline or target (added/removed file)." };
+    }
+    if (baselineText === targetText) return { available: true, unchanged: true, sections: [] };
+
+    const sections = sectionDiffs(baselineText, targetText);
+    return { available: true, unchanged: sections.length === 0, sections };
+  }
+}
