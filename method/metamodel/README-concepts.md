@@ -9,11 +9,11 @@ Author application concept knowledge in Markdown using the [Markdown DSL](../mar
 - Preserve business meaning in the owning concept. Use cases orchestrate declared operations rather than duplicating entity rules.
 - Keep missing policy and uncertainty visible in Work instead of inventing business behavior to fill a structure.
 
-## Runtime contracts
+## Runtime representations
 
-The JSON definitions for [Use Case](use-case.json), [Role](role.json), and [Page](page.json) describe structured representations consumed by runtime tooling. Their `fileFormat: json` describes that representation; it does not direct AI to maintain a second authoritative JSON specification beside authored Markdown. Entity authoring is defined in [Requirements](requirements.md#entity).
+The authoritative concept definitions are the individual Markdown meta-model pages, including [Entity](entity.md), [Use Case](use-case.md), [Role](role.md), and [Page](page.md).
 
-A runtime or build tool may derive the representation it needs from authored Specs. Inspect actual tool support before relying on that path; a contract is not evidence that a converter or loader is implemented. Record missing support in Work and address the realization through Design.
+Runtime or build tooling may derive JSON or another representation from authored OKF knowledge when needed. Derived runtime forms are implementation artifacts, not competing meta-model definitions or second authoritative specifications. Inspect actual tool support before relying on a conversion path; record missing support in Work and address its realization through Design.
 
 This distinction concerns application concept authoring. Method catalogs, schemas, tool configuration, and instance/sample data may use JSON where appropriate.
 
