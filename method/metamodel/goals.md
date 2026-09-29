@@ -28,7 +28,13 @@ The user may describe or organize Current Work using any labels that are useful.
 
 ### Strategy
 
-Guidance for how the AI approaches and reasons about Current Work (see [Strong](../defaults/strategies/strong.md) and [Soft](../defaults/strategies/soft.md)). Strategy guides; it does not impose a workflow.
+Guidance for how the AI, a human, or supporting tooling approaches and reasons about Current Work (see [Strong](../defaults/strategies/strong.md) and [Soft](../defaults/strategies/soft.md)).
+
+Strategy is a behavioral realization. The applicable model defines what knowledge and behavior mean; Strategy describes how that behavior should be pursued. Strategy may use, discover, and refine Architecture, but it must respect established architectural constraints unless a change is explicitly resolved.
+
+**Architecture constrains behavior; Strategy guides behavior.**
+
+Strategy guides; it does not impose a workflow.
 
 ### Status
 
