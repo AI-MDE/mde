@@ -4,7 +4,7 @@
 // routing swapped for direct fetch() + in-memory state). Feature set kept intact through this
 // extraction too: List/Split/Grid/Profile view switching, child-relationship tabs, custom
 // operations, page actions, and saved-page layout support all carry over unchanged in behavior.
-// Reached via the [Live] header button on an entity document (see app.js's openLiveView).
+// Reached via the [Live] header button on an entity document (see views/doc-viewer.js's openLiveView).
 //
 // Public surface is intentionally just loadEntityDataView() — every other function here
 // (entityNavigate, entityBindRefLinks, the render* family, …) is internal, called only from

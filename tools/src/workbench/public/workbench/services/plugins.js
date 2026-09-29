@@ -14,6 +14,11 @@
 // annotations before review (reviewState/annotationPagePath capture-by-reference), review before
 // work-tree (work-tree.js statically imports review.js's own exports directly).
 //
+// A deps(shell) read captures whatever the shell holds at that moment. For a binding supplied by
+// a plugin later in load order (e.g. loadFile, from doc-viewer, needed by component plugins that
+// load first), app.js seeds the shell with a lazy wrapper — (...a) => loadFile(...a) over its own
+// script-scope `let` — which that later plugin's apply() then replaces with the real function.
+//
 // `shell` is the one object app.js builds from its own local functions/state accessors and passes
 // through loadComponentPlugins()/loadViewPlugins() — each contract's `deps(shell)` reads exactly
 // the callbacks it needs from it (nothing else), and `apply(mod, shell)` writes this module's
@@ -70,9 +75,192 @@ export const COMPONENT_PLUGINS = [
       shell.loadObject = mod.loadObject;
     },
   },
+  {
+    name: "plan-impact",
+    path: "../components/plan-impact.js",
+    deps: (shell) => ({ normalizeNavPath: shell.normalizeNavPath }),
+    apply(mod, shell) {
+      mod.init(this.deps(shell));
+      shell.setPlanImpacts = mod.setPlanImpacts;
+      shell.impactStatusForPath = mod.impactStatusForPath;
+      shell.impactDetailForPath = mod.impactDetailForPath;
+      shell.impactChangeSummary = mod.impactChangeSummary;
+      shell.impactStatusLabel = mod.impactStatusLabel;
+      shell.renderImpactDiffPreview = mod.renderImpactDiffPreview;
+    },
+  },
+  // After plan-impact: reads its setPlanImpacts/impact* bindings off the shell.
+  {
+    name: "tree-nav",
+    path: "../components/tree-nav.js",
+    deps: (shell) => ({
+      getActiveMenu: shell.getActiveMenu, projectStorageScope: shell.projectStorageScope, setIndexStatus: shell.setIndexStatus,
+      getChangedFiles: shell.getChangedFiles, showChanges: shell.showChanges, setPlanImpacts: shell.setPlanImpacts,
+      impactStatusForPath: shell.impactStatusForPath, impactDetailForPath: shell.impactDetailForPath,
+      impactStatusLabel: shell.impactStatusLabel, impactChangeSummary: shell.impactChangeSummary,
+      loadFile: shell.loadFile, loadPrototype: shell.loadPrototype, getReviewState: shell.getReviewState,
+    }),
+    apply(mod, shell) {
+      mod.init(this.deps(shell));
+      shell.loadTree = mod.loadTree;
+      shell.applyNavSelection = mod.applyNavSelection;
+      shell.updateTreeReviewIcons = mod.updateTreeReviewIcons;
+      shell.normalizeNavPath = mod.normalizeNavPath;
+      shell.firstFilePathFromTree = mod.firstFilePathFromTree;
+      shell.getTreeScrollContainer = mod.getTreeScrollContainer;
+      shell.saveTreeViewport = mod.saveTreeViewport;
+      shell.getCurrentTree = mod.getCurrentTree;
+      shell.getCurrentDefaultFile = mod.getCurrentDefaultFile;
+      shell.expandAll = mod.expandAll;
+      shell.collapseAll = mod.collapseAll;
+    },
+  },
+  {
+    name: "file-details",
+    path: "../components/file-details.js",
+    deps: (shell) => ({ bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks }),
+    apply(mod, shell) {
+      mod.init(this.deps(shell));
+      shell.loadFileDetails = mod.loadFileDetails;
+    },
+  },
+  {
+    name: "pr-package",
+    path: "../components/pr-package.js",
+    deps: (shell) => ({ showReviewCreateForm: shell.showReviewCreateForm }),
+    apply(mod, shell) {
+      mod.init(this.deps(shell));
+      shell.vcsApiUrl = mod.vcsApiUrl;
+      shell.refreshPrPackageSummary = mod.refreshPrPackageSummary;
+      shell.showPrPackageDialog = mod.showPrPackageDialog;
+      shell.initPrPackage = mod.initPrPackage;
+    },
+  },
+  // After object-links-mermaid: reads its loadObject binding off the shell.
+  {
+    name: "search",
+    path: "../components/search.js",
+    deps: (shell) => ({ loadFile: shell.loadFile, loadObject: shell.loadObject }),
+    apply(mod, shell) {
+      mod.init(this.deps(shell));
+      shell.initSearch = mod.initSearch;
+    },
+  },
+  {
+    name: "ui-modes",
+    path: "../components/ui-modes.js",
+    deps: () => undefined,
+    apply(mod, shell) {
+      shell.applyUiModes = mod.applyUiModes;
+      shell.filterManifestTable = mod.filterManifestTable;
+      shell.sortManifestTable = mod.sortManifestTable;
+    },
+  },
 ];
 
 export const VIEW_PLUGINS = [
+  {
+    name: "page-spec-view",
+    path: "../views/page-spec-view.js",
+    deps: () => undefined,
+    apply(mod, shell) {
+      shell.renderPanelInventory = mod.renderPanelInventory;
+    },
+  },
+  {
+    name: "doc-viewer",
+    path: "../views/doc-viewer.js",
+    deps: (shell) => ({
+      loadRolesView: shell.loadRolesView, loadNotesView: shell.loadNotesView, closeGuidePanel: shell.closeGuidePanel,
+      setSystemTabRecord: shell.setSystemTabRecord, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory,
+      hideAppHost: shell.hideAppHost, setAssistContext: shell.setAssistContext, bindKnownObjectLinks: shell.bindKnownObjectLinks,
+      renderMermaid: shell.renderMermaid, renderPanelInventory: shell.renderPanelInventory, impactDetailForPath: shell.impactDetailForPath,
+      renderImpactDiffPreview: shell.renderImpactDiffPreview, loadFileDetails: shell.loadFileDetails, applyNavSelection: shell.applyNavSelection,
+      normalizeNavPath: shell.normalizeNavPath, loadEntityDataView: shell.loadEntityDataView, loadUseCaseRunView: shell.loadUseCaseRunView,
+    }),
+    apply(mod, shell) {
+      mod.init(this.deps(shell));
+      shell.loadFile = mod.loadFile;
+      shell.setDocTabState = mod.setDocTabState;
+      shell.clearTracePanel = mod.clearTracePanel;
+      shell.renderBreadcrumb = mod.renderBreadcrumb;
+      shell.exitDocEdit = mod.exitDocEdit;
+      shell.bindWorkbenchFileLinks = mod.bindWorkbenchFileLinks;
+      shell.initDocToolbar = mod.initDocToolbar;
+      shell.loadRuleCategory = mod.loadRuleCategory;
+    },
+  },
+  {
+    name: "app-host",
+    path: "../views/app-host.js",
+    deps: (shell) => ({
+      exitDocEdit: shell.exitDocEdit, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory,
+      renderBreadcrumb: shell.renderBreadcrumb, clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails,
+      applyNavSelection: shell.applyNavSelection, getAnnotationState: shell.getAnnotationState,
+      scheduleAnnotationsRender: shell.scheduleAnnotationsRender, handleAppPositions: shell.handleAppPositions,
+      getAnnotationApi: shell.getAnnotationApi, openAnnotationEditor: shell.openAnnotationEditor,
+    }),
+    apply(mod, shell) {
+      mod.init(this.deps(shell));
+      shell.hideAppHost = mod.hideAppHost;
+      shell.loadApp = mod.loadApp;
+      shell.getAppFrameContext = mod.getAppFrameContext;
+    },
+  },
+  {
+    name: "prototype-view",
+    path: "../views/prototype-view.js",
+    deps: (shell) => ({
+      exitDocEdit: shell.exitDocEdit, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory,
+      renderBreadcrumb: shell.renderBreadcrumb, clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails,
+      applyNavSelection: shell.applyNavSelection,
+    }),
+    apply(mod, shell) {
+      mod.init(this.deps(shell));
+      shell.loadPrototype = mod.loadPrototype;
+    },
+  },
+  {
+    name: "timeline-view",
+    path: "../views/timeline-view.js",
+    deps: (shell) => ({
+      hideAppHost: shell.hideAppHost, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory,
+      renderBreadcrumb: shell.renderBreadcrumb, clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails,
+      setDocTabState: shell.setDocTabState, applyNavSelection: shell.applyNavSelection, bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks,
+      openReview: shell.openReview, setRightTab: shell.setRightTab, showPrPackageDialog: shell.showPrPackageDialog,
+      showReviewCreateForm: shell.showReviewCreateForm,
+    }),
+    apply(mod, shell) {
+      mod.init(this.deps(shell));
+      shell.loadTimelineView = mod.loadTimelineView;
+    },
+  },
+  {
+    name: "current-releases-view",
+    path: "../views/current-releases-view.js",
+    deps: (shell) => ({
+      hideAppHost: shell.hideAppHost, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory,
+      renderBreadcrumb: shell.renderBreadcrumb, clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails,
+      setDocTabState: shell.setDocTabState, applyNavSelection: shell.applyNavSelection, bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks,
+      vcsApiUrl: shell.vcsApiUrl,
+    }),
+    apply(mod, shell) {
+      mod.init(this.deps(shell));
+      shell.loadCurrentChangesView = mod.loadCurrentChangesView;
+      shell.loadReleasesView = mod.loadReleasesView;
+    },
+  },
+  {
+    name: "product-dashboard",
+    path: "../views/product-dashboard.js",
+    deps: (shell) => ({ loadFile: shell.loadFile }),
+    apply(mod, shell) {
+      mod.init(this.deps(shell));
+      shell.renderProductDashboardHtml = mod.renderProductDashboardHtml;
+      shell.bindProductDashboard = mod.bindProductDashboard;
+      shell.renderProductDetailInPanel = mod.renderProductDetailInPanel;
+    },
+  },
   {
     name: "entity-data-view",
     path: "../views/entity-data-view.js",
@@ -224,7 +412,10 @@ export async function loadComponentPlugins(shell) {
 // work-tree.init.
 export async function loadViewPlugins(shell) {
   const byName = Object.fromEntries(VIEW_PLUGINS.map((p) => [p.name, p]));
-  for (const name of ["entity-data-view", "use-case-run-view", "roles-notes-view", "concepts-view", "annotations"]) {
+  for (const name of [
+    "page-spec-view", "doc-viewer", "app-host", "prototype-view", "timeline-view", "current-releases-view", "product-dashboard",
+    "entity-data-view", "use-case-run-view", "roles-notes-view", "concepts-view", "annotations",
+  ]) {
     const plugin = byName[name];
     const mod = await import(plugin.path);
     plugin.apply(mod, shell);

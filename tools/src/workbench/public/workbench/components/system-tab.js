@@ -15,8 +15,8 @@
 import { getJson, postJson, patchJson, deleteJson } from "../services/api-client.js";
 import { escapeHtml } from "../services/dom.js";
 
-// setRightTab/loadFileDetails stay owned by app.js (the Details tab / broader right-panel
-// tab-switching machinery, not System-specific) — injected here rather than duplicated.
+// setRightTab stays owned by app.js (the broader right-panel tab-switching machinery, not
+// System-specific) — injected here rather than duplicated.
 let setRightTab = () => {};
 
 export function init(deps) {

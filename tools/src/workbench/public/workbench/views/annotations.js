@@ -4,10 +4,10 @@
 // annotationState, the annotation-core.mjs bridge, the per-page marker rendering, the editor,
 // screenshot capture, and the Annotations list view.
 //
-// The App-host bridge (window "message" listener in app.js, for the embedded live-app iframe)
-// reaches into this module's internals (annotationState.appPagePath/listRenderKey, openAnnotationEditor,
+// The App-host bridge (window "message" listener in views/app-host.js, for the embedded live-app
+// iframe) reaches into this module's internals (annotationState.appPagePath/listRenderKey, openAnnotationEditor,
 // scheduleAnnotationsRender, handleAppPositions) because an app-page annotation is still an
-// annotation — those are exported here rather than duplicated. app.js's own annotationApi
+// annotation — those are exported here rather than duplicated. This module's own annotationApi
 // reference (used by that same bridge to gate on "is annotations enabled") is exposed via
 // getAnnotationApi() since annotationApi is assigned during async init and a plain export
 // binding wouldn't track reassignment reliably across dynamic import.

@@ -1,7 +1,7 @@
 // Use-case runner — ported from wp's use-case.js. Collects a use case's declared inputs (entity
 // references as selects populated from live data, enums as selects, everything else as text)
 // and runs it through POST /use-cases/:name/run. This is the [Live] target for a use-case
-// document (see app.js's openLiveView). Single self-contained function, no module-level state.
+// document (see views/doc-viewer.js's openLiveView). Single self-contained function, no module-level state.
 import { getJson, postJson } from "../services/api-client.js";
 import { escapeHtml } from "../services/dom.js";
 import { setCurrentPath } from "../services/router.js";
