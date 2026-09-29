@@ -49,9 +49,13 @@ Specs record what is known. Work records what was done and why.
 
 ## Strategy
 
-A Strategy is the project's methodology. It may define activities, controls, gates, dependencies, warnings, review expectations, verification rigor, release conditions, and waiver behavior.
+A Strategy is the project's methodology and the Method's realization of behavioral concerns. The Meta-model may declare what behavior is meaningful; Strategy defines how that behavior and the current Goal should be approached.
+
+A Strategy may define activities, controls, gates, dependencies, warnings, review expectations, verification rigor, release conditions, and waiver behavior. It operates on knowledge through the applicable Meta-model rather than defining those knowledge types itself.
 
 Strategies do not need to prescribe a linear workflow. They may control events or activities by declaring what must or should be true when those activities occur.
+
+Architecture is the complementary structural realization: it records durable structural decisions and constraints. **Architecture constrains behavior; Strategy guides behavior.** A Strategy may discover or refine Architecture, but must not silently override an established architectural decision.
 
 Reusable Strategy choices live under `defaults/strategies/`. During project initialization, a user may select or confirm one of those defaults. Work records a reference to the selected definition in `work/current.md`; the definition remains in Method.
 
@@ -70,7 +74,11 @@ Typical catalogs include:
 
 ## Meta-model
 
-The Meta-model defines concepts, semantics, structure, and relationships used by Specs and Work. It defines what knowledge means; it does not impose project workflow or behavioral rules.
+The Meta-model defines the language of knowledge: concepts, semantics, structure, relationships, constraints, and declared behavior used by Specs and Work.
+
+The Meta-model itself is OKF knowledge. Knowledge bundles are interpreted through their applicable model, and models may extend other models through the simple `extends` relationship.
+
+The Meta-model declares what knowledge and behavior mean; it does not impose project methodology, controls, gates, or sequencing. Those behavioral controls belong to the selected Strategy.
 
 ## Commands
 
