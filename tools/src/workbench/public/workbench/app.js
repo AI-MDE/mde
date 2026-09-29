@@ -71,7 +71,6 @@ let _pageScreenshots = {};
 let _pageScreenshotsLoaded = false;
 const TREE_VIEWPORT_KEY = "mde-workbench:tree-viewport";
 const CURRENT_VIEW_KEY = "mde-workbench:current-view";
-const CHANGED_FILES_KEY_PREFIX = "mde-workbench:changed-files";
 const ACTIVE_MENU_KEY = "mde-workbench:active-menu";
 const MENU_VIEW_KEY_PREFIX = "mde-workbench:menu-view";
 // Theme toggle — extracted to components/theme.js. Dynamically imported and bound once in
@@ -90,7 +89,7 @@ let uiRefreshQueued = false;
 // leave it false so the dashboard isn't reloaded on every edit.
 let _dashboardReloadPending = false;
 let currentTree = [];
-let currentTreeViews = {};  // {folder label: project-relative view file path}, from /api/tree's "views"
+let currentTreeViews = {};  // {folder path (normalized, e.g. "specs/requirements"): view file path}, from /api/tree's "views"
 let currentDefaultFile = "";  // settings.ui.defaultFile, from /api/tree's "defaultFile"
 let activeMenu = (() => {
   try {
@@ -224,25 +223,6 @@ function loadStoredCurrentView() {
   }
 }
 
-function saveChangedFiles() {
-  try {
-    sessionStorage.setItem(changedFilesStorageKey(), JSON.stringify([..._changedFiles]));
-  } catch (_) {
-    // ignore storage failures
-  }
-}
-
-function loadStoredChangedFiles() {
-  try {
-    const raw = sessionStorage.getItem(changedFilesStorageKey());
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (_) {
-    return [];
-  }
-}
-
 function projectStorageScope() {
   const root = document.body ? (document.body.dataset.projectRoot || "") : "";
   return root || window.location.pathname || "default";
@@ -258,10 +238,6 @@ function currentViewStorageKey() {
 
 function treeViewportStorageKey() {
   return `${TREE_VIEWPORT_KEY}:${projectStorageScope()}:${activeMenu || "default"}`;
-}
-
-function changedFilesStorageKey() {
-  return `${CHANGED_FILES_KEY_PREFIX}:${projectStorageScope()}`;
 }
 
 async function restoreOrReloadCurrentView(historyMode = "replace", { reloadDashboard = true } = {}) {
@@ -329,12 +305,10 @@ function _showChanges() {
     return `<li class="${cls}"><span class="changes-path">${escapeHtml(p)}</span>${badge}${change}</li>`;
   }).join("");
   section.hidden = false;
-  saveChangedFiles();
 }
 
 function _clearChanges() {
   _changedFiles.clear();
-  saveChangedFiles();
   const section = document.getElementById("changes-section");
   if (section) section.hidden = true;
 }
@@ -616,6 +590,15 @@ function normalizeNavPath(path) {
   return String(path || "").replace(/\\/g, "/").replace(/\/+$/, "");
 }
 
+// normalizeNavPath deliberately leaves a "./" prefix alone (every other caller compares two
+// values that already agree on having one, or not, from the same source) — but a config-authored
+// path like workbench.json's "views" key ("specs/requirements") never has one, while /api/tree's
+// own node.path values always do ("./specs/requirements"), so a view lookup needs both forms
+// folded to the same shape before comparing. Only strips a SINGLE leading "./", never "../".
+function stripLeadingDotSlash(path) {
+  return normalizeNavPath(path).replace(/^\.\//, "");
+}
+
 function pathMatchesNavTarget(current, target) {
   const currentPathNorm = normalizeNavPath(current);
   const targetPathNorm = normalizeNavPath(target);
@@ -763,11 +746,16 @@ function renderTreeNode(node, parentId) {
     saveCollapsedSet(set);
   };
 
-  // Clicking a folder toggles collapse. A folder whose label matches a
-  // project-config-declared view (see project_views() / mde-workbench.json's
-  // "views" key) also opens that view file in the main panel — e.g. clicking
-  // "Requirements" shows workbench/views/requirements.md.
-  const viewPath = currentTreeViews[node.label];
+  // Clicking a folder toggles collapse. A folder whose own project-relative PATH matches a
+  // config-declared view (workbench.json's "views" key, e.g. "specs/requirements") also opens
+  // that view file in the main panel — e.g. clicking the "requirements" folder under Specs shows
+  // views/requirements.md. Matched by path, not by display label: navigation.json is free to
+  // label/nest a folder however it wants (a project's own casing, a synonym, a deeper grouping),
+  // and the underlying folder — the thing a view is actually ABOUT — is still found.
+  // stripLeadingDotSlash (not normalizeNavPath alone, which leaves "./" as-is) so
+  // "./specs/requirements" (as /api/tree reports node.path) and "specs/requirements" (as
+  // workbench.json declares its "views" keys) compare equal.
+  const viewPath = node.path ? currentTreeViews[stripLeadingDotSlash(node.path)] : undefined;
   header.addEventListener("click", () => {
     toggleCollapse();
     if (viewPath) loadFile(viewPath);
@@ -1014,12 +1002,22 @@ async function loadFileDetails(path, options = {}) {
   }
   if (!options.force && path === _detailsLoadedForPath) return;
   _detailsLoadedForPath = path;
-  panel.innerHTML = `<p class="empty-state">Loading details…</p>`;
+  // Don't wipe the panel to "Loading details…" immediately — /api/file-details is a local disk
+  // read and normally resolves well under this delay, so showing the placeholder unconditionally
+  // just flashes it on every navigation (most visibly on a page refresh, where this fires right
+  // after init() restores the current path) for no benefit. Only show it if the fetch is
+  // genuinely slow; a fast response never displays it at all. The token check inside the timeout
+  // callback guards against a newer loadFileDetails() call having already superseded this one.
+  const loadingTimer = setTimeout(() => {
+    if (token === _detailsRenderToken) panel.innerHTML = `<p class="empty-state">Loading details…</p>`;
+  }, 150);
 
   let data;
   try {
     data = await getJson(`/api/file-details?path=${encodeURIComponent(path)}`);
+    clearTimeout(loadingTimer);
   } catch (err) {
+    clearTimeout(loadingTimer);
     if (token !== _detailsRenderToken) return;
     _rescueDetailsPersistentNodes();
     panel.innerHTML = `<p class="empty-state">Details unavailable: ${escapeHtml(String(err))}</p>`;
@@ -1029,8 +1027,14 @@ async function loadFileDetails(path, options = {}) {
   _rescueDetailsPersistentNodes();
 
   const out = [];
+  // No type badge at all when FileService.fileDetails() didn't recognize the file as a specific
+  // kind (data.type is null/empty) — that's the normal case for most files, not a broken state
+  // worth a red "Untyped" pill (artifactForPath's own ConceptScanner only recognizes entity/
+  // use-case today; a domain/capability/business-rule/etc. .md file, or any other document, is
+  // real, valid content that simply has no in-app type badge yet, not an error to flag).
+  const typeBadge = data.type ? `<span class="details-badge details-badge-type">${escapeHtml(data.type)}</span>` : "";
   out.push(`<div class="details-header">
-    <span class="details-badge details-badge-type">${escapeHtml(data.type || "Untyped")}</span>
+    ${typeBadge}
     <span class="details-badge details-badge-status details-status-${escapeHtml(data.status || "unknown")}">${data.status === "uncommitted" ? "Uncommitted changes" : "Committed"}</span>
   </div>`);
 
@@ -1144,6 +1148,15 @@ function renderBreadcrumb(path) {
 // whenever the user navigates away mid-edit.
 let _docEditState = { path: null, raw: "", editable: false, editing: false };
 
+// Bumped at the start of every loadFile() call; each call captures its own token and checks it
+// again after the await. Two clicks in quick succession (employee, then skill, before the first
+// request has resolved) used to both run to completion in whatever order their network requests
+// happened to settle — so a slow FIRST request's error (or stale success) could land and overwrite
+// the doc panel AFTER a fast second request had already rendered correctly, leaving the tree
+// highlight (set by the second, real load) pointing at one file while the doc panel/toolbar showed
+// another. Only the call whose token is still current is allowed to touch the DOM.
+let _loadFileToken = 0;
+
 async function loadFile(path, options = {}) {
   // The tree's "roles:" pseudo-leaf (see /api/tree's dynamic-source nodes) has its own real
   // editor view, not a document to render — redirect here rather than in every caller, so
@@ -1151,6 +1164,7 @@ async function loadFile(path, options = {}) {
   // the same editable form instead of /api/file's raw-JSON fallback for the "roles" type.
   if (path === "roles:") { await loadRolesView(options); return; }
   if (path === "notes:") { await loadNotesView(options); return; }
+  const token = ++_loadFileToken;
   _guidePanelOpen = false; _guideView = null;   // navigating away → no Guide panel shown
   setSystemTabRecord(null, null); // leaving entity data (if we were there) — System tab is record-scoped
   exitDocEdit({ discard: true }); // before the await below, not just via hideAppHost() after it
@@ -1158,7 +1172,38 @@ async function loadFile(path, options = {}) {
   currentPath = path;
   persistCurrentView();
   syncBrowserHistory(currentPath, historyMode);
-  const data = await getJson(`/api/file?path=${encodeURIComponent(path)}`);
+  let data;
+  try {
+    data = await getJson(`/api/file?path=${encodeURIComponent(path)}`);
+  } catch (err) {
+    if (token !== _loadFileToken) return; // superseded by a later loadFile() while this was in flight
+    // A stale/broken path (e.g. an old annotation's pagePath pointing at a file/folder that no
+    // longer exists — the server's own path-safety guard 400s a "../" escape, a moved/renamed
+    // file 404s) used to leave this uncaught: currentPath/the URL had already been updated above,
+    // then the rejection propagated silently out of whatever called loadFile() (a click handler
+    // with no catch of its own), so the click looked like it did nothing at all — no error, no
+    // content change, the document panel just stayed on whatever it showed before. Show the
+    // failure in the doc panel itself instead, the same way this function already does below for
+    // other failure paths, so a bad annotation/link is visibly broken rather than silently inert.
+    // Also reset the same right-panel/header state the success path below owns (Live/Definition
+    // button, trace panel, annotations) — previously left showing the PREVIOUS file's state, since
+    // this early return skipped every line that normally clears them.
+    hideAppHost();
+    const docTitleEl = document.getElementById("docTitle");
+    if (docTitleEl) docTitleEl.textContent = "Could not open file";
+    const doc = document.getElementById("doc");
+    if (doc) doc.innerHTML = `<p class="empty-state">Could not open “${escapeHtml(path)}”: ${escapeHtml(String(err.message || err))}</p>`;
+    const liveBtn = document.getElementById("docLiveBtn");
+    if (liveBtn) { liveBtn.hidden = true; liveBtn.onclick = null; }
+    renderBreadcrumb("");
+    _docTabState.path = path;
+    _docTabState.hasTrace = false;
+    clearTracePanel();
+    loadFileDetails(null, { force: true });
+    applyNavSelection();
+    return;
+  }
+  if (token !== _loadFileToken) return; // superseded by a later loadFile() while this was in flight
   hideAppHost();  // leaving the App view → hide (not destroy) the live-app iframe
   // Markdown files with a spec-header (icon + type + ID) show it as the
   // page's actual first line, in the toolbar itself, above the path.
@@ -3715,10 +3760,14 @@ async function applyUiModes() {
     if (treeContainer) {
       treeContainer.addEventListener("scroll", () => saveTreeViewport(), { passive: true });
     }
-    for (const path of loadStoredChangedFiles()) {
-      _changedFiles.add(path);
-    }
-    if (_changedFiles.size) _showChanges();
+    // _changedFiles is no longer restored from sessionStorage on load (there used to be a
+    // loadStoredChangedFiles()/saveChangedFiles() pair here): sessionStorage only clears on tab
+    // close, so a Workbench tab left open for days (or longer) kept accumulating every file ever
+    // changed across that whole span, with nothing to ever expire an entry short of the one
+    // manual "Refresh" button click — "Changed files" is meant to mean "changed while I've been
+    // watching", not "changed at any point since this tab was first opened, however long ago."
+    // Every fresh page load now starts this list genuinely empty; it's populated only by live SSE
+    // "changed" events (connectSSE below) from that point on.
     connectSSE();  // connect before any awaits so we never miss the rebuilt event
     await loadTree();
     const urlPath = currentUrlViewPath();

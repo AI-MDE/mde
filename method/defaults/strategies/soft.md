@@ -68,6 +68,8 @@ back-references from concept Notes.
 
 Architecture and Technology Stack may be chosen implicitly by moving forward with a working prototype. The first time a choice becomes consequential to change later (a persistence technology, a public API shape, a framework the rest of the app will depend on), make it explicit and record it in Specs before continuing — this is the one place "decide as you go" stops being safe.
 
+Resolve architecture and stack choices into Specs using [Architecture](../../metamodel/architecture.md#resolve-selections-into-specs), at the depth needed for the current scope. A preset name alone leaves its implementation choices unresolved. Reuse resolved decisions during ordinary work; this adds no approval gate to the advisory controls above.
+
 ## Build control
 
 Build incrementally against the available Requirements, performing the applicable design work described above as the implementation takes shape. When a material decision gets embedded implicitly in code because nothing else decided it, surface that decision to the user rather than letting it stand as an unstated assumption.

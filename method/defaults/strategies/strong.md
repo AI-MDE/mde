@@ -23,7 +23,7 @@ Before implementation work begins, require explicit user selection or confirmati
 
 Framework defaults may be proposed during selection, but a default is not an approved project decision until the user confirms it.
 
-Once Architecture and Technology Stack are selected, use the project-resolved specifications. Do not continue consulting framework defaults during ordinary work.
+Once Architecture and Technology Stack are selected, resolve the applicable preset guidance and concrete technology choices into project Specs as described in [Architecture](../../metamodel/architecture.md#resolve-selections-into-specs). A preset name alone is not a resolved specification. Use the resolved Specs during ordinary work; revisit defaults only for a missing decision or requested change. Existing explicit user confirmations remain valid; do not ask again merely because the selection is being recorded in detail.
 
 ## Requirements control
 

@@ -28,7 +28,7 @@ The user may describe or organize Current Work using any labels that are useful.
 
 ### Strategy
 
-Guidance for how the AI approaches and reasons about Current Work (see `mde/method/strategies/`). Strategy guides; it does not impose a workflow.
+Guidance for how the AI approaches and reasons about Current Work (see [Strong](../defaults/strategies/strong.md) and [Soft](../defaults/strategies/soft.md)). Strategy guides; it does not impose a workflow.
 
 ### Status
 

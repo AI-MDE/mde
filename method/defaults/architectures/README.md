@@ -2,17 +2,13 @@
 
 This folder contains reusable, selectable architecture presets — a discrete, named starting choice for a project's application shape, distinct from `../architecture/`, which holds durable, technology-independent architecture *guidance* (the overview and its topic documents) that a preset here links to rather than repeats.
 
-Architecture presets are implementation-shape defaults, not a substitute for reading the guidance under `../architecture/`. Selecting a preset does not exempt a project from that guidance; it records which named shape the project starts from.
+Architecture presets offer a named shape and point to candidate guidance. Selection alone neither adopts every guidance topic nor resolves the application's decisions.
 
 ## Selection
 
-A project may select a preset in its configuration:
+Record the chosen preset in the application's Specs, then resolve its relevant layers, dependency direction, constraints, and exceptions using [Architecture](../../metamodel/architecture.md#resolve-selections-into-specs). AI performs this resolution before dependent design or implementation treats those decisions as settled, subject to the selected Strategy.
 
-```yaml
-architecture: mdex-application
-```
-
-The project's resolved configuration and its own `specs/architecture/` are authoritative for that project. Presets only provide a convenient, named starting point.
+The application's resolved Specs are authoritative. Source references document the origin of decisions; they do not import changing defaults. Keep architecture and stack settings out of the root `mde.json` locator.
 
 ## Preset shape
 

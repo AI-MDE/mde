@@ -1,5 +1,7 @@
 # Project Assignment Proof-of-Concept Review
 
+> Background reference from earlier MDE/MDEX work. Historical paths and workflow terminology may differ from the current product. See the [documentation index](README.md) for current guidance.
+
 ## Purpose
 
 Record observations from the first MDE proof-of-concept test. The test started from the minimal business intent:

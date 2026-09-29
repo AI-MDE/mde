@@ -72,7 +72,13 @@ export function createRoutes(ctx, designRoutes) {
       // workbench" — and the app itself need not live inside the repository). Returns the
       // resolved path, or sends a 400 and returns null.
       function resolveFilesPath(requested) {
-        const resolved = path.resolve(appConfigDir, requested);
+        // A leading "/" (or "\") in `requested` must still mean "relative to appConfigDir" — left
+        // unstripped, Node's path.resolve() treats it as root-relative to appConfigDir's own drive
+        // on Windows (path.resolve("C:\\app", "/specs/x.md") -> "C:\\specs\\x.md", discarding
+        // "C:\\app" entirely) or as filesystem-absolute on POSIX, either way resolving somewhere
+        // this function never intended and then failing the containment check below for the wrong
+        // reason. See workbench/src/security/safe-path.ts's resolveWithin for the same fix.
+        const resolved = path.resolve(appConfigDir, String(requested || "").replace(/^[/\\]+/, ""));
         const inside = (base) => {
           const [a, b] = process.platform === "win32" ? [path.resolve(base).toLowerCase(), resolved.toLowerCase()] : [path.resolve(base), resolved];
           return b === a || b.startsWith(a + path.sep);

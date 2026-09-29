@@ -17,6 +17,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { createRoutes } from "../../../runtime/api.ts";
 import { buildContext, type CliArgs, type Ctx } from "./context.ts";
 import { createDesignRoutes } from "./dispatch.ts";
+import { RUNTIME_ENABLED } from "./plugins.ts";
 
 export interface ProjectBundle {
   ctx: Ctx;
@@ -47,7 +48,18 @@ export async function getOrBuildBundle(appConfigPath: string, cliArgs: CliArgs, 
   const building = (async (): Promise<ProjectBundle> => {
     const ctx = await buildContext({ ...cliArgs, app: appConfigPath, project: undefined }, root);
     const handleDesignRequest = createDesignRoutes(ctx);
-    const handleRequest = createRoutes(ctx, handleDesignRequest);
+    // The Dynamic API (generic CRUD /data/*, use-case execution) is only composed in when the
+    // runtime plugin is actually active — see plugins.ts's RUNTIME_ENABLED for the full
+    // rationale. With it off, this bundle's handleRequest wraps handleDesignRequest directly: a
+    // pure static/navigation Workbench, no live instance data, no execution. handleDesignRequest
+    // itself resolves boolean (true once it wrote a response, false if nothing matched — same
+    // contract every plugin dispatcher in plugins.ts uses), NOT void the way createRoutes's own
+    // handler does; a bare `false` here must still 404, not leave the request hanging forever
+    // with main.ts's own caller awaiting a response that's never sent (the actual bug this
+    // comment replaced — caught by testing RUNTIME_ENABLED=false directly, not assumed).
+    const handleRequest = RUNTIME_ENABLED ? createRoutes(ctx, handleDesignRequest) : async (req: IncomingMessage, res: ServerResponse) => {
+      if (!(await handleDesignRequest(req, res))) { res.statusCode = 404; res.end("Not found"); }
+    };
     return { ctx, handleDesignRequest, handleRequest };
   })();
   bundles.set(key, building);

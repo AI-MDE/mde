@@ -1,14 +1,29 @@
-# Quick Start
+# Quick start
 
-Welcome to the MDE Workbench.
+Requires Node.js 24 or newer. Start in the MDE product directory containing `docs`, `method`, and `tools`.
 
-## Where to start
+## Build and initialize
 
-- **Requirements** — capabilities, entities, roles, use cases, and rules this app is built from.
-- **Architecture** — the system's technical shape.
-- **Design** — API contracts and page-level UI specs.
-- **App** — the actual implementation (server and web source).
-- **Work** — dated work records and review sessions.
+```sh
+cd tools
+npm install
+npm run build
+node bin/mde.mjs init /absolute/path/to/my-app
+node bin/mde.mjs workbench /absolute/path/to/my-app
+```
 
-Use the Timeline (right panel) to see commits, reviews, and work records together,
-or the Types/Tags views to browse specs by concept type.
+Keep the whole product directory: the build includes sibling Method and Docs in the distribution. Initialization asks about the Goal, Strategy, architecture, stack, and Git setup. Workbench opens its setup wizard when pointed at an uninitialized folder.
+
+To register the local command, run `npm link` from `tools`. Then use `mde init` and `mde workbench` directly.
+
+## Work with AI
+
+Open the initialized initiative in your AI tool and ask it to read `bootstrap.md`. Describe your intended result and provide a [business requirements story](guides/entering-business-requirements.md).
+
+The root `mde.json` locates Specs, App, Work, and Method. Work records a Goal and references a Method-owned Strategy. The AI follows the selected Strategy while performing the appropriate engineering Activities.
+
+Requirements capture needed behavior and features. During design, AI determines how to implement them and prepares representative sample data for user viewing and prototyping. Record durable decisions in Specs and execution evidence in Work.
+
+## Browse the result
+
+Use Workbench to inspect Specs and Work. Tool settings live in App's `workbench.json`; they are separate from the root locator. See the [documentation index](README.md) and [tools reference](../tools/README.md).

@@ -1,5 +1,7 @@
 # MDEX Overview
 
+> Background reference from earlier MDE/MDEX work. Historical paths and workflow terminology may differ from the current product. See the [documentation index](README.md) for current guidance.
+
 ## In a nutshell
 
 > **MDEX is a method-driven, knowledge-based application framework that enables people and AI to define applications as structured knowledge, work with that knowledge through a dynamic Workbench, and execute it through a generic Runtime.**

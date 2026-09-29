@@ -20,6 +20,7 @@ import { Files } from "../services/Files.ts";
 import { FileService } from "../services/FileService.ts";
 import { NavigationService } from "../services/NavigationService.ts";
 import { ConceptService } from "../services/ConceptService.ts";
+import { ConceptScanner } from "../services/ConceptScanner.ts";
 import { LiveReloadService } from "../services/LiveReloadService.ts";
 import { handleFileRoutes } from "../routes/files.ts";
 import { handleNavigationRoutes } from "../routes/navigation.ts";
@@ -42,7 +43,8 @@ export function createDesignRoutes(ctx: Ctx) {
   const files = new Files({ publicDirectory, appTestFile, pages: core.pages, projectRoot: ctx.appConfigDir });
   const fileService = new FileService(core);
   const navigationService = new NavigationService(core);
-  const conceptService = new ConceptService(core);
+  const conceptScanner = new ConceptScanner({ appConfigDir: ctx.appConfigDir });
+  const conceptService = new ConceptService(conceptScanner);
   const liveReload = new LiveReloadService();
 
   // Plugin groups: all of them, always — same order this dispatch chain used before plugins.ts

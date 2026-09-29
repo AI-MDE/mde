@@ -67,7 +67,7 @@ A durable business concept with identity, information, behavior, relationships, 
 Author one file per entity, in Markdown, using the [Markdown DSL](../markdown-dsl.md)
 syntax and the outline below. Markdown is the only authored format, regardless of how
 the application is realized — this is true whether the application generates a separate
-codebase (Verified Generation) or is interpreted directly by an MDEX runtime. A runtime
+codebase or is interpreted directly by an MDEX runtime. A runtime
 that needs a different representation (for example JSON) derives it from the Markdown at
 load time; that derived form is never hand-authored or kept as a second copy.
 

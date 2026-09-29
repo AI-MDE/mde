@@ -1,5 +1,7 @@
 # Lessons from AI Hero for MDE
 
+> Background reference from earlier MDE/MDEX work. Historical paths and workflow terminology may differ from the current product. See the [documentation index](README.md) for current guidance.
+
 This note captures the main structural lessons MDE has taken from Matt Pocock's AI Hero approach. The goal is not to copy AI Hero, but to extract useful principles and adapt them to MDE's simpler model.
 
 ## 1. Commands and Skills Are Different Concepts

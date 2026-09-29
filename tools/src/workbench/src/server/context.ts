@@ -1,21 +1,16 @@
-import { packageRoot, knowledgeRoot, repositoryRoot } from '../../../paths.mjs';
-// App-config loading + context assembly — extracted from main.js's top-level script body.
-// Resolves workbench.json, loads every knowledge artifact (entities/use-cases/architecture/roles/
-// features/pages) and design-time state (notes/diagram/layout/entityViews/pageAnnotations),
-// and assembles the single `ctx` object every service in src/services/ is constructed from.
+import { packageRoot, knowledgeRoot, repositoryRoot, workbenchRoot } from '../../../paths.mjs';
+// App-config loading + CORE context assembly — extracted from main.js's top-level script body.
+// This file is now runtime-INDEPENDENT: it resolves workbench.json, navigation config, UI modes,
+// and every filesystem path (specs/app/work/method locations, where notes/diagram/layout/etc.
+// live), but never loads entities, use-cases, architecture, roles, or instance data — that's the
+// "runtime" plugin's own job (see server/plugins.ts's PLUGIN_CONTRACTS.runtime), since none of it
+// is needed to browse/navigate a project's files, only to run its Dynamic API and interpret its
+// knowledge as a live model. buildContext() below composes CORE_CONTEXT with the runtime plugin's
+// own contribution (if the active edition includes it) into the one ctx object every service is
+// still constructed from — see PLUGIN_CONTRACTS.runtime.build() for what it adds when present.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  loadArchitecture, loadRoles, validateArchitecture, loadFeatureCatalog, featuresFor,
-  loadEntities, loadUseCases,
-  loadNotes, saveNotes as saveNotesFile,
-  loadDiagram, saveDiagram as saveDiagramFile,
-  loadLayout, saveLayout as saveLayoutFile, loadEntityViews, saveEntityViews as saveEntityViewsFile,
-  PageStore,
-} from "../../../runtime/meta-model.ts";
-import { MemoryStore, PostgresStore, loadSeed, persistenceMode } from "../../../runtime/repository.ts";
-import { EntityDesignService } from "../entity-design.ts";
 
 export interface CliArgs { app?: string; project?: string; port?: string; host?: string; [key: string]: unknown; }
 
@@ -55,8 +50,9 @@ function nextStartupNumber(startupCounterFile: string): number {
 // unchanged. If a "*" pattern's *literal* path also exists on disk (today's flat layout, where
 // nothing has been split into slices yet), that literal directory is used as the one implicit
 // slice, so adopting the slice-glob shape in workbench.json doesn't require moving any files until
-// slices are actually created.
-function resolveSliceDirs(resolveAppPath: (v: string) => string, pattern: string | undefined): string[] {
+// slices are actually created. Exported: the runtime plugin needs this to resolve its own
+// entities/use-cases/pages slice directories the same way core resolves everything else.
+export function resolveSliceDirs(resolveAppPath: (v: string) => string, pattern: string | undefined): string[] {
   if (!pattern) return [];
   if (!pattern.includes("*")) { const resolved = resolveAppPath(pattern); return fs.existsSync(resolved) ? [resolved] : []; }
   const starIndex = pattern.indexOf("*");
@@ -74,43 +70,11 @@ function resolveSliceDirs(resolveAppPath: (v: string) => string, pattern: string
   return fs.existsSync(flatFallback) ? [flatFallback] : [];
 }
 
-// Merge entities/use-cases across every resolved slice directory into one combined Map, each
-// still carrying sourceFiles (and, for entities, appClasses) so downstream code that writes
-// back to an artifact's own file keeps working unmodified. A duplicate name across two slices
-// throws rather than silently letting the later slice win, since that's a real authoring
-// conflict, not something to guess at.
-async function loadEntitiesAcrossSlices(directories: string[]) {
-  const merged = new Map() as any; merged.sourceFiles = new Map(); merged.appClasses = new Map();
-  for (const directory of directories) {
-    const loaded = await loadEntities(directory);
-    for (const [name, entity] of loaded) {
-      if (merged.has(name)) throw new Error(`Entity "${name}" is declared in more than one slice (also found under ${directory})`);
-      merged.set(name, entity);
-      merged.sourceFiles.set(name, loaded.sourceFiles.get(name));
-      if (loaded.appClasses.has(name)) merged.appClasses.set(name, loaded.appClasses.get(name));
-    }
-  }
-  return merged;
-}
-function loadUseCasesAcrossSlices(directories: string[]) {
-  const merged = new Map() as any; merged.sourceFiles = new Map();
-  for (const directory of directories) {
-    const loaded = loadUseCases(directory);
-    for (const [name, useCase] of loaded) {
-      if (merged.has(name)) throw new Error(`Use case "${name}" is declared in more than one slice (also found under ${directory})`);
-      merged.set(name, useCase);
-      merged.sourceFiles.set(name, loaded.sourceFiles.get(name));
-    }
-  }
-  return merged;
-}
-
-export async function buildContext(cliArgs: CliArgs, root: string) {
+export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   const packageInfo = JSON.parse(fs.readFileSync(path.join(packageRoot, "package.json"), "utf8"));
   const instanceId = crypto.randomUUID();
   const startupCounterFile = path.resolve(root, process.env.MDE_STARTUP_COUNTER_FILE || ".server-version");
   const startupNumber = nextStartupNumber(startupCounterFile);
-  const persistence = persistenceMode();
 
   // Every app has its own workbench.json declaring where its knowledge lives, relative to that
   // config file — this is the app's single entry point, so running a second app is "point at
@@ -121,6 +85,36 @@ export async function buildContext(cliArgs: CliArgs, root: string) {
   if (manifest.type !== "mde" || ["specs", "app", "work", "method"].some(key => typeof manifest[key] !== "string" || !manifest[key].trim())) throw new Error("Expected an mde.json manifest with Specs, App, Work, and Method paths");
   const appConfigPath = path.resolve(appConfigDir, manifest.app, "workbench.json");
   const configured = fs.existsSync(appConfigPath) ? JSON.parse(fs.readFileSync(appConfigPath, "utf8")) : {};
+
+  // The Workbench's own built-in workbench.json (views/*.md next to it) — generic, shared derived
+  // views (Requirements/Design/Architecture) every project gets for free, the same way a project
+  // gets default navigation/specs paths below even with no workbench.json of its own at all. Its
+  // "views" entries are relative to workbenchRoot, NOT appConfigDir (an app's own views are, and
+  // that's the only base NavigationService.tree()/FileService.getFile() ever resolve a views entry
+  // against) — resolved to absolute paths here, once, so they carry their own base with them from
+  // this point on: path.resolve(appConfigDir, <absolute path>) returns that absolute path
+  // unchanged regardless of appConfigDir, so nothing downstream needs to know these came from a
+  // different folder than the project's own views do. A project's own "views" entry for the same
+  // label overrides this built-in one (object spread order below), same override rule as every
+  // other configured.* fallback in this function.
+  const builtInConfigPath = path.join(workbenchRoot, "workbench.json");
+  const builtIn = fs.existsSync(builtInConfigPath) ? JSON.parse(fs.readFileSync(builtInConfigPath, "utf8")) : {};
+  // "views" keys are matched against a tree node's own path (see NavigationService.tree()/the
+  // client's renderTreeNode) — normalized the same way here (no "./" prefix, no trailing slash) so
+  // a project's own workbench.json can write either "specs/requirements" or "./specs/requirements"
+  // for the same effect, and so the built-in catalog's own keys (below) compare correctly too.
+  const normalizeViewKey = (key: string) => key.replace(/\\/g, "/").replace(/\/+$/, "").replace(/^\.\//, "");
+  const builtInViews = Object.fromEntries(
+    Object.entries(builtIn.views || {})
+      .filter(([, rel]) => typeof rel === "string" && rel.trim())
+      .map(([label, rel]) => [normalizeViewKey(label), path.resolve(workbenchRoot, rel as string)]),
+  );
+  const configuredViews = Object.fromEntries(
+    Object.entries(configured.views || {})
+      .filter(([, rel]) => typeof rel === "string" && (rel as string).trim())
+      .map(([label, rel]) => [normalizeViewKey(label), rel]),
+  );
+
   const area = (base: string, child: string) => path.join(base, child);
   const appConfig = {
     ...configured,
@@ -132,6 +126,7 @@ export async function buildContext(cliArgs: CliArgs, root: string) {
       notes: area(manifest.work, "notes/annotations.jsonl"), ...configured.Application?.specs,
     } },
     navigation: configured.navigation || { Specs: manifest.specs, App: manifest.app, Work: manifest.work, Method: manifest.method },
+    views: { ...builtInViews, ...configuredViews },
   };
   const specs = appConfig.Application?.specs || {};
 
@@ -201,11 +196,12 @@ export async function buildContext(cliArgs: CliArgs, root: string) {
   if (!fs.existsSync(notesFile)) console.log(`Notes file not found yet (${notesFile}); it is created on the first note`);
   else console.log("Notes file found: " + notesFile);
 
-  let notes = loadNotes(notesFile);
-  const saveNotes = () => saveNotesFile(notesFile, notes);
-
   // Page-anchored annotations — a different concept from notes.jsonl's entity/use-case-targeted
-  // notes above (an element-anchored comment on a rendered page), so it gets its own sibling file.
+  // notes (an element-anchored comment on a rendered page), so it gets its own sibling file. Both
+  // notes.jsonl's OWN content (loadNotes) and page-annotations.jsonl's content stay here in core
+  // (not the runtime plugin): they're Workbench-authored review/annotation state, not application
+  // knowledge the Dynamic API executes — a Workbench built WITHOUT the runtime plugin still wants
+  // annotations to work.
   const pageAnnotationsFile = path.join(path.dirname(notesFile), "page-annotations.jsonl");
   const annotationScreenshotsDir = resolveAppPath(specs.annotationScreenshots) || path.join(appConfigDir, "work", "notes");
   let pageAnnotations = fs.existsSync(pageAnnotationsFile)
@@ -216,61 +212,16 @@ export async function buildContext(cliArgs: CliArgs, root: string) {
     fs.writeFileSync(pageAnnotationsFile, pageAnnotations.map((a) => JSON.stringify(a)).join("\n") + (pageAnnotations.length ? "\n" : ""));
   };
 
-  let diagram = loadDiagram(diagramFile);
-  const saveDiagram = () => saveDiagramFile(diagramFile, diagram);
-  let applicationLayout = loadLayout(layoutFile);
-  const saveLayout = () => saveLayoutFile(layoutFile, applicationLayout);
-  let entityViews = loadEntityViews(entityViewsFile);
-  const saveEntityViews = () => saveEntityViewsFile(entityViewsFile, entityViews);
-  const featureCatalog = loadFeatureCatalog(featureCatalogFile);
-  const entityFeatures = featuresFor(featureCatalog, "entity");
-
-  const entities = await loadEntitiesAcrossSlices(knowledgeDirs);
-  const useCases = loadUseCasesAcrossSlices(useCaseDirs);
-  let architecture = loadArchitecture(architectureFile);
-  let roles = loadRoles(rolesFile);
-  let architectureFindings = validateArchitecture(architecture, entities, useCases) as { status: string; subject: string; message: string }[];
-  const architectureFailures = architectureFindings.filter((x) => x.status === "Fail");
-  if (architectureFailures.length) throw new Error("Architecture validation failed: " + architectureFailures.map((x) => x.subject + ": " + x.message).join("; "));
-
-  const store = persistence === "postgres"
-    ? await PostgresStore.connect(entities, { connectionString: process.env.DATABASE_URL })
-    : new MemoryStore(entities);
-  const saveData = () => {
-    if (persistence !== "json") return;
-    fs.mkdirSync(path.dirname(dataFile), { recursive: true });
-    fs.writeFileSync(dataFile, JSON.stringify(store.snapshot(), null, 2));
-  };
-  if (persistence === "json") {
-    if (fs.existsSync(dataFile)) store.hydrate(JSON.parse(fs.readFileSync(dataFile, "utf8")));
-    // First run: start from the seed when there is one. With neither file (a new app), start
-    // empty and let the first data change create the data file — startup writes nothing.
-    else if (fs.existsSync(seedFile)) { loadSeed(store, seedFile); saveData(); }
-  }
-  console.log(`Persistence: ${persistence}${persistence === "json" ? ` (${dataFile})` : ""}`);
-
-  function entityFromPath(segment: string): string | undefined {
-    if (!segment) return undefined;
-    const wanted = decodeURIComponent(segment).toLowerCase();
-    return [...entities.keys()].find((name: string) => name.toLowerCase() === wanted || `${name.toLowerCase()}s` === wanted);
-  }
-  function modelObject() { return Object.fromEntries(entities); }
-
-  const entityDesign = new EntityDesignService({ entities, useCases, architecture: () => architecture, roles: () => roles, entityFeatures });
-  const pages = new PageStore({ pagesDirectories: pageDirs, entities, getArchitecture: () => architecture });
-
   return {
-    root, appConfigDir, appConfigPath, packageInfo, instanceId, startupNumber, persistence, dataFile, architectureFile, rolesFile, accessLogFile,
+    root, appConfigDir, appConfigPath, packageInfo, instanceId, startupNumber,
     aiAgentConfig, uiModes,
-    notesFile, entityViewsFile, pageAnnotationsFile,
-    entities, useCases, entityDesign, pages, store, entityFeatures, featureCatalog,
-    entityFromPath, modelObject, saveData,
-    architecture, roles, architectureFindings,
-    notes, saveNotes, diagram, saveDiagram, diagramFile, applicationLayout, saveLayout, layoutFile, entityViews, saveEntityViews,
+    notesFile, entityViewsFile, pageAnnotationsFile, architectureFile, rolesFile, diagramFile, layoutFile, accessLogFile, dataFile, seedFile,
     pageAnnotations, savePageAnnotations, annotationScreenshotsDir,
     navigation: appConfig.navigation || {},
-    // {tree node label: project-relative markdown path} — clicking a matching folder in the
-    // tree opens this file instead of (well, in addition to) toggling collapse.
+    // {folder path (e.g. "specs/requirements"): project-relative markdown path} — clicking a
+    // tree folder whose own path matches opens this file instead of (well, in addition to)
+    // toggling collapse. Keyed by path, not by whatever label navigation.json happens to display
+    // that folder under, so the match holds regardless of a project's own nav casing/nesting/synonyms.
     views: appConfig.views || {},
     // Config-declared files that have their own live editor tool, keyed by absolute path.
     toolFiles: { [diagramFile]: "erd", [layoutFile]: "layout", [rolesFile]: "roles" } as Record<string, string>,
@@ -278,7 +229,26 @@ export async function buildContext(cliArgs: CliArgs, root: string) {
     // PORT/HOST env vars still win over these).
     appPort: appConfig.port as number | undefined,
     appHost: appConfig.host as string | undefined,
+    // Kept on core ctx for the runtime plugin's own build() to consume (resolving its own
+    // entities/use-cases/pages slice dirs, feature catalog, persistence, seed) without core
+    // needing to know what any of it means.
+    knowledgeDirs, useCaseDirs, pageDirs, featureCatalogFile,
   };
+}
+
+export type CoreCtx = Awaited<ReturnType<typeof buildCoreContext>>;
+
+// buildContext() composes CORE_CONTEXT with the runtime plugin's own contribution (if present in
+// the active edition — see server/plugins.ts) into the one ctx object every service is still
+// constructed from. Runtime is genuinely optional: a build without it produces a ctx with no
+// entities/useCases/store/etc. at all, and the Dynamic API (generic CRUD, use-case execution)
+// is simply not composed into the request handler (see project-bundle.ts) — a pure static/
+// navigation Workbench, same as any other edition missing an optional group.
+export async function buildContext(cliArgs: CliArgs, root: string) {
+  const core = await buildCoreContext(cliArgs, root);
+  const { buildRuntimeContext } = await import("./plugins.ts");
+  const runtime = await buildRuntimeContext(core);
+  return { ...core, ...runtime };
 }
 
 export type Ctx = Awaited<ReturnType<typeof buildContext>>;

@@ -1,5 +1,7 @@
 # MDE for Brownfield Applications
 
+> Background reference from earlier MDE/MDEX work. Historical paths and workflow terminology may differ from the current product. See the [documentation index](README.md) for current guidance.
+
 ## Review Change at the Right Level
 
 For an existing application, the hardest problem is often not changing the code.

@@ -1,29 +1,22 @@
-# MDEX Runtime-facing Concept Types
+# Authored concepts and runtime representations
 
-JSON-Schema-style authoring contracts for the concept types the MDEX runtime interprets directly (Entity, Use Case, Role, Page) — complementary to `type-catalog.json`'s icon/description metadata and the broader OKF meta-model defined by the other files in this directory (see `overview.md`, `okf.md`).
+## Authoring contract
 
-## Rules
+Author application concept knowledge in Markdown using the [Markdown DSL](../markdown-dsl.md), [OKF profile](okf.md), and the owning [Requirements](requirements.md), [Architecture](architecture.md), or [Design](design.md) definition. Representation does not depend on choosing a particular Strategy or on whether an application is generated or interpreted.
 
-- Markdown is the default format for knowledge artifacts.
-- JSON is used only for structured runtime-facing concept types (Entity, Use Case, Role, and Page) in applications interpreted by the MDEX runtime. Under the [Verified Generation](../strategies/verified-generation.md) strategy these concepts are authored as Markdown per the [Markdown DSL](../markdown-dsl.md), and these JSON contracts do not apply. See `requirements.md` (Entity).
-- Each atomic concept is stored in its own file unless its meta-model type is explicitly a collection artifact.
-- Every concept declares its `type` using the representation appropriate to that concept type.
-- Concepts not currently defined as JSON meta-model artifacts remain Markdown.
-- AI must not invent business policy to satisfy a structure. Missing knowledge remains unresolved until discovered.
-- Application concepts are instances of these meta-model types.
+- Store each independently identified concept in its own file unless its meta-model explicitly defines a collection artifact.
+- Declare its concept type and follow the owning definition's sections and relationships.
+- Preserve business meaning in the owning concept. Use cases orchestrate declared operations rather than duplicating entity rules.
+- Keep missing policy and uncertainty visible in Work instead of inventing business behavior to fill a structure.
 
-## Runtime-facing concepts
+## Runtime contracts
 
-Requirement-level types:
+The JSON definitions for [Use Case](use-case.json), [Role](role.json), and [Page](page.json) describe structured representations consumed by runtime tooling. Their `fileFormat: json` describes that representation; it does not direct AI to maintain a second authoritative JSON specification beside authored Markdown. Entity authoring is defined in [Requirements](requirements.md#entity).
 
-- Entity
-- Use Case
-- Role
+A runtime or build tool may derive the representation it needs from authored Specs. Inspect actual tool support before relying on that path; a contract is not evidence that a converter or loader is implemented. Record missing support in Work and address the realization through Design.
 
-Design-level types:
+This distinction concerns application concept authoring. Method catalogs, schemas, tool configuration, and instance/sample data may use JSON where appropriate.
 
-- Page
+## Strategy selection
 
-Rules, operations, states, attributes, and relationships are currently owned elements of their primary Entity, consistent with the runtime vocabulary.
-
-See the JSON definitions in this directory for the authoring contract of each type.
+Work references either a selected [Strong](../defaults/strategies/strong.md) or [Soft](../defaults/strategies/soft.md) Strategy, or another explicitly selected Method-owned definition. Strategy controls the approach and rigor of Activities; it does not select competing sources of application truth.

@@ -32,9 +32,17 @@ Architecture should not duplicate business requirements or low-level code struct
 
 These defaults define structural boundaries, constraints, and engineering expectations. They do **not** define an application technology stack.
 
-Language, runtime, frameworks, database products, UI frameworks, build tools, hosting products, protocol choices, and similar implementation technologies belong to project configuration and selected stack presets under `mde/method/defaults/stacks/`.
+Language, runtime, frameworks, database products, UI frameworks, build tools, hosting products, and protocol choices are application decisions. Record the selected technology stack in Specs, alongside the architecture or in a dedicated technology topic. Stack presets live in [defaults/stacks](../defaults/stacks/). The root `mde.json` only locates areas; it does not hold these decisions.
 
-An application's own `specs/architecture/*.md` should record what is specific to that application rather than copying generic defaults. It may cite the default architecture topic it follows and record only application-specific decisions, exceptions, or overrides.
+### Resolve selections into Specs
+
+A preset name records a selection, not a complete application architecture. During architecture work, the AI reads the selected architecture preset, its relevant guidance topics, and the selected stack preset through the manifest's Method path. It records the applicable layers, dependency direction, constraints, concrete technology choices, and intentional exceptions in the application's Specs. Include enough meaning to design, implement, and verify the affected scope without reopening the preset. Resolve approval and unresolved choices according to the selected Strategy; recording a default does not imply user confirmation.
+
+This applies to initial selections written by `mde init`: entries such as `Selected architecture: mdex-application` and `Selected stack: nest-carbon` are inputs for this resolution activity. Expand them before treating the affected architecture or technology decisions as resolved. Use the existing overview for a small scope; do not require additional documents merely to record a selection.
+
+Record the adopted meaning once in its owning application topic, adapting it to the application rather than copying the entire catalog. A source reference may identify where a decision came from, but does not import unstated rules or replace the resolved decision. Approval evidence, alternatives, and unresolved questions remain in Work.
+
+During ordinary work, use the resolved application Specs. Changes to Method defaults do not silently change an initiative's architecture. Consult presets again when resolving a missing decision or when a change is requested, then update the owning Specs under the selected Strategy. The selected Method-owned Strategy remains active guidance; this resolution rule concerns architecture and stack defaults.
 
 A small application may consolidate its architecture decisions into `specs/architecture/overview.md` plus diagrams, splitting topics into separate files only when they become substantial.
 

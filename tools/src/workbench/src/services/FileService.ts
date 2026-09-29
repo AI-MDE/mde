@@ -13,6 +13,7 @@ import {
   markdownToHtml, isArtifactJson, artifactJsonToMarkdown, artifactIcon, artifactMetamodelRef, splitFrontmatter,
 } from "../../public/workbench/markdown.js";
 import { resolveWithin, isWithin } from "../security/safe-path.ts";
+import { ConceptScanner } from "./ConceptScanner.ts";
 
 interface Entity { attributes?: Record<string, { type?: string; entity?: string }>; relationships?: Record<string, { entity?: string }>; }
 interface EntityMap extends Map<string, Entity> { sourceFiles?: Map<string, string>; }
@@ -84,7 +85,11 @@ function folderCatalogTypes(): Map<string, string> {
 
 export class FileService {
   private readonly context: FileServiceContext;
-  constructor(context: FileServiceContext) { this.context = context; }
+  private readonly scanner: ConceptScanner;
+  constructor(context: FileServiceContext) {
+    this.context = context;
+    this.scanner = new ConceptScanner({ appConfigDir: context.appConfigDir });
+  }
 
   // Icon + clickable type name, linking to that concept's own definition in
   // mde/method/metamodel/ — shown as the document's actual header line.
@@ -95,8 +100,14 @@ export class FileService {
     const typeLabel = type.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     // .spec-header-icon-type wraps icon+type together as one clickable unit, not as separate siblings.
     const badgeContent = `${icon ? `<span class="spec-header-icon" aria-hidden="true">${escAttr(icon)}</span>` : ""}<span class="spec-header-type">${escAttr(typeLabel)}</span>`;
-    const badgeHtml = ref
-      ? `<a class="spec-header-icon-type" href="?path=${encodeURIComponent(ref.path)}${ref.anchor ? "#" + encodeURIComponent(ref.anchor) : ""}" data-workbench-file="${escAttr(ref.path)}" title="View ${escAttr(typeLabel)} in the meta-model">${badgeContent}</a>`
+    // ref.path (markdown.js's own registry) is relative to knowledgeRoot (the mde/ workspace
+    // folder), not to appConfigDir — "?path=" needs the latter. Resolved here, once, using the
+    // server's own real absolute knowledgeRoot/appConfigDir (see markdown.js's own header comment
+    // on why a fixed "../mde/..." string can never be correct for every project's real nesting
+    // depth — this is the fix, computed fresh per request rather than assumed).
+    const linkPath = ref ? path.relative(this.context.appConfigDir, path.join(knowledgeRoot, ref.path)).split(path.sep).join("/") : null;
+    const badgeHtml = linkPath
+      ? `<a class="spec-header-icon-type" href="?path=${encodeURIComponent(linkPath)}${ref!.anchor ? "#" + encodeURIComponent(ref!.anchor) : ""}" data-workbench-file="${escAttr(linkPath)}" title="View ${escAttr(typeLabel)} in the meta-model">${badgeContent}</a>`
       : `<span class="spec-header-icon-type">${badgeContent}</span>`;
     return `<div class="spec-header">${badgeHtml} <span class="spec-header-id">${escAttr(name)}</span></div>`;
   }
@@ -354,11 +365,19 @@ export class FileService {
     return parts.join("");
   }
 
-  // Given a resolved absolute path, finds the entity/use-case it belongs to (if any).
+  // Given a resolved absolute path, finds the entity/use-case it belongs to (if any) — for the
+  // Details panel's type badge (fileDetails() below), NOT for anything that needs the runtime
+  // plugin's own real attributes/relationships/steps data. Answered by ConceptScanner (a plain
+  // frontmatter/JSON `type:` scan), not the runtime plugin's entities/useCases Maps — see
+  // ConceptScanner.ts's own header for why: this only needs a name/type/path, which a
+  // Markdown-authored entity/use-case (frontmatter `type: entity`, no runtime-readable body)
+  // already declares just as validly as a JSON one, even when runtime doesn't (yet) load it.
   private artifactForPath(resolved: string): { kind: "entity" | "use-case"; name: string } | null {
-    const { entities, useCases } = this.context;
-    for (const [name, file] of entities.sourceFiles || []) if (file === resolved) return { kind: "entity", name };
-    for (const [name, file] of useCases.sourceFiles || []) if (file === resolved) return { kind: "use-case", name };
+    const { appConfigDir } = this.context;
+    const relPath = path.relative(appConfigDir, resolved).split(path.sep).join("/");
+    const scanned = this.scanner.scan(["entity", "use-case"]);
+    for (const entry of scanned.get("entity") || []) if (entry.path === relPath) return { kind: "entity", name: entry.name };
+    for (const entry of scanned.get("use-case") || []) if (entry.path === relPath) return { kind: "use-case", name: entry.name };
     return null;
   }
 
@@ -382,6 +401,55 @@ export class FileService {
       const file = entities.sourceFiles?.get(n);
       return { path: file ? path.relative(appConfigDir, file).split(path.sep).join("/") : n, title: n };
     });
+  }
+
+  // "Derives from" (this file's own outgoing links) / "Referenced by" (other files' incoming
+  // links to it) for the Details panel — built from ConceptScanner's own links (real markdown-link
+  // scrapes for a .md file, resolved attribute/relationship reference specs for a JSON one; see
+  // ConceptScanner.ts's own header) rather than runtime's entities/useCases Maps, the same fix
+  // already made for the Graph view (ConceptService.graph()) and for the same reason: the old
+  // fileDetails()/references() only ever looked at entities, so a Markdown-authored entity/use-case
+  // (or ANY other concept type — a role, a rule, a workflow) showed no links at all whenever
+  // runtime was absent or simply hadn't parsed that file. Mirrors the old reference Workbench's own
+  // derives_from()/referenced_by() (workbench.old/src/workbench/index.py): every concept document
+  // is a candidate, not just entities, and links are read from the files themselves, not a parsed
+  // schema. relatedWithPaths() above stays as-is for runtime-execution-facing callers that still
+  // need a real Entity object (there are none among the two below any more).
+  private scannedLinksFor(relPath: string): { self: { path: string; title: string; type: string } | null; scanned: Map<string, import("./ConceptScanner.ts").ConceptEntry[]> } {
+    const scanned = this.scanner.scan();
+    for (const entries of scanned.values()) {
+      for (const entry of entries) if (entry.path === relPath) return { self: { path: entry.path, title: entry.name, type: entry.type }, scanned };
+    }
+    return { self: null, scanned };
+  }
+
+  private derivesFromFor(relPath: string) {
+    const { self, scanned } = this.scannedLinksFor(relPath);
+    if (!self) return [];
+    const byPath = new Map<string, { name: string; type: string }>();
+    for (const entries of scanned.values()) for (const entry of entries) byPath.set(entry.path, { name: entry.name, type: entry.type });
+    const entry = [...scanned.values()].flat().find((e) => e.path === relPath)!;
+    // A document can link to the same target more than once (two different relationship fields
+    // both pointing at the same entity, e.g. "employee" and "validatedBy" both -> Employee) —
+    // one row per distinct TARGET here, not one per link, same as the old reference Workbench's
+    // derives_from() (built from a Set of forward-link targets, never a raw link list).
+    const seen = new Set<string>();
+    const unique = entry.links.filter((link) => (seen.has(link) ? false : (seen.add(link), true)));
+    return unique.map((link) => ({ path: link, title: byPath.get(link)?.name || link.split("/").pop() || link }));
+  }
+
+  private referencedByFor(relPath: string) {
+    const { self, scanned } = this.scannedLinksFor(relPath);
+    if (!self) return {};
+    const byGroup: Record<string, { path: string; title: string }[]> = {};
+    for (const entries of scanned.values()) {
+      for (const entry of entries) {
+        if (entry.path === relPath || !entry.links.includes(relPath)) continue;
+        if (!byGroup[entry.type]) byGroup[entry.type] = [];
+        byGroup[entry.type].push({ path: entry.path, title: entry.name });
+      }
+    }
+    return byGroup;
   }
 
   getFile(requested: string) {
@@ -519,7 +587,7 @@ export class FileService {
 
   // Per-file metadata for the Details panel: type/status/dates/size/tags/referencedBy.
   fileDetails(requested: string) {
-    const { entities } = this.context;
+    const { appConfigDir } = this.context;
     const resolved = this.resolveArtifactPath(requested);
     if (!resolved || !fs.existsSync(resolved)) return null;
     const stat = fs.statSync(resolved);
@@ -528,14 +596,9 @@ export class FileService {
     // otherwise freeze every request for every open tab, not just this one file's details.
     try { status = execFileSync("git", ["status", "--porcelain", "--", resolved], { cwd: path.dirname(resolved), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10_000 }).trim() ? "uncommitted" : "committed"; }
     catch { /* not a repo, git unavailable, or timed out — default stands */ }
+    const relPath = path.relative(appConfigDir, resolved).split(path.sep).join("/");
     const owner = this.artifactForPath(resolved);
-    const referencedBy: Record<string, unknown> = {};
-    if (owner) {
-      const names = owner.kind === "entity"
-        ? [...entities.entries()].filter(([n, e]) => n !== owner.name && [...Object.values(e.attributes || {}), ...Object.values(e.relationships || {})].some((spec) => spec.entity === owner.name)).map(([n]) => n)
-        : [];
-      if (names.length) referencedBy[owner.kind] = this.relatedWithPaths(names);
-    }
+    const referencedBy = this.referencedByFor(relPath);
     return {
       path: requested, type: owner?.kind || null, status,
       created: stat.birthtime.toISOString(), modified: Math.floor(stat.mtimeMs / 1000), size: stat.size,
@@ -543,17 +606,14 @@ export class FileService {
     };
   }
 
-  // "Derives from" (this file's own outgoing references) — only meaningful for entity files today.
+  // "Derives from" (this file's own outgoing links) — any concept document, not just entities;
+  // see scannedLinksFor's own comment for why this no longer reads runtime's entities Map.
   references(requested: string) {
-    const { entities } = this.context;
+    const { appConfigDir } = this.context;
     const resolved = this.resolveArtifactPath(requested);
-    const owner = resolved ? this.artifactForPath(resolved) : null;
-    if (!owner || owner.kind !== "entity") return { derivesFrom: [] };
-    const entity = entities.get(owner.name)!;
-    const targets = new Set<string>();
-    for (const spec of Object.values(entity.attributes || {})) if (spec.type === "reference" && spec.entity) targets.add(spec.entity);
-    for (const spec of Object.values(entity.relationships || {})) if (spec.entity) targets.add(spec.entity);
-    return { derivesFrom: this.relatedWithPaths([...targets]) };
+    if (!resolved) return { derivesFrom: [] };
+    const relPath = path.relative(appConfigDir, resolved).split(path.sep).join("/");
+    return { derivesFrom: this.derivesFromFor(relPath) };
   }
 
   // Commit history via `git log --follow`.

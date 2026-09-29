@@ -25,7 +25,17 @@ export function isWithin(roots: Roots, resolved: string): boolean {
 
 // Resolves `requested` against `base`, then checks containment within the allowed root(s).
 // Returns the resolved absolute path when contained, or null otherwise.
+//
+// `requested` must always be treated as relative to `base` — but Node's path.resolve() treats a
+// leading "/" (or "\") as root-relative to base's own drive on Windows (path.resolve("C:\\app",
+// "/specs/x.md") -> "C:\\specs\\x.md", silently discarding "C:\\app" entirely and jumping to the
+// drive root) and as filesystem-absolute on POSIX. A client that ever sends a path with a leading
+// slash — e.g. a stray "/" left over from a URL-shaped join — would resolve outside `base`
+// entirely and get rejected as if it were a real traversal attempt, or worse, land inside another
+// allowed root's own OS-root by coincidence. Stripping every leading slash first guarantees
+// path.resolve always treats `requested` as relative to `base`, on every platform.
 export function resolveWithin(roots: Roots, base: string, requested: string): string | null {
-  const resolved = path.resolve(base, requested);
+  const relative = String(requested || "").replace(/^[/\\]+/, "");
+  const resolved = path.resolve(base, relative);
   return isWithin(roots, resolved) ? resolved : null;
 }

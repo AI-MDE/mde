@@ -46,7 +46,7 @@ A lightweight delivery pattern may be:
 Build -> Verify -> Release
 ```
 
-Higher-rigor work may add explicit scope, trace, and review — see `strategies/delivery.md`. These are Strategy guidance, not a separate Workflow controller.
+The selected [Strong](defaults/strategies/strong.md) or [Soft](defaults/strategies/soft.md) Strategy determines the applicable rigor, evidence, and review controls. These guide Activities without adding a separate Workflow controller.
 
 Current work is organized under `work/` with a Goal and a selected Strategy (see `metamodel/goals.md`).
 

@@ -12,8 +12,7 @@ verification/
 
 `specs/` states what the application should be; `verification/` holds the evidence that it
 is complete and correct (see `verification.md`); `work/` records how the work was done.
-`verification/` is used when the current work verifies the specification before generation,
-as in the Verified Generation strategy.
+`verification/` may hold specification-verification artifacts when the selected Strategy or requested scope calls for them; it does not depend on a separate generation Strategy.
 This file defines the structure of `specs/`; `work/` (the active work state) is
 defined in `mde/method/metamodel/goals.md`'s "Work state" section, not here, since it is
 process record-keeping rather than modeled application knowledge.
@@ -48,4 +47,4 @@ specs/
 - Capability folders may group related concepts, but grouping does not replace explicit relationships.
 - Architecture may use topic documents because architecture decisions are often cross-cutting rather than object-per-file.
 - New folders should correspond to a stable knowledge type, not a temporary task or phase.
-- An application's `architecture/*.md` topic files should cite, not restate, the generic guidance in `mde/method/defaults/architecture/`; see `architecture.md` (§Framework architecture defaults).
+- Resolve applicable architecture and stack selections into the owning application Specs. Source references do not substitute for the adopted decisions; see [Architecture](architecture.md#resolve-selections-into-specs).

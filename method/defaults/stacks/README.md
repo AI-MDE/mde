@@ -1,27 +1,14 @@
 # Stack Defaults
 
-This folder contains reusable technology-stack presets that projects may select in configuration.
+This folder contains reusable technology-stack presets that initiatives may select and resolve into Specs.
 
 Stacks are implementation defaults, not architecture rules. Architecture remains technology-independent under `mde/method/defaults/architecture/`.
 
 ## Selection
 
-A project may select a preset in its configuration:
+Record the selected preset and its concrete choices in the application's Specs, following [Architecture](../../metamodel/architecture.md#resolve-selections-into-specs). For example, a selection of `web-default` resolves to its language, runtime, backend, API style, database, frontend, and build tools, with any application-specific overrides made explicit.
 
-```yaml
-stack: web-default
-```
-
-A project may override individual choices when needed:
-
-```yaml
-stack: web-default
-
-stackOverrides:
-  frontend: pug
-```
-
-The project's resolved configuration is authoritative for that project. Presets only provide convenient starting choices.
+A preset identifier alone is a starting selection. Resolved Specs govern subsequent work; runtime configuration belongs in App. The root `mde.json` remains a locator. Later edits to this catalog do not automatically change an application's selected stack.
 
 ## Available presets
 

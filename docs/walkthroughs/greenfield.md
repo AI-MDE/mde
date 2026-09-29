@@ -1,5 +1,7 @@
 # Greenfield Application Walkthrough
 
+> Background reference from earlier MDE/MDEX work. Historical paths and workflow terminology may differ from the current product. See the [documentation index](../README.md) for current guidance.
+
 This walkthrough demonstrates how a typical developer can use MDE to take a greenfield application from an initial goal to delivery.
 
 It is an example journey, not a prescribed workflow. The user remains in control of what happens next. MDE and the AI recommend useful next steps based on the goal and current state.

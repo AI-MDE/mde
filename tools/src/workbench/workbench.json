@@ -1,0 +1,7 @@
+ { "views": {
+    "specs/requirements": "./views/requirements.md",
+    "specs/design": "./views/design.md",
+    "specs/architecture": "./views/architecture.md",
+    "work":  "./views/work.md"
+  }
+}
