@@ -2,6 +2,12 @@
 
 Architecture records durable engineering decisions and constraints that affect multiple features, components, or future changes.
 
+Architecture is a **structural realization** of concerns expressed through the model. It defines how the solution is structured and establishes constraints within which behavior and implementation operate.
+
+Strategy is complementary: Strategy guides how work and behavior are approached, while Architecture constrains the solution within which that work occurs. Strategy may discover or refine Architecture as evidence accumulates, but it must not silently override established architectural decisions.
+
+> **Architecture constrains behavior; Strategy guides behavior.**
+
 ## Architecture
 
 A durable engineering decision or constraint affecting multiple features or components. Architecture topic documents use `type: architecture`.
