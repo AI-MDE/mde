@@ -81,8 +81,20 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   // its workbench.json", not "set a dozen env vars".
   const manifestPath = resolveAppConfigPath(cliArgs, root);
   const appConfigDir = path.dirname(manifestPath);
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  if (manifest.type !== "mde" || ["specs", "app", "work", "method"].some(key => typeof manifest[key] !== "string" || !manifest[key].trim())) throw new Error("Expected an mde.json manifest with Specs, App, Work, and Method paths");
+  // No mde.json at all: this is the "browse an existing folder that hasn't been wrapped in a
+  // manifest yet" case (see main.ts's own empty-vs-has-contents split — main.ts only ever reaches
+  // buildContext for THIS folder when it already decided the folder is non-empty; an empty one
+  // goes to the setup wizard instead and never calls this function). Synthesize a trivial
+  // manifest pointing everything at the folder itself, rather than throwing — the tree/viewer/
+  // editor/details/search/git-history all work identically against a synthesized manifest, since
+  // none of them read `manifest` again after this point, only the `specs`/`navigation`/etc.
+  // derived from it below. hasManifest (returned at the bottom of this function) is the one
+  // signal the rest of the app needs to know this folder has no REAL mde.json — used only to
+  // suppress the metamodel-link badge (specHeaderFor), which would otherwise show for a folder
+  // whose "type: entity" .md file just happens to look like a real spec.
+  const hasManifest = fs.existsSync(manifestPath);
+  const manifest = hasManifest ? JSON.parse(fs.readFileSync(manifestPath, "utf8")) : { type: "mde", specs: ".", app: ".", work: ".", method: "." };
+  if (hasManifest && (manifest.type !== "mde" || ["specs", "app", "work", "method"].some(key => typeof manifest[key] !== "string" || !manifest[key].trim()))) throw new Error("Expected an mde.json manifest with Specs, App, Work, and Method paths");
   const appConfigPath = path.resolve(appConfigDir, manifest.app, "workbench.json");
   const configured = fs.existsSync(appConfigPath) ? JSON.parse(fs.readFileSync(appConfigPath, "utf8")) : {};
 
@@ -125,7 +137,10 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
       data: area(manifest.app, "data/data.json"), seed: area(manifest.app, "data/seed.json"),
       notes: area(manifest.work, "notes/annotations.jsonl"), ...configured.Application?.specs,
     } },
-    navigation: configured.navigation || { Specs: manifest.specs, App: manifest.app, Work: manifest.work, Method: manifest.method },
+    // No real manifest: Specs/App/Work/Method would all resolve to "." (the folder itself, see
+    // the synthesized manifest above), which would render four identical, redundant tree
+    // sections — one plain "Files" section over the whole folder instead.
+    navigation: configured.navigation || (hasManifest ? { Specs: manifest.specs, App: manifest.app, Work: manifest.work, Method: manifest.method } : { Files: "." }),
     views: { ...builtInViews, ...configuredViews },
   };
   const specs = appConfig.Application?.specs || {};
@@ -214,7 +229,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
 
   return {
     root, appConfigDir, appConfigPath, packageInfo, instanceId, startupNumber,
-    aiAgentConfig, uiModes,
+    aiAgentConfig, uiModes, hasManifest,
     notesFile, entityViewsFile, pageAnnotationsFile, architectureFile, rolesFile, diagramFile, layoutFile, accessLogFile, dataFile, seedFile,
     pageAnnotations, savePageAnnotations, annotationScreenshotsDir,
     navigation: appConfig.navigation || {},

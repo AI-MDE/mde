@@ -233,10 +233,12 @@ async function cmdStartWorkbench(opts) {
     return 1;
   }
   const appJsonPath = path.join(project, 'mde.json');
-  // No mde.json: the Workbench server itself now starts in setup-wizard mode (serves the
-  // browser wizard at "/" instead of the normal app routes) rather than this command refusing
-  // outright — main.ts/context.ts handle the missing-mde.json case; this command's job is only
-  // the port check and process launch, same as the mde.json-found path below.
+  // No mde.json: main.ts decides what happens next, not this command — an EMPTY folder gets the
+  // setup wizard, a folder with real content but no manifest yet is browsed as-is (synthesized
+  // manifest, see context.ts's own comment). This command's job is only the port check and
+  // process launch either way; the log line below is a best-effort guess at which of those main.ts
+  // will pick, using the same "ignore dotfiles" emptiness rule, purely for a more useful startup
+  // message — main.ts's own actual decision is authoritative regardless of what this logs.
   const args = ['--experimental-strip-types'];
   const envFile = path.join(project, '.env');
   if (isFile(envFile)) args.push(`--env-file-if-exists=${envFile}`);
@@ -244,7 +246,9 @@ async function cmdStartWorkbench(opts) {
   if (isFile(appJsonPath)) {
     log(`Starting Workbench on http://${checkHost}:${port}/ for ${appJsonPath}`);
   } else {
-    log(`No mde.json in ${project} — starting Workbench setup wizard on http://${checkHost}:${port}/`);
+    const hasContent = fs.existsSync(project) && fs.readdirSync(project).some((name) => !name.startsWith('.'));
+    if (hasContent) log(`No mde.json in ${project} — browsing its existing contents on http://${checkHost}:${port}/`);
+    else log(`No mde.json in ${project} — starting Workbench setup wizard on http://${checkHost}:${port}/`);
   }
   const result = spawnSync(process.execPath, args, { cwd: workbenchRoot, stdio: 'inherit' });
   return result.status ?? 1;

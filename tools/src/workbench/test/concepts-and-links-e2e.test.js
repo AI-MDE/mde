@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { makeTestApp, startTestServer } from "./support/test-server.js";
+import { knowledgeRoot, repositoryRoot } from "../../paths.mjs";
 
 async function getJson(baseUrl, path) {
   const res = await fetch(baseUrl + path);
@@ -162,6 +163,29 @@ test("GET /api/file still refuses a real traversal attempt (../.. escaping the a
     // check must reject it with 400 before ever touching the filesystem.
     const result = await getJson(server.baseUrl, "/api/file?path=" + encodeURIComponent("../".repeat(20) + "Windows/win.ini"));
     assert.equal(result.status, 400);
+  } finally { await server.close(); app.cleanup(); }
+});
+
+// Regression test for the real, reported bug: repositoryRoot (paths.mjs) was silently narrowed to
+// packageRoot by a CONCEPTS.md sentinel check that could never pass, so a project's OWN mde.json
+// pointing a cross-project reference (e.g. method: "../../mde/method") outside its own appConfigDir
+// but still inside the real workspace 400'd as if it were a traversal attempt. Every OTHER test in
+// this file goes through startTestServer, whose REPO_ROOT now IS the real paths.mjs repositoryRoot
+// (see test-server.js's own header) — this test additionally proves that real value is wide enough
+// to reach a genuine sibling folder outside the fixture's own appConfigDir, the exact scenario that
+// broke, not just that some root value was passed.
+test("GET /api/file resolves a real cross-project reference outside the app's own folder but inside repositoryRoot (e.g. a shared method/ folder)", async () => {
+  const app = makeTestApp();
+  const server = await startTestServer(app.appDir);
+  try {
+    const target = path.join(knowledgeRoot, "method", "README.md");
+    assert.ok(fs.existsSync(target), `fixture assumption: ${target} must exist for this test to mean anything`);
+    const relFromApp = path.relative(app.appDir, target).split(path.sep).join("/");
+    assert.ok(relFromApp.startsWith(".."), "the whole point: this reference must reach OUTSIDE the app's own folder");
+    const rel = path.relative(repositoryRoot, target);
+    assert.ok(rel && !rel.startsWith(".."), "fixture assumption: the target must actually be inside repositoryRoot, or this test can't distinguish the fix from a broader bug");
+    const result = await getJson(server.baseUrl, "/api/file?path=" + encodeURIComponent(relFromApp));
+    assert.equal(result.status, 200, `expected the cross-project reference to resolve; got ${result.status}: ${JSON.stringify(result.body)}`);
   } finally { await server.close(); app.cleanup(); }
 });
 

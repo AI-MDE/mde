@@ -95,6 +95,19 @@ export function registerProject(appConfigPath: string): RegisteredProject {
   return project;
 }
 
+// A registered project's folder still has something worth browsing — either a real mde.json
+// (the common case), or, per main.ts's own isEffectivelyEmpty() (browsing a manifest-less folder
+// with real content is a legitimate, intentionally-registered project, not a broken one), the
+// folder itself still exists with more than just dotfiles in it. Only a folder that's genuinely
+// gone or emptied out no longer counts.
+function stillHasContent(appConfigPath: string): boolean {
+  if (fs.existsSync(appConfigPath)) return true;
+  const dir = path.dirname(appConfigPath);
+  let entries: string[];
+  try { entries = fs.readdirSync(dir); } catch { return false; }
+  return entries.some((name) => !name.startsWith("."));
+}
+
 // Resolves a "?folder=" / cookie token to a registered project. The token may be either a
 // registered id (the common case, once a project has been visited once) OR a raw filesystem path
 // (the first time a path is passed in, before it's been registered) — in the latter case this
@@ -104,21 +117,34 @@ export function resolveRegisteredProject(token: string | null | undefined): Regi
   if (!token) return null;
   const byId = listRegisteredProjects().find((p) => p.id === token);
   if (byId) return byId;
-  // Not a known id — treat it as a path. Accept either the mde.json file itself or its folder.
+  // Not a known id — treat it as a path, but ONLY if it actually looks like one (has a path
+  // separator or a drive letter): a short, bare token with neither (e.g. a stale/unknown id, or a
+  // typo) must return null outright, never silently resolve via path.resolve()'s cwd-joining as
+  // "the current working directory happens to be a real, non-empty folder" — that's an accident of
+  // where this process was launched from, not a real project reference (regression test: an
+  // unknown id like "not-a-real-id-and-not-a-path" must stay null, not resolve to cwd).
+  if (!/[/\\]/.test(token) && !/^[a-zA-Z]:/.test(token)) return null;
   let candidate = path.resolve(token);
   try {
     if (fs.statSync(candidate).isDirectory()) candidate = path.join(candidate, "mde.json");
   } catch { /* doesn't exist yet at all — resolveRegisteredProject can't help; caller decides */ }
-  if (!fs.existsSync(candidate)) return null;
+  // stillHasContent, not a bare fs.existsSync(candidate): a manifest-less folder with real
+  // content (main.ts's own "browse as-is" case) must resolve here too, the same as a real
+  // mde.json — otherwise main.ts's defaultProject fallback (resolveRegisteredProject(defaultProject),
+  // where defaultProject IS such a not-yet-existing mde.json path) can never resolve it, and every
+  // request 404s despite the project having already been registered at startup.
+  if (!stillHasContent(candidate)) return null;
   return registerProject(candidate);
 }
 
 // Startup hygiene ("on startup, if a registered project is missing, remove it from the
-// registry" — registry.py's own stated contract): drops entries whose mde.json no longer exists,
-// so a picker page never lists a stale, broken link. Returns the surviving list.
+// registry" — registry.py's own stated contract): drops entries whose mde.json no longer exists
+// AND whose folder is gone/emptied too (see stillHasContent), so a picker page never lists a
+// stale, broken link, while a manifest-less-but-real project (registered by main.ts when a
+// pointed-at folder has content but no mde.json yet) survives. Returns the surviving list.
 export function pruneMissingProjects(): RegisteredProject[] {
   const projects = listRegisteredProjects();
-  const survivors = projects.filter((p) => fs.existsSync(p.path));
+  const survivors = projects.filter((p) => stillHasContent(p.path));
   if (survivors.length !== projects.length) {
     const root = registryRoot();
     const keep = new Set(survivors.map((p) => `${p.id}.jsonl`));

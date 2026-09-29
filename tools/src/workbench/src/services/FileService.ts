@@ -28,6 +28,11 @@ export interface FileServiceContext {
   roles?: { sourceFiles?: Map<string, string> };
   rolesFile: string;
   toolFiles?: Record<string, string>;
+  // false only for a folder being casually browsed with no real mde.json (see context.ts's own
+  // synthesized-manifest comment) — suppresses the metamodel-link badge in specHeaderFor below,
+  // since a "type: entity" .md file in an unmanaged folder isn't necessarily a real OKF spec, and
+  // even if it is, there's no application context to say what its metamodel actually IS.
+  hasManifest: boolean;
 }
 
 const ESCAPE_HTML: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
@@ -105,7 +110,10 @@ export class FileService {
     // server's own real absolute knowledgeRoot/appConfigDir (see markdown.js's own header comment
     // on why a fixed "../mde/..." string can never be correct for every project's real nesting
     // depth — this is the fix, computed fresh per request rather than assumed).
-    const linkPath = ref ? path.relative(this.context.appConfigDir, path.join(knowledgeRoot, ref.path)).split(path.sep).join("/") : null;
+    // No manifest (this.context.hasManifest false — a folder being casually browsed with no real
+    // mde.json): never show the metamodel link at all, badge text only — see the interface's own
+    // header comment on hasManifest for why.
+    const linkPath = ref && this.context.hasManifest ? path.relative(this.context.appConfigDir, path.join(knowledgeRoot, ref.path)).split(path.sep).join("/") : null;
     const badgeHtml = linkPath
       ? `<a class="spec-header-icon-type" href="?path=${encodeURIComponent(linkPath)}${ref!.anchor ? "#" + encodeURIComponent(ref!.anchor) : ""}" data-workbench-file="${escAttr(linkPath)}" title="View ${escAttr(typeLabel)} in the meta-model">${badgeContent}</a>`
       : `<span class="spec-header-icon-type">${badgeContent}</span>`;

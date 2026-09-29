@@ -5,13 +5,21 @@
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
-import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { createRoutes } from "../../../runtime/api.ts";
 import { buildContext } from "../../src/server/context.ts";
 import { createDesignRoutes } from "../../src/server/dispatch.ts";
+import { repositoryRoot } from "../../../paths.mjs";
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", "..");
+// The REAL repositoryRoot paths.mjs computes for production (main.ts), not a second, independent
+// hand-rolled relative traversal — using this file's own separately-computed constant here would
+// have made EVERY e2e test in this suite blind to a real regression in paths.mjs itself (which is
+// exactly what happened: repositoryRoot was silently narrowed to packageRoot by a sentinel-file
+// check that could never pass, and no test caught it, because every one of them supplied its own
+// independently-correct root instead of exercising the actual broken value). Importing it directly
+// here means any future regression in paths.mjs's repositoryRoot breaks this whole suite
+// immediately, not silently.
+const REPO_ROOT = repositoryRoot;
 // Every file-serving route (safe-path.ts's resolveWithin/isWithin) requires a request path to
 // resolve inside the repo root or the app's own folder, so an app may live anywhere (see
 // external-and-blank-app.test.js, which uses the OS temp directory). These fixtures live under

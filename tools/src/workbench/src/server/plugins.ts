@@ -57,7 +57,7 @@ type Dispatcher = (req: IncomingMessage, res: ServerResponse, url: URL) => Promi
 export const CORE_CONTRACT = {
   name: "core",
   description: "Static UI shell, live-reload, file browsing/navigation, concept listing, app metadata — present in every edition.",
-  requires: ["appConfigDir", "root", "entities", "useCases", "pages", "navigation", "views", "featureCatalog", "rolesFile", "toolFiles", "accessLogFile", "dataFile", "notesFile", "pageAnnotationsFile", "architectureFile", "diagramFile", "layoutFile", "entityViewsFile", "appConfigPath", "packageInfo", "startupNumber", "instanceId", "uiModes"] as const,
+  requires: ["appConfigDir", "root", "entities", "useCases", "pages", "navigation", "views", "featureCatalog", "rolesFile", "toolFiles", "accessLogFile", "dataFile", "notesFile", "pageAnnotationsFile", "architectureFile", "diagramFile", "layoutFile", "entityViewsFile", "appConfigPath", "packageInfo", "startupNumber", "instanceId", "uiModes", "hasManifest"] as const,
 } as const;
 
 // Runtime is a plugin like any other (see PLUGIN_CONTRACTS below), but a structurally different

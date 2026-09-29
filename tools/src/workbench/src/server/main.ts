@@ -98,9 +98,15 @@ const server = http.createServer((req, res) => {
     }
 
     const appConfigPath = project.path;
-    if (!fs.existsSync(appConfigPath)) {
-      // Registered once, but mde.json is gone now (deleted, moved) — send this one request to
-      // the setup wizard scoped to that same folder rather than erroring, since re-running the
+    // No mde.json — either genuinely gone (deleted/moved after being registered: the folder is
+    // now empty or gone too) or a manifest-less-but-real folder being intentionally browsed as-is
+    // (registerProject accepted it precisely because main.ts's own startup branch — or a picker
+    // "open by path" — found real content there; see registry.ts's stillHasContent). Only the
+    // former goes to the setup wizard; the latter falls through to buildContext(), which
+    // synthesizes a default manifest for it (see context.ts's own comment on hasManifest).
+    if (!fs.existsSync(appConfigPath) && isEffectivelyEmpty(path.dirname(appConfigPath))) {
+      // Registered once, but mde.json (and everything else) is gone now — send this one request
+      // to the setup wizard scoped to that same folder rather than erroring, since re-running the
       // wizard there is the natural recovery.
       const wizardRoutes = createWizardRoutes({
         root, frameworkDir: packageRoot, project: path.dirname(appConfigPath),
@@ -126,6 +132,17 @@ const server = http.createServer((req, res) => {
   });
 });
 
+// A folder with real content but no mde.json yet (e.g. hand-authored specs, a project mid-
+// migration) is browsed as-is — not sent to the setup wizard, which is for a genuinely EMPTY
+// folder with nothing to lose by wizard-scaffolding it. "Empty" ignores dotfiles/dirs (a bare
+// ".git" from `git init` alone shouldn't count as real content) — anything else present means
+// there's something worth browsing.
+function isEffectivelyEmpty(dir: string): boolean {
+  let entries: string[];
+  try { entries = fs.readdirSync(dir); } catch { return true; }
+  return entries.every((name) => name.startsWith("."));
+}
+
 // --app/--project at launch pre-registers that project, so a person running
 // `mde workbench app` still lands directly in it via the cookie set on first visit,
 // same as before multi-project serving existed — this is a convenience default, not a
@@ -136,6 +153,17 @@ if (fs.existsSync(launchAppConfigPath)) {
   defaultProject = launchAppConfigPath;
   server.listen(port, host, () => {
     logStartup(`MDEX Carbon Workbench listening on ${host}:${port} — default project: ${launchAppConfigPath}`);
+  });
+} else if ((cliArgs.app || cliArgs.project) && !isEffectivelyEmpty(path.dirname(launchAppConfigPath))) {
+  // No mde.json, but the folder isn't empty either — browse it as-is (context.ts's own
+  // synthesized-manifest path: a plain filesystem tree, full viewer/editor/details/search/git
+  // history, just no metamodel-link badge since there's no real manifest — see FileService.ts's
+  // hasManifest). Registering it lets the SAME multi-project `server` (declared above) resolve it
+  // like any other project from here on, no wizard hand-off needed at all.
+  registerProject(launchAppConfigPath);
+  defaultProject = launchAppConfigPath;
+  server.listen(port, host, () => {
+    logStartup(`MDEX Carbon Workbench listening on ${host}:${port} — browsing ${path.dirname(launchAppConfigPath)} (no mde.json yet)`);
   });
 } else if (cliArgs.app || cliArgs.project) {
   // Explicitly pointed at a folder with no mde.json yet: run the setup wizard for JUST that one

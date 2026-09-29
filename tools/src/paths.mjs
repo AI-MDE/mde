@@ -13,7 +13,17 @@ export const workbenchRoot = path.join(codeRoot, 'workbench');
 // at packageRoot itself.
 export const knowledgeRoot = path.basename(codeRoot) === 'dist' ? packageRoot : path.resolve(packageRoot, '..');
 const checkout = path.resolve(packageRoot, '../..');
-export const repositoryRoot = fs.existsSync(path.join(checkout, 'CONCEPTS.md')) ? checkout : packageRoot;
+// Always the computed checkout dir, unconditionally — same style as knowledgeRoot just above,
+// which never gated on a sentinel file either. This used to require C:\...\CONCEPTS.md to exist
+// before trusting `checkout` as the real workspace root (falling back to the much narrower
+// packageRoot otherwise) — but CONCEPTS.md never existed anywhere in this repo's tracked history,
+// so that check was permanently false, silently narrowing repositoryRoot for every project this
+// tool ever served: a project's own mde.json pointing a cross-project reference (e.g.
+// method: "../../mde/method") outside its own folder but still inside the real workspace would
+// fail safe-path.ts's containment check with "path must stay within the repository or the
+// application folder" — a real, reachable bug, not a hypothetical one (see FileService.ts's own
+// resolveWithin/isWithin callers, all of which take repositoryRoot as one of their allowed roots).
+export const repositoryRoot = checkout;
 export function resolveMdeDirectory(location) {
   if (path.resolve(location) === packageRoot) return knowledgeRoot;
   if (fs.existsSync(path.join(location, 'method', 'bootstrap.md'))) return location;
