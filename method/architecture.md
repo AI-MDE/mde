@@ -30,7 +30,9 @@ Defaults, commands, and rules support these four pillars.
 
 ## Meta-Model
 
-The Meta-Model is the M3 definition of MDEX knowledge concepts. It defines the kinds of Schema concepts, their structure, relationships, constraints, and semantics.
+The Meta-Model defines the language of MDE knowledge. It defines concept types, their structure, relationships, constraints, semantics, and declared behavior.
+
+The Meta-Model itself is represented as OKF knowledge. A knowledge bundle may declare the model that governs it, and models may extend other models using the same simple `extends` relationship used for concept specialization.
 
 Examples include Entity, Attribute, Relationship, Operation, UseCase, Role, and Page.
 
@@ -38,7 +40,11 @@ The Meta-Model is shared by AI, Runtime, and Workbench so they interpret Schema 
 
 ## Strategy
 
-Strategy provides reusable guidance for how the AI approaches a kind of work, such as Greenfield or Brownfield. Ordinary conversation remains free-form; a Strategy guides reasoning and execution, not a rigid checklist.
+Strategy provides reusable guidance for how the AI, a human, or supporting tooling approaches behavior and current work. Strategy is a **behavioral realization**: the Meta-Model may declare what behavior is meaningful, while Strategy describes how that behavior should be approached.
+
+Strategy does not define the knowledge types it operates on; it uses the applicable Meta-Model. This allows a reusable Strategy to operate against different models and model extensions.
+
+Ordinary conversation remains free-form; a Strategy guides reasoning and execution, not a rigid checklist.
 
 A lightweight delivery pattern may be:
 
@@ -49,6 +55,28 @@ Build -> Verify -> Release
 The selected [Strong](defaults/strategies/strong.md) or [Soft](defaults/strategies/soft.md) Strategy determines the applicable rigor, evidence, and review controls. These guide Activities without adding a separate Workflow controller.
 
 Current work is organized under `work/` with a Goal and a selected Strategy (see `metamodel/goals.md`).
+
+## Architecture and Strategy
+
+Architecture and Strategy are complementary realizations of the model:
+
+```text
+Meta-Model
+   |
+   +-- Structure -> Architecture
+   |
+   +-- Behavior  -> Strategy
+```
+
+**Architecture** is a structural realization. It records durable structural decisions and constraints that govern the solution.
+
+**Strategy** is a behavioral realization. It guides how goals and declared behaviors are pursued within those constraints.
+
+**Architecture constrains behavior; Strategy guides behavior.**
+
+Strategy may discover, produce, or refine Architecture as evidence accumulates. A Strategy must not silently bypass established Architecture. When evidence indicates a material architectural change, surface the decision and resolve it according to the active Strategy.
+
+Workflow/progression and Tooling remain separate concerns: progression governs how bounded work advances; Tooling provides mechanisms for humans and AI to inspect, edit, and manipulate knowledge.
 
 ## AI guidance
 
@@ -111,10 +139,12 @@ This allows the Method to be used through the Workbench, AI conversations, comma
 ## Architectural principle
 
 ```text
-Meta-Model   -> defines the language
-Strategy     -> guides the work
+Meta-Model   -> defines the language and declared behavior
+Architecture -> realizes structural concerns and constrains the solution
+Strategy     -> realizes behavioral concerns and guides the work
 AI Guidance  -> guides AI participation
 Verification -> establishes evidence
+Tooling      -> provides mechanisms for interacting with knowledge
 ```
 
 Together they make application knowledge consistent, evolvable, reviewable, and executable.
