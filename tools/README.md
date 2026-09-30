@@ -2,11 +2,36 @@
 
 MDE provides a reusable engineering Method and a Workbench for inspecting application knowledge and current Work.
 
-## Install (git clone)
+## Target user installation (planned)
 
-This is the supported way to get `mde`: clone the repository, build, and register the `mde`
-command globally from the local folder — the global command then points straight at this
-checkout, so pulling updates and rebuilding is all a later update needs (no reinstall).
+The agreed product installation model is a single workstation-level MDE installation:
+
+```bash
+npm install -g @ai-mde/mde
+mde --version
+```
+
+A user then creates any number of applications with the central installation:
+
+```bash
+mde init /path/to/my-app
+mde workbench /path/to/my-app
+```
+
+The published package will contain compiled MDE code plus the canonical Method. `mde init`
+will copy the complete Method into the application so its meta-model, strategies, workflow,
+rules, and defaults are visible, version-controlled, and editable by that application. Existing
+applications will not install their own copy of the MDE engine.
+
+This target is not yet fully implemented. See [Installation model](../docs/installation.md) for
+the distribution contract and implementation requirements. Until then, use the development
+installation below.
+
+## Current development install (git clone)
+
+For development, clone the repository, build, and register the `mde` command globally from
+the local folder. The global command then points at this checkout, so pulling updates and
+rebuilding is enough for later development updates.
 
 ```bash
 git clone <repository-url> mde
@@ -31,9 +56,18 @@ choice can be made with `MDE_WORKBENCH_MODE=knowledge`.
 
 ## Initiative layout
 
-Initialization creates a root `mde.json` locator for Specs, App, Work, and Method. It also creates `bootstrap.md`, `AGENTS.md`, initial requirements, a Work Goal, and a reference to the selected Method-owned Strategy in `work/current.md`.
+Initialization creates a root `mde.json` locator for Specs, App, Work, and Method. It also creates
+`bootstrap.md`, `AGENTS.md`, initial requirements, a Work Goal, and a reference to the selected
+Method-owned Strategy in `work/current.md`.
 
-Workbench settings live in `app/workbench.json`; their paths resolve relative to the initiative root. Architecture and stack selections are recorded in Specs. Method definitions remain in the installed package.
+The **target initialization model** copies the complete canonical `method/` from the central MDE
+installation into the application. After that copy, the local Method belongs to the application
+and is the Method MDE follows for that repository. The current implementation still resolves
+Method content from the product installation; changing that behavior is part of the installation
+work described in [Installation model](../docs/installation.md).
+
+Workbench settings live in `app/workbench.json`; their paths resolve relative to the initiative
+root. Architecture and stack selections are recorded in Specs.
 
 ## Package layout
 
@@ -75,11 +109,12 @@ is enough to build and test. `src/runtime/`'s own top-level files (`api.ts`, `me
 `src/runtime/src/*` path directly, so runtime's internal layout can still change without every
 call site needing to know it.
 
-## Packaged install (alternative)
+## Current packaged-install test (alternative)
 
-`npm pack`/`npm install <tarball>` also works, if `mde` needs to be installed as an ordinary npm
-package rather than via git clone + `npm link` — e.g. testing what a real `npm install
-<git-repo>` install would produce. This is NOT the supported everyday path (see "Install" above):
+`npm pack`/`npm install <tarball>` also works for testing today's package contents before the
+planned global distribution is published. The current package metadata still uses the obsolete
+`@mdex/mde` name and must be changed as part of release packaging. This is NOT the target user
+installation path:
 it installs into `node_modules/@mdex/mde/`, and `method/`/`docs/` land there too (inside
 `node_modules`), not in your own project folder.
 
