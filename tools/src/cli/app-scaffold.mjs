@@ -288,15 +288,16 @@ export function createApp(opts) {
     created.push(relPath);
   };
 
-  // git init (if requested) BEFORE writing anything, so a genuinely fresh repository's baseline
-  // commit (below) captures every file this call creates from a clean start.
-  const { freshRepo, branchCreated } = applyGitOptions(project, opts.gitOptions);
-
   const sourceMethod = path.join(knowledgeDir, 'method');
   const targetMethod = path.join(project, 'method');
   if (exists(targetMethod)) {
     return { ok: false, error: `method directory already exists: ${targetMethod}` };
   }
+
+  // git init (if requested) BEFORE writing anything, so a genuinely fresh repository's baseline
+  // commit (below) captures every file this call creates from a clean start.
+  const { freshRepo, branchCreated } = applyGitOptions(project, opts.gitOptions);
+
   fs.cpSync(sourceMethod, targetMethod, { recursive: true, force: false, errorOnExist: true });
   created.push('method/');
 
