@@ -1,6 +1,6 @@
 # Method
 
-The MDEX Method provides the semantics and reusable assets needed for an AI agent to work with an MDEX project while leaving the project's methodology under project control.
+The MDE Method provides the semantics and reusable assets needed for an AI agent to work with an MDE project while leaving the project's methodology under project control.
 
 ## Core AI contract
 
@@ -94,7 +94,14 @@ Verification is a capability and activity. Whether it is required, when it occur
 
 The framework supplies reusable capabilities, Meta-models, Commands, tools, and selection catalogs. The project supplies its selected Strategy and durable decisions.
 
-The framework location itself need not be hardcoded into the project repository layout; the project manifest may identify how the framework is resolved.
+Each initialized application owns a complete copy of the Method. The root `mde.json` points to
+that local Method, normally `./method`. The installed MDE product supplies the canonical Method
+used during initialization, but existing applications do not execute against a hidden Method in
+the global installation.
+
+This is especially important for the Meta-model: applications may inspect, version, extend, or
+modify their own concept definitions and relationships without changing the workstation-wide
+MDE installation.
 
 ## Contents
 
