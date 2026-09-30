@@ -3,7 +3,7 @@
  * Reusable MDEX pre-build skeleton verifier.
  *
  * Run from an application folder:
- *   node ../../mde/method/tools/verify-skeleton.mjs
+ *   node ../../mde/tools/scripts/verify-skeleton.mjs
  *
  * Optional:
  *   node .../verify-skeleton.mjs --app ./sample3/app

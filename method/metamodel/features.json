@@ -1,7 +1,7 @@
 {
   "type": "feature-catalog",
   "version": "0.1",
-  "description": "Reusable MDEX features that can be selected and configured on semantic model concepts.",
+  "description": "Reusable MDE features that can be selected and configured on semantic model concepts.",
   "features": [
     {
       "name": "audit",

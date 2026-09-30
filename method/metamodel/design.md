@@ -1,3 +1,10 @@
+---
+type: concept-type
+title: Design
+description: Application-specific realization choices within business requirements and architecture.
+icon: ✏️
+---
+
 # Design Specification Concepts
 
 Design records application-specific realization choices made within the business requirements and architecture.
@@ -123,51 +130,14 @@ architecture, compatibility between operation/UI/API/storage contracts, and
 normal, boundary, and failure scenarios. A diagram or a completed outline alone
 does not establish that the design can realize the requirements.
 
-## Page
 
-Recommended outline:
-- Purpose (required)
-- Users
-- Presents
-- Inputs
-- Actions
-- States
-- Navigation
-- Related Use Cases
-- Semantic Bindings
+## Independent Design concepts
 
-## API Contract
+Independent Design concepts are defined on their own meta-model pages:
 
-Recommended outline:
-- Purpose
-- Consumers
-- Endpoint / operation
-- Request
-- Response
-- Validation
-- Errors
-- Authorization
-- Related use cases / entity operations
+- [Page](page.md)
+- [API Contract](api-contract.md)
+- [Integration](integration.md)
+- [Data Model](data-model.md)
 
-## Integration
-
-Recommended outline:
-- Purpose
-- External system
-- Direction and protocol
-- Data exchanged
-- Trigger / timing
-- Failure behavior
-- Security / credentials
-- Observability
-
-## Data Model
-
-The physical/relational realization of the business entities and relationships within the chosen persistence technology. One file per application, under `design/data/`, analogous to `requirements/domain.md` being a single overview file rather than a per-instance concept.
-
-Recommended outline:
-- Purpose
-- Tables (columns, keys, constraints)
-- Relationships
-- Migration rules
-- Notes
+This document defines the Design concern and design activity. It does not duplicate those concept definitions.

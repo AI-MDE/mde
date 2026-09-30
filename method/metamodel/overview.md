@@ -22,3 +22,17 @@ The meta-model gives different AI agents a shared grammar for persistent applica
 8. Add new concept types only when existing types cannot naturally represent durable knowledge.
 9. Relationships between concepts should be expressed explicitly, not by combining several independently meaningful concepts into one file.
 10. Detailed implementation facts belong in code unless another developer or AI needs them to correctly understand, modify, extend, or verify the application.
+
+
+## Ownership and customization
+
+The Meta-model is shipped as part of the canonical MDE Method, but each application receives its
+own complete Method copy during `mde init`.
+
+The application therefore owns the Meta-model that governs its Specs. It may extend or modify
+concept definitions, relationships, constraints, and conventions when its domain requires it.
+Those changes are version-controlled with the application rather than hidden inside the central
+MDE installation.
+
+The central MDE Method remains the standard starting point for newly initialized applications.
+Upgrading the MDE product must not silently replace an existing application's Meta-model.
