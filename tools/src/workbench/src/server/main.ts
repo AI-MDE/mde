@@ -66,6 +66,22 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host}`);
 
   (async () => {
+    if (["/wizard.js", "/wizard.css"].includes(url.pathname)) {
+      if (await createWizardRoutes({ root, frameworkDir: packageRoot, project: root })(req, res, url)) return;
+    }
+    if (url.pathname === "/new" || url.searchParams.get("setup") === "1") {
+      const folder = url.searchParams.get("folder") || "";
+      if (!path.isAbsolute(folder) || !isEffectivelyEmpty(folder)) {
+        res.statusCode = 400;
+        res.end("Choose an absolute path to a new or empty folder. Return to /picker to try again.");
+        return;
+      }
+      const wizardUrl = new URL(url);
+      if (wizardUrl.pathname === "/new") wizardUrl.pathname = "/";
+      if (await createWizardRoutes({ root, frameworkDir: packageRoot, project: path.resolve(folder),
+        onCreated: () => { registerProject(path.join(folder, "mde.json")); },
+      })(req, res, wizardUrl)) return;
+    }
     // "/picker/*" always wins, even when a project cookie/default is already set — otherwise,
     // once ANY project has ever resolved for this browser (including via defaultProject below),
     // the picker becomes permanently unreachable: project resolution would keep succeeding first
@@ -77,7 +93,13 @@ const server = http.createServer((req, res) => {
     }
 
     const explicitOnly = url.pathname === "/" || url.pathname === "/index.html";
+    const requestedFolder = url.searchParams.get("folder");
     let project = resolveProjectForRequest(req, res, url, { explicitOnly });
+    if (requestedFolder && !project) {
+      res.statusCode = 404;
+      res.end("Project folder not found. Open /picker to choose a folder or create a project.");
+      return;
+    }
     // Nothing resolved from "?folder="/cookie, but this process DOES have a launch-time default
     // (--project/--app pointed at an existing mde.json) — fall back to it and set the cookie, so
     // a bare first visit lands directly in that app instead of the picker. Real multi-project use

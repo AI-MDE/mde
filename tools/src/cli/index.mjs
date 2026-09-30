@@ -243,6 +243,7 @@ async function cmdStartWorkbench(opts) {
   const envFile = path.join(project, '.env');
   if (isFile(envFile)) args.push(`--env-file-if-exists=${envFile}`);
   args.push(WORKBENCH_MAIN, `--project=${project}`, `--port=${port}`, `--host=${host}`);
+  if (opts.mode) args.push(`--mode=${opts.mode}`);
   if (isFile(appJsonPath)) {
     log(`Starting Workbench on http://${checkHost}:${port}/ for ${appJsonPath}`);
   } else {
@@ -264,12 +265,13 @@ function helpText() {
 
 Usage:
   mde init [project] [--stack <id>] [--strategy <id>] [--architecture <id>] [--non-interactive]
-  mde workbench [project] [--port <n>] [--host <h>]
+  mde workbench [project] [--port <n>] [--host <h>] [--mode <knowledge|execution>]
   mde --version
 
 init creates mde.json, App/workbench settings, initial Specs, a Work Goal and a reference
 to the selected Method-owned Strategy. It does not copy the Strategy definition.
 workbench launches the initiative's UI; an uninitialized folder opens the setup wizard.
+--mode knowledge opens Specs and Workbench editing without application persistence or CRUD execution. The default is execution.
 
 --stack selects one of:
 ${stacks.length ? stacks.map((s) => `  ${s.id}${s.default ? ' (recommended)' : ''}${s.description ? ` — ${s.description}` : ''}`).join('\n') : '  (no presets found under mde/method/defaults/stacks/)'}
@@ -284,7 +286,7 @@ ${architectures.length ? architectures.map((a) => `  ${a.id}${a.default ? ' (rec
 
 export function parseArgs(argv) {
   const [command, ...rest] = argv;
-  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, port: null, host: null };
+  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, port: null, host: null, mode: null };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--stack') opts.stack = rest[++i] ?? null;
@@ -294,6 +296,10 @@ export function parseArgs(argv) {
     else if (a === '--non-interactive') opts.nonInteractive = true;
     else if (a === '--port') opts.port = rest[++i] ?? null;
     else if (a === '--host') opts.host = rest[++i] ?? null;
+    else if (a === '--mode') {
+      opts.mode = rest[++i] ?? null;
+      if (!['knowledge', 'execution'].includes(opts.mode)) throw new Error('--mode must be knowledge or execution');
+    }
     else if (a === '-h' || a === '--help') opts.help = true;
     else if (a === '-v' || a === '--version') opts.version = true;
     else if (!a.startsWith('-') && opts.project === null) opts.project = a;

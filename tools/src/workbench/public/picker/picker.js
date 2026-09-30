@@ -16,7 +16,7 @@ async function loadProjects() {
     for (const project of projects) {
       const li = document.createElement("li");
       const a = document.createElement("a");
-      a.href = `/?folder=${encodeURIComponent(project.id)}`;
+      a.href = `/?folder=${encodeURI(project.path.replace(/\\/g, "/").replace(/\/mde\.json$/, "")).replace(/#/g, "%23").replace(/&/g, "%26")}`;
       a.innerHTML = `<span class="name">${escapeHtml(project.name)}</span><span class="path">${escapeHtml(project.path)}</span>`;
       li.appendChild(a);
       list.appendChild(li);
@@ -45,7 +45,7 @@ document.getElementById("open-form").addEventListener("submit", async (event) =>
     });
     const data = await res.json();
     if (!res.ok) { errorEl.textContent = data.error || "Could not open that path."; errorEl.hidden = false; return; }
-    window.location.href = `/?folder=${encodeURIComponent(data.project.id)}`;
+    window.location.href = `/?folder=${encodeURIComponent(data.project.path.replace(/\\/g, "/").replace(/\/mde\.json$/, ""))}`;
   } catch (err) {
     errorEl.textContent = "Could not reach the server.";
     errorEl.hidden = false;
@@ -53,3 +53,9 @@ document.getElementById("open-form").addEventListener("submit", async (event) =>
 });
 
 loadProjects();
+
+document.getElementById("new-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const folder = document.getElementById("new-path").value.trim();
+  if (folder) window.location.href = `/new?folder=${encodeURIComponent(folder)}`;
+});

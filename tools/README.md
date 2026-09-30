@@ -24,6 +24,11 @@ Requires Node.js 24 or newer. For source development without the global install,
 
 The commands are `mde init` and `mde workbench`.
 
+Workbench defaults to execution mode, which enables instance data, CRUD, and use-case
+execution. Use `mde workbench <project> --mode knowledge` when you want to browse or edit
+Specs and Work without opening application persistence or serving execution routes. The same
+choice can be made with `MDE_WORKBENCH_MODE=knowledge`.
+
 ## Initiative layout
 
 Initialization creates a root `mde.json` locator for Specs, App, Work, and Method. It also creates `bootstrap.md`, `AGENTS.md`, initial requirements, a Work Goal, and a reference to the selected Method-owned Strategy in `work/current.md`.

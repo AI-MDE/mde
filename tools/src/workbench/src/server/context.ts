@@ -12,13 +12,22 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export interface CliArgs { app?: string; project?: string; port?: string; host?: string; [key: string]: unknown; }
+export type WorkbenchMode = "knowledge" | "execution";
+export interface CliArgs { app?: string; project?: string; port?: string; host?: string; mode?: WorkbenchMode; [key: string]: unknown; }
 
 export function parseCliArgs(argv: string[]): CliArgs {
   return Object.fromEntries(
     argv.filter((arg) => arg.startsWith("--"))
       .map((arg) => { const eq = arg.indexOf("="); return eq === -1 ? [arg.slice(2), true] : [arg.slice(2, eq), arg.slice(eq + 1)]; }),
   );
+}
+
+function resolveWorkbenchMode(cliArgs: CliArgs): WorkbenchMode {
+  const mode = cliArgs.mode || process.env.MDE_WORKBENCH_MODE || "execution";
+  if (mode !== "knowledge" && mode !== "execution") {
+    throw new Error(`Workbench mode must be "knowledge" or "execution", received "${mode}"`);
+  }
+  return mode;
 }
 
 // Where workbench.json is, or would be, for this invocation — shared by main.ts (to decide whether to
@@ -75,6 +84,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   const instanceId = crypto.randomUUID();
   const startupCounterFile = path.resolve(root, process.env.MDE_STARTUP_COUNTER_FILE || ".server-version");
   const startupNumber = nextStartupNumber(startupCounterFile);
+  const workbenchMode = resolveWorkbenchMode(cliArgs);
 
   // Every app has its own workbench.json declaring where its knowledge lives, relative to that
   // config file — this is the app's single entry point, so running a second app is "point at
@@ -228,7 +238,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   };
 
   return {
-    root, appConfigDir, appConfigPath, packageInfo, instanceId, startupNumber,
+    root, appConfigDir, appConfigPath, packageInfo, instanceId, startupNumber, workbenchMode,
     aiAgentConfig, uiModes, hasManifest,
     notesFile, entityViewsFile, pageAnnotationsFile, architectureFile, rolesFile, diagramFile, layoutFile, accessLogFile, dataFile, seedFile,
     pageAnnotations, savePageAnnotations, annotationScreenshotsDir,

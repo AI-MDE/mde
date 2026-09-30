@@ -8,13 +8,22 @@ const STEP_LABELS = ["Application", "Architecture", "Tech Stack", "Git", "Goal &
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+function wizardUrl(url) {
+  const folder = new URL(location.href).searchParams.get("folder");
+  if (!folder) return url;
+  const target = new URL(url, location.origin);
+  target.searchParams.set("folder", folder);
+  target.searchParams.set("setup", "1");
+  return target.href;
+}
+
 async function getJson(url) {
-  const res = await fetch(url);
+  const res = await fetch(wizardUrl(url));
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `${res.status}`);
   return res.json();
 }
 async function postJson(url, data) {
-  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
+  const res = await fetch(wizardUrl(url), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `${res.status}`);
   return body;
@@ -303,6 +312,11 @@ async function submit() {
 // (/api/version — the wizard doesn't have it) until it responds, then reload for real, instead
 // of guessing at a fixed delay or leaving the person to click a button that might still fail.
 async function waitForHandoff() {
+  const folder = new URL(location.href).searchParams.get("folder");
+  if (folder) {
+    location.href = `/?folder=${encodeURIComponent(folder)}`;
+    return;
+  }
   const status = document.getElementById("wizHandoffStatus");
   const deadline = Date.now() + 20000;
   while (Date.now() < deadline) {

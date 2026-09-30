@@ -17,7 +17,6 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { createRoutes } from "../../../runtime/api.ts";
 import { buildContext, type CliArgs, type Ctx } from "./context.ts";
 import { createDesignRoutes } from "./dispatch.ts";
-import { RUNTIME_ENABLED } from "./plugins.ts";
 
 export interface ProjectBundle {
   ctx: Ctx;
@@ -57,7 +56,7 @@ export async function getOrBuildBundle(appConfigPath: string, cliArgs: CliArgs, 
     // handler does; a bare `false` here must still 404, not leave the request hanging forever
     // with main.ts's own caller awaiting a response that's never sent (the actual bug this
     // comment replaced — caught by testing RUNTIME_ENABLED=false directly, not assumed).
-    const handleRequest = RUNTIME_ENABLED ? createRoutes(ctx, handleDesignRequest) : async (req: IncomingMessage, res: ServerResponse) => {
+    const handleRequest = ctx.executionEnabled ? createRoutes(ctx, handleDesignRequest) : async (req: IncomingMessage, res: ServerResponse) => {
       if (!(await handleDesignRequest(req, res))) { res.statusCode = 404; res.end("Not found"); }
     };
     return { ctx, handleDesignRequest, handleRequest };

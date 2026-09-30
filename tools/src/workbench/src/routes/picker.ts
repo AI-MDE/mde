@@ -39,7 +39,7 @@ export function createPickerRoutes() {
 
     // The picker page itself — served at "/" only as a fallback (main.ts only reaches this route
     // set once project resolution already failed for "/").
-    if (req.method === "GET" && url.pathname === "/") {
+    if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/picker")) {
       html(res, fs.readFileSync(path.join(pickerPublicDir, "index.html"), "utf8"));
       return true;
     }

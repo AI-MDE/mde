@@ -25,6 +25,25 @@ function write(dir, relPath, content) {
   return full;
 }
 
+test("getFile: review documents show progress, findings, links, and escaped source", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  const raw = JSON.stringify({ id: "review-1", title: "<script>bad</script>", scope: ["requirements"], pages: {
+    "specs/requirements/employee.md": { status: "Needs change", changed: true, note: "Fix <b>rule</b>" },
+  } });
+  try {
+    write(appConfigDir, "work/reviews/review-1.json", raw);
+    const result = service.getFile("work/reviews/review-1.json");
+    assert.match(result.html, /1 \/ 1 pages assessed · 1 changed/);
+    assert.match(result.html, /data-review-document-open="review-1"/);
+    assert.match(result.html, /data-workbench-file="specs\/requirements\/employee.md"/);
+    assert.match(result.html, /Fix &lt;b&gt;rule&lt;\/b&gt;/);
+    assert.doesNotMatch(result.html, /<script>/);
+    assert.equal(result.mode, "json");
+    write(appConfigDir, "other.json", raw);
+    assert.doesNotMatch(service.getFile("other.json").html, /class="review-document"/);
+  } finally { cleanup(); }
+});
+
 test("getFile: renders a plain markdown file with no special blocks", () => {
   const { appConfigDir, service, cleanup } = makeAppDir();
   write(appConfigDir, "doc.md", "# Title\n\nHello world.\n");

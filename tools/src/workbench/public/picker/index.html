@@ -23,8 +23,15 @@
         <button type="submit">Open</button>
       </form>
       <p id="open-error" class="error" hidden></p>
-      <p class="hint">A brand-new application (no mde.json yet) isn't opened here — start it with
-        <code>mde workbench &lt;folder&gt;</code> to run its setup wizard.</p>
+      <p class="hint">You can also edit the folder in the address bar: <code>/?folder=C:/mde/ws/samples/newApp</code></p>
+    </section>
+    <section>
+      <h2>New project</h2>
+      <form id="new-form" class="open-form">
+        <label for="new-path">New or empty folder</label>
+        <input id="new-path" type="text" placeholder="C:/mde/ws/samples/my-project" required />
+        <button type="submit">Start setup wizard</button>
+      </form>
     </section>
   </main>
   <script src="/picker.js"></script>

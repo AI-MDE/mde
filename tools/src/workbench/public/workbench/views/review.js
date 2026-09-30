@@ -33,6 +33,8 @@ let onReviewsChanged = async (_reopenReviewId) => {};
 
 export function init(deps) {
   ({ updateTreeReviewIcons, annotationPagePath, loadFile, onReviewsChanged } = deps);
+  // Navigation may prefix project-relative file paths with "./"; review keys do not.
+  annotationPagePath = () => String(deps.annotationPagePath() || "").replace(/\\/g, "/").replace(/^\.\//, "");
 }
 
 export const reviewState = {
@@ -409,9 +411,9 @@ export function updatePageReviewNav() {
     nextBtn.disabled = true;
     return;
   }
-  counterEl.textContent = index >= 0 ? `${index + 1} / ${order.length}` : `— / ${order.length}`;
+  counterEl.textContent = index >= 0 ? `${index + 1} / ${order.length}` : `0 / ${order.length}`;
   prevBtn.disabled = index <= 0;
-  nextBtn.disabled = index < 0 || index >= order.length - 1;
+  nextBtn.disabled = index >= order.length - 1;
 }
 
 export function goToReviewPage(delta) {
@@ -691,11 +693,24 @@ export async function restoreActiveReviewFromStorage() {
 // create/edit dialog, the reviews list) — previously nested inside app.js's initAnnotations(),
 // even though none of it is annotation-specific; called separately now.
 export function initReviewWidgets() {
+  document.getElementById("doc")?.addEventListener("click", (event) => {
+    const openButton = event.target.closest("[data-review-document-open]");
+    if (openButton) {
+      openReview(openButton.dataset.reviewDocumentOpen);
+      return;
+    }
+    if (!event.target.closest('a[href="#new-review"]')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    showReviewCreateForm();
+  }, true);
   document.getElementById("pageReviewStatus")?.addEventListener("change", savePageReview);
   document.getElementById("pageReviewNote")?.addEventListener("blur", savePageReview);
   document.getElementById("reviewOnlyModified")?.addEventListener("change", () => {
     updateTreeReviewIcons();
     updatePageReviewNav();
+    const order = reviewPageOrder();
+    if (order.length && !order.includes(annotationPagePath())) loadFile(order[0]);
   });
   document.getElementById("pageReviewPrev")?.addEventListener("click", () => goToReviewPage(-1));
   document.getElementById("pageReviewNext")?.addEventListener("click", () => goToReviewPage(1));

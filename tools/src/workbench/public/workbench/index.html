@@ -23,13 +23,14 @@
     (function () {
       try {
         var t = localStorage.getItem('mde-workbench:theme');
-        if (t === 'light' || t === 'dark') {
+        if (t === 'light' || t === 'dark' || t === 'okf') {
           document.documentElement.setAttribute('data-theme', t);
         }
       } catch (e) {}
     })();
   </script>
   <link href="/style.css" rel="stylesheet">
+  <link href="/themes/okf.css" rel="stylesheet">
   <script src="/vendor/mermaid.min.js"></script>
   <script src="/vendor/cytoscape.min.js"></script>
 </head>
@@ -42,6 +43,7 @@
       <button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-expanded="true" title="Toggle navigation (Ctrl+B)">|||</button>
       <div class="header-title-block">
         <h1>MDEX Workbench</h1>
+        <a href="/picker" title="Open another folder or create a project">Projects…</a>
         <p></p>
       </div>
     </div>
@@ -175,6 +177,7 @@
             <option value="system">Auto</option>
             <option value="light">Light</option>
             <option value="dark">Dark</option>
+            <option value="okf">OKF (preview)</option>
           </select>
         </label>
       </section>

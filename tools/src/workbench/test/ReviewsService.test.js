@@ -9,6 +9,23 @@ function setup(nestedAppDir = null) {
   return { repo, service };
 }
 
+test("saving an assessment preserves the modified flag and normalizes navigation paths", () => {
+  const { repo, service } = setup("nested-app");
+  try {
+    repo.writeFile("specs/requirements/a.md", "# A\nBefore\n");
+    const baselineCommit = repo.commitAll("before");
+    repo.writeFile("specs/requirements/a.md", "# A\nAfter\n");
+    const targetCommit = repo.commitAll("after");
+    const review = service.create({ scope: ["requirements"], baselineCommit, targetCommit });
+    service.updatePage(review.id, "./specs/requirements/a.md", { status: "Looks correct", note: "Checked" });
+    const saved = service.get(review.id);
+    assert.deepEqual(Object.keys(saved.pages), ["specs/requirements/a.md"]);
+    assert.equal(saved.pages["specs/requirements/a.md"].changed, true);
+    assert.equal(saved.pages["specs/requirements/a.md"].status, "Looks correct");
+    assert.equal(service.list().reviews[0].changedCount, 1);
+  } finally { repo.cleanup(); }
+});
+
 test("commits() lists recent commits newest first with hash/date/label", () => {
   const { repo, service } = setup();
   repo.writeFile("a.md", "# A\n");

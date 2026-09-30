@@ -14,6 +14,7 @@ import {
 } from "../../public/workbench/markdown.js";
 import { resolveWithin, isWithin } from "../security/safe-path.ts";
 import { ConceptScanner } from "./ConceptScanner.ts";
+import { renderReviewDocument } from "./review-document.ts";
 
 interface Entity { attributes?: Record<string, { type?: string; entity?: string }>; relationships?: Record<string, { entity?: string }>; }
 interface EntityMap extends Map<string, Entity> { sourceFiles?: Map<string, string>; }
@@ -526,7 +527,11 @@ export class FileService {
       if (isArtifactJson(frontmatter)) { artifactType = frontmatter.type; artifactName = frontmatter.title || frontmatter.name || title; }
     } else if (ext === ".json") {
       let parsed: any = null; try { parsed = JSON.parse(raw); } catch { /* keep null */ }
-      if (parsed && isArtifactJson(parsed)) {
+      const reviewFolder = path.join(appConfigDir, "work", "reviews");
+      if (path.dirname(resolved) === reviewFolder && typeof parsed?.id === "string" && Array.isArray(parsed.scope) && parsed.pages && typeof parsed.pages === "object" && !Array.isArray(parsed.pages)) {
+        bodyHtml = renderReviewDocument(parsed, raw);
+        mode = "json";
+      } else if (parsed && isArtifactJson(parsed)) {
         bodyHtml = markdownToHtml(artifactJsonToMarkdown(parsed, parsed.name));
         mode = "markdown";
         if (parsed.type === "entity" || parsed.type === "use-case" || parsed.type === "page") { artifactType = parsed.type; artifactName = parsed.name; }

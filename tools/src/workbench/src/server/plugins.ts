@@ -242,6 +242,7 @@ export async function buildRuntimeContext(core: CoreCtx) {
     const pages = new PageStore({ pagesDirectories: [], entities, getArchitecture: () => architecture });
     return {
       entities, useCases, store: new MemoryStore(entities),
+      executionEnabled: false,
       architecture, roles: { type: "roles", name: "Roles", actors: [] },
       architectureFindings: [] as { status: string; subject: string; message: string }[],
       notes: [] as unknown[], saveNotes: () => {},
@@ -266,10 +267,8 @@ export async function buildRuntimeContext(core: CoreCtx) {
     loadLayout, saveLayout: saveLayoutFile, loadEntityViews, saveEntityViews: saveEntityViewsFile,
     PageStore,
   } = await import("../../../runtime/meta-model.ts");
-  const { MemoryStore, PostgresStore, loadSeed, persistenceMode } = await import("../../../runtime/repository.ts");
   const { EntityDesignService } = await import("../entity-design.ts");
 
-  const persistence = persistenceMode();
   const entities = await loadEntitiesAcrossSlices(core.knowledgeDirs);
   const useCases = await loadUseCasesAcrossSlices(core.useCaseDirs);
   let architecture = loadArchitecture(core.architectureFile);
@@ -278,19 +277,28 @@ export async function buildRuntimeContext(core: CoreCtx) {
   const architectureFailures = architectureFindings.filter((x) => x.status === "Fail");
   if (architectureFailures.length) throw new Error("Architecture validation failed: " + architectureFailures.map((x) => x.subject + ": " + x.message).join("; "));
 
-  const store = persistence === "postgres"
-    ? await PostgresStore.connect(entities, { connectionString: process.env.DATABASE_URL })
-    : new MemoryStore(entities);
-  const saveData = () => {
-    if (persistence !== "json") return;
-    fs.mkdirSync(path.dirname(core.dataFile), { recursive: true });
-    fs.writeFileSync(core.dataFile, JSON.stringify(store.snapshot(), null, 2));
-  };
-  if (persistence === "json") {
-    if (fs.existsSync(core.dataFile)) store.hydrate(JSON.parse(fs.readFileSync(core.dataFile, "utf8")));
-    else if (fs.existsSync(core.seedFile)) { loadSeed(store, core.seedFile); saveData(); }
+  // Knowledge mode loads and edits Specs without constructing an application store, loading
+  // seed data, or opening a database connection. Execution is an explicit second boundary.
+  const executionEnabled = RUNTIME_ENABLED && core.workbenchMode === "execution";
+  let store: any = null;
+  let saveData = () => {};
+  if (executionEnabled) {
+    const { MemoryStore, PostgresStore, loadSeed, persistenceMode } = await import("../../../runtime/repository.ts");
+    const persistence = persistenceMode();
+    store = persistence === "postgres"
+      ? await PostgresStore.connect(entities, { connectionString: process.env.DATABASE_URL })
+      : new MemoryStore(entities);
+    saveData = () => {
+      if (persistence !== "json") return;
+      fs.mkdirSync(path.dirname(core.dataFile), { recursive: true });
+      fs.writeFileSync(core.dataFile, JSON.stringify(store.snapshot(), null, 2));
+    };
+    if (persistence === "json") {
+      if (fs.existsSync(core.dataFile)) store.hydrate(JSON.parse(fs.readFileSync(core.dataFile, "utf8")));
+      else if (fs.existsSync(core.seedFile)) { loadSeed(store, core.seedFile); saveData(); }
+    }
+    console.log(`Persistence: ${persistence}${persistence === "json" ? ` (${core.dataFile})` : ""}`);
   }
-  console.log(`Persistence: ${persistence}${persistence === "json" ? ` (${core.dataFile})` : ""}`);
 
   let notes = loadNotes(core.notesFile);
   const saveNotes = () => saveNotesFile(core.notesFile, notes);
@@ -314,7 +322,8 @@ export async function buildRuntimeContext(core: CoreCtx) {
   const pages = new PageStore({ pagesDirectories: core.pageDirs, entities, getArchitecture: () => architecture });
 
   return {
-    entities, useCases, entityDesign, pages, store, entityFeatures, featureCatalog,
+    entities, useCases, entityDesign, pages, store, saveData, entityFeatures, featureCatalog,
+    executionEnabled,
     entityFromPath, modelObject, saveData,
     architecture, roles, architectureFindings,
     notes, saveNotes, diagram, saveDiagram, applicationLayout, saveLayout, entityViews, saveEntityViews,

@@ -176,6 +176,8 @@ function currentUrlViewPath() {
 function urlForViewPath(path) {
   try {
     const url = new URL(window.location.href);
+    const folder = document.body.dataset.projectRoot;
+    if (folder) url.searchParams.set("folder", folder.replace(/\\/g, "/"));
     const normalized = normalizeNavPath(path);
     if (normalized) url.searchParams.set("path", normalized);
     else url.searchParams.delete("path");

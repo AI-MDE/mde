@@ -1,0 +1,168 @@
+/* OKF Viewer theme. Palette sampled from the running npm okf-viewer, not mde-okf-viewer.
+   Keep all overrides scoped so switching themes restores the normal Workbench layout. */
+:root[data-theme="okf"] {
+  color-scheme: light;
+  --bg: #f8fcfd;
+  --bg-page: #f8fcfd;
+  --panel: #f8fcfd;
+  --bg-panel: #f8fcfd;
+  --bg-subtle: #e9f2f4;
+  --bg-hover: #d6edee;
+  --bg-selected: #d6edee;
+  --bg-code: #e9f2f4;
+  --code-bg: #e9f2f4;
+  --code-subtle-bg: #e9f2f4;
+  --text: #121c21;
+  --text-strong: #121c21;
+  --text-secondary: #34484f;
+  --text-muted: #4a585e;
+  --text-faint: #52676e;
+  --muted: #4a585e;
+  --text-on-accent: #fff;
+  --border: #cfdadc;
+  --border-soft: #dce6e8;
+  --link: #005a5e;
+  --link-strong: #00484c;
+  --accent: #005a5e;
+  --accent-strong: #00484c;
+  --accent-2: #005a5e;
+  --accent-border: #a7cacc;
+  --accent-2-border: #a7cacc;
+  --accent-soft-border: #bddbdd;
+  --accent-soft-bg: #e4f2f2;
+  --accent-soft-bg-strong: #d6edee;
+  --accent-bg: #edf7f7;
+  --accent-focus-ring: #005a5e;
+  --review-navy: #005a5e;
+  --review-navy-soft: #4a585e;
+  --review-teal: #005a5e;
+  --review-teal-strong: #00484c;
+  --review-teal-bg: #d6edee;
+  --review-teal-bg-soft: #edf7f7;
+  --review-border: #cfdadc;
+  --review-border-soft: #dce6e8;
+  --review-border-strong: #a7cacc;
+  --types-accent: #005a5e;
+  --types-muted: #4a585e;
+  --types-bg-soft: #edf7f7;
+  --types-border: #cfdadc;
+  --types-border-soft: #dce6e8;
+  --okf-sidebar: #e9f3f6;
+  --left-w-default: 272px;
+  --okf-radius: 8px;
+}
+
+[data-theme="okf"] body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  background: var(--bg-page);
+  color: var(--text);
+}
+
+[data-theme="okf"] body > header {
+  background: var(--bg-page);
+  box-shadow: none;
+  gap: 12px;
+}
+
+[data-theme="okf"] .header-title-block h1 { font-size: 14px; font-weight: 600; }
+[data-theme="okf"] .header-title-block p { font-size: 12px; }
+[data-theme="okf"] .nav-toggle { border-color: transparent; background: transparent; }
+[data-theme="okf"] :is(button, input, select) { font-family: inherit; }
+[data-theme="okf"] :is(button, select, input, textarea) { border-radius: 6px; }
+[data-theme="okf"] :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+[data-theme="okf"] .left,
+[data-theme="okf"] .left-dashboard-section,
+[data-theme="okf"] .left-footer-section { background: var(--okf-sidebar); }
+[data-theme="okf"] .left { border-color: var(--border); }
+[data-theme="okf"] .left-menu-toggle { margin: 8px; }
+[data-theme="okf"] .left-scroll-section { padding: 8px; }
+[data-theme="okf"] .left-dashboard-section-row {
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-top: 1px solid var(--border);
+}
+[data-theme="okf"] :is(.file-link, .folder-toggle, .nav-shortcut) {
+  min-height: 32px;
+  border-radius: 6px;
+  border-left: 0;
+  font-size: 14px;
+  font-weight: 400;
+}
+[data-theme="okf"] .left-dashboard-section-row .home-link {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+[data-theme="okf"] :is(.file-link, .folder-toggle, .nav-shortcut):hover,
+[data-theme="okf"] :is(.file-link, .folder-toggle, .nav-shortcut).selected {
+  background: var(--bg-selected);
+  color: var(--text);
+}
+[data-theme="okf"] .folder-children { border-left-color: var(--border); }
+[data-theme="okf"] .left-footer-section { border-top: 1px solid var(--border); }
+
+[data-theme="okf"] .center { padding: 0; background: var(--bg-page); min-width: 0; }
+[data-theme="okf"] .doc-toolbar {
+  margin: 0;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-page);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-theme="okf"] .doc-body { padding: 28px 32px 48px; }
+[data-theme="okf"] #doc {
+  /* max-width: 960px; */
+  margin: 0 auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 15px;
+  line-height: 1.75;
+}
+[data-theme="okf"] #doc h1 { font-size: 30px; line-height: 1.25; letter-spacing: -.025em; }
+[data-theme="okf"] #doc h2 { font-size: 22px; line-height: 1.35; margin-top: 1.8em; }
+[data-theme="okf"] #doc h3 { font-size: 18px; line-height: 1.4; }
+[data-theme="okf"] #doc h4 { font-size: 15px; }
+[data-theme="okf"] #doc :is(p, li) { line-height: 1.75; }
+[data-theme="okf"] #doc a { color: var(--link); text-underline-offset: 3px; }
+[data-theme="okf"] #doc .doc-frontmatter {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--okf-radius);
+}
+[data-theme="okf"] #doc table { border: 1px solid var(--border); border-radius: var(--okf-radius); }
+[data-theme="okf"] #doc th { background: var(--bg-subtle); color: var(--text); }
+[data-theme="okf"] #doc :is(th, td) { border-color: var(--border); padding: 10px 14px; }
+[data-theme="okf"] #doc pre {
+  background: var(--bg-code);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--okf-radius);
+}
+[data-theme="okf"] #doc code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+[data-theme="okf"] .spec-header-icon-type {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+[data-theme="okf"] .spec-header-type { color: var(--text); text-transform: none; letter-spacing: normal; font-weight: 500; }
+[data-theme="okf"] .right { background: var(--bg-page); }
+
+@media (max-width: 900px) {
+  [data-theme="okf"] .doc-body { padding: 20px 16px 32px; }
+  [data-theme="okf"] .doc-toolbar { padding: 10px 12px; }
+  [data-theme="okf"] body > header { gap: 6px; }
+}

@@ -109,38 +109,33 @@ let _detailsRenderToken = 0;
 async function loadFileDetails(path, options = {}) {
   const panel = document.getElementById("detailsPanel");
   if (!panel) return;
+  if (!options.force && path && path === _detailsLoadedForPath) return;
   const token = ++_detailsRenderToken;
-  _rescueDetailsPersistentNodes();
   if (!path) {
+    _rescueDetailsPersistentNodes();
+    panel.removeAttribute("aria-busy");
     if (token !== _detailsRenderToken) return;
     panel.innerHTML = `<p class="empty-state">Select a file to see its details.</p>`;
     _detailsLoadedForPath = null;
     return;
   }
-  if (!options.force && path === _detailsLoadedForPath) return;
   _detailsLoadedForPath = path;
-  // Don't wipe the panel to "Loading details…" immediately — /api/file-details is a local disk
-  // read and normally resolves well under this delay, so showing the placeholder unconditionally
-  // just flashes it on every navigation (most visibly on a page refresh, where this fires right
-  // after init() restores the current path) for no benefit. Only show it if the fetch is
-  // genuinely slow; a fast response never displays it at all. The token check inside the timeout
-  // callback guards against a newer loadFileDetails() call having already superseded this one.
-  const loadingTimer = setTimeout(() => {
-    if (token === _detailsRenderToken) panel.innerHTML = `<p class="empty-state">Loading details…</p>`;
-  }, 150);
+  // Keep controls visible until the response is ready for a synchronous replacement.
+  panel.setAttribute("aria-busy", "true");
 
   let data;
   try {
     data = await getJson(`/api/file-details?path=${encodeURIComponent(path)}`);
-    clearTimeout(loadingTimer);
   } catch (err) {
-    clearTimeout(loadingTimer);
     if (token !== _detailsRenderToken) return;
+    panel.removeAttribute("aria-busy");
+    _detailsLoadedForPath = null;
     _rescueDetailsPersistentNodes();
     panel.innerHTML = `<p class="empty-state">Details unavailable: ${escapeHtml(String(err))}</p>`;
     return;
   }
   if (token !== _detailsRenderToken) return;
+  panel.removeAttribute("aria-busy");
   _rescueDetailsPersistentNodes();
 
   const out = [];

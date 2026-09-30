@@ -446,7 +446,8 @@ export class ReviewsService {
     const status = typeof body.status === "string" && REVIEW_STATUSES.includes(body.status) ? body.status : "Not reviewed";
     const note = typeof body.note === "string" ? body.note : "";
     const pages = doc.pages && typeof doc.pages === "object" ? doc.pages : {};
-    pages[pagePath] = { status, note, updatedAt: new Date().toISOString() };
+    pagePath = pagePath.replace(/\\/g, "/").replace(/^\.\//, "");
+    pages[pagePath] = { ...pages[pagePath], status, note, updatedAt: new Date().toISOString() };
     doc.pages = pages;
     this.saveReview(filePath, doc);
     return doc;

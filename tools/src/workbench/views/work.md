@@ -1,5 +1,7 @@
 # Work Summary(View)
 
+[New Review](#new-review)
+
 {{workstatus:work}}
 
 ---

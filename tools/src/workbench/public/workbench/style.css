@@ -135,7 +135,7 @@ body[data-data-mode="off"] #right-pane-system {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme]) {
     --border: #333d4d;
     --muted: #a9b4c7;
     --bg: #12151b;
@@ -310,6 +310,7 @@ body[data-data-mode="off"] #right-pane-system {
   --types-border-soft: var(--review-border-soft);
 }
 
+
 * { box-sizing: border-box; }
 
 :root {
@@ -317,7 +318,7 @@ body[data-data-mode="off"] #right-pane-system {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme]) {
     color-scheme: dark;
   }
 }
@@ -3726,6 +3727,10 @@ a.spec-header-icon-type:hover .spec-header-type {
   gap: 6px;
 }
 
+.review-document > button { margin: 4px 0 20px; min-height: 40px; padding: 8px 16px; }
+.review-document-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-document > details { margin-top: 24px; }
+
 /* The browser's UA stylesheet sets [hidden] { display: none }, but a class
    selector like .page-review's own `display: flex` above has enough
    specificity to win over that attribute selector -- so toggling the
@@ -3739,7 +3744,7 @@ a.spec-header-icon-type:hover .spec-header-type {
 
 
 .page-review label {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -3749,11 +3754,13 @@ a.spec-header-icon-type:hover .spec-header-type {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin-bottom: 2px;
+  margin: 8px 0 12px;
 }
 
 .page-review-nav button {
-  font-size: 13px;
+  min-width: 44px;
+  min-height: 40px;
+  font-size: 22px;
   line-height: 1;
   padding: 4px 10px;
   border: 1px solid var(--border);
@@ -3774,7 +3781,7 @@ a.spec-header-icon-type:hover .spec-header-type {
 }
 
 .page-review-counter {
-  font-size: 12px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
   min-width: 3.5em;
@@ -3795,6 +3802,28 @@ a.spec-header-icon-type:hover .spec-header-type {
   font-size: 12px;
   color: var(--text-muted);
 }
+
+#pageReview {
+  padding: 16px;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+#pageReview h3 {
+  margin: 0;
+  font-size: 16px;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text-strong);
+}
+
+#reviewProgress { color: var(--text-muted); }
+#pageReview select { min-height: 40px; padding: 8px 10px; }
+#pageReview textarea { min-height: 100px; padding: 10px; resize: vertical; }
+#pageReview .page-review-diff { margin-top: 4px; padding-top: 12px; }
+#pageReview .page-review-diff summary { font-size: 14px; padding: 4px 0; }
+#pageReview .page-review-diff-body { font-size: 13px; line-height: 1.6; }
 
 .review-panel {
   /* Palette borrowed from bacm-okf-insurance-example/client-review's
@@ -4028,10 +4057,11 @@ a.spec-header-icon-type:hover .spec-header-type {
 
 .review-status-icon {
   margin-left: 6px;
-  font-size: 11px;
+  font-size: 17px;
   font-weight: 700;
   display: inline-block;
-  min-width: 14px;
+  min-width: 22px;
+  line-height: 24px;
   text-align: center;
 }
 
@@ -4046,7 +4076,9 @@ a.spec-header-icon-type:hover .spec-header-type {
 
 .review-changed-icon {
   margin-left: 6px;
-  font-size: 8px;
+  font-size: 13px;
+  min-width: 18px;
+  text-align: center;
   color: var(--review-teal);
   display: inline-block;
 }
@@ -4063,6 +4095,22 @@ a.spec-header-icon-type:hover .spec-header-type {
   color: var(--text-secondary);
   margin-bottom: 8px;
   cursor: pointer;
+}
+
+#pageReview .review-only-modified {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 4px 0 0;
+  font-weight: 400;
+}
+
+#pageReview #reviewOnlyModified {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  accent-color: var(--accent);
 }
 
 .annotation-target-meta {

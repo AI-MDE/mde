@@ -449,10 +449,13 @@ function updateTreeReviewIcons() {
   // supports regardless of scope). changedFiles carries every changed path,
   // so the badge reflects reality even for pages with no "pages" entry.
   const changedFiles = new Set(reviewState.detailOpen ? (reviewState.activeReview?.changedFiles || []) : []);
-  const isChanged = (path) => Boolean(pages[path]?.changed) || changedFiles.has(path);
+  const isChanged = (path) => {
+    const key = stripLeadingDotSlash(path);
+    return Boolean(pages[key]?.changed) || changedFiles.has(key);
+  };
 
   document.querySelectorAll("[data-review-path]").forEach((icon) => {
-    const path = icon.dataset.reviewPath;
+    const path = stripLeadingDotSlash(icon.dataset.reviewPath);
     const status = pages[path]?.status;
     if (status && REVIEW_STATUSES.includes(status) && status !== "Not reviewed") {
       icon.textContent = REVIEW_STATUS_ICONS[status] || "";

@@ -103,7 +103,7 @@ export function createWizardRoutes(ctx: WizardContext) {
       // Only `.path` is read back off this object (resolveRegisteredProject treats a raw path as
       // auto-registering), so the id/name/lastSeen here are placeholders — the registry's own
       // registerProject() call in onCreated below assigns the real id.
-      const appConfigPath = path.join(ctx.project, "app.json");
+      const appConfigPath = path.join(ctx.project, "mde.json");
       setProjectCookie(res, { id: "", name: "", path: appConfigPath, lastSeen: "" });
       if (ctx.onCreated) res.once("finish", () => { Promise.resolve(ctx.onCreated!()).catch((err) => console.error("[wizard] onCreated handoff failed:", err)); });
       send(res, 201, result);
