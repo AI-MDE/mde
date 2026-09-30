@@ -4,7 +4,8 @@ MDE helps people and AI maintain application knowledge and carry out engineering
 
 ## Start here
 
-- [Quick start](quickstart.md): build the tools, initialize an initiative, and open Workbench.
+- [Installation](installation.md): target workstation installation and application initialization model.
+- [Quick start](quickstart.md): current source-build path, initiative initialization, and Workbench startup.
 - [Product summary](product-summary.md): purpose, value, and ways of working.
 - [Goals and Strategies](goals-and-strategies.md): how Work selects Method guidance.
 - [Entering business requirements](guides/entering-business-requirements.md): describe business intent in plain language.
