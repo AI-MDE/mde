@@ -111,6 +111,54 @@ The local Method is the Method actually governing that application.
 
 A later MDE upgrade can bring a newer canonical Method, but it must not replace the application copy automatically. A future Method migration workflow may compare and explicitly merge changes.
 
+## Updating an application safely
+
+Updating the workstation MDE product and updating an existing application are separate operations.
+
+`mde update` (or reinstalling the npm package) updates the central MDE installation only.
+
+`mde update-app` is the application migration command. It must preserve the earlier safety behavior: **check the application for local changes before changing application-owned files**.
+
+The command should:
+
+1. verify that the target is an initialized MDE application;
+2. inspect Git status and detect uncommitted or otherwise local changes;
+3. refuse to modify the application when local changes are present, unless the user explicitly chooses an approved override workflow;
+4. compare the application's recorded MDE/Method base version with the installed MDE version;
+5. determine which application scaffolding or Method changes are available;
+6. present the changes before applying them;
+7. never silently overwrite locally modified Method or specification files;
+8. record the new base/version metadata only after a successful update.
+
+A clean working tree is the normal prerequisite:
+
+```text
+mde update-app
+
+Checking application...
+  Git working tree: clean
+  Application MDE base: 0.2.0
+  Installed MDE:       0.3.0
+
+Changes available:
+  application scaffold
+  Method updates
+
+Review before applying...
+```
+
+If local changes are detected:
+
+```text
+mde update-app
+
+Update stopped: local changes detected.
+
+Commit, stash, or otherwise resolve the local changes before updating.
+```
+
+The purpose is not merely Git cleanliness. The check protects application-owned knowledge—especially the local `method/` and customized Meta-model—from being confused with upstream MDE changes.
+
 ## Updating MDE
 
 Once published, update the workstation product with:
