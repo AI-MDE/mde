@@ -8,6 +8,7 @@ MDE helps people and AI maintain application knowledge and carry out engineering
 - [Quick start](quickstart.md): current source-development path and application startup.
 - [Developer guide](developer/README.md): build, test, package, and publish MDE to npm.
 - [Product summary](product-summary.md): purpose, value, and ways of working.
+- [Operating concepts](operating-concepts.md): how Meta-model, Architecture, Goal, Strategy, Activities, and Work fit together.
 - [Goals and Strategies](goals-and-strategies.md): how Work selects Method guidance.
 - [Entering business requirements](guides/entering-business-requirements.md): describe business intent in plain language.
 
