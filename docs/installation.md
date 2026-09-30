@@ -111,53 +111,121 @@ The local Method is the Method actually governing that application.
 
 A later MDE upgrade can bring a newer canonical Method, but it must not replace the application copy automatically. A future Method migration workflow may compare and explicitly merge changes.
 
-## Updating an application safely
+## Updating an application and preserving local Method changes
 
 Updating the workstation MDE product and updating an existing application are separate operations.
 
-`mde update` (or reinstalling the npm package) updates the central MDE installation only.
+`mde update` updates the central MDE installation.
 
-`mde update-app` is the application migration command. It must preserve the earlier safety behavior: **check the application for local changes before changing application-owned files**.
+`mde update-app` updates an existing application **without losing changes made in the application's copied Method**.
 
-The command should:
+The historical MDE behavior was smarter than a simple clean-working-tree check. Initialization retained enough provenance to know where the installed Method came from, including its source repository/ref/commit and the mapping between source paths and installed application paths. That baseline allowed MDE to distinguish:
 
-1. verify that the target is an initialized MDE application;
-2. inspect Git status and detect uncommitted or otherwise local changes;
-3. refuse to modify the application when local changes are present, unless the user explicitly chooses an approved override workflow;
-4. compare the application's recorded MDE/Method base version with the installed MDE version;
-5. determine which application scaffolding or Method changes are available;
-6. present the changes before applying them;
-7. never silently overwrite locally modified Method or specification files;
-8. record the new base/version metadata only after a successful update.
+- changes introduced by a newer MDE release;
+- changes made locally inside the application's Method since installation;
+- files added locally;
+- files deleted or renamed locally.
 
-A clean working tree is the normal prerequisite:
+### Installation provenance
+
+An initialized application should retain installation provenance sufficient to reproduce the baseline comparison. Conceptually:
+
+```yaml
+mde:
+  createdWith: 0.2.0
+  methodBasedOn: 0.2.0
+  source:
+    repo: https://github.com/AI-MDE/mde.git
+    ref: <release/tag/ref>
+    commit: <commit-sha>
+    sourcePath: method
+    installedPath: method
+```
+
+The exact storage shape may change, but the information must be retained.
+
+### update-app behavior
+
+`mde update-app` should:
+
+1. identify the application's installed Method baseline from its recorded provenance;
+2. compare the current application `method/` against that exact baseline;
+3. collect the application's local additions, modifications, deletions, and renames;
+4. map those changes back to their original MDE source paths;
+5. package the local deltas as an explicit change set;
+6. compare the newer installed MDE Method against the old baseline;
+7. identify overlaps or conflicts between upstream changes and project-local changes;
+8. advise the user how the packaged project changes can be reapplied or promoted;
+9. update the application only through an explicit reviewed operation;
+10. record the new installation/base provenance after a successful update.
+
+Conceptually:
+
+```text
+                 old MDE baseline
+                       │
+             ┌─────────┴─────────┐
+             │                   │
+             ▼                   ▼
+    application method/     new MDE method/
+       local changes        upstream changes
+             │                   │
+             └─────────┬─────────┘
+                       ▼
+                  compare / merge
+                       │
+              package local delta
+                       │
+              advise user / apply
+```
+
+The local package is important because project-level Method changes can be useful improvements to MDE itself. A project change such as:
+
+```text
+application/method/metamodel/entity.md
+```
+
+can be mapped back to:
+
+```text
+MDE source: method/metamodel/entity.md
+```
+
+and presented as a candidate change that can be carried forward into the updated application or deliberately promoted back into the MDE product.
+
+### Conflict handling
+
+A local change is not automatically an error and does not automatically block the update.
+
+If a project changed a Method file that did not change upstream, the local delta can normally be reapplied cleanly.
+
+If both the project and the newer MDE release changed the same Method artifact, `update-app` should report the overlap and require review rather than silently choosing either side.
+
+For example:
 
 ```text
 mde update-app
 
-Checking application...
-  Git working tree: clean
-  Application MDE base: 0.2.0
-  Installed MDE:       0.3.0
+Application Method base: 0.2.0
+Installed MDE Method:    0.3.0
 
-Changes available:
-  application scaffold
-  Method updates
+Project changes since 0.2.0:
+  M method/metamodel/entity.md
+  A method/metamodel/policy.md
 
-Review before applying...
+Upstream changes since 0.2.0:
+  M method/metamodel/entity.md
+  M method/defaults/strategies/default.md
+
+Review required:
+  method/metamodel/entity.md   changed both locally and upstream
+
+Project-only changes can be packaged and reapplied.
 ```
 
-If local changes are detected:
+The guiding rule is:
 
-```text
-mde update-app
-
-Update stopped: local changes detected.
-
-Commit, stash, or otherwise resolve the local changes before updating.
-```
-
-The purpose is not merely Git cleanliness. The check protects application-owned knowledge—especially the local `method/` and customized Meta-model—from being confused with upstream MDE changes.
+> **Application Method changes are first-class deltas to preserve, package, review, and potentially promote—not disposable files and not merely a dirty-tree condition.**
 
 ## Updating MDE
 
