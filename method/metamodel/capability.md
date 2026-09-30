@@ -2,6 +2,7 @@
 type: concept-type
 title: Capability
 description: A meaningful business ability or area of responsibility supported by the application.
+icon: 🧩
 ---
 
 # Capability

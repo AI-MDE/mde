@@ -1,3 +1,10 @@
+---
+type: concept-type
+title: Requirements
+description: Requirements describe what the application means, needs, allows, constrains, and expects.
+icon: 📋
+---
+
 # Requirements Concepts
 
 Requirements describe what the application means, needs, allows, constrains, and expects.

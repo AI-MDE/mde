@@ -2,6 +2,7 @@
 type: concept-type
 title: Business Rule
 description: A durable constraint, derivation, authorization, eligibility condition, or policy governing business behavior.
+icon: ⚖️
 ---
 
 # Business Rule

@@ -2,6 +2,7 @@
 type: concept-type
 title: API Contract
 description: A design contract defining a system operation exposed to consumers.
+icon: 🔌
 ---
 
 # API Contract

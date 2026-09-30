@@ -1,3 +1,10 @@
+---
+type: concept-type
+title: Architecture
+description: A durable engineering decision or constraint affecting multiple features, components, or future changes.
+icon: 🏗️
+---
+
 # Architecture Specification
 
 Architecture records durable engineering decisions and constraints that affect multiple features, components, or future changes.

@@ -2,6 +2,7 @@
 type: concept-type
 title: Entity
 description: A durable business concept with identity, information, behavior, relationships, or lifecycle.
+icon: 📦
 ---
 
 # Entity

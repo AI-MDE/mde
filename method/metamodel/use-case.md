@@ -2,6 +2,7 @@
 type: concept-type
 title: Use Case
 description: A behavioral specification describing how an actor or external trigger achieves a meaningful goal.
+icon: 🎯
 ---
 
 # Use Case

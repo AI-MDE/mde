@@ -2,6 +2,7 @@
 type: concept-type
 title: Integration
 description: A design concept defining interaction with an external system.
+icon: 🔗
 ---
 
 # Integration

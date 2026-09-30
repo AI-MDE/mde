@@ -22,6 +22,20 @@ Model / Meta-Model Bundle
 
 Meta-model concepts use ordinary Markdown with YAML frontmatter for machine-readable structure and Markdown body content for meaning, guidance, and examples.
 
+## Type definitions and discovery
+
+Type definitions live in a flat model directory. A concept declaring `type: entity` resolves to `entity.md` relative to its applicable model root. Type definition files declare `type: concept-type` and own their `title`, `description`, and `icon` frontmatter. `icon` is an optional model extension for display metadata.
+
+`index.md` is the browsable type catalog, grouping links with icons and descriptions drawn from those definitions. It has no populated frontmatter and is not a required machine registry. Tooling discovers type definitions from their frontmatter and filenames; unknown types remain browsable without model metadata. No separate JSON type catalog is maintained.
+
+## Authored knowledge and runtime representations
+
+Application concept knowledge is authored in Markdown using the [Markdown DSL](../markdown-dsl.md), the [OKF profile](okf.md), and the owning type definition. The individual Markdown type definitions and authored concepts are authoritative regardless of the selected Strategy or whether an application is generated or interpreted.
+
+Runtime or build tooling may derive JSON or another representation from authored OKF knowledge. These derived forms are implementation artifacts, not separately authoritative specifications. Verify tool support before relying on a conversion path; record missing support in Work and address its realization through Design.
+
+This authoring convention does not prohibit JSON for schemas, tool configuration, or instance and sample data. Strategy controls how work is approached and verified; it does not change the source of application truth.
+
 ## Structure and behavior
 
 A model may describe both structure and declared behavior.
@@ -102,6 +116,44 @@ The semantic root `README.md` is also the natural place for bundle-level model m
 A generic OKF viewer may be given any workspace root. The root need not itself be a knowledge bundle.
 
 The viewer explores directories, discovers OKF knowledge scopes, reads semantic directory descriptions, and resolves the applicable model for each scope. A workspace may therefore contain knowledge governed by different models.
+
+## How a viewer discovers the metamodel
+
+A knowledge bundle declares its applicable model through a `model` field in the YAML frontmatter of its semantic root `README.md`. This is an MDE convention layered on OKF. The reference identifies the model directory and resolves relative to the declaring `README.md`, not the viewer's working directory.
+
+For example, given this workspace:
+
+```text
+workspace/
+  mde/method/metamodel/
+    README.md
+    index.md
+    entity.md
+  app/specs/
+    README.md
+    customer.md
+```
+
+`app/specs/README.md` declares:
+
+```yaml
+---
+type: requirements
+model: ../../mde/method/metamodel
+---
+```
+
+The viewer follows these steps:
+
+1. Explore the workspace and read directory `README.md` frontmatter to find model declarations. The workspace root itself need not declare a model.
+2. Apply each declaration to its directory and descendants. A nearer directory `README.md` with its own `model` declaration starts a new model scope; a README without that field leaves the inherited scope unchanged.
+3. Resolve the declared model directory. Its `README.md` explains the model and its `index.md` provides browsable navigation. The index is optional for discovery and is not parsed as a required registry.
+4. For a concept such as `customer.md` declaring `type: entity`, resolve `entity.md` in that model directory. Read the definition's frontmatter for its title, description, and icon, and its body for semantics and guidance. Only definitions declaring `type: concept-type` are treated as type definitions.
+5. If the model declares `extends` in its root README frontmatter, resolve that model reference relative to the declaring README as well. Look for a type locally first, then in the extended model. Detect extension cycles and report unresolved references.
+
+If no model is declared, or a model or type definition cannot be resolved, the viewer continues displaying the concept as ordinary OKF knowledge. It preserves the declared type and makes unresolved references visible rather than guessing a model from folder names.
+
+This describes the discovery contract for generic viewers. The current Workbench metadata reader still uses the bundled MDE metamodel directory; per-scope `model` resolution and model inheritance remain to be implemented.
 
 ## Generic viewer and DSL
 

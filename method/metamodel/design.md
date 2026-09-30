@@ -1,3 +1,10 @@
+---
+type: concept-type
+title: Design
+description: Application-specific realization choices within business requirements and architecture.
+icon: ✏️
+---
+
 # Design Specification Concepts
 
 Design records application-specific realization choices made within the business requirements and architecture.

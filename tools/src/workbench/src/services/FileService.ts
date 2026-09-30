@@ -13,6 +13,7 @@ import {
   markdownToHtml, isArtifactJson, artifactJsonToMarkdown, artifactIcon, artifactMetamodelRef, splitFrontmatter,
 } from "../../public/workbench/markdown.js";
 import { resolveWithin, isWithin } from "../security/safe-path.ts";
+import { readTypeMetadata } from "./TypeMetadata.ts";
 import { ConceptScanner } from "./ConceptScanner.ts";
 
 interface Entity { attributes?: Record<string, { type?: string; entity?: string }>; relationships?: Record<string, { entity?: string }>; }
@@ -100,8 +101,9 @@ export class FileService {
   // mde/method/metamodel/ — shown as the document's actual header line.
   private specHeaderFor(type: string | null, name: string | null): string {
     if (!type || !name) return "";
-    const icon = artifactIcon(type);
-    const ref = artifactMetamodelRef(type);
+    const metadata = readTypeMetadata().get(type);
+    const icon = metadata?.icon || artifactIcon(type);
+    const ref = metadata ? { path: `method/metamodel/${type}.md`, anchor: null } : artifactMetamodelRef(type);
     const typeLabel = type.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     // .spec-header-icon-type wraps icon+type together as one clickable unit, not as separate siblings.
     const badgeContent = `${icon ? `<span class="spec-header-icon" aria-hidden="true">${escAttr(icon)}</span>` : ""}<span class="spec-header-type">${escAttr(typeLabel)}</span>`;

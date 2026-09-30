@@ -102,7 +102,7 @@ The framework location itself need not be hardcoded into the project repository 
 - `commands/` — optional named user intents.
 - `metamodel/` — definitions and structure of knowledge concepts.
 - `defaults/` — selectable catalogs, including Strategies, Architecture choices, and Technology Stacks.
-- `tools/` — executable Method utilities.
+- [`../tools/scripts/`](../tools/scripts/) — executable Method utilities.
 - `markdown-dsl.md` — representation rules for Markdown specification concepts.
 
 There is no separate universal Workflow or Rules layer. Project behavior is controlled by the selected Method-owned Strategy.

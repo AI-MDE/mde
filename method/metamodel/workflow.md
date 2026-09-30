@@ -2,6 +2,7 @@
 type: concept-type
 title: Workflow
 description: A durable end-to-end business process spanning multiple interactions, actors, or states.
+icon: 🔁
 ---
 
 # Workflow

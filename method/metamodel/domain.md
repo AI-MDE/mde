@@ -2,6 +2,7 @@
 type: concept-type
 title: Domain
 description: The overall business domain, purpose, boundaries, and capability decomposition served by an application.
+icon: 🌐
 ---
 
 # Domain

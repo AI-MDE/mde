@@ -2,6 +2,7 @@
 type: concept-type
 title: Strategy
 description: Reusable guidance describing how a goal or declared behavior should be approached.
+icon: 🧭
 ---
 
 # Strategy

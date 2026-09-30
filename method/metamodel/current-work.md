@@ -2,6 +2,7 @@
 type: concept-type
 title: Current Work
 description: The bounded work currently being performed toward a Goal.
+icon: 🔨
 ---
 
 # Current Work

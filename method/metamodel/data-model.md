@@ -2,6 +2,7 @@
 type: concept-type
 title: Data Model
 description: The physical realization of business entities and relationships in the selected persistence technology.
+icon: 🗄️
 ---
 
 # Data Model

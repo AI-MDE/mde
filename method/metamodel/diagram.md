@@ -2,6 +2,7 @@
 type: concept-type
 title: Diagram
 description: A version-controlled visual view of knowledge whose semantics remain owned by the concepts it depicts.
+icon: DIA
 ---
 
 # Diagram

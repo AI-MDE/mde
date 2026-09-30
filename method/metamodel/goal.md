@@ -2,6 +2,7 @@
 type: concept-type
 title: Goal
 description: The result the user is ultimately trying to achieve.
+icon: 🎯
 ---
 
 # Goal

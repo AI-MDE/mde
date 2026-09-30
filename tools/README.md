@@ -50,7 +50,10 @@ mde/
         src/
         test/
       paths.mjs
-    scripts/build.mjs
+    scripts/
+      build.mjs
+      verify-skeleton.mjs
+      verify-skeleton.test.mjs
     dist/          (generated, git-ignored)
       cli/
       workbench/

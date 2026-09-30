@@ -2,6 +2,7 @@
 type: concept-type
 title: Page
 description: An independently meaningful presentation and interaction surface.
+icon: 🖥️
 ---
 
 # Page
