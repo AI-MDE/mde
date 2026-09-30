@@ -4,7 +4,9 @@ MDE helps people and AI maintain application knowledge and carry out engineering
 
 ## Start here
 
-- [Quick start](quickstart.md): build the tools, initialize an initiative, and open Workbench.
+- [Installation](installation.md): one-time workstation installation and application-owned Method model.
+- [Quick start](quickstart.md): current source-development path and application startup.
+- [Developer guide](developer/README.md): build, test, package, and publish MDE to npm.
 - [Product summary](product-summary.md): purpose, value, and ways of working.
 - [Goals and Strategies](goals-and-strategies.md): how Work selects Method guidance.
 - [Entering business requirements](guides/entering-business-requirements.md): describe business intent in plain language.
