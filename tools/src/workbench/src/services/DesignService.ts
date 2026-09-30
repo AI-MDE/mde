@@ -16,7 +16,7 @@ export interface DesignServiceContext {
   uiModes?: { designEditorMode?: boolean };
   entityDesign: EntityDesignServiceLike;
   useCases: UseCaseMap;
-  entities: unknown;
+  entities: Map<string, import("../../../runtime/model-types.ts").EntityDefinition>;
   architecture: unknown;
   architectureFindings: unknown[];
 }

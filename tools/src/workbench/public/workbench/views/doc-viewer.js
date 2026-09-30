@@ -129,7 +129,7 @@ let _docEditState = { path: null, raw: "", editable: false, editing: false };
 // the doc panel AFTER a fast second request had already rendered correctly, leaving the tree
 // highlight (set by the second, real load) pointing at one file while the doc panel/toolbar showed
 // another. Only the call whose token is still current is allowed to touch the DOM.
-let _loadFileToken = 0;
+
 
 async function loadFile(path, options = {}) {
   // The tree's "roles:" pseudo-leaf (see /api/tree's dynamic-source nodes) has its own real
@@ -138,19 +138,20 @@ async function loadFile(path, options = {}) {
   // the same editable form instead of /api/file's raw-JSON fallback for the "roles" type.
   if (path === "roles:") { await loadRolesView(options); return; }
   if (path === "notes:") { await loadNotesView(options); return; }
-  const token = ++_loadFileToken;
+
   closeGuidePanel();   // navigating away → no Guide panel shown
   setSystemTabRecord(null, null); // leaving entity data (if we were there) — System tab is record-scoped
   exitDocEdit({ discard: true }); // before the await below, not just via hideAppHost() after it
   const historyMode = options.historyMode || "push";
-  setCurrentPath(path);
+  const view = setCurrentPath(path);
+  view.canReload = () => !_docEditState.editing;
   persistCurrentView();
   syncBrowserHistory(getCurrentPath(), historyMode);
   let data;
   try {
-    data = await getJson(`/api/file?path=${encodeURIComponent(path)}`);
+    data = await getJson(`/api/file?path=${encodeURIComponent(path)}`, { signal: view.signal });
   } catch (err) {
-    if (token !== _loadFileToken) return; // superseded by a later loadFile() while this was in flight
+    if (!view.isCurrent()) return; // superseded by a later loadFile() while this was in flight
     // A stale/broken path (e.g. an old annotation's pagePath pointing at a file/folder that no
     // longer exists — the server's own path-safety guard 400s a "../" escape, a moved/renamed
     // file 404s) used to leave this uncaught: currentPath/the URL had already been updated above,
@@ -177,7 +178,7 @@ async function loadFile(path, options = {}) {
     applyNavSelection();
     return;
   }
-  if (token !== _loadFileToken) return; // superseded by a later loadFile() while this was in flight
+  if (!view.isCurrent()) return; // superseded by a later loadFile() while this was in flight
   hideAppHost();  // leaving the App view → hide (not destroy) the live-app iframe
   // Markdown files with a spec-header (icon + type + ID) show it as the
   // page's actual first line, in the toolbar itself, above the path.
@@ -202,7 +203,7 @@ async function loadFile(path, options = {}) {
   const impactDiff = renderImpactDiffPreview(impactDetailForPath(path), { panel: true });
   if (impactDiff) doc.prepend(impactDiff);
 
-  _docEditState = { path, raw: data.raw || "", editable: data.mode === "markdown", editing: false };
+  _docEditState = { path, raw: data.raw || "", version: data.version, editable: data.mode === "markdown", editing: false };
   document.getElementById("docEditToggle").hidden = !_docEditState.editable;
 
   // [Live] header button (entity -> instance records, use-case -> the runner) — entity and
@@ -303,13 +304,15 @@ async function saveDocEdit() {
   const saveBtn = document.getElementById("docEditSave");
   saveBtn.disabled = true;
   try {
-    const data = await putJson("/api/file", { path, content });
+    const editing = _docEditState;
+    const data = await putJson(`/api/file?path=${encodeURIComponent(path)}`, { content, version: editing.version });
     // The write already succeeded even if the user navigated away mid-save —
     // only the redundant re-render of a no-longer-shown doc is skipped.
     // Editing state for THIS path is still cleared either way, so a stale
     // textarea can't linger open over whatever the user navigated to.
-    if (getCurrentPath() === path) {
+    if (_docEditState === editing && getCurrentPath() === path) {
       _docEditState.raw = content;
+      _docEditState.version = data.version;
       const doc = document.getElementById("doc");
       doc.innerHTML = data.html;
       bindKnownObjectLinks(doc);
@@ -319,7 +322,7 @@ async function saveDocEdit() {
       renderMermaid(doc);
       renderPanelInventory(doc, path);
     }
-    exitDocEdit({ discard: true });
+    if (_docEditState === editing) exitDocEdit({ discard: true });
   } catch (err) {
     alert(`Save failed: ${err}`);
   } finally {

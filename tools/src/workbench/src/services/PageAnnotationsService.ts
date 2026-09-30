@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-interface Annotation {
+export interface Annotation {
   id: string;
   pagePath: string;
   target: unknown;

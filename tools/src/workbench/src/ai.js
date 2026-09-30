@@ -344,7 +344,7 @@ export function parseCodexActivity(line, cwd) {
   return [{ kind: "tool-done", id: item.id, label, error: failed }];
 }
 
-export function codexPrintStream(promptText, sessionId, requestId = randomUUID(), cwd, onChunk, onActivity = () => {}, model) {
+export function codexPrintStream(promptText, sessionId, requestId = randomUUID(), cwd, onChunk, onActivity = (_activity) => {}, model) {
   const bin = resolveCodexBin();
   if (!bin) throw serviceUnavailable("The codex CLI was not found on PATH.");
   const args = sessionId
@@ -487,7 +487,7 @@ function isClaudeTextBlockStart(line) {
   } catch { return false; }
 }
 
-export function claudePrintStream(promptText, sessionId, requestId = randomUUID(), cwd, onChunk, onActivity = () => {}, model) {
+export function claudePrintStream(promptText, sessionId, requestId = randomUUID(), cwd, onChunk, onActivity = (_activity) => {}, model) {
   const bin = resolveClaudeBin();
   if (!bin) throw serviceUnavailable("The claude CLI was not found on PATH.");
   const id = sessionId || randomUUID();
@@ -632,7 +632,7 @@ export async function askAI({ question, mode, page, history, agent, sessionId, m
 // finishing, thinking, start/finish status (see parseClaudeActivity/parseCodexActivity) — so the UI
 // can show progress while no answer text is arriving. model, when given, overrides the CLI's
 // configured default model.
-export async function askAIStream({ question, mode, page, history, agent, sessionId, model, requestId = randomUUID(), aiAgentConfig, appConfigDir }, onChunk, onActivity = () => {}) {
+export async function askAIStream({ question, mode, page, history, agent, sessionId, model, requestId = randomUUID(), aiAgentConfig, appConfigDir }, onChunk, onActivity = (_activity) => {}) {
   const access = aiAgentConfig?.access ?? "full";
   if (access === "none") throw serviceUnavailable("AI Assist is disabled for this application.");
   const resolvedModel = normalizeModel(model);

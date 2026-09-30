@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { body, send } from "../server/http.ts";
+import { body, send, HttpError } from "../server/http.ts";
 import type { PageAnnotationsService } from "../services/PageAnnotationsService.ts";
 import type { Annotations } from "../services/Annotations.ts";
 
@@ -25,13 +25,13 @@ export async function handleAnnotationRoutes(
     if (req.method === "GET") { send(res, 200, pageAnnotations.list(destination)); return true; }
     if (req.method === "POST") {
       const data = await body(req);
-      if (!data.pagePath || !data.note?.trim()) { send(res, 400, { error: "pagePath and note are required" }); return true; }
+      if (typeof data.pagePath !== "string" || typeof data.note !== "string" || !data.note.trim()) { send(res, 400, { error: "pagePath and note are required" }); return true; }
       send(res, 201, pageAnnotations.create(destination, data));
       return true;
     }
     if (req.method === "PUT") {
       const data = await body(req);
-      send(res, 200, pageAnnotations.replace(destination, Array.isArray(data.annotations) ? data.annotations : []));
+      send(res, 200, pageAnnotations.replace(destination, validateAnnotations(data.annotations)));
       return true;
     }
     return false;
@@ -61,4 +61,13 @@ export async function handleAnnotationRoutes(
     return true;
   }
   return false;
+}
+
+function validateAnnotations(value: unknown): import("../services/PageAnnotationsService.ts").Annotation[] {
+  if (!Array.isArray(value) || value.some(item => !item || typeof item !== "object" ||
+    ["id", "pagePath", "note", "destination", "createdAt"].some(key => typeof item[key] !== "string") ||
+    typeof item.done !== "boolean" || !(item.screenshot === null || typeof item.screenshot === "string"))) {
+    throw new HttpError(400, "annotations must be a list of complete annotations");
+  }
+  return value;
 }

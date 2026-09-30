@@ -17,8 +17,7 @@ async function loadSharedModules() {
   ({ getJson, putJson, postJson, patchJson, deleteJson, currentUserRequestHeaders, projectApiUrl, projectRawUrl, currentProjectRootParam, loadCurrentUser, saveCurrentUser } = api);
   const dom = await import("./services/dom.js");
   ({ escapeHtml, el, formatIsoDate: _formatIsoDate } = dom);
-  const router = await import("./services/router.js");
-  router.bindRouter({ get: () => currentPath, set: (path) => { currentPath = path; } });
+  router = await import("./services/router.js");
 }
 
 // Component/view plugin contracts (which module loads, what it needs from this app shell, what
@@ -81,7 +80,7 @@ async function loadViewModules() {
   } = shell);
 }
 
-let currentPath = null;
+let router;
 const _changedFiles = new Set();
 // Plan-impact badges — extracted to components/plan-impact.js. Bound once in init() (see
 // loadComponentModules()); _showChanges below and doc-viewer.js's loadFile read them.
@@ -140,7 +139,7 @@ function setIndexStatus({ version = null, indexing = false, error = false } = {}
   }
 }
 
-function persistCurrentView(path = currentPath) {
+function persistCurrentView(path = router.getCurrentPath()) {
   const normalized = normalizeNavPath(path);
   try {
     sessionStorage.setItem(currentViewStorageKey(), normalized);
@@ -187,7 +186,7 @@ function urlForViewPath(path) {
   }
 }
 
-function syncBrowserHistory(path = currentPath, mode = "push") {
+function syncBrowserHistory(path = router.getCurrentPath(), mode = "push") {
   if (!window.history || mode === "none") return;
   const normalized = normalizeNavPath(path);
   const nextState = { workbenchView: true, path: normalized };
@@ -223,7 +222,7 @@ function currentViewStorageKey() {
 }
 
 async function restoreOrReloadCurrentView(historyMode = "replace", { reloadDashboard = true } = {}) {
-  const normalized = normalizeNavPath(currentPath);
+  const normalized = normalizeNavPath(router.getCurrentPath());
   if (!normalized) {
     if (reloadDashboard) {
       await loadHome({ historyMode });
@@ -241,7 +240,7 @@ async function restoreOrReloadCurrentView(historyMode = "replace", { reloadDashb
     // lookup, best-effort by design) must NOT fall back to restoreCurrentView(): that function
     // re-reads the URL's ?path= / sessionStorage, which can hold a stale target left over from
     // an earlier, unrelated navigation (a bookmark, a page opened days ago) that has nothing to
-    // do with what's actually on screen right now. Retrying the SAME page currentPath already
+    // do with what's actually on screen right now. Retrying the SAME page router.getCurrentPath() already
     // points at is the correct recovery — this runs on every SSE rebuild tick, so a real,
     // still-broken page fails visibly and repeatedly instead of silently teleporting the user
     // back to an unrelated stale page each time.
@@ -257,7 +256,7 @@ async function refreshWorkbenchView({ reloadDashboard = true } = {}) {
   uiRefreshPromise = (async () => {
     try {
       await loadTree();
-      await restoreOrReloadCurrentView("replace", { reloadDashboard });
+      if (router.canReloadCurrentView()) await restoreOrReloadCurrentView("replace", { reloadDashboard });
     } finally {
       uiRefreshPromise = null;
       if (uiRefreshQueued) {
@@ -341,7 +340,7 @@ function connectSSE() {
       // rebuild AND the dashboard is the current view. Every other rebuild
       // keeps the dashboard DOM stable (reloadDashboard:false) — no flashing
       // "Loading dashboard" on ordinary saves.
-      const onDashboard = !normalizeNavPath(currentPath);
+      const onDashboard = !normalizeNavPath(router.getCurrentPath());
       const reloadDashboard = onDashboard && _dashboardReloadPending;
       _dashboardReloadPending = false;
       await refreshWorkbenchView({ reloadDashboard });
@@ -371,7 +370,7 @@ async function restoreMenuView(menuId, historyMode = "replace") {
   _guidePanelOpen = false; _guideView = null;   // switching menu view → no Guide panel
   const stored = loadStoredMenuView(menuId);
   if (stored) {
-    currentPath = stored;
+    router.setCurrentPath(stored);
     try {
       await reloadCurrentView({ historyMode });
       return;
@@ -422,7 +421,7 @@ async function loadHome(options = {}) {
     await loadFile(target, { historyMode });
     return;
   }
-  currentPath = null;
+  router.setCurrentPath(null);
   persistCurrentView("");
   syncBrowserHistory("", historyMode);
   document.getElementById("docTitle").textContent = activeMenu === "mde-docs" ? "Docs" : "Walkthrough";
@@ -502,7 +501,7 @@ async function checkVersion() {
 
 async function reloadCurrentView(options = {}) {
   const historyMode = options.historyMode || "replace";
-  const normalized = normalizeNavPath(currentPath);
+  const normalized = normalizeNavPath(router.getCurrentPath());
   if (!normalized) {
     await loadHome({ historyMode });
     return;
@@ -553,7 +552,7 @@ async function reloadCurrentView(options = {}) {
     await loadPrototype(normalized.slice("prototype/".length), { historyMode });
     return;
   }
-  await loadFile(currentPath, { historyMode });
+  await loadFile(router.getCurrentPath(), { historyMode });
 }
 
 // Nav/right-panel collapse + resize chrome — extracted to components/layout-controls.js.
@@ -584,7 +583,7 @@ function setRightTab(tabId) {
   });
   try { localStorage.setItem(RIGHT_TAB_KEY, resolved); } catch (_) { /* ignore */ }
   if (resolved === "details") {
-    loadFileDetails(normalizeNavPath(currentPath || ""));
+    loadFileDetails(normalizeNavPath(router.getCurrentPath() || ""));
   } else if (resolved === "system") {
     loadSystemInfo();
   }
@@ -674,6 +673,7 @@ let applyUiModes = async () => {};
     initWorkTreeFolders();
     initReviewPickerHeader();
     initReviewWidgets();
+    const initialView = router.setCurrentPath(null);
     await initAnnotations();
     await restoreActiveReviewFromStorage();
     const treeContainer = getTreeScrollContainer();
@@ -691,7 +691,9 @@ let applyUiModes = async () => {};
     connectSSE();  // connect before any awaits so we never miss the rebuilt event
     await loadTree();
     const urlPath = currentUrlViewPath();
-    if (urlPath) {
+    if (!initialView.isCurrent()) {
+      // A user already navigated while startup requests were pending.
+    } else if (urlPath) {
       // A URL view path can point at a file that no longer exists (stale bookmark, a
       // different project, a fresh init) — loading it 404s. Do NOT let that fatally blank
       // the workbench ("Init error: Not Found"); fall back to the dashboard instead. This is
@@ -699,7 +701,7 @@ let applyUiModes = async () => {};
       // own failure path (used on every later SSE rebuild) deliberately does NOT re-consult the
       // URL or sessionStorage on a transient reload failure, since by then they can be stale
       // and unrelated to whatever page is actually on screen (see its own comment).
-      currentPath = urlPath;
+      router.setCurrentPath(urlPath);
       try {
         await reloadCurrentView({ historyMode: "replace" });
       } catch (err) {
@@ -720,7 +722,7 @@ let applyUiModes = async () => {};
     // If auto-pilot is running (a detached loop survives page refresh), land back on the
     // run monitor rather than the dashboard — so refreshing doesn't "lose" the run view.
     try {
-      const onDashboard = !normalizeNavPath(currentPath);
+      const onDashboard = !normalizeNavPath(router.getCurrentPath());
       if (onDashboard && !currentUrlViewPath()) {
         const rs = await getJson("/api/setup/run-status");
         if (rs && (rs.running || rs.now)) openRunPanel();
@@ -772,11 +774,11 @@ if (docTitleEl) {
 window.addEventListener("popstate", async (event) => {
   const state = event.state;
   if (!state || !state.workbenchView) {
-    currentPath = null;
+    router.setCurrentPath(null);
     await loadHome({ historyMode: "none" });
     return;
   }
-  currentPath = normalizeNavPath(state.path || "") || null;
+  router.setCurrentPath(normalizeNavPath(state.path || "") || null);
   await reloadCurrentView({ historyMode: "none" });
 });
 

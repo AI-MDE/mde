@@ -3,9 +3,7 @@
 // The installed distribution provides the MDE engine, Docs, and the canonical Method copied into new applications.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
-import net from 'node:net';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import readline from 'node:readline';
 import {
   createApp, listStackPresets, listStrategyPresets, listArchitecturePresets, detectGit, suggestedGoals,
@@ -14,7 +12,7 @@ import {
 import { packageRoot, workbenchRoot } from '../paths.mjs';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const FRAMEWORK_DIR = packageRoot;          // framework/
-const WORKBENCH_MAIN = path.join(workbenchRoot, 'src', 'main.js');
+const WORKBENCH_MAIN = path.join(workbenchRoot, 'src', 'server', fs.existsSync(path.join(workbenchRoot, 'src', 'server', 'main.js')) ? 'main.js' : 'main.ts');
 
 function log(m) { console.log(m); }
 function isFile(p) { try { return fs.statSync(p).isFile(); } catch { return false; } }
@@ -212,47 +210,19 @@ async function cmdInitApp(opts) {
 
 // --- workbench -----------------------------------------------------------------------
 
-function portInUse(host, port) {
-  return new Promise((resolve) => {
-    const sock = net.connect({ host, port });
-    sock.setTimeout(500);
-    sock.on('connect', () => { sock.destroy(); resolve(true); });
-    sock.on('error', () => resolve(false));
-    sock.on('timeout', () => { sock.destroy(); resolve(false); });
-  });
-}
-
 async function cmdStartWorkbench(opts) {
-  if (!isFile(WORKBENCH_MAIN)) { process.stderr.write(`ERROR: Workbench not found at ${WORKBENCH_MAIN}\n`); return 1; }
   const project = path.resolve(opts.project || process.cwd());
-  const host = opts.host || '0.0.0.0';
-  const port = Number.parseInt(opts.port || '3091', 10);
-  const checkHost = host === '0.0.0.0' ? '127.0.0.1' : host;
-  if (await portInUse(checkHost, port)) {
-    process.stderr.write(`ERROR: port ${port} on ${checkHost} is already in use.\n       Pick another with --port, or stop the existing listener.\n`);
-    return 1;
-  }
-  const appJsonPath = path.join(project, 'mde.json');
-  // No mde.json: main.ts decides what happens next, not this command — an EMPTY folder gets the
-  // setup wizard, a folder with real content but no manifest yet is browsed as-is (synthesized
-  // manifest, see context.ts's own comment). This command's job is only the port check and
-  // process launch either way; the log line below is a best-effort guess at which of those main.ts
-  // will pick, using the same "ignore dotfiles" emptiness rule, purely for a more useful startup
-  // message — main.ts's own actual decision is authoritative regardless of what this logs.
-  const args = ['--experimental-strip-types'];
   const envFile = path.join(project, '.env');
-  if (isFile(envFile)) args.push(`--env-file-if-exists=${envFile}`);
-  args.push(WORKBENCH_MAIN, `--project=${project}`, `--port=${port}`, `--host=${host}`);
-  if (opts.mode) args.push(`--mode=${opts.mode}`);
-  if (isFile(appJsonPath)) {
-    log(`Starting Workbench on http://${checkHost}:${port}/ for ${appJsonPath}`);
-  } else {
-    const hasContent = fs.existsSync(project) && fs.readdirSync(project).some((name) => !name.startsWith('.'));
-    if (hasContent) log(`No mde.json in ${project} — browsing its existing contents on http://${checkHost}:${port}/`);
-    else log(`No mde.json in ${project} — starting Workbench setup wizard on http://${checkHost}:${port}/`);
-  }
-  const result = spawnSync(process.execPath, args, { cwd: workbenchRoot, stdio: 'inherit' });
-  return result.status ?? 1;
+  if (isFile(envFile)) process.loadEnvFile(envFile);
+  const port = Number(opts.port || process.env.PORT || 3091);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be an integer from 1 to 65535');
+  const host = opts.host || process.env.HOST || '0.0.0.0';
+  const mode = opts.mode || process.env.MDE_WORKBENCH_MODE || 'execution';
+  if (!['knowledge', 'execution'].includes(mode)) throw new Error('--mode must be knowledge or execution');
+  log(`Workbench: project=${project}, host=${host}, port=${port}, mode=${mode} (runtime loads on demand)`);
+  const { startWorkbench } = await import(pathToFileURL(WORKBENCH_MAIN).href);
+  await startWorkbench({ project, port: String(port), host, mode });
+  return 0;
 }
 
 // --- arg parsing + entry -------------------------------------------------------------------
@@ -271,7 +241,7 @@ Usage:
 init creates mde.json, App/workbench settings, initial Specs, a Work Goal and a reference
 to the selected Method-owned Strategy. It does not copy the Strategy definition.
 workbench launches the initiative's UI; an uninitialized folder opens the setup wizard.
---mode knowledge opens Specs and Workbench editing without application persistence or CRUD execution. The default is execution.
+--mode knowledge opens Specs and Workbench editing without application persistence or CRUD execution. The default is execution, which loads its runtime plugin only when requested.
 
 --stack selects one of:
 ${stacks.length ? stacks.map((s) => `  ${s.id}${s.default ? ' (recommended)' : ''}${s.description ? ` — ${s.description}` : ''}`).join('\n') : '  (no presets found under mde/method/defaults/stacks/)'}
@@ -285,7 +255,10 @@ ${architectures.length ? architectures.map((a) => `  ${a.id}${a.default ? ' (rec
 }
 
 export function parseArgs(argv) {
-  const [command, ...rest] = argv;
+  const [command, ...raw] = argv;
+  const rest = raw.flatMap(arg => arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg]);
+  const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode']);
+  for (let i = 0; i < rest.length; i++) if (valueFlags.has(rest[i]) && (!rest[i + 1] || rest[i + 1].startsWith('--'))) throw new Error(`${rest[i]} requires a value`);
   const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, port: null, host: null, mode: null };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];

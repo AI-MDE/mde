@@ -50,7 +50,7 @@ function referencedTargets(entity) {
  * Accepts an optional `designRoutes` handler (from a Workbench build, e.g. designer/src/routes.js)
  * tried first so editing/design endpoints can be composed in without runtime importing designer.
  */
-export function createRoutes(ctx, designRoutes) {
+export function createRoutes(ctx, designRoutes, { readBody = body } = {}) {
   const {
     root, appConfigDir, packageInfo, instanceId, startupNumber, persistence, dataFile, accessLogFile,
     entities, useCases, store,
@@ -155,7 +155,7 @@ export function createRoutes(ctx, designRoutes) {
       }
       if (req.method === "POST" && url.pathname.startsWith("/use-cases/") && url.pathname.endsWith("/run")) {
         const name = decodeURIComponent(url.pathname.split("/")[2]), uc = useCases.get(name); if (!uc) return send(res, 404, { error: "Unknown use case" });
-        const input = await body(req); let result; const results = [];
+        const input = await readBody(req); let result; const results = [];
         for (let index = 0; index < uc.steps.length; index++) { const step = uc.steps[index]; if (step.invoke) { const inv = step.invoke, entityInput = inv.entity.startsWith("$") ? inv.entity.slice(1) : null;const entityName=entityInput?uc.inputs[entityInput].entity:inv.entity;const recordId=entityInput?input[entityInput]:input.id;const args={};for(const[k,v]of Object.entries(inv.arguments||{}))args[k]=typeof v==="string"&&v.startsWith("$")?input[v.slice(1)]:v;authorize(req,entityName,inv.operation,recordId?await store.get(entityName,recordId):args);result=await store.execute(entityName,inv.operation,{id:recordId,data:args,actor:requestActor(req)});results.push({step:index+1,title:step.title||inv.operation,result});} }
         saveData(); return send(res, 200, { useCase: name, outcome: uc.outcome, result, results });
       }
@@ -167,9 +167,9 @@ export function createRoutes(ctx, designRoutes) {
         if (!entity) return send(res, 404, { error: "Unknown entity" });
         if (req.method === "GET" && !id) { authorize(req, entity, "list"); const rows=await store.list(entity,Object.fromEntries(url.searchParams));return send(res,200,rows[0]?._labels?rows:await Promise.all(rows.map(async row=>({...row,_labels:await store.resolveLabels(entity,row)})))); }
         if (req.method === "GET" && id) { const record=await store.get(entity,decodeURIComponent(id));authorize(req,entity,"get",record);return send(res,record?200:404,record?{...record,_labels:await store.resolveLabels(entity,record)}:{error:"Not found"}); }
-        if (req.method === "POST" && !id) { const data=await body(req);authorize(req,entity,"create",data);const value=await store.execute(entity,"create",{data,actor:requestActor(req)});saveData();return send(res,201,value); }
+        if (req.method === "POST" && !id) { const data=await readBody(req);authorize(req,entity,"create",data);const value=await store.execute(entity,"create",{data,actor:requestActor(req)});saveData();return send(res,201,value); }
         if (req.method === "PATCH" && id) {
-          const recordId=decodeURIComponent(id),data=await body(req);authorize(req,entity,"update",{...await store.get(entity,recordId),...data});const value=await store.execute(entity,"update",{id:recordId,data,actor:requestActor(req)});
+          const recordId=decodeURIComponent(id),data=await readBody(req);authorize(req,entity,"update",{...await store.get(entity,recordId),...data});const value=await store.execute(entity,"update",{id:recordId,data,actor:requestActor(req)});
           if (value) saveData(); return send(res, value ? 200 : 404, value ?? { error: "Not found" });
         }
         if (req.method === "DELETE" && id) { const recordId=decodeURIComponent(id);authorize(req,entity,"delete",await store.get(entity,recordId));const deleted=await store.execute(entity,"delete",{id:recordId,actor:requestActor(req)});if(deleted)saveData();return send(res,deleted?204:404); }
@@ -181,13 +181,13 @@ export function createRoutes(ctx, designRoutes) {
       if (!entity) return send(res, 404, { error: "Unknown entity" });
       if (req.method === "GET" && !id) { authorize(req,entity,"list");return send(res,200,await store.execute(entity,"list")); }
       if (req.method === "GET" && id) { const value=await store.execute(entity,"get",{id});authorize(req,entity,"get",value);return send(res,value?200:404,value??{error:"Not found"}); }
-      if (req.method === "POST" && !id) { const data=await body(req);authorize(req,entity,"create",data);const value=await store.execute(entity,"create",{data,actor:requestActor(req)});saveData();return send(res,201,value); }
+      if (req.method === "POST" && !id) { const data=await readBody(req);authorize(req,entity,"create",data);const value=await store.execute(entity,"create",{data,actor:requestActor(req)});saveData();return send(res,201,value); }
       if (req.method === "PATCH" && id) {
-        const data=await body(req);authorize(req,entity,"update",{...await store.get(entity,id),...data});const value=await store.execute(entity,"update",{id,data,actor:requestActor(req)});
+        const data=await readBody(req);authorize(req,entity,"update",{...await store.get(entity,id),...data});const value=await store.execute(entity,"update",{id,data,actor:requestActor(req)});
         if (value) saveData(); return send(res, value ? 200 : 404, value ?? { error: "Not found" });
       }
       if (req.method === "DELETE" && id) { authorize(req,entity,"delete",await store.get(entity,id));const deleted=await store.execute(entity,"delete",{id,actor:requestActor(req)});if(deleted)saveData();return send(res,deleted?204:404); }
-      if (req.method === "POST" && id) { const operation=decodeURIComponent(id),data=await body(req);authorize(req,entity,operation,data.id?await store.get(entity,data.id):data);const value=await store.execute(entity,operation,{...data,actor:requestActor(req)});saveData();return send(res,200,value); }
+      if (req.method === "POST" && id) { const operation=decodeURIComponent(id),data=await readBody(req);authorize(req,entity,operation,data.id?await store.get(entity,data.id):data);const value=await store.execute(entity,operation,{...data,actor:requestActor(req)});saveData();return send(res,200,value); }
       return send(res, 405, { error: "Method not allowed" });
     } catch (error) { return send(res, error.status || 400, { error: error.message, violations: error.violations || [] }); }
   }

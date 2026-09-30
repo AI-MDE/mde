@@ -95,7 +95,9 @@ export async function bootWizard() {
     projectDir,
     created,
     async close() {
-      await new Promise((resolve) => server.close(resolve));
+      const closed = new Promise((resolve) => server.close(resolve));
+      server.closeAllConnections();
+      await closed;
       fs.rmSync(projectDir, { recursive: true, force: true });
     },
   };

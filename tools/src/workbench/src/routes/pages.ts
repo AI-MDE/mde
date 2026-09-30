@@ -14,6 +14,7 @@ export async function handlePagesRoutes(req: IncomingMessage, res: ServerRespons
   if (req.method === "GET" && url.pathname === "/pages") { send(res, 200, pagesService.listPages()); return true; }
   if (req.method === "PUT" && url.pathname.startsWith("/pages/default/")) {
     const data = await body(req);
+    if (typeof data.view !== "string") { send(res, 400, { error: "view is required" }); return true; }
     try { send(res, 200, pagesService.setDefaultView(url.pathname.split("/")[3], data.view)); }
     catch (e: any) { send(res, e.status || 500, { error: e.message }); }
     return true;

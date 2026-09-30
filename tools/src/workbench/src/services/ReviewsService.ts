@@ -350,7 +350,7 @@ export class ReviewsService {
     if (!doc) throw notFound("Review not found");
     // Backfill changedFiles for a review saved before this field existed, so the tree's
     // changed-dot badge works for old reviews too, the first time they're loaded.
-    if (!("changedFiles" in doc)) {
+    if (!Array.isArray(doc.changedFiles)) {
       doc.changedFiles = doc.baselineCommit && doc.targetCommit ? this.changedFiles(doc.baselineCommit, doc.targetCommit).sort() : [];
       this.saveReview(filePath, doc);
     }

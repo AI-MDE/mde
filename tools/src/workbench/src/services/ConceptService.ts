@@ -1,11 +1,11 @@
 // Concept views discover declared types independently of model metadata.
 // Flat model documents supply optional icons and descriptions.
-import type { ConceptScanner } from "./ConceptScanner.ts";
+import type { ConceptIndex } from "./ProjectIndex.ts";
 import { readTypeMetadata } from "./TypeMetadata.ts";
 
 export class ConceptService {
-  private readonly scanner: ConceptScanner;
-  constructor(scanner: ConceptScanner) {
+  private readonly scanner: ConceptIndex;
+  constructor(scanner: ConceptIndex) {
     this.scanner = scanner;
   }
 
@@ -44,7 +44,7 @@ export class ConceptService {
   }
 
   // Node-link diagram: a node per scanned document of ANY declared concept type (not just
-  // entity/use-case/page), an edge per real link between two such documents (see ConceptScanner's
+  // entity/use-case/page), an edge per real link between two such documents (see ConceptIndex's
   // extractLinks/referencedEntityNames) — directly mirroring the old reference Workbench's
   // concept_graph(), which typed every node via concept_type_for() with no allowlist either. A
   // link to anything other than a known concept document (an external URL, a spec/method file, a

@@ -49,10 +49,41 @@ Requires Node.js 24 or newer. For source development without the global install,
 
 The commands are `mde init` and `mde workbench`.
 
-Workbench defaults to execution mode, which enables instance data, CRUD, and use-case
-execution. Use `mde workbench <project> --mode knowledge` when you want to browse or edit
-Specs and Work without opening application persistence or serving execution routes. The same
-choice can be made with `MDE_WORKBENCH_MODE=knowledge`.
+Start directly from source while developing:
+
+```bash
+npm run dev -- /absolute/path/to/project --port 3091 --host 127.0.0.1 --mode knowledge
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| project folder | current directory | Project to open; empty folders show setup |
+| `--port` | `PORT` or `3091` | HTTP listening port |
+| `--host` | `HOST` or `0.0.0.0` | Network interface to bind |
+| `--mode` | `MDE_WORKBENCH_MODE` or `execution` | `knowledge` disables runtime; `execution` permits lazy runtime loading |
+
+Flags accept `--port 3091` or `--port=3091`. Explicit flags override environment
+variables; the project's `.env` supplies values not already in the environment.
+The CLI calls `startWorkbench()` directly in the same process. There is no launcher
+subprocess or forwarding script. Source development uses TypeScript directly on Node 24;
+the installed command uses the compiled entry point.
+
+Both modes start with knowledge services only: documents, concepts, navigation, editing,
+Git, and AI assistance. Execution mode loads the runtime plugin on the first execution
+request (for example, opening entity data or roles). That plugin owns entities, use cases,
+architecture and validation, roles, notes, diagrams, layouts, entity views, feature catalogs,
+and persistence. `GET /api/runtime` reports its state without initializing it.
+
+Each project owns its watchers, active requests, and optional runtime. Asynchronous disposal
+waits for initialization and closes those resources on shutdown or bundle reload. File edits
+send the version returned by `GET /api/file`; missing versions return 428 and stale versions
+return 409, preserving the editor contents. Writes use a temporary file and atomic rename.
+An external writer can still race the final version check and rename.
+
+Run `npm run typecheck` for TypeScript contracts, `npm run build` for checked compilation,
+`node --test src/workbench/test/*.test.js` for server tests, and `npm run test:browser`
+for browser tests. Type checking currently covers Workbench and its runtime dependencies;
+strict mode and some legacy extension types remain incremental work.
 
 ## Initiative layout
 

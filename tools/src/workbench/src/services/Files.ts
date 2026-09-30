@@ -26,7 +26,7 @@ interface Page { route: string; slug: string; }
 interface FilesContext {
   publicDirectory: string;
   appTestFile: string;
-  pages: { pages: Page[] };
+  pages?: { pages: Page[] };
   // The token this project resolves by in a multi-project process (its own appConfigDir —
   // resolveRegisteredProject/resolveProjectForRequest already accept a raw path, not just a
   // registry id, so Files/Ctx never need to import registry.ts to produce one) — stamped into
@@ -63,7 +63,7 @@ export class Files {
       return true;
     }
     if (url.pathname.startsWith("/pages/")) {
-      const page = pages.pages.find(item => item.route === url.pathname || item.slug === decodeURIComponent(url.pathname.split("/")[2]));
+      const page = pages?.pages.find(item => item.route === url.pathname || item.slug === decodeURIComponent(url.pathname.split("/")[2]));
       if (page) { html(res, fs.readFileSync(path.join(publicDirectory, "entity-views.html"), "utf8")); return true; }
     }
 

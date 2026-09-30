@@ -14,18 +14,14 @@ import {
 } from "../../public/workbench/markdown.js";
 import { resolveWithin, isWithin } from "../security/safe-path.ts";
 import { readTypeMetadata } from "./TypeMetadata.ts";
+import { DocumentStore, contentVersion } from "./DocumentStore.ts";
+import type { ConceptIndex } from "./ProjectIndex.ts";
 import { ConceptScanner } from "./ConceptScanner.ts";
 import { renderReviewDocument } from "./review-document.ts";
-
-interface Entity { attributes?: Record<string, { type?: string; entity?: string }>; relationships?: Record<string, { entity?: string }>; }
-interface EntityMap extends Map<string, Entity> { sourceFiles?: Map<string, string>; }
-interface UseCaseMap extends Map<string, unknown> { sourceFiles?: Map<string, string>; }
 
 export interface FileServiceContext {
   root: string;
   appConfigDir: string;
-  entities: EntityMap;
-  useCases: UseCaseMap;
   pages?: { sourceFiles?: Map<string, string> };
   roles?: { sourceFiles?: Map<string, string> };
   rolesFile: string;
@@ -92,10 +88,11 @@ function folderCatalogTypes(): Map<string, string> {
 
 export class FileService {
   private readonly context: FileServiceContext;
-  private readonly scanner: ConceptScanner;
-  constructor(context: FileServiceContext) {
+  private readonly scanner: ConceptIndex;
+  private readonly documents = new DocumentStore();
+  constructor(context: FileServiceContext, scanner?: ConceptIndex) {
     this.context = context;
-    this.scanner = new ConceptScanner({ appConfigDir: context.appConfigDir });
+    this.scanner = scanner || new ConceptScanner({ appConfigDir: context.appConfigDir });
   }
 
   // Icon + clickable type name, linking to that concept's own definition in
@@ -395,23 +392,20 @@ export class FileService {
   // Resolves a request path understanding /api/tree's "kind:name" pseudo-paths the same way
   // getFile does — used by file-details/references, which only had plain appConfigDir-relative
   // resolution before, so opening either panel for a pseudo-path 404'd.
+  private sourceFor(type: string, name: string): string | undefined {
+    const entry = this.scanner.scan([type]).get(type)?.find(entry => entry.name === name || entry.id === name);
+    return entry ? path.join(this.context.appConfigDir, entry.path) : undefined;
+  }
+
   private resolveArtifactPath(requested: string): string | null {
-    const { entities, useCases, root, appConfigDir } = this.context;
+    const { root, appConfigDir } = this.context;
     const pseudoMatch = requested.match(/^(entity|use-case):(.*)$/);
     if (pseudoMatch) {
       const [, kind, name] = pseudoMatch;
-      const sourceFile = kind === "entity" ? entities.sourceFiles?.get(name) : useCases.sourceFiles?.get(name);
+      const sourceFile = this.sourceFor(kind, name);
       return sourceFile && fs.existsSync(sourceFile) ? sourceFile : null;
     }
     return resolveWithin([root, appConfigDir], appConfigDir, requested);
-  }
-
-  private relatedWithPaths(names: string[]) {
-    const { entities, appConfigDir } = this.context;
-    return names.map((n) => {
-      const file = entities.sourceFiles?.get(n);
-      return { path: file ? path.relative(appConfigDir, file).split(path.sep).join("/") : n, title: n };
-    });
   }
 
   // "Derives from" (this file's own outgoing links) / "Referenced by" (other files' incoming
@@ -464,7 +458,7 @@ export class FileService {
   }
 
   getFile(requested: string) {
-    const { entities, useCases, pages, roles, rolesFile, appConfigDir, root } = this.context;
+    const { rolesFile, appConfigDir, root } = this.context;
     // Pseudo-path handling: entity:/use-case: resolve to the artifact's own JSON; page: renders
     // the page spec's own JSON; roles:<name> resolves one actor's own file when roles is the
     // per-file directory form, or the combined roles file when it's the legacy single-file form.
@@ -472,13 +466,13 @@ export class FileService {
     if (pseudoMatch) {
       const [, kind, name] = pseudoMatch;
       let sourceFile: string | undefined | null = null;
-      if (kind === "entity") sourceFile = entities.sourceFiles?.get(name);
-      else if (kind === "use-case") sourceFile = useCases.sourceFiles?.get(name);
-      else if (kind === "page") sourceFile = pages?.sourceFiles?.get(name);
-      else if (kind === "roles") sourceFile = roles?.sourceFiles ? roles.sourceFiles.get(name) : rolesFile;
+      if (kind === "entity") sourceFile = this.sourceFor("entity", name);
+      else if (kind === "use-case") sourceFile = this.sourceFor("use-case", name);
+      else if (kind === "page") sourceFile = this.sourceFor("page", name);
+      else if (kind === "roles") sourceFile = this.sourceFor("role", name) || rolesFile;
       if (!sourceFile || !fs.existsSync(sourceFile)) return null;
       const raw = fs.readFileSync(sourceFile, "utf8");
-      const isRole = kind === "roles" && Boolean(roles?.sourceFiles);
+      const isRole = kind === "roles" && Boolean(this.sourceFor("role", name));
       let bodyHtml: string, title: string;
       if (sourceFile.endsWith(".md")) {
         // Per-role .md files (frontmatter + headings) already render correctly through the
@@ -497,7 +491,7 @@ export class FileService {
       const artifactType = isRole ? "role" : (kind === "roles" ? null : kind);
       const artifactName = isRole ? name : (kind === "roles" ? null : name);
       const specHeader = this.specHeaderFor(artifactType, artifactName);
-      return { path: requested, mode: "markdown", title, html: bodyHtml, raw, hasSpecHeader: Boolean(specHeader), specHeaderHtml: specHeader, references: [], artifactType, artifactName };
+      return { path: requested, mode: "markdown", title, html: bodyHtml, raw, version: contentVersion(raw), hasSpecHeader: Boolean(specHeader), specHeaderHtml: specHeader, references: [], artifactType, artifactName };
     }
 
     const resolved = resolveWithin([root, appConfigDir], appConfigDir, requested);
@@ -561,21 +555,21 @@ export class FileService {
       mode = "text";
     }
     const specHeader = this.specHeaderFor(artifactType, artifactName);
-    return { path: requested, mode, title, html: bodyHtml, raw, hasSpecHeader: Boolean(specHeader), specHeaderHtml: specHeader, references: [], artifactType, artifactName };
+    return { path: requested, mode, title, html: bodyHtml, raw, version: contentVersion(raw), hasSpecHeader: Boolean(specHeader), specHeaderHtml: specHeader, references: [], artifactType, artifactName };
   }
 
   // Saves the raw text getFile() returned, back to whatever file it actually came from — a real
   // repo-relative path, or one of the same pseudo-paths getFile understands.
-  putFile(requested: string, content: string) {
-    const { entities, useCases, pages, roles, rolesFile, appConfigDir, root } = this.context;
+  putFile(requested: string, content: string, expectedVersion: string) {
+    const { rolesFile, appConfigDir, root } = this.context;
     const pseudoMatch = requested.match(/^(entity|use-case|page|roles):(.*)$/);
     let target: string | undefined | null = null;
     if (pseudoMatch) {
       const [, kind, name] = pseudoMatch;
-      if (kind === "entity") target = entities.sourceFiles?.get(name);
-      else if (kind === "use-case") target = useCases.sourceFiles?.get(name);
-      else if (kind === "page") target = pages?.sourceFiles?.get(name);
-      else if (kind === "roles") target = roles?.sourceFiles ? roles.sourceFiles.get(name) : rolesFile;
+      if (kind === "entity") target = this.sourceFor("entity", name);
+      else if (kind === "use-case") target = this.sourceFor("use-case", name);
+      else if (kind === "page") target = this.sourceFor("page", name);
+      else if (kind === "roles") target = this.sourceFor("role", name) || rolesFile;
     } else {
       target = resolveWithin([root, appConfigDir], appConfigDir, requested);
     }
@@ -589,7 +583,8 @@ export class FileService {
       if (owner?.kind === "entity" && (parsed.type !== "entity" || !parsed.name || !parsed.attributes)) return { error: 400, message: "Invalid entity artifact" };
       if (owner?.kind === "use-case" && (parsed.type !== "use-case" || !parsed.name)) return { error: 400, message: "Invalid use-case artifact" };
     }
-    fs.writeFileSync(target, content);
+    const saved = this.documents.write(target, content, expectedVersion);
+    if ("error" in saved) return saved;
     const ext = path.extname(target).toLowerCase();
     let bodyHtml: string;
     if (ext === ".md") bodyHtml = markdownToHtml(content);
@@ -597,7 +592,7 @@ export class FileService {
       let parsed: any = null; try { parsed = JSON.parse(content); } catch { /* keep null */ }
       bodyHtml = parsed && isArtifactJson(parsed) ? markdownToHtml(artifactJsonToMarkdown(parsed, parsed.name)) : `<pre>${escHtml(content)}</pre>`;
     }
-    return { path: requested, html: bodyHtml, raw: content };
+    return { path: requested, html: bodyHtml, raw: content, version: saved.version };
   }
 
   // Per-file metadata for the Details panel: type/status/dates/size/tags/referencedBy.

@@ -1,8 +1,9 @@
+import type { SourceMap } from "../../model-types.ts";
 import fs from "node:fs";
 import path from "node:path";
 
 export function loadUseCases(directory) {
-  const useCases = new Map();
+  const useCases = new Map() as SourceMap<import("../../model-types.ts").UseCaseDefinition>;
   useCases.sourceFiles = new Map();
   if (!fs.existsSync(directory)) return useCases;
   for (const file of fs.readdirSync(directory).filter(f => f.endsWith(".json"))) {

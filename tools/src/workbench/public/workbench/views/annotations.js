@@ -640,7 +640,9 @@ export async function initAnnotations() {
   }
   annotationApi = buildAnnotationApi();
   document.getElementById("annotationMode")?.addEventListener("click", () => setAnnotationMode(!annotationState.mode));
-  document.getElementById("annotationCountBtn")?.addEventListener("click", () => loadAnnotationsView());
+  const countButton = document.getElementById("annotationCountBtn");
+  countButton?.addEventListener("click", () => loadAnnotationsView());
+  if (countButton) countButton.disabled = false;
   document.getElementById("annotationCancel")?.addEventListener("click", closeAnnotationEditor);
   document.getElementById("detailsPageAnnotationList")?.addEventListener("click", async (event) => {
     const target = event.target;
