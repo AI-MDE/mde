@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // MDE product CLI: initialize an initiative or launch its Workbench.
-// Method and Docs are provided by the installed distribution.
+// The installed distribution provides the MDE engine, Docs, and the canonical Method copied into new applications.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -145,13 +145,13 @@ async function promptGitOptions(project, nonInteractive) {
   if (choice === '3') return { mode: 'none' };
   if (choice === '2') {
     const branch = (await promptAsync('Initial branch name [main]: ')) || 'main';
-    const commit = ((await promptAsync('Commit initial MDEX setup? [Y/n]: ')) || 'y').toLowerCase() !== 'n';
+    const commit = ((await promptAsync('Commit initial MDE setup? [Y/n]: ')) || 'y').toLowerCase() !== 'n';
     return { mode: 'init', branch, commit };
   }
   // "1" (use existing) — only meaningful if a repo actually exists; fall back to init otherwise.
   if (!detected.insideRepo) return { mode: 'init', branch: 'main', commit: true };
   const branch = await promptAsync(`Branch [${detected.currentBranch || 'current'}] (Enter to keep, or type a new branch name to create): `);
-  const commit = ((await promptAsync('Commit initial MDEX setup? [Y/n]: ')) || 'y').toLowerCase() !== 'n';
+  const commit = ((await promptAsync('Commit initial MDE setup? [Y/n]: ')) || 'y').toLowerCase() !== 'n';
   return { mode: 'existing', branch: branch || undefined, commit };
 }
 
@@ -260,7 +260,7 @@ function helpText() {
   const stacks = listStackPresets(FRAMEWORK_DIR);
   const strategies = listStrategyPresets(FRAMEWORK_DIR);
   const architectures = listArchitecturePresets(FRAMEWORK_DIR);
-  return `mde — MDEX install/launch CLI (mdex ${cliVersion()})
+  return `mde — MDE install/launch CLI (mde ${cliVersion()})
 
 Usage:
   mde init [project] [--stack <id>] [--strategy <id>] [--architecture <id>] [--non-interactive]

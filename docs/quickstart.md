@@ -1,8 +1,10 @@
 # Quick start
 
+> **Current source-development path:** The target user model is a one-time global MDE installation. See [Installation](installation.md). Until the npm package is published and verified, use the source procedure below.
+
 Requires Node.js 24 or newer. Start in the MDE product directory containing `docs`, `method`, and `tools`.
 
-## Build and initialize
+## Build and initialize from source
 
 ```sh
 cd tools
@@ -14,7 +16,7 @@ node bin/mde.mjs workbench /absolute/path/to/my-app
 
 Keep the whole product directory: the build includes sibling Method and Docs in the distribution. Initialization asks about the Goal, Strategy, architecture, stack, and Git setup. Workbench opens its setup wizard when pointed at an uninitialized folder.
 
-To register the local command, run `npm link` from `tools`. Then use `mde init` and `mde workbench` directly.
+To register the local development command, run `npm link` from `tools`. Then use `mde init` and `mde workbench` directly. Once published, normal users should instead install `@ai-mde/mde` globally.
 
 ## Work with AI
 

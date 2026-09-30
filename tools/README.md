@@ -2,15 +2,30 @@
 
 MDE provides a reusable engineering Method and a Workbench for inspecting application knowledge and current Work.
 
-## Install (git clone)
+## Target user installation
 
-This is the supported way to get `mde`: clone the repository, build, and register the `mde`
-command globally from the local folder — the global command then points straight at this
-checkout, so pulling updates and rebuilding is all a later update needs (no reinstall).
+MDE is intended to be installed once per workstation:
+
+```bash
+npm install -g @ai-mde/mde
+mde --version
+```
+
+A user then creates and operates multiple applications with that central installation. Each
+application receives its own full editable copy of the canonical Method during `mde init`.
+
+See [Installation](../docs/installation.md) for the product model and
+[Developer guide](../docs/developer/README.md) for npm publishing.
+
+Until the package is published and verified, use the source-development path below.
+
+## Source-development install
+
+Clone the repository, build, and register the `mde` command globally from the local checkout.
 
 ```bash
 git clone <repository-url> mde
-cd mde/mde/tools
+cd mde/tools
 npm install
 npm run build
 cd ..
@@ -28,7 +43,7 @@ The commands are `mde init` and `mde workbench`.
 
 Initialization creates a root `mde.json` locator for Specs, App, Work, and Method. It also creates `bootstrap.md`, `AGENTS.md`, initial requirements, a Work Goal, and a reference to the selected Method-owned Strategy in `work/current.md`.
 
-Workbench settings live in `app/workbench.json`; their paths resolve relative to the initiative root. Architecture and stack selections are recorded in Specs. Method definitions remain in the installed package.
+Workbench settings live in `app/workbench.json`; their paths resolve relative to the initiative root. Architecture and stack selections are recorded in Specs. Initialization copies the complete canonical Method into the application, and the generated `mde.json` points to that local `./method`.
 
 ## Package layout
 
@@ -50,10 +65,7 @@ mde/
         src/
         test/
       paths.mjs
-    scripts/
-      build.mjs
-      verify-skeleton.mjs
-      verify-skeleton.test.mjs
+    scripts/build.mjs
     dist/          (generated, git-ignored)
       cli/
       workbench/
@@ -73,19 +85,17 @@ is enough to build and test. `src/runtime/`'s own top-level files (`api.ts`, `me
 `src/runtime/src/*` path directly, so runtime's internal layout can still change without every
 call site needing to know it.
 
-## Packaged install (alternative)
+## Package test before publication
 
 `npm pack`/`npm install <tarball>` also works, if `mde` needs to be installed as an ordinary npm
 package rather than via git clone + `npm link` — e.g. testing what a real `npm install
-<git-repo>` install would produce. This is NOT the supported everyday path (see "Install" above):
-it installs into `node_modules/@mdex/mde/`, and `method/`/`docs/` land there too (inside
-`node_modules`), not in your own project folder.
+<git-repo>` install would produce. This is a release-test path, not the normal source-development path. A global tarball install places the MDE product in npm's global package location; `mde init` then copies the packaged canonical Method into the application.
 
 ```bash
 npm pack
-npm install ./mdex-mde-0.2.0.tgz
-npx mde init /path/to/my-app
-npx mde workbench /path/to/my-app
+npm install -g ./ai-mde-mde-0.2.0.tgz
+mde init /path/to/my-app
+mde workbench /path/to/my-app
 ```
 
 It includes built code (CLI, Workbench, and runtime), Method, and Docs; `pg` is its runtime

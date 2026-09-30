@@ -167,7 +167,7 @@ export function relFrameworkPath(project, frameworkDir) {
   return rel || '.';
 }
 
-function appJsonContents(name, frameworkRel, stack, mdeRel, workbenchRel) {
+function appJsonContents(name, frameworkRel, stack, methodRel, docsRel, workbenchRel) {
   const specs = {
     entities: 'specs/requirements/entities',
     useCases: 'specs/requirements/use-cases',
@@ -175,7 +175,7 @@ function appJsonContents(name, frameworkRel, stack, mdeRel, workbenchRel) {
     roles: 'specs/requirements/roles',
     notes: 'work/notes/annotations.jsonl',
     architecture: 'specs/architecture/overview.md',
-    features: `${mdeRel}/method/metamodel/features.json`,
+    features: `${methodRel}/metamodel/features.json`,
     data: 'app/data/data.json',
     seed: 'app/data/seed.json',
   };
@@ -189,7 +189,7 @@ function appJsonContents(name, frameworkRel, stack, mdeRel, workbenchRel) {
     navigation: {
       'Application Specs': { Requirements: 'specs/requirements', Design: 'specs/design', Architecture: 'specs/architecture' },
       Work: 'work',
-      'MDE Framework': { Docs: `${mdeRel}/docs`, Method: `${mdeRel}/method` },
+      'MDE Framework': { Docs: docsRel, Method: methodRel },
     },
     views: {
       Requirements: `${workbenchRel}/views/requirements.md`,
@@ -236,10 +236,19 @@ function gitignoreContents() {
   ].join('\n');
 }
 
+function frameworkVersion(frameworkDir) {
+  try {
+    const packageJson = JSON.parse(fs.readFileSync(path.join(frameworkDir, 'package.json'), 'utf8'));
+    return packageJson.version || 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
 // --- createApp ---------------------------------------------------------------------------
 
 /**
- * Creates a new MDEX application in `project`. Refuses (returns { ok: false }) if mde.json
+ * Creates a new MDE application in `project`. Refuses (returns { ok: false }) if mde.json
  * already exists there — never overwrites. All inputs are already-resolved values (a preset
  * object or null, plain strings) — no prompting, no HTTP, no stdin; the caller (mde-cli.mjs's
  * terminal prompts, or the wizard's HTTP handler) is responsible for collecting them.
@@ -267,8 +276,10 @@ export function createApp(opts) {
 
   const name = opts.name?.trim() || path.basename(project);
   const frameworkRel = relFrameworkPath(project, frameworkDir);
-  const mdeRel = relFrameworkPath(project, resolveMdeDirectory(frameworkDir));
+  const knowledgeDir = resolveMdeDirectory(frameworkDir);
+  const knowledgeRel = relFrameworkPath(project, knowledgeDir);
   const workbenchRel = relFrameworkPath(project, workbenchRoot);
+  const version = frameworkVersion(frameworkDir);
   const created = [];
   const write = (relPath, contents) => {
     const full = path.join(project, relPath);
@@ -277,17 +288,33 @@ export function createApp(opts) {
     created.push(relPath);
   };
 
+  const sourceMethod = path.join(knowledgeDir, 'method');
+  const targetMethod = path.join(project, 'method');
+  if (exists(targetMethod)) {
+    return { ok: false, error: `method directory already exists: ${targetMethod}` };
+  }
+
   // git init (if requested) BEFORE writing anything, so a genuinely fresh repository's baseline
   // commit (below) captures every file this call creates from a clean start.
   const { freshRepo, branchCreated } = applyGitOptions(project, opts.gitOptions);
 
-  write('app/workbench.json', JSON.stringify(appJsonContents(name, frameworkRel, opts.stack, mdeRel, workbenchRel), null, 2) + '\n');
-  write('mde.json', JSON.stringify({ type: 'mde', specs: './specs', app: './app', work: './work', method: `${mdeRel}/method` }, null, 2) + '\n');
+  fs.cpSync(sourceMethod, targetMethod, { recursive: true, force: false, errorOnExist: true });
+  created.push('method/');
+
+  write('app/workbench.json', JSON.stringify(appJsonContents(name, frameworkRel, opts.stack, 'method', `${knowledgeRel}/docs`, workbenchRel), null, 2) + '\n');
+  write('mde.json', JSON.stringify({
+    type: 'mde',
+    specs: './specs',
+    app: './app',
+    work: './work',
+    method: './method',
+    mde: { createdWith: version, methodBasedOn: version },
+  }, null, 2) + '\n');
   fs.mkdirSync(path.join(project, 'specs'), { recursive: true });
-  write('bootstrap.md', bootstrapMdContents(name, mdeRel));
+  write('bootstrap.md', bootstrapMdContents(name));
   write('AGENTS.md', agentsMdContents());
   write('work/goal.md', goalMdContents(name, opts.requirements, opts.goal));
-  const strategyLink = opts.strategy ? `[${opts.strategy.title || opts.strategy.id}](${relFrameworkPath(path.join(project, 'work'), opts.strategy.file)})` : 'No Strategy selected.';
+  const strategyLink = opts.strategy ? `[${opts.strategy.title || opts.strategy.id}](../method/defaults/strategies/${opts.strategy.id}.md)` : 'No Strategy selected.';
   write('work/current.md', `# Current Work\n\n## Strategy\n\n${strategyLink}\n`);
   write('work/current/status.md', statusMdContents());
   fs.mkdirSync(path.join(project, 'work', 'current', 'notes'), { recursive: true });
