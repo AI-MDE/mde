@@ -25,7 +25,7 @@ Clone the repository, build, and register the `mde` command globally from the lo
 
 ```bash
 git clone <repository-url> mde
-cd mde/mde/tools
+cd mde/tools
 npm install
 npm run build
 cd ..
@@ -89,15 +89,13 @@ call site needing to know it.
 
 `npm pack`/`npm install <tarball>` also works, if `mde` needs to be installed as an ordinary npm
 package rather than via git clone + `npm link` — e.g. testing what a real `npm install
-<git-repo>` install would produce. This is NOT the supported everyday path (see "Install" above):
-it installs into `node_modules/@ai-mde/mde/`, and `method/`/`docs/` land there too (inside
-`node_modules`), not in your own project folder.
+<git-repo>` install would produce. This is a release-test path, not the normal source-development path. A global tarball install places the MDE product in npm's global package location; `mde init` then copies the packaged canonical Method into the application.
 
 ```bash
 npm pack
-npm install ./mdex-mde-0.2.0.tgz
-npx mde init /path/to/my-app
-npx mde workbench /path/to/my-app
+npm install -g ./ai-mde-mde-0.2.0.tgz
+mde init /path/to/my-app
+mde workbench /path/to/my-app
 ```
 
 It includes built code (CLI, Workbench, and runtime), Method, and Docs; `pg` is its runtime
