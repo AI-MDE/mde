@@ -167,7 +167,7 @@ export function relFrameworkPath(project, frameworkDir) {
   return rel || '.';
 }
 
-function appJsonContents(name, frameworkRel, stack, mdeRel, workbenchRel) {
+function appJsonContents(name, frameworkRel, stack, methodRel, docsRel, workbenchRel) {
   const specs = {
     entities: 'specs/requirements/entities',
     useCases: 'specs/requirements/use-cases',
@@ -175,7 +175,7 @@ function appJsonContents(name, frameworkRel, stack, mdeRel, workbenchRel) {
     roles: 'specs/requirements/roles',
     notes: 'work/notes/annotations.jsonl',
     architecture: 'specs/architecture/overview.md',
-    features: `${mdeRel}/method/metamodel/features.json`,
+    features: `${methodRel}/metamodel/features.json`,
     data: 'app/data/data.json',
     seed: 'app/data/seed.json',
   };
@@ -189,7 +189,7 @@ function appJsonContents(name, frameworkRel, stack, mdeRel, workbenchRel) {
     navigation: {
       'Application Specs': { Requirements: 'specs/requirements', Design: 'specs/design', Architecture: 'specs/architecture' },
       Work: 'work',
-      'MDE Framework': { Docs: `${mdeRel}/docs`, Method: `${mdeRel}/method` },
+      'MDE Framework': { Docs: docsRel, Method: methodRel },
     },
     views: {
       Requirements: `${workbenchRel}/views/requirements.md`,
@@ -277,6 +277,7 @@ export function createApp(opts) {
   const name = opts.name?.trim() || path.basename(project);
   const frameworkRel = relFrameworkPath(project, frameworkDir);
   const knowledgeDir = resolveMdeDirectory(frameworkDir);
+  const knowledgeRel = relFrameworkPath(project, knowledgeDir);
   const workbenchRel = relFrameworkPath(project, workbenchRoot);
   const version = frameworkVersion(frameworkDir);
   const created = [];
@@ -299,7 +300,7 @@ export function createApp(opts) {
   fs.cpSync(sourceMethod, targetMethod, { recursive: true, force: false, errorOnExist: true });
   created.push('method/');
 
-  write('app/workbench.json', JSON.stringify(appJsonContents(name, frameworkRel, opts.stack, 'method', workbenchRel), null, 2) + '\n');
+  write('app/workbench.json', JSON.stringify(appJsonContents(name, frameworkRel, opts.stack, 'method', `${knowledgeRel}/docs`, workbenchRel), null, 2) + '\n');
   write('mde.json', JSON.stringify({
     type: 'mde',
     specs: './specs',
