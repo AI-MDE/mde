@@ -46,7 +46,7 @@ async function freshServer() {
     // closeAllBundles) as well as the HTTP server — without this, each test leaks a permanent
     // recursive filesystem watcher per project it built, keeping the event loop alive forever
     // (the same failure mode test-server.js's own close() was written to avoid).
-    close: () => new Promise((resolve) => server.close(() => { closeAllBundles(); resolve(); })),
+    close: async () => { await closeAllBundles(); await new Promise(resolve => server.close(resolve)); },
   };
 }
 
@@ -162,7 +162,7 @@ test("getOrBuildBundle caches per project: a second request for the same project
     assert.equal(cachedBundleCount(), 1);
     assert.equal(first, second, "same bundle instance, not rebuilt");
   } finally {
-    closeAllBundles();
+    await closeAllBundles();
     app.cleanup();
   }
 });

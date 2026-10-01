@@ -98,7 +98,9 @@ test("createApp: a minimal call (no stack/strategy/architecture/requirements/goa
   assert.equal(appJson.Application.name, path.basename(dir));
   assert.ok(!("stack" in appJson.Application), "no stack selected -> no stack field at all");
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, "mde.json"), "utf8"));
-  assert.deepEqual(Object.keys(manifest).sort(), ["app", "method", "specs", "type", "work"]);
+  assert.deepEqual(Object.keys(manifest).sort(), ["app", "mde", "method", "specs", "type", "work"]);
+  const packageJson = JSON.parse(fs.readFileSync(path.join(FRAMEWORK_DIR, "package.json"), "utf8"));
+  assert.deepEqual(manifest.mde, { createdWith: packageJson.version, methodBasedOn: packageJson.version });
   assert.ok(fs.existsSync(path.resolve(dir, manifest.method, "bootstrap.md")));
 });
 

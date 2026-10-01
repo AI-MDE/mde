@@ -6,9 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
 import { execFileSync } from "node:child_process";
-import { createRoutes } from "../../../runtime/api.ts";
-import { buildContext } from "../../src/server/context.ts";
-import { createDesignRoutes } from "../../src/server/dispatch.ts";
+import { getOrBuildBundle, reloadBundle } from "../../src/server/project-bundle.ts";
 import { repositoryRoot } from "../../../paths.mjs";
 
 // The REAL repositoryRoot paths.mjs computes for production (main.ts), not a second, independent
@@ -108,19 +106,20 @@ export async function startTestServer(appDir, envOverrides = {}) {
   const previousOverrides = {};
   for (const [k, v] of Object.entries(overrides)) { previousOverrides[k] = process.env[k]; process.env[k] = v; }
   try {
-    const ctx = await buildContext({ app: path.join(appDir, "mde.json") }, REPO_ROOT);
-    const designRoutes = createDesignRoutes(ctx);
-    const server = http.createServer(createRoutes(ctx, designRoutes));
+    const manifest = path.join(appDir, "mde.json");
+    const bundle = await getOrBuildBundle(manifest, {}, REPO_ROOT);
+    const ctx = bundle.ctx;
+    const server = http.createServer(bundle.handleRequest);
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     const { port } = server.address();
     return {
       baseUrl: `http://127.0.0.1:${port}`,
-      ctx,
+      ctx, bundle,
       // Closes both the HTTP server AND the LiveReloadService's fs.watch handle — without the
       // latter, each server started in this process leaks one permanent recursive filesystem
       // watcher that keeps the process's event loop alive forever, which is what turned a normal
       // few-second e2e run into a multi-hour hang the one time all 6 servers piled up in one run.
-      close: () => new Promise((resolve) => { designRoutes.liveReload?.close(); server.close(resolve); }),
+      close: async () => { await reloadBundle(manifest); await new Promise(resolve => server.close(resolve)); },
     };
   } finally {
     process.env.MDE_STARTUP_COUNTER_FILE = previousCounterFile;
