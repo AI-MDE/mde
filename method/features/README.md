@@ -1,6 +1,6 @@
 # Method Features
 
-A Method Feature supplies reusable engineering obligations to one or more output Targets. It is distinct from an application feature such as audit or versioning declared on a semantic concept.
+A Method Feature supplies reusable engineering obligations to one or more output Targets. It is distinct from an Aspect such as audit or versioning attached to a model object. Aspects are defined independently by the [Aspect catalog](../metamodel/aspects.json); Method Features do not own that vocabulary.
 
 ## Definition
 

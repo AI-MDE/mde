@@ -25,6 +25,10 @@ The MDE Meta-Model is an OKF knowledge bundle. Type definitions are flat: `type:
 - [🔨 Current Work](current-work.md) — The bounded work currently being performed toward a Goal.
 - [🧭 Strategy](strategy.md) — Reusable guidance describing how a goal or declared behavior should be approached.
 
+## Attached concerns
+
+- [🧷 Aspect](aspect.md) — A configurable concern attached to a repository/model object; see the [catalog](aspects.json).
+
 ## Architecture and Design concepts
 
 - [🏗️ Architecture](architecture.md) — A durable engineering decision or constraint affecting multiple features, components, or future changes.

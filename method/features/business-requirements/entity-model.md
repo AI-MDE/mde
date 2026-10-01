@@ -7,12 +7,7 @@ impacts:
   - business-requirements
   - persistence-design
   - persistence
-# aspects this feature owns — each `<name> | <declaredAt>`. The compiler gathers
-# these across all features into aspects-catalogue.json (the derived, single-source
 # vocabulary); a source template (e.g. the entity template) references the catalogue
-# for the aspects declaredAt its own kind. See features/README.md "Aspects".
-aspects:
-  - soft-deactivation | entity
 default: n/a
 ---
 
@@ -207,20 +202,19 @@ template with vague fields is not a real domain model.
   · when: AI review
 
 - Does every aspect an entity declares in `## Aspects` resolve to a **known aspect** — one
-  a feature owns (in `aspects-catalogue.json`)? An unrecognized aspect (a typo, or a concept
+  defined independently in `method/metamodel/aspects.json`? An unrecognized aspect (a typo, or a concept
   no feature implements) is silently ineffective, so it is a defect.
-  · evidence: entity `## Aspects` vs. `targets/aspects-catalogue.json`
+  · evidence: entity `## Aspects` vs. `method/metamodel/aspects.json`
   · when: static
 
 Verification predicate (specification for a future collector; not executable):
 
 ```text
-# Aspect validity: an entity may only declare aspects that a FEATURE OWNS. The known set
-# is aspects-catalogue.json (compiled from features' `aspects:` declarations); $item.aspectsValid
+# Aspect validity: an entity may only declare aspects that its applicable Aspect catalog defines. The known set
 # / $item.unknownAspects are decided model-side against it. An unknown aspect does nothing
 # downstream (no feature realizes it) — catching it here stops silent no-ops (a typo like
 # "audit-traill", or a concept the app expects but no feature implements).
 WHEN  $item.path MATCHES "specs/requirements/entities/[^/]+\.md$"
 THEN  $item.aspectsValid IS "true"
-  ELSE "entity declares unknown aspect(s): ${$item.unknownAspects} — not owned by any feature (see aspects-catalogue.json). Use a known aspect, fix the typo, or add a feature that owns this aspect."
+  ELSE "entity declares unknown aspect(s): ${$item.unknownAspects} — not defined in the applicable Aspect catalog (see method/metamodel/aspects.json). Use a known aspect, fix the typo, or define the aspect and its allowed attachment scopes in the applicable Aspect catalog."
 ```

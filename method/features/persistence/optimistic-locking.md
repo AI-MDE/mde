@@ -7,8 +7,6 @@ impacts:
   - persistence
   - persistence-design
   - api
-aspects:
-  - optimistic-locking | entity
 default: n/a
 ---
 

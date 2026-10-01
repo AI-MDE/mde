@@ -6,8 +6,6 @@ origin: mde
 impacts:
   - persistence-design
   - persistence
-aspects:
-  - surrogate-key | entity
 default: n/a
 ---
 

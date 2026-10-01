@@ -6,8 +6,6 @@ origin: mde
 impacts:
   - persistence
   - persistence-design
-aspects:
-  - audit-trail | entity
 default: n/a
 ---
 

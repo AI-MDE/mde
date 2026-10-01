@@ -10,8 +10,6 @@ impacts:
   - persistence
   - web-ui
   - testing
-aspects:
-  - credential | entity
 default: n/a
 ---
 

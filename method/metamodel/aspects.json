@@ -1,8 +1,8 @@
 {
-  "type": "feature-catalog",
+  "type": "aspect-catalog",
   "version": "0.1",
-  "description": "Reusable MDE features that can be selected and configured on semantic model concepts.",
-  "features": [
+  "description": "Reusable aspects that can be attached to repository/model objects and configured according to their applicability.",
+  "aspects": [
     {
       "name": "audit",
       "label": "Auditing",

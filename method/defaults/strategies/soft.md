@@ -30,8 +30,8 @@ through the project manifest. Cover the relevant operation, rule-enforcement,
 persistence, API, interaction, and integration concerns; do not create artifacts
 for concerns outside the scope.
 
-For each feature/aspect required by the scoped requirements, design how it is
-implemented in the selected runtime or stack, following Feature realization in
+For each aspect required by the scoped requirements, design how it is
+implemented in the selected runtime or stack, following Aspect realization in
 the design meta-model. Inspect actual support and declaration-to-execution wiring;
 do not equate catalog membership with implementation. Reuse a suitable shared
 mechanism or specify the missing implementation, its configuration, enforcement
