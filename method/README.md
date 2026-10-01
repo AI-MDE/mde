@@ -22,9 +22,9 @@ The manifest is a map, not a duplicate source of project knowledge.
 
 ## Work execution context
 
-`work/goal.md` records the intended result. `work/current.md` references the selected Method-owned Strategy and records current execution context. There is no separate Objective layer.
+`work/goal.md` records the intended result. `work/current/` is the Current Work: its `README.md` (type `current-work`) references the selected Method-owned Strategy and records current execution context. There is no separate Objective layer.
 
-Current status, notes, reviews, and logs may live under `work/current/`; completed execution context may be preserved under `work/history/`. Provenance and inferred/confirmed status belong in Work. Git remains authoritative for version and release history.
+Current status, notes, reviews, and logs also live under `work/current/`; completed execution context may be preserved under `work/history/`. Provenance and inferred/confirmed status belong in Work. Git remains authoritative for version and release history.
 
 ## Specs — durable application knowledge
 
@@ -57,7 +57,7 @@ Strategies do not need to prescribe a linear workflow. They may control events o
 
 Architecture is the complementary structural realization: it records durable structural decisions and constraints. **Architecture constrains behavior; Strategy guides behavior.** A Strategy may discover or refine Architecture, but must not silently override an established architectural decision.
 
-Reusable Strategy choices live under `defaults/strategies/`. During project initialization, a user may select or confirm one of those defaults. Work records a reference to the selected definition in `work/current.md`; the definition remains in Method.
+Reusable Strategy choices live under `defaults/strategies/`. During project initialization, a user may select or confirm one of those defaults. Work records a reference to the selected definition in `work/current/README.md`; the definition remains in Method.
 
 ## Defaults — selection catalogs only
 
@@ -109,7 +109,6 @@ MDE installation.
 - `commands/` — optional named user intents.
 - `metamodel/` — definitions and structure of knowledge concepts.
 - `defaults/` — selectable catalogs, including Strategies, Architecture choices, and Technology Stacks.
-- `tools/` — executable Method utilities.
 - `markdown-dsl.md` — representation rules for Markdown specification concepts.
 
 There is no separate universal Workflow or Rules layer. Project behavior is controlled by the selected Method-owned Strategy.

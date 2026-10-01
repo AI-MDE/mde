@@ -173,14 +173,21 @@ npm install -g @ai-mde/mde@latest
 
 Updating MDE must never silently replace an application's `method/` directory.
 
-A later Method-upgrade workflow should compare the application Method with the canonical Method supplied by the installed MDE version and let the user review and merge changes explicitly. Possible commands are:
+To bring an application up to the installed MDE, run this from the application (or pass its path):
 
 ```bash
-mde method compare
-mde method update
+mde update-app --dry-run   # show what would change, write nothing
+mde update-app             # apply it
 ```
 
-These commands are design targets, not current command commitments.
+`update-app` compares each file of the application's `method/` with the Method the installed MDE ships and with a baseline recorded when the file was installed (`method/.mde-method.json`):
+
+- A file MDE changed and the application did not is updated, and a file MDE added is added.
+- A file the application changed is **never overwritten**. If MDE changed it too, or the application has no baseline to tell, upstream's version is saved beside a report in `work/current/method-update/` so the user can review and merge.
+- Layout files that newer versions expect (for example `work/current/README.md`, `work/current/questions.md`, `specs/README.md`) are created when missing, and an older `work/current.md` is moved to `work/current/README.md`.
+- Only the files the update touched are committed (use `--no-commit` to skip).
+
+It never calls an AI. When something changed it prints a prompt to give your AI so it can assess the impact on the application.
 
 ## Release packaging requirements
 

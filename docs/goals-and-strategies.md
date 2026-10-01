@@ -8,7 +8,7 @@ A Goal describes the result the user wants to achieve. Record it in `work/goal.m
 
 ## Current Work
 
-`work/current.md` records current execution context and references the selected Strategy. Work also holds status, notes, reviews, evidence, and history. There is no required Objective, Phase, or Work Package layer.
+`work/current/README.md` records current execution context and references the selected Strategy. Work also holds status, notes, reviews, evidence, and history. There is no required Objective, Phase, or Work Package layer.
 
 Keep evidence status, including inferred and confirmed knowledge, in Work with a reference to the affected concept. Specs contain the resulting application knowledge, not work-source-status annotations.
 

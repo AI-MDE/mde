@@ -28,4 +28,4 @@ Requirements capture needed behavior and features. During design, AI determines 
 
 ## Browse the result
 
-Use Workbench to inspect Specs and Work. Tool settings live in App's `workbench.json`; they are separate from the root locator. See the [documentation index](README.md) and [tools reference](../tools/README.md).
+Use Workbench to inspect Specs and Work. The Workbench needs no settings file; an application may add `app/workbench.json` to override its defaults, separate from the root locator. See the [documentation index](README.md) and [tools reference](../tools/README.md).

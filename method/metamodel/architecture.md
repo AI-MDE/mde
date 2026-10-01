@@ -61,15 +61,13 @@ A small application may consolidate its architecture decisions into `specs/archi
 
 ## Diagrams
 
-Every application must maintain the following diagrams, in a text-based, version-controllable format where practical so they live alongside and stay consistent with the specifications and code they describe:
+Every application must maintain the following [Diagrams](diagram.md). Each kind's definition says what it shows, who owns it, where it lives, and how to keep it current:
 
-- Architecture diagram — the system's components/layers and their dependencies.
-- Use-case diagram — actors and the use cases they perform.
-- Logical Data Model (LDM) — business entities and their relationships, independent of storage technology.
-- Physical Data Model (PDM) — the persisted representation, when persistent structured data exists.
-- Interaction diagram(s) — sequence/flow of key use-case scenarios across relevant system boundaries.
-- Business state-transition diagram(s) — lifecycle states, events or operations, and guards for entities or workflows with meaningful states; owned by Requirements.
+- [Architecture diagram](architecture-diagram.md) — the system's components/layers and their dependencies.
+- [Use-case diagram](use-case-diagram.md) — actors and the use cases they perform.
+- [Logical Data Model](logical-data-model-diagram.md) — business entities and their relationships, independent of storage technology.
+- [Physical Data Model](physical-data-model-diagram.md) — the persisted representation, when persistent structured data exists.
+- [Interaction diagram(s)](interaction-diagram.md) — sequence/flow of key use-case scenarios across relevant system boundaries.
+- [Business state-transition diagram(s)](state-transition-diagram.md) — lifecycle states, events or operations, and guards for entities or workflows with meaningful states.
 
-Create them at the same time as the first relevant architecture and design specifications and update them whenever a change affects what they depict.
-
-Place use-case diagrams, the LDM, and business state-transition diagrams in `requirements/diagrams.md`. Place system component/dependency diagrams in `architecture/diagrams.md`, and design-level diagrams (such as the PDM and page/navigation diagrams) in `design/diagrams.md`, consistent with `structure.md`. Technical component lifecycle diagrams belong to Architecture or Design according to the concern they describe. Reference Requirements business lifecycle diagrams rather than maintaining duplicate copies in Architecture or Design.
+Create each at the same time as the first relevant architecture and design specifications and update it whenever a change affects what it depicts.

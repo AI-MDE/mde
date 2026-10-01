@@ -10,7 +10,7 @@ This is the entry point for an AI agent working with an MDE initiative.
    - Resolve Method and its Meta-model through the `method` path rather than declaring the Meta-model separately in `mde.json`.
    - **If `mde.json` does not exist**, treat the initiative as new or not yet migrated and help establish the MDE context before normal work proceeds.
 2. Resolve the Method from the manifest and use its Meta-model to interpret Specs.
-3. Inspect Work for the current Goal, selected Strategy, execution context, and history needed for the request.
+3. Inspect Work for the current Goal (`work/goal.md`), selected Strategy and execution context (`work/current/README.md`, with status, notes, and reviews alongside it), and history needed for the request.
    - Work selects or references a Strategy defined by Method; it does not own the reusable Strategy definition.
    - If no Strategy has been selected for current Work, help the user select an appropriate Strategy from Method before performing consequential engineering activities.
 4. Read only the Specs, App artifacts, and other context needed by the selected Strategy, current Goal, current state, and user's request.

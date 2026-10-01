@@ -134,11 +134,11 @@ workspace/
     customer.md
 ```
 
-`app/specs/README.md` declares:
+`project/specs/README.md` declares:
 
 ```yaml
 ---
-type: requirements
+type: specs
 model: ../../mde/method/metamodel
 ---
 ```

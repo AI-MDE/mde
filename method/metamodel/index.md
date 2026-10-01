@@ -19,10 +19,20 @@ The MDE Meta-Model is an OKF knowledge bundle. Type definitions are flat: `type:
 - [👤 Role](role.md) — A business responsibility or actor classification relevant to permissions and use cases.
 - [DIA Diagram](diagram.md) — A version-controlled visual view of knowledge whose semantics remain owned by the concepts it depicts.
 
+## Diagram kinds
+
+- [🏗️ Architecture Diagram](architecture-diagram.md) — The system's components or layers and the dependencies between them.
+- [🎯 Use-Case Diagram](use-case-diagram.md) — The actors of the application and the use cases each performs.
+- [🧩 Logical Data Model Diagram](logical-data-model-diagram.md) — Business entities and their relationships, independent of storage technology.
+- [🗄️ Physical Data Model Diagram](physical-data-model-diagram.md) — The persisted representation of the business entities in the selected persistence technology.
+- [🔄 Interaction Diagram](interaction-diagram.md) — The sequence or flow of a key use-case scenario across the relevant system boundaries.
+- [🔀 State-Transition Diagram](state-transition-diagram.md) — The lifecycle states of an entity or workflow, with the events or operations and guards that move it between them.
+
 ## Work and behavior concepts
 
 - [🎯 Goal](goal.md) — The result the user is ultimately trying to achieve.
 - [🔨 Current Work](current-work.md) — The bounded work currently being performed toward a Goal.
+- [❓ Questions](questions.md) — Open questions about the work, with the user's answers and the defaults assumed until they answer.
 - [🧭 Strategy](strategy.md) — Reusable guidance describing how a goal or declared behavior should be approached.
 
 ## Architecture and Design concepts

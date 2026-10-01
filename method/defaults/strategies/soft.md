@@ -4,7 +4,7 @@
 
 Provide a lightweight, momentum-first project methodology for solo work, prototypes, and exploration, where the cost of a formal gate would outweigh its value. Prefer moving forward and surfacing gaps as they're found over stopping to satisfy a control up front.
 
-Work references this Method-owned Strategy from `work/current.md`. Follow this definition while it is selected; record initiative-specific decisions and execution evidence in Work.
+Work references this Method-owned Strategy from `work/current/README.md`. Follow this definition while it is selected; record initiative-specific decisions and execution evidence in Work.
 
 ## Control principle
 
@@ -61,7 +61,7 @@ optional; code alone is not the record of a material design decision.
 Reuse existing semantic runtime capabilities and resolved designs where they fit.
 Check that the design covers the requirements, failure cases, and architecture
 constraints. Surface missing business policy rather than inventing it as a design
-choice. Keep provenance, unresolved alternatives, and questions in Work, with no
+choice. Keep provenance and unresolved alternatives in Work, and open questions in `work/current/questions.md`, with no
 back-references from concept Notes.
 
 ## Architecture and technology control
@@ -74,11 +74,27 @@ Resolve architecture and stack choices into Specs using [Architecture](../../met
 
 Build incrementally against the available Requirements, performing the applicable design work described above as the implementation takes shape. When a material decision gets embedded implicitly in code because nothing else decided it, surface that decision to the user rather than letting it stand as an unstated assumption.
 
+## Step control
+
+A step is a completed unit of work within an Activity: a set of requirements captured, a concept designed, a feature built, a defect fixed. At the end of every step:
+
+1. Verify what the step produced (see Verification control).
+2. Commit it to Git with a message that says what the step did. Commit small and often; do not batch several steps into one commit.
+
+If verification finds a problem, fix it or record it before committing. A commit that knowingly includes a recorded gap says so in its message.
+
 ## Verification control
 
-Verify what matters for the current risk, not everything. A quick manual check or a smoke test is enough for low-stakes, easily-reversible work; add real tests where a mistake would be expensive or hard to notice. No mandated tool, coverage threshold, or report format — the project may adopt one (Cucumber, a unit runner, or nothing formal yet) whenever it's worth the overhead.
+Verify at the end of every step, and verify what matters for the current risk, not everything. A quick manual check or a smoke test is enough for low-stakes, easily-reversible work; add real tests where a mistake would be expensive or hard to notice. No mandated tool, coverage threshold, or report format — the project may adopt one (Cucumber, a unit runner, or nothing formal yet) whenever it's worth the overhead.
 
 Record a verification finding somewhere visible (even just `work/current/status.md`) rather than fixing it silently and forgetting it happened.
+
+## Testing instructions
+
+- Record how to run the project's tests (the command, and any setup such as a database) in the project's Technology knowledge, so a person or an AI can run them without asking.
+- Before committing a step, run the tests that cover what the step changed. Before a release, run the complete suite.
+- Add or update a test for new behavior when a mistake would be expensive or hard to notice. A manual check is enough for low-stakes work; record what was checked.
+- A failing test is a finding: fix it or record it. Do not delete or weaken a test to get a pass.
 
 ## Review control
 
@@ -89,6 +105,16 @@ Review is optional and lightweight: a quick look and a go/no-go is enough where 
 Before release: the user has looked at what's shipping and said go, and nothing known-broken is left unmentioned. This is the one non-negotiable gate in this Strategy — moving fast elsewhere should never mean releasing something the user hasn't actually seen.
 
 Git is authoritative for release/version history. Do not duplicate Git release history as a separate MDEX record.
+
+## Release instructions
+
+To release (`/release`):
+
+1. Make sure every step is committed and the working tree is clean.
+2. Run the complete test suite and look at the result.
+3. Show the user what is shipping, meaning what changed since the last release and anything known to be broken, and get an explicit go.
+4. Tag the released commit in Git with the version, adding release notes when they help. The tag is the record; do not repeat it elsewhere.
+5. Tell the user what was released and under which tag.
 
 ## Work and durable knowledge
 

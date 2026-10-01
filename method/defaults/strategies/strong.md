@@ -4,7 +4,7 @@
 
 Provide a stringent, specification-driven project methodology for teams that want explicit control, review, traceability, and verification before consequential work proceeds.
 
-Work references this Method-owned Strategy from `work/current.md`. Follow this definition while it is selected; record initiative-specific decisions and execution evidence in Work.
+Work references this Method-owned Strategy from `work/current/README.md`. Follow this definition while it is selected; record initiative-specific decisions and execution evidence in Work.
 
 ## Control principle
 
@@ -30,7 +30,7 @@ Once Architecture and Technology Stack are selected, resolve the applicable pres
 Before requirements are treated as ready for dependent design or implementation:
 
 - relevant requirements are captured in Specs;
-- material unresolved questions are visible; and
+- material unresolved questions are visible in `work/current/questions.md`; and
 - the user has reviewed or explicitly accepted the requirements for the intended scope.
 
 Requirements may continue to evolve after work proceeds.
@@ -48,7 +48,7 @@ runtime capabilities and resolved designs where they fit.
 Check requirement coverage, normal and failure behavior, consistency between
 contracts, and architecture conformance. Surface missing business policy rather
 than inventing it as a design choice. Record selected realizations in Specs and
-provenance, unresolved alternatives, and questions in Work, with no back-references
+provenance and unresolved alternatives in Work, and open questions in `work/current/questions.md`, with no back-references
 from concept Notes.
 
 For each feature/aspect required by the scoped requirements, design how it is
@@ -100,7 +100,18 @@ Before building or generating application functionality for a scope:
 
 Generated or modified implementation must remain consistent with the applicable Specs.
 
+## Step control
+
+A step is a completed unit of work within an Activity: a set of requirements captured, a concept designed, a feature built, a defect fixed. At the end of every step:
+
+1. Verify what the step produced (see Verification control), and record the evidence.
+2. Commit it to Git with a message that says what the step did and which Specs or concepts it touched. Commit each step separately; do not batch steps into one commit.
+
+Do not commit a step as complete while its verification is failing or missing. If the user explicitly waives this, record the waiver with the current work and say so in the commit message.
+
 ## Verification control
+
+Verify the result at the end of every step.
 
 Before verification:
 
@@ -109,6 +120,12 @@ Before verification:
 - an artifact or running result exists to verify where applicable.
 
 Record material verification findings and resolve failures in the concept or implementation that owns the issue rather than hiding the failure with compensating metadata.
+
+### Testing instructions
+
+- Document the command that runs each test category and the command that runs the complete suite, including any setup such as a database. Record them in the project's Technology Specs so a person or an AI can run them without asking.
+- At the end of every step, run the tests that cover the step's scope. Before a release, run the complete suite and keep its reports.
+- A failing, skipped, or missing required test is a finding: fix it or record it. Do not delete, skip, or weaken a test to get a pass.
 
 ### Behavioral testing (Cucumber)
 
@@ -145,6 +162,18 @@ Before release:
 - current work is consistent with the project Goal and applicable Specs.
 
 Git is authoritative for release/version history. Do not duplicate Git release history as a separate MDEX record.
+
+## Release instructions
+
+To release (`/release`):
+
+1. Make sure every step is committed and the working tree is clean.
+2. Check the release controls above against the applicable Specs and the verification evidence, and make any gap visible to the user.
+3. Run the complete test suite and keep its reports.
+4. Confirm the required review is complete and that blocking findings are resolved or explicitly accepted by the user.
+5. Get the user's explicit go for the release scope. Never infer it.
+6. Tag the released commit in Git with the version and release notes. The tag is the record; do not repeat it elsewhere.
+7. Tell the user what was released and under which tag. Completed Current Work that is worth keeping may then be preserved under `work/history/`.
 
 ## Work and durable knowledge
 
