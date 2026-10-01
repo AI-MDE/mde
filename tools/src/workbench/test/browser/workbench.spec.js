@@ -34,8 +34,10 @@ test("the Workbench UI loads with no console errors and lists the fixture's own 
 // read as UTF-8 text server-side, HTML-escaped, sent to the client as a large blob, then set as
 // .innerHTML and run through several DOM-processing passes. This drives the real click a user
 // would make and asserts it resolves promptly with a plain "binary file" notice, not a hang.
-test("clicking a .png in the tree shows a binary-file notice promptly, without hanging", async ({ page }) => {
-  const pngBytes = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108020000009077053d0000000a49444154789c6360000002000100feff030000000049454e44ae426082", "hex");
+test("clicking a .png in the tree shows the image promptly, without hanging", async ({ page }) => {
+  // A genuinely decodable 1x1 PNG (the browser has to actually render it, unlike the byte-level
+  // server tests where any bytes with the .png extension will do).
+  const pngBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
   const wb = await bootWorkbench({ withGit: false });
   wb.app.write("specs/screenshot.png", pngBytes);
   try {
@@ -59,7 +61,9 @@ test("clicking a .png in the tree shows a binary-file notice promptly, without h
     // A generous ceiling well above normal doc-load latency but far below "hung" — the bug this
     // guards against didn't crash the tab, it made it take a long time (multi-second-plus on a
     // real binary file) doing avoidable work (see the comment above).
-    await expect(page.locator("#doc")).toContainText(/binary file/i, { timeout: 5_000 });
+    const image = page.locator("#doc img");
+    await expect(image).toBeVisible({ timeout: 5_000 });
+    await expect.poll(() => image.evaluate((el) => el.complete && el.naturalWidth), { timeout: 5_000 }).toBeGreaterThan(0);
     const elapsed = Date.now() - start;
 
     expect(elapsed, `loading the .png took ${elapsed}ms — expected a fast, small response`).toBeLessThan(5_000);

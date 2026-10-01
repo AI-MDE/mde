@@ -1,6 +1,6 @@
 # Work Summary(View)
 
-[New Review](#new-review)
+[New Review](#new-review) [Release Current](#release-current)
 
 {{workstatus:work}}
 

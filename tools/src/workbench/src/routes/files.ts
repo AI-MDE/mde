@@ -15,6 +15,17 @@ export async function handleFileRoutes(req: IncomingMessage, res: ServerResponse
     send(res, 200, result);
     return true;
   }
+  // Raw bytes of an image file, for the doc viewer's inline preview. Image types only (anything
+  // else 404s); "sandbox" + nosniff keep a directly-opened .svg from running script.
+  if (req.method === "GET" && url.pathname === "/api/file-raw") {
+    const requested = url.searchParams.get("path");
+    if (!requested) { send(res, 400, { error: "path is required" }); return true; }
+    const image = fileService.readImage(requested);
+    if (!image) { send(res, 404, { error: "Not found" }); return true; }
+    res.writeHead(200, { "content-type": image.contentType, "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "sandbox" });
+    res.end(image.buffer);
+    return true;
+  }
   if (req.method === "PUT" && url.pathname === "/api/file") {
     const requested = url.searchParams.get("path");
     if (!requested) { send(res, 400, { error: "path is required" }); return true; }

@@ -19,7 +19,17 @@ export function updateCurrentUserToggleLabel() {
   const toggle = document.getElementById("currentUserToggle");
   if (!toggle) return;
   const user = loadCurrentUser();
-  toggle.textContent = user.name || user.role ? `${user.name || "(no name)"}${user.role ? " · " + user.role : ""}` : "Set user";
+  if (!user.name && !user.role) {
+    toggle.innerHTML = `<span class="user-avatar user-avatar-empty" aria-hidden="true">&#128100;</span><span class="user-meta"><span class="user-name">Set user</span></span>`;
+    return;
+  }
+  const label = user.name || user.role;
+  const words = label.trim().split(/\s+/);
+  const initials = (words.length > 1 ? words[0][0] + words[words.length - 1][0] : label.slice(0, 2)).toUpperCase();
+  let hash = 0;
+  for (const ch of label) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+  toggle.innerHTML = `<span class="user-avatar" aria-hidden="true" style="background:hsl(${hash} 55% 42%)">${escapeHtml(initials)}</span>`
+    + `<span class="user-meta"><span class="user-name">${escapeHtml(user.name || "(no name)")}</span>${user.role ? `<span class="user-role">${escapeHtml(user.role)}</span>` : ""}</span>`;
 }
 
 let assistContext = {};
@@ -338,12 +348,28 @@ export function initAiAssist() {
   const body = document.getElementById("aiAssistBody");
   if (!toggle || !panel || !body) return;
   initAiAssistResizer(panel);
-  toggle.addEventListener("click", () => {
-    if (!panel.hidden) { panel.hidden = true; return; }
+  const openPanel = () => {
     body.innerHTML = assistPanelHtml();
     wireAssistPanel(body);
     panel.hidden = false;
     document.getElementById("aiAssistInput")?.focus();
+  };
+  toggle.addEventListener("click", () => {
+    if (!panel.hidden) { panel.hidden = true; return; }
+    openPanel();
+  });
+  // Command links in a page (e.g. the Work view's "Release Current") send a Method command to
+  // the AI as if typed: open the panel if needed, then submit the question through its own form.
+  document.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest("a[data-ai-command], a[href='#release-current']") : null;
+    if (!link) return;
+    event.preventDefault();
+    const command = link.dataset.aiCommand || "/release";
+    if (panel.hidden) openPanel();
+    const input = document.getElementById("aiAssistInput");
+    if (!input) return;
+    input.value = command;
+    document.getElementById("aiAssistForm")?.requestSubmit();
   });
 }
 

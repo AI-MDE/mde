@@ -134,7 +134,7 @@ test("/ai/cancel returns cancelled:false for an unknown requestId over real HTTP
 // which then set the whole thing as .innerHTML — slow, and the actual cause of "the Workbench
 // hangs for a while" on a .png with no other explanation. See FileService.ts's own
 // BINARY_EXTENSIONS comment for the fix.
-test("GET /api/file on a .png returns a small binary-file notice instead of decoding it as text", async () => {
+test("GET /api/file on a .png returns a small image preview instead of decoding it as text", async () => {
   const app = makeTestApp();
   // A real (tiny) PNG — not just an arbitrary byte string — so this test fails honestly if a
   // future change starts sniffing content instead of trusting the extension.
@@ -144,15 +144,43 @@ test("GET /api/file on a .png returns a small binary-file notice instead of deco
   try {
     const result = await getJson(server.baseUrl, "/api/file?path=" + encodeURIComponent("specs/screenshot.png"));
     assert.equal(result.status, 200);
-    assert.equal(result.body.mode, "binary");
+    assert.equal(result.body.mode, "image");
     assert.equal(result.body.raw, "");
-    assert.match(result.body.html, /binary file/i);
+    assert.match(result.body.html, /<img [^>]*src="\/api\/file-raw\?path=specs%2Fscreenshot\.png/);
     assert.match(result.body.html, new RegExp(String(pngBytes.length)));
     // The whole point, made precise rather than size-relative (the fixture's PNG is tiny, so a
     // ratio-based check would pass by accident): the response's HTML must not contain the PNG's
     // own magic-number byte sequence re-encoded as text/mojibake anywhere — a regression back to
     // reading it as UTF-8 would leak fragments of the decoded (and then HTML-escaped) bytes here.
     assert.ok(!result.body.html.includes("PNG"), "the PNG's own text-visible signature bytes must not appear in the response — mode:binary must mean the file was never decoded as text");
+  } finally { await server.close(); app.cleanup(); }
+});
+
+test("GET /api/file on a non-image binary file (.pdf) still returns the binary-file notice", async () => {
+  const app = makeTestApp();
+  app.write("specs/doc.pdf", Buffer.from("255044462d312e340a", "hex"));
+  const server = await startTestServer(app.appDir);
+  try {
+    const result = await getJson(server.baseUrl, "/api/file?path=" + encodeURIComponent("specs/doc.pdf"));
+    assert.equal(result.status, 200);
+    assert.equal(result.body.mode, "binary");
+    assert.match(result.body.html, /binary file/i);
+  } finally { await server.close(); app.cleanup(); }
+});
+
+test("GET /api/file-raw serves image bytes with the right type, and refuses non-images and escapes", async () => {
+  const app = makeTestApp();
+  const pngBytes = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108020000009077053d0000000a49444154789c6360000002000100feff030000000049454e44ae426082", "hex");
+  app.write("specs/screenshot.png", pngBytes);
+  app.write("specs/doc.pdf", Buffer.from("255044462d312e340a", "hex"));
+  const server = await startTestServer(app.appDir);
+  try {
+    const ok = await fetch(server.baseUrl + "/api/file-raw?path=" + encodeURIComponent("specs/screenshot.png"));
+    assert.equal(ok.status, 200);
+    assert.equal(ok.headers.get("content-type"), "image/png");
+    assert.deepEqual(Buffer.from(await ok.arrayBuffer()), pngBytes);
+    assert.equal((await fetch(server.baseUrl + "/api/file-raw?path=" + encodeURIComponent("specs/doc.pdf"))).status, 404, "non-image files are not served raw");
+    assert.equal((await fetch(server.baseUrl + "/api/file-raw?path=" + encodeURIComponent("../../../../Windows/win.ini"))).status, 404, "paths outside the project are refused");
   } finally { await server.close(); app.cleanup(); }
 });
 

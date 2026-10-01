@@ -536,7 +536,9 @@ header {
   gap: 12px;
   min-width: 0;
   flex: 0 1 auto;
-  overflow: hidden;
+  /* Not overflow:hidden — it would clip the project switcher's dropdown menu. The title text
+     truncates via its own ellipsis rule (.header-left h1/p below). */
+  overflow: visible;
 }
 
 .header-title-block {
@@ -635,7 +637,7 @@ header p {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
+  margin-left: 0;
   margin-right: 16px;
   width: 480px;
   max-width: 50vw;
@@ -797,14 +799,69 @@ header p {
 }
 
 .current-user-toggle {
-  height: 32px;
-  padding: 0 10px;
+  height: 40px;
+  padding: 0 10px 0 4px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 20px;
   background: var(--bg-panel);
   font-size: 12px;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.user-avatar-empty { background: var(--bg-hover, #ddd); color: var(--muted); font-size: 16px; }
+.user-meta { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; min-width: 0; }
+.user-name { font-weight: 600; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-role { color: var(--muted); font-size: 11px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.app-logo { flex: 0 0 auto; border-radius: 7px; }
+
+/* Header project (folder) switcher: current folder + dropdown of registered projects. */
+.project-switcher { position: relative; flex: 0 1 auto; min-width: 0; }
+.project-switcher-btn {
+  display: flex; align-items: center; gap: 8px; height: 36px; max-width: 280px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--bg-panel);
+  color: var(--text); font-size: 13px; cursor: pointer;
+}
+.project-switcher-btn:hover { background: var(--bg-hover); }
+.project-switcher-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.project-switcher-menu {
+  position: absolute; top: 42px; left: 0; width: 340px; max-width: 90vw; z-index: 60;
+  background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.12); padding: 6px; display: flex; flex-direction: column; gap: 6px;
+}
+.project-switcher-menu[hidden] { display: none; }
+.project-switcher-list { max-height: 260px; overflow: auto; display: flex; flex-direction: column; }
+.project-switcher-item { display: flex; flex-direction: column; padding: 6px 8px; border-radius: 6px; color: var(--text); text-decoration: none; }
+.project-switcher-item:hover { background: var(--bg-hover); }
+.project-switcher-item.current { background: var(--bg-subtle); box-shadow: inset 3px 0 0 var(--accent, #4f46e5); }
+.project-switcher-name { font-size: 13px; font-weight: 600; }
+.project-switcher-path, .project-switcher-empty { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-switcher-empty { padding: 6px 8px; }
+.project-switcher-actions { display: flex; gap: 6px; border-top: 1px solid var(--border); padding-top: 6px; }
+.project-switcher-actions button, .project-switcher-form button {
+  flex: 1; height: 30px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-subtle); color: var(--text); font-size: 12px; cursor: pointer;
+}
+.project-switcher-actions button:hover, .project-switcher-form button:hover { background: var(--bg-hover); }
+.project-switcher-form { display: flex; flex-wrap: wrap; gap: 6px; }
+.project-switcher-form[hidden] { display: none; }
+.project-switcher-form input { flex: 1 1 200px; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-panel); color: var(--text); }
+.project-switcher-form button { flex: 0 0 48px; }
+.project-switcher-error { flex-basis: 100%; color: var(--danger, #b00020); font-size: 12px; }
 
 .current-user-popover {
   position: absolute;
@@ -863,15 +920,17 @@ header p {
   position: relative;
   flex: 0 1 auto;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   min-width: 0;
-  margin: 0 16px;
+  /* Right-aligned, immediately before the search box (which no longer pushes itself right). */
+  margin: 0 12px 0 auto;
 }
 .review-picker-btn {
   display: flex;
   align-items: center;
   gap: 10px;
   max-width: 420px;
+  min-width: 200px;
   width: max-content;
   height: 36px;
   padding: 0 12px;
@@ -6446,3 +6505,23 @@ a.spec-header-icon-type:hover .spec-header-type {
     max-width: 100vw;
   }
 }
+
+/* Inline image preview in the doc viewer (FileService.getFile, mode "image"). */
+.doc-image { margin: 0; }
+.doc-image img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; background: repeating-conic-gradient(#0000000d 0% 25%, transparent 0% 50%) 50% / 16px 16px; }
+.doc-image figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); }
+
+/* Command links in the Work view ("New Review", "Release Current"): plain markdown links styled as buttons. */
+#doc a[href="#new-review"],
+#doc a[href="#release-current"] {
+  display: inline-block;
+  margin: 0 8px 8px 0;
+  padding: 6px 14px;
+  background: var(--success);
+  color: var(--text-on-accent);
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+#doc a[href="#new-review"]:hover,
+#doc a[href="#release-current"]:hover { filter: brightness(0.95); }

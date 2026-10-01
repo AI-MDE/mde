@@ -29,6 +29,7 @@
       } catch (e) {}
     })();
   </script>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f46e5'/%3E%3Cpath d='M7 23V9h3.2L16 17.2 21.8 9H25v14h-3.2v-8.4l-5.8 8.2-5.8-8.2V23z' fill='white'/%3E%3C/svg%3E">
   <link href="/style.css" rel="stylesheet">
   <link href="/themes/okf.css" rel="stylesheet">
   <script src="/vendor/mermaid.min.js"></script>
@@ -41,10 +42,21 @@
   <header>
     <div class="header-left">
       <button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-expanded="true" title="Toggle navigation (Ctrl+B)">|||</button>
+      <svg class="app-logo" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="MDEX Workbench">
+        <rect width="32" height="32" rx="7" fill="#4f46e5"/>
+        <path d="M7 23V9h3.2L16 17.2 21.8 9H25v14h-3.2v-8.4l-5.8 8.2-5.8-8.2V23z" fill="#fff"/>
+      </svg>
       <div class="header-title-block">
         <h1>MDEX Workbench</h1>
-        <a href="/picker" title="Open another folder or create a project">Projects…</a>
         <p></p>
+      </div>
+      <div class="project-switcher">
+        <button id="projectSwitcherBtn" class="project-switcher-btn" type="button" aria-haspopup="true" aria-expanded="false">
+          <span class="project-switcher-icon" aria-hidden="true">&#128193;</span>
+          <span class="project-switcher-label">Select folder</span>
+          <span class="review-picker-chevron">&#9662;</span>
+        </button>
+        <div id="projectSwitcherMenu" class="project-switcher-menu" hidden></div>
       </div>
     </div>
     <div class="review-picker-wrap">
@@ -67,7 +79,7 @@
       <div id="searchResults" class="header-search-results"></div>
     </div>
     <div class="current-user-wrap">
-      <button id="currentUserToggle" class="current-user-toggle" type="button" title="Set current user/role — instance-data operations (List/Show/Edit, use-case runs) are role-gated">Set user</button>
+      <button id="currentUserToggle" class="current-user-toggle" type="button" title="Set current user/role — instance-data operations (List/Show/Edit, use-case runs) are role-gated"><span class="user-avatar user-avatar-empty" aria-hidden="true">&#128100;</span><span class="user-meta"><span class="user-name">Set user</span></span></button>
       <div id="currentUserPopover" class="current-user-popover" hidden>
         <label class="notes-field-label">Name<input id="currentUserName" class="roles-actor-name"></label>
         <label class="notes-field-label">Role<select id="currentUserRole" class="notes-select"></select></label>
@@ -390,6 +402,7 @@
     </div>
   </dialog>
 
+  <script type="module" src="/components/project-switcher.js"></script>
   <script src="/guide.js" defer></script>
   <script src="/app.js" defer></script>
 </body>

@@ -47,6 +47,13 @@ const escAttr = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ESCAPE_HTML_
 // list rather than reusing Files.ts's CONTENT_TYPES (that one is about which content-type header
 // to send for a STATIC ASSET request; this one is about which extensions must never be decoded as
 // text at all, a narrower and more safety-critical question).
+// Image types the doc viewer previews inline (via GET /api/file-raw, see readImage()) instead of
+// the generic binary-file notice. A subset of BINARY_EXTENSIONS — still never decoded as text.
+const IMAGE_CONTENT_TYPES: Record<string, string> = {
+  ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+  ".webp": "image/webp", ".bmp": "image/bmp", ".ico": "image/x-icon", ".svg": "image/svg+xml",
+};
+
 const BINARY_EXTENSIONS = new Set([
   ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".svg",
   ".pdf", ".zip", ".gz", ".tar",
@@ -67,9 +74,8 @@ const LIST_BLOCK_MAX_DEPTH = 8;
 const WORKSTATUS_BLOCK_RE = /\{\{workstatus:([^}]*)\}\}/gi;
 
 // specs/<folder> -> the concept type its .md/.json files are expected to declare, per
-// mde/method/metamodel/folder-catalog.json (itself generated from structure.md — see
-// that file's own $schema_note). Loaded once, relative to this file, since folder-catalog.json
-// is repo-wide method knowledge, not per-application config.
+// mde/method/metamodel/folder-catalog.json. Loaded once, relative to this file, since
+// folder-catalog.json is repo-wide method knowledge, not per-application config.
 let FOLDER_CATALOG_TYPES: Map<string, string> | null = null;
 function folderCatalogTypes(): Map<string, string> {
   if (FOLDER_CATALOG_TYPES) return FOLDER_CATALOG_TYPES;
@@ -316,16 +322,30 @@ export class FileService {
       );
     }
 
-    // questions.md is a Workbench-level, file-based elicitation feature (see
-    // workflow/rules/question-elicitation.md and /go) independent of the Project / Work Package
-    // model's own files. Only surfaced while a question is genuinely still open.
-    const questionsPath = `${folder}/questions.md`;
+    // Questions (method/metamodel/questions.md, /go): <work>/current/questions.md, with the older
+    // <work>/questions.md still honored. Only surfaced while a question is genuinely still open.
+    const questionsPath = [`${folder}/current/questions.md`, `${folder}/questions.md`]
+      .find((candidate) => this.safeProjectText(candidate) !== null) ?? `${folder}/current/questions.md`;
     const questionsText = this.safeProjectText(questionsPath);
     if (questionsText !== null && this.hasOpenQuestion(questionsText)) {
       parts.push(
         '<p class="workstatus-questions">'
         + `<a class="known-object" href="?path=${encodeURIComponent(questionsPath)}" data-workbench-file="${escAttr(questionsPath)}">Questions are waiting</a> — view and answer them.`
         + "</p>",
+      );
+    }
+
+    // The Current Work's status (<work>/current/status.md, created by init and kept up to date by
+    // the AI): shown in full under a "Status" heading, without its own frontmatter or H1 title.
+    const currentStatusPath = `${folder}/current/status.md`;
+    const currentStatusText = this.safeProjectText(currentStatusPath);
+    if (currentStatusText !== null) {
+      const statusBody = splitFrontmatter(currentStatusText).body.replace(/^\s*#\s+[^\n]*\n/, "").trim();
+      parts.push(
+        '<div class="workstatus-current">'
+        + `<h3><a class="known-object" href="?path=${encodeURIComponent(currentStatusPath)}" data-workbench-file="${escAttr(currentStatusPath)}">Status</a></h3>`
+        + (statusBody ? markdownToHtml(statusBody) : '<p class="list-block-empty"><em>No status recorded yet.</em></p>')
+        + "</div>",
       );
     }
 
@@ -395,6 +415,14 @@ export class FileService {
   private sourceFor(type: string, name: string): string | undefined {
     const entry = this.scanner.scan([type]).get(type)?.find(entry => entry.name === name || entry.id === name);
     return entry ? path.join(this.context.appConfigDir, entry.path) : undefined;
+  }
+
+  /** Bytes + content type of an image file inside the project (same path rules as getFile), else null. */
+  readImage(requested: string): { buffer: Buffer; contentType: string } | null {
+    const resolved = this.resolveArtifactPath(requested);
+    if (!resolved || !fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) return null;
+    const contentType = IMAGE_CONTENT_TYPES[path.extname(resolved).toLowerCase()];
+    return contentType ? { buffer: fs.readFileSync(resolved), contentType } : null;
   }
 
   private resolveArtifactPath(requested: string): string | null {
@@ -501,9 +529,15 @@ export class FileService {
     const title = path.basename(resolved, ext);
     // Binary files (see BINARY_EXTENSIONS's own comment) are never decoded as text — a small,
     // fixed-size response instead of reading/escaping/doubling a potentially multi-megabyte file.
-    // No inline preview (an <img> would need its own raw-bytes route, which is a real feature
-    // addition, not part of this fix) — just says what it is and how big, so the doc viewer opens
-    // instantly instead of hanging on it.
+    // Images get an <img> pointing at /api/file-raw (the bytes are streamed by the browser, never
+    // read here); every other binary type just says what it is and how big, so the doc viewer
+    // opens instantly instead of hanging on it.
+    if (IMAGE_CONTENT_TYPES[ext]) {
+      const stat = fs.statSync(resolved);
+      const src = `/api/file-raw?path=${encodeURIComponent(requested)}&folder=${encodeURIComponent(appConfigDir)}`;
+      const html = `<figure class="doc-image"><img src="${escAttr(src)}" alt="${escAttr(path.basename(resolved))}"><figcaption>${escHtml(path.basename(resolved))} · ${escHtml(ext)} · ${stat.size.toLocaleString()} bytes</figcaption></figure>`;
+      return { path: requested, mode: "image", title, html, raw: "", hasSpecHeader: false, specHeaderHtml: null, references: [], artifactType: null, artifactName: null };
+    }
     if (BINARY_EXTENSIONS.has(ext)) {
       const stat = fs.statSync(resolved);
       const html = `<p class="empty-state">This is a binary file (${escHtml(ext)}, ${stat.size.toLocaleString()} bytes) and can't be shown as text.</p>`;

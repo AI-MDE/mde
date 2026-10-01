@@ -153,6 +153,43 @@ test("{{workstatus:folder}} shows the open-questions link only while a question 
   } finally { cleanup(); }
 });
 
+test("{{workstatus:folder}} reads open questions from work/current/questions.md, in the format method/metamodel/questions.md documents", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  write(appConfigDir, "work/goal.md", "# Work Package\n\n## Goal\n\nDo the thing.\n");
+  write(appConfigDir, "view.md", "# View\n\n{{workstatus:work}}\n");
+  try {
+    write(appConfigDir, "work/current/questions.md", "# Questions\n\nNo open questions.\n");
+    assert.doesNotMatch(service.getFile("view.md").html, /Questions are waiting/);
+
+    // Exactly the documented entry shape: Q, blank Answer, Default — no blank lines between.
+    write(appConfigDir, "work/current/questions.md", "# Questions\n\n## Leave management\n\n**Q:** Which leave types are in scope?\n**Answer:**\n**Default:** Annual, sick.\n");
+    const html = service.getFile("view.md").html;
+    assert.match(html, /Questions are waiting/);
+    assert.match(html, /work\/current\/questions\.md/, "links to the questions file at its Method-defined location");
+
+    write(appConfigDir, "work/current/questions.md", "# Questions\n\n## Leave management\n\n**Q:** Which leave types are in scope?\n**Answer:**\nAnnual and sick.\n**Default:** Annual, sick.\n");
+    assert.doesNotMatch(service.getFile("view.md").html, /Questions are waiting/);
+  } finally { cleanup(); }
+});
+
+test("{{workstatus:folder}} shows work/current/status.md under a Status heading, without its frontmatter or title", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  write(appConfigDir, "work/goal.md", "# Work Package\n\n## Goal\n\nDo the thing.\n");
+  write(appConfigDir, "view.md", "# View\n\n{{workstatus:work}}\n");
+  try {
+    assert.doesNotMatch(service.getFile("view.md").html, /workstatus-current/, "no status.md -> no Status section");
+
+    write(appConfigDir, "work/current/status.md", "---\ntype: status\n---\n\n# Status\n\n## Progress\n\nRequirements drafted.\n\n## Next\n\nReview the open questions.\n");
+    const html = service.getFile("view.md").html;
+    assert.match(html, /workstatus-current/);
+    assert.match(html, /Requirements drafted\./);
+    assert.match(html, /Review the open questions\./);
+    assert.match(html, /data-workbench-file="work\/current\/status\.md"/, "the heading links to the file");
+    assert.doesNotMatch(html, /type: status/, "frontmatter is not rendered");
+    assert.doesNotMatch(html, /<h1[^>]*>Status<\/h1>/, "the file's own H1 is replaced by the section heading");
+  } finally { cleanup(); }
+});
+
 test("{{workstatus:folder}} shows only the latest 'next' record, and caps 'progress' rows at 5 most recent with a caption", () => {
   const { appConfigDir, service, cleanup } = makeAppDir();
   write(appConfigDir, "work/goal.md", "# Work Package\n\n## Goal\n\nDo the thing.\n");

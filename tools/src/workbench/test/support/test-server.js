@@ -119,7 +119,10 @@ export async function startTestServer(appDir, envOverrides = {}) {
       // latter, each server started in this process leaks one permanent recursive filesystem
       // watcher that keeps the process's event loop alive forever, which is what turned a normal
       // few-second e2e run into a multi-hour hang the one time all 6 servers piled up in one run.
-      close: async () => { await reloadBundle(manifest); await new Promise(resolve => server.close(resolve)); },
+      // closeAllConnections(): server.close() alone waits for every open connection to end, and a
+      // browser page's long-lived /api/events (live reload) stream can linger past page.close(),
+      // which made teardown intermittently hang until the 30s test timeout.
+      close: async () => { await reloadBundle(manifest); await new Promise(resolve => { server.close(resolve); server.closeAllConnections?.(); }); },
     };
   } finally {
     process.env.MDE_STARTUP_COUNTER_FILE = previousCounterFile;

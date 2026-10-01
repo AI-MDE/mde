@@ -21,7 +21,7 @@ export interface ReviewsServiceContext {
 }
 
 // Scope values map to a root folder (or folders) under the project the review is limited to.
-// "app" covers implementation; the specs scopes match structure.md's canonical layout.
+// "app" covers implementation; the specs scopes match folder-catalog.json's canonical layout.
 const SCOPE_ROOTS: Record<string, string[]> = {
   requirements: ["specs/requirements"],
   architecture: ["specs/architecture"],
