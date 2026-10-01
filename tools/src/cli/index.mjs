@@ -8,6 +8,7 @@ import readline from 'node:readline';
 import {
   createApp, listStackPresets, listStrategyPresets, listArchitecturePresets, detectGit, suggestedGoals,
 } from './app-scaffold.mjs';
+import { updateApp, UPDATE_AI_PROMPT } from './update-app.mjs';
 
 import { packageRoot, workbenchRoot } from '../paths.mjs';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -191,7 +192,7 @@ async function cmdInitApp(opts) {
   for (const relPath of result.created) log(`Created ${path.join(project, relPath)}`);
   if (stack) log(`Stack: ${stack.id}${stack.description ? ` — ${stack.description}` : ''}`);
   if (architecture) log(`Architecture: ${architecture.id}${architecture.description ? ` — ${architecture.description}` : ''}`);
-  if (strategy) log(`Strategy: ${strategy.id} — referenced from work/current.md`);
+  if (strategy) log(`Strategy: ${strategy.id} — referenced from work/current/README.md`);
   else log('Strategy: none selected — no Strategy reference recorded (see mde/method/bootstrap.md for the fallback).');
   if (result.freshRepo) log(`git init (new repository, branch: ${result.branchCreated})`);
   else if (result.branchCreated) log(`git checkout -b ${result.branchCreated}`);
@@ -204,6 +205,52 @@ async function cmdInitApp(opts) {
   } else {
     log(`  Then, with your AI tool open in ${JSON.stringify(project)}, say: /start <your goal>`);
     log(`  (equivalent natural language works too — see mde/method/commands/start.md)`);
+  }
+  return 0;
+}
+
+// --- update-app ----------------------------------------------------------------------
+
+function cmdUpdateApp(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  const result = updateApp({ project, frameworkDir: FRAMEWORK_DIR, dryRun: opts.dryRun, commit: !opts.noCommit });
+  if (!result.ok) { process.stderr.write(`ERROR: ${result.error}\n`); return result.code; }
+
+  const { plan, layout } = result;
+  const say = (past, would) => (result.dryRun ? `Would ${would}` : past);
+  log(`${result.dryRun ? 'Checking' : 'Updating'} MDE in: ${project}`);
+  log(`  MDE method: ${result.from} -> ${result.to}${result.versionChanged ? '' : ' (same version)'}`);
+  if (!result.baselineKnown) log('  note: this application has no Method baseline (it predates update-app), so changed files cannot be attributed; they are kept and listed for review.');
+  log('');
+
+  const listed = (items, label) => { if (items.length) { log(`  ${label} (${items.length})`); for (const f of items.slice(0, 12)) log(`    ${result.methodRel}/${f}`); if (items.length > 12) log(`    … and ${items.length - 12} more`); } };
+  listed(plan.updated, say('updated from upstream', 'update from upstream'));
+  listed(plan.added, say('added', 'add'));
+  for (const action of layout) log(`  ${say(action.kind === 'migrate' ? 'migrated' : 'created', action.kind === 'migrate' ? 'migrate' : 'create')}  ${action.path}${action.from ? `  (from ${action.from})` : ''}`);
+  if (layout.length) log('');
+  if (!plan.updated.length && !plan.added.length && !layout.length && !result.versionChanged) log('  Already up to date.');
+
+  const review = [
+    [plan.conflicts, 'changed here AND upstream — kept yours, upstream\'s version saved for review'],
+    [plan.unknownBaseline, 'differ from upstream, origin unknown — kept yours, upstream\'s version saved for review'],
+    [plan.localOnly, 'changed only in this application — kept'],
+    [plan.removedUpstream, 'no longer shipped by MDE — left in place'],
+    [plan.removedLocally, 'deleted here — not restored'],
+  ];
+  if (review.some(([items]) => items.length)) {
+    log('');
+    log('  Needs your attention:');
+    for (const [items, label] of review) listed(items, label);
+  }
+  if (result.reportPath) { log(''); log(`  Report: ${result.reportPath}`); }
+  if (!result.dryRun) {
+    if (result.committed) log('  git commit: MDE method update (only the files above)');
+    else if (result.commitNote && result.commitNote !== 'nothing to commit') log(`  not committed: ${result.commitNote}`);
+  }
+  if (result.changed || result.reportPath) {
+    log('');
+    log(result.dryRun ? '  Run without --dry-run to apply.' : '  Next: ask your AI to analyze the impact of this update on the app. Copy this prompt to your AI:');
+    if (!result.dryRun) { log(''); log(`      ${UPDATE_AI_PROMPT}`); }
   }
   return 0;
 }
@@ -235,11 +282,18 @@ function helpText() {
 
 Usage:
   mde init [project] [--stack <id>] [--strategy <id>] [--architecture <id>] [--non-interactive]
+  mde update-app [project] [--dry-run] [--no-commit]
   mde workbench [project] [--port <n>] [--host <h>] [--mode <knowledge|execution>]
   mde --version
 
-init creates mde.json, App/workbench settings, initial Specs, a Work Goal and a reference
-to the selected Method-owned Strategy. It does not copy the Strategy definition.
+init creates mde.json, initial Specs, a Work Goal, the application's own copy of the Method, and
+a reference to the selected Method-owned Strategy.
+update-app brings an existing application up to the installed MDE: Method files MDE changed and
+the application did not are updated, new ones are added, and missing layout files are created.
+Files the application changed are never overwritten; they are kept and listed in a report under
+work/current/method-update/ with upstream's version alongside. Only the files it touches are
+committed (git). It never calls the AI; it prints a prompt for you to give yours.
+--dry-run shows what would change without writing anything.
 workbench launches the initiative's UI; an uninitialized folder opens the setup wizard.
 --mode knowledge opens Specs and Workbench editing without application persistence or CRUD execution. The default is execution, which loads its runtime plugin only when requested.
 
@@ -259,7 +313,7 @@ export function parseArgs(argv) {
   const rest = raw.flatMap(arg => arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg]);
   const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode']);
   for (let i = 0; i < rest.length; i++) if (valueFlags.has(rest[i]) && (!rest[i + 1] || rest[i + 1].startsWith('--'))) throw new Error(`${rest[i]} requires a value`);
-  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, port: null, host: null, mode: null };
+  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, noCommit: false, port: null, host: null, mode: null };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--stack') opts.stack = rest[++i] ?? null;
@@ -267,6 +321,8 @@ export function parseArgs(argv) {
     else if (a === '--architecture') opts.architecture = rest[++i] ?? null;
     else if (a === '--name') opts.name = rest[++i] ?? null;
     else if (a === '--non-interactive') opts.nonInteractive = true;
+    else if (a === '--dry-run') opts.dryRun = true;
+    else if (a === '--no-commit') opts.noCommit = true;
     else if (a === '--port') opts.port = rest[++i] ?? null;
     else if (a === '--host') opts.host = rest[++i] ?? null;
     else if (a === '--mode') {
@@ -290,6 +346,7 @@ export async function main(argv) {
   if (opts.version) { process.stdout.write(`${versionLine()}\n`); return 0; }
   switch (opts.command) {
     case 'init': return await cmdInitApp(opts);
+    case 'update-app': return cmdUpdateApp(opts);
     case 'workbench': return await cmdStartWorkbench(opts);
     default:
       process.stderr.write(`ERROR: unknown command: ${opts.command}\n${helpText()}`);

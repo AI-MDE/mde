@@ -1,6 +1,7 @@
 // Shared initiative initialization for the CLI and Workbench.
 import fs from 'node:fs';
-import { resolveMdeDirectory, workbenchRoot } from '../paths.mjs';
+import { resolveMdeDirectory } from '../paths.mjs';
+import { snapshotBaseline } from './method-baseline.mjs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -157,48 +158,8 @@ function baselineCommit(project, message) {
 
 // --- file contents -----------------------------------------------------------------------
 
-// FRAMEWORK_DIR expressed as a POSIX-style relative path from `from` — used for every
-// ".../method|docs|workbench/..." pointer in mde.json, which context.ts's resolveAppPath
-// resolves relative to mde.json's own folder. path.relative() handles this correctly and
-// portably (a prior hand-rolled batch version of this arithmetic was the actual bug behind an
-// early mde.json's broken " /method/..." paths — plain path.relative() replaces it).
-export function relFrameworkPath(project, frameworkDir) {
-  const rel = path.relative(project, frameworkDir).split(path.sep).join('/');
-  return rel || '.';
-}
-
-function appJsonContents(name, frameworkRel, stack, methodRel, docsRel, workbenchRel) {
-  const specs = {
-    entities: 'specs/requirements/entities',
-    useCases: 'specs/requirements/use-cases',
-    pages: 'specs/design/pages',
-    roles: 'specs/requirements/roles',
-    notes: 'work/notes/annotations.jsonl',
-    architecture: 'specs/architecture/overview.md',
-    features: `${methodRel}/metamodel/features.json`,
-    data: 'app/data/data.json',
-    seed: 'app/data/seed.json',
-  };
-  const application = {
-    name, title: name, version: '1.0.0', description: name,
-    specs,
-  };
-  return {
-    type: 'workbench-config',
-    Application: application,
-    navigation: {
-      'Application Specs': { Requirements: 'specs/requirements', Design: 'specs/design', Architecture: 'specs/architecture' },
-      Work: 'work',
-      'MDE Framework': { Docs: docsRel, Method: methodRel },
-    },
-    views: {
-      Requirements: `${workbenchRel}/views/requirements.md`,
-      Design: `${workbenchRel}/views/design.md`,
-      Architecture: `${workbenchRel}/views/architecture.md`,
-      Work: `${workbenchRel}/views/work.md`,
-    },
-  };
-}
+// No app/workbench.json is written: the Workbench derives its defaults (navigation, spec folders,
+// built-in views) from mde.json, and an application may add app/workbench.json later to override them.
 
 function goalMdContents(name, requirements, goalText) {
   const lines = [
@@ -209,8 +170,23 @@ function goalMdContents(name, requirements, goalText) {
   return lines.join('\n');
 }
 
-function statusMdContents() {
+export function statusMdContents() {
   return `---\ntype: status\n---\n\n# Status\n\n## Progress\n\nNot started.\n\n## Next\n\nRead the Goal and Specs, then begin.\n`;
+}
+
+// work/current/ is the Current Work concept: its semantic README.md references the selected Strategy.
+export function currentWorkMdContents(strategyLink) {
+  return `---\ntype: current-work\n---\n\n# Current Work\n\n## Strategy\n\n${strategyLink}\n`;
+}
+
+export function questionsMdContents() {
+  return `---\ntype: questions\n---\n\n# Questions\n\nNo open questions.\n`;
+}
+
+// specs/README.md declares the Meta-model governing this application's Specs (the app's own
+// copy of the Method), per method/metamodel/README.md's model-discovery contract.
+export function specsReadmeContents(modelRel = '../method/metamodel') {
+  return `---\nmodel: ${modelRel}\n---\n\n# Specs\n\nDurable application knowledge, governed by the Meta-model in this application's \`method/\`.\n`;
 }
 
 // specs/requirements/domain.md: seeded from the wizard's requirements statement (a real, if
@@ -236,7 +212,7 @@ function gitignoreContents() {
   ].join('\n');
 }
 
-function frameworkVersion(frameworkDir) {
+export function frameworkVersion(frameworkDir) {
   try {
     const packageJson = JSON.parse(fs.readFileSync(path.join(frameworkDir, 'package.json'), 'utf8'));
     return packageJson.version || 'unknown';
@@ -275,10 +251,7 @@ export function createApp(opts) {
   }
 
   const name = opts.name?.trim() || path.basename(project);
-  const frameworkRel = relFrameworkPath(project, frameworkDir);
   const knowledgeDir = resolveMdeDirectory(frameworkDir);
-  const knowledgeRel = relFrameworkPath(project, knowledgeDir);
-  const workbenchRel = relFrameworkPath(project, workbenchRoot);
   const version = frameworkVersion(frameworkDir);
   const created = [];
   const write = (relPath, contents) => {
@@ -299,9 +272,10 @@ export function createApp(opts) {
   const { freshRepo, branchCreated } = applyGitOptions(project, opts.gitOptions);
 
   fs.cpSync(sourceMethod, targetMethod, { recursive: true, force: false, errorOnExist: true });
+  snapshotBaseline(targetMethod, version); // what `mde update-app` later compares against
   created.push('method/');
 
-  write('app/workbench.json', JSON.stringify(appJsonContents(name, frameworkRel, opts.stack, 'method', `${knowledgeRel}/docs`, workbenchRel), null, 2) + '\n');
+  fs.mkdirSync(path.join(project, 'app'), { recursive: true }); // the manifest's App area; empty until the application has an executable realization
   write('mde.json', JSON.stringify({
     type: 'mde',
     specs: './specs',
@@ -314,9 +288,11 @@ export function createApp(opts) {
   write('bootstrap.md', bootstrapMdContents(name));
   write('AGENTS.md', agentsMdContents());
   write('work/goal.md', goalMdContents(name, opts.requirements, opts.goal));
-  const strategyLink = opts.strategy ? `[${opts.strategy.title || opts.strategy.id}](../method/defaults/strategies/${opts.strategy.id}.md)` : 'No Strategy selected.';
-  write('work/current.md', `# Current Work\n\n## Strategy\n\n${strategyLink}\n`);
+  const strategyLink = opts.strategy ? `[${opts.strategy.title || opts.strategy.id}](../../method/defaults/strategies/${opts.strategy.id}.md)` : 'No Strategy selected.';
+  write('work/current/README.md', currentWorkMdContents(strategyLink));
+  write('specs/README.md', specsReadmeContents());
   write('work/current/status.md', statusMdContents());
+  write('work/current/questions.md', questionsMdContents());
   fs.mkdirSync(path.join(project, 'work', 'current', 'notes'), { recursive: true });
   fs.mkdirSync(path.join(project, 'work', 'current', 'reviews'), { recursive: true });
   fs.mkdirSync(path.join(project, 'work', 'current', 'logs'), { recursive: true });
@@ -330,5 +306,5 @@ export function createApp(opts) {
     committed = baselineCommit(project, 'mde init');
   }
 
-  return { ok: true, created, freshRepo, branchCreated, committed, name, frameworkRel };
+  return { ok: true, created, freshRepo, branchCreated, committed, name };
 }

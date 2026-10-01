@@ -249,9 +249,8 @@ function bindGitStep(panel) {
 
 function fileTreeHtml() {
   const a = state.answers;
-  const lines = ["app/workbench.json", "mde.json", "bootstrap.md", "AGENTS.md", ".gitignore", "", "work/", "  goal.md"];
-  lines.push("  current.md");
-  lines.push("  current/", "    status.md", "    notes/", "    reviews/", "    logs/", "", "specs/", "  requirements/");
+  const lines = ["mde.json", "bootstrap.md", "AGENTS.md", ".gitignore", "", "work/", "  goal.md"];
+  lines.push("  current/", "    README.md", "    status.md", "    questions.md", "    notes/", "    reviews/", "    logs/", "", "specs/", "  README.md", "  requirements/");
   lines.push("    domain.md");
   if (a.architecture || a.stack) lines.push("  architecture/", "    overview.md");
   return lines.join("\n");
@@ -331,7 +330,7 @@ async function waitForHandoff() {
 
 function renderDone() {
   const d = state.done;
-  const hasStrategy = d.created.includes("work/current.md");
+  const hasStrategy = d.created.includes("work/current/README.md");
   const nextStep = hasStrategy
     ? `it already knows your Goal and Strategy from what you just entered — say: <code>define the requirements</code> (or <code>/build</code>)`
     : `say: <code>/start</code> to confirm a Strategy and pick up from your Goal`;

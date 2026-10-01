@@ -47,7 +47,9 @@ mde workbench /path/to/my-app
 Requires Node.js 24 or newer. For source development without the global install, use
 `node bin/mde.mjs ...` or `npm run dev -- /path/to/my-app` directly from `mde/tools`.
 
-The commands are `mde init` and `mde workbench`.
+The commands are `mde init`, `mde update-app` (bring an existing application up to the installed
+MDE without overwriting its own Method changes; see [Installation model](../docs/installation.md))
+and `mde workbench`.
 
 Start directly from source while developing:
 
@@ -89,16 +91,17 @@ strict mode and some legacy extension types remain incremental work.
 
 Initialization creates a root `mde.json` locator for Specs, App, Work, and Method. It also creates
 `bootstrap.md`, `AGENTS.md`, initial requirements, a Work Goal, and a reference to the selected
-Method-owned Strategy in `work/current.md`.
+Method-owned Strategy in `work/current/README.md`, and a `specs/README.md` declaring the application's
+Meta-model (`model: ../method/metamodel`).
 
-The **target initialization model** copies the complete canonical `method/` from the central MDE
-installation into the application. After that copy, the local Method belongs to the application
-and is the Method MDE follows for that repository. The current implementation still resolves
-Method content from the product installation; changing that behavior is part of the installation
-work described in [Installation model](../docs/installation.md).
+Initialization copies the complete canonical `method/` from the central MDE installation into the
+application. After that copy, the local Method belongs to the application and is the Method MDE
+follows for that repository (see [Installation model](../docs/installation.md)).
 
-Workbench settings live in `app/workbench.json`; their paths resolve relative to the initiative
-root. Architecture and stack selections are recorded in Specs.
+Initialization writes no Workbench settings file: the Workbench derives its defaults (navigation,
+spec folders, built-in views) from `mde.json`. An application may add `app/workbench.json` to
+override them; its paths resolve relative to the initiative root. Architecture and stack selections
+are recorded in Specs.
 
 ## Package layout
 

@@ -81,27 +81,32 @@ test("createApp: a minimal call (no stack/strategy/architecture/requirements/goa
   const result = createApp({ project: dir, frameworkDir: FRAMEWORK_DIR, gitOptions: { mode: "none" } });
   assert.equal(result.ok, true);
   assert.equal(result.name, path.basename(dir), "defaults the name to the folder's own name");
-  for (const relPath of ["mde.json", "app/workbench.json", "bootstrap.md", "AGENTS.md", ".gitignore", "work/goal.md", "work/current.md", "work/current/status.md"]) {
+  for (const relPath of ["mde.json", "bootstrap.md", "AGENTS.md", ".gitignore", "work/goal.md", "work/current/README.md", "work/current/status.md", "work/current/questions.md", "specs/README.md"]) {
     assert.ok(fs.existsSync(path.join(dir, relPath)), `expected ${relPath} to exist`);
   }
   for (const sub of ["work/current/notes", "work/current/reviews", "work/current/logs"]) {
     assert.ok(fs.statSync(path.join(dir, sub)).isDirectory(), `expected ${sub}/ to exist`);
   }
   assert.ok(!fs.existsSync(path.join(dir, "work", "strategy.md")), "no strategy selected -> no work/strategy.md");
+  assert.ok(!fs.existsSync(path.join(dir, "work", "current.md")), "the Strategy reference lives in work/current/README.md, not work/current.md");
   assert.ok(fs.existsSync(path.join(dir, "specs", "requirements", "domain.md")));
   assert.ok(!fs.existsSync(path.join(dir, "mdex.md")));
   assert.ok(!fs.existsSync(path.join(dir, "work/current/objective.md")));
   assert.ok(!fs.existsSync(path.join(dir, ".git")), 'gitOptions.mode "none" -> no repository');
 
-  const appJson = JSON.parse(fs.readFileSync(path.join(dir, "app", "workbench.json"), "utf8"));
-  assert.equal(appJson.type, "workbench-config");
-  assert.equal(appJson.Application.name, path.basename(dir));
-  assert.ok(!("stack" in appJson.Application), "no stack selected -> no stack field at all");
+  assert.ok(!fs.existsSync(path.join(dir, "app", "workbench.json")), "no workbench.json is written; the Workbench derives its defaults from mde.json");
+  assert.ok(fs.statSync(path.join(dir, "app")).isDirectory(), "the manifest's App area exists");
+  assert.ok(!fs.existsSync(path.join(dir, "specs", "architecture", "overview.md")), "no architecture/stack selected -> no architecture overview");
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, "mde.json"), "utf8"));
   assert.deepEqual(Object.keys(manifest).sort(), ["app", "mde", "method", "specs", "type", "work"]);
   const packageJson = JSON.parse(fs.readFileSync(path.join(FRAMEWORK_DIR, "package.json"), "utf8"));
   assert.deepEqual(manifest.mde, { createdWith: packageJson.version, methodBasedOn: packageJson.version });
   assert.ok(fs.existsSync(path.resolve(dir, manifest.method, "bootstrap.md")));
+  assert.equal(manifest.method, "./method", "the app owns its own copy of the Method");
+  // specs/README.md's model reference resolves (relative to that README) to the app's own metamodel.
+  const modelRef = /^model:\s*(.+)$/m.exec(fs.readFileSync(path.join(dir, "specs", "README.md"), "utf8"))?.[1].trim();
+  assert.ok(modelRef, "specs/README.md declares a model");
+  assert.ok(fs.existsSync(path.resolve(dir, "specs", modelRef, "index.md")), `model ${modelRef} resolves to a metamodel directory`);
 });
 
 test("createApp: a full call (requirements, goal, strategy, architecture, stack, git init+commit) wires everything through", () => {
@@ -121,8 +126,8 @@ test("createApp: a full call (requirements, goal, strategy, architecture, stack,
   assert.equal(result.branchCreated, "main");
   assert.equal(result.committed, true);
 
-  const appJson = JSON.parse(fs.readFileSync(path.join(dir, "app", "workbench.json"), "utf8"));
   assert.match(fs.readFileSync(path.join(dir,"specs/architecture/overview.md"),"utf8"), /nest-carbon/);
+  assert.match(fs.readFileSync(path.join(dir,"specs/architecture/overview.md"),"utf8"), /mdex-application/);
 
   const goalMd = fs.readFileSync(path.join(dir, "work", "goal.md"), "utf8");
   assert.match(goalMd, /Build the initial Full App application\./);
@@ -131,8 +136,11 @@ test("createApp: a full call (requirements, goal, strategy, architecture, stack,
   const domainMd = fs.readFileSync(path.join(dir, "specs", "requirements", "domain.md"), "utf8");
   assert.match(domainMd, /Manage employees and their skills\./);
 
-  const strategyMd = fs.readFileSync(path.join(dir, "work", "current.md"), "utf8");
+  const strategyMd = fs.readFileSync(path.join(dir, "work", "current", "README.md"), "utf8");
   assert.match(strategyMd, /\[Strong Strategy\]\(.+strong.md\)/);
+  // The link must actually resolve from where it is written (work/current/ -> ../../method/...).
+  const linkTarget = /\]\((.+strong\.md)\)/.exec(strategyMd)[1];
+  assert.ok(fs.existsSync(path.resolve(dir, "work", "current", linkTarget)), `Strategy link ${linkTarget} resolves`);
   assert.ok(!fs.existsSync(path.join(dir,"work/strategy.md")));
 
   assert.ok(fs.statSync(path.join(dir, ".git")).isDirectory());
