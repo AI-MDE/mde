@@ -15,23 +15,27 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Ctx } from "./context.ts";
-import { CORE_CONTRACT, pick, assertContractsSatisfied, buildPluginDispatchers } from "./plugins.ts";
+import { CORE_CONTRACT, pick } from "./contracts.ts";
+import { AIService } from "../services/AIService.ts";
+import { ReviewsService } from "../services/ReviewsService.ts";
+import { VcsService } from "../services/VcsService.ts";
+import { PageAnnotationsService } from "../services/PageAnnotationsService.ts";
+import { handleAiRoutes } from "../routes/ai.ts";
+import { handleReviewsRoutes } from "../routes/reviews.ts";
+import { handleVcsRoutes } from "../routes/vcs.ts";
+import { handleAnnotationRoutes } from "../routes/annotations.ts";
+import { send } from "./http.ts";
 import { Files } from "../services/Files.ts";
 import { FileService } from "../services/FileService.ts";
 import { NavigationService } from "../services/NavigationService.ts";
 import { ConceptService } from "../services/ConceptService.ts";
-import { ConceptScanner } from "../services/ConceptScanner.ts";
+import { ProjectIndex } from "../services/ProjectIndex.ts";
 import { LiveReloadService } from "../services/LiveReloadService.ts";
+import { sendError } from "./http.ts";
 import { handleFileRoutes } from "../routes/files.ts";
 import { handleNavigationRoutes } from "../routes/navigation.ts";
 
 export function createDesignRoutes(ctx: Ctx) {
-  // Every group's Ctx dependency is declared once, as data, in plugins.ts — checked here rather
-  // than trusted, so a contract going stale (a Ctx field renamed without updating plugins.ts)
-  // fails loudly at startup instead of surfacing later as a confusing runtime error deep inside
-  // whichever service actually reads the missing field.
-  assertContractsSatisfied(ctx);
-
   const packageDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
   const publicDirectory = path.join(packageDirectory, "public", "workbench");
   const appTestFile = path.join(ctx.appConfigDir, "connectivity-test.html");
@@ -40,17 +44,29 @@ export function createDesignRoutes(ctx: Ctx) {
   // the whole ctx, so it's provable (not just documented) that core has no reach into any
   // optional group's state.
   const core = pick(ctx, CORE_CONTRACT.requires);
-  const files = new Files({ publicDirectory, appTestFile, pages: core.pages, projectRoot: ctx.appConfigDir });
-  const fileService = new FileService(core);
-  const navigationService = new NavigationService(core);
-  const conceptScanner = new ConceptScanner({ appConfigDir: ctx.appConfigDir });
+  const files = new Files({ publicDirectory, appTestFile, projectRoot: ctx.appConfigDir });
+  const conceptScanner = new ProjectIndex({ appConfigDir: ctx.appConfigDir });
+  const fileService = new FileService(core, conceptScanner);
+  const sourceEntries = (type: string) => {
+    const entries = conceptScanner.scan([type]).get(type) || [];
+    return Object.assign(new Map(entries.map(entry => [entry.name, entry])), {
+      sourceFiles: new Map(entries.map(entry => [entry.name, path.join(ctx.appConfigDir, entry.path)])),
+    });
+  };
+  const navigationService = new NavigationService({ ...core,
+    get navigation() { return ctx.navigation; },
+    get entities() { return sourceEntries("entity"); }, get useCases() { return sourceEntries("use-case"); },
+    get pages() { return { pages: [...sourceEntries("page").values()].map(entry => ({ id: entry.id || entry.name, title: entry.name })) }; },
+    get roles() { const entries = sourceEntries("role"); return entries.size ? { actors: [...entries.keys()], sourceFiles: entries.sourceFiles } : undefined; },
+  });
   const conceptService = new ConceptService(conceptScanner);
   const liveReload = new LiveReloadService();
 
-  // Plugin groups: all of them, always — same order this dispatch chain used before plugins.ts
-  // existed, so behavior is unchanged. Which groups exist and what each depends on now lives in
-  // one place (plugins.ts) instead of being spread across this function.
-  const pluginDispatchers = buildPluginDispatchers(ctx);
+  // Independent knowledge tools; none imports the runtime plugin.
+  const ai = new AIService(ctx);
+  const reviews = new ReviewsService(ctx);
+  const vcs = new VcsService(ctx);
+  const annotations = new PageAnnotationsService(ctx);
 
   liveReload.startWatching(
     ctx.appConfigDir,
@@ -69,9 +85,10 @@ export function createDesignRoutes(ctx: Ctx) {
         console.warn("[workbench] app.json changed but failed to re-read navigation:", err.message);
       }
     },
+    () => conceptScanner.invalidate(),
   );
 
-  async function handleDesignRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
+  async function dispatchRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     const url = new URL(req.url!, "http://localhost");
     if (files.serveAsset(req, res, url)) return true;
 
@@ -85,12 +102,18 @@ export function createDesignRoutes(ctx: Ctx) {
     // diagramPages, ai, history, git), tried BEFORE core's own file/navigation routes below —
     // same order as before plugins.ts existed, preserved exactly since a few routes share a path
     // prefix across groups and first-match-wins.
-    for (const dispatch of pluginDispatchers) {
-      if (await dispatch(req, res, url)) return true;
+    if (url.pathname === "/api/version" || url.pathname === "/version") {
+      send(res, 200, { version: ctx.packageInfo.version, startupNumber: ctx.startupNumber, instanceId: ctx.instanceId, appConfigPath: ctx.appConfigPath }); return true;
     }
+    if (url.pathname === "/api/ui-modes") { send(res, 200, ctx.uiModes); return true; }
+    if (url.pathname === "/api/app/view") { send(res, 200, { available: ctx.workbenchMode === "execution", url: `${url.protocol}//${req.headers.host}/` }); return true; }
+    if (await handleAiRoutes(req, res, url, ai)) return true;
+    if (await handleReviewsRoutes(req, res, url, reviews)) return true;
+    if (await handleVcsRoutes(req, res, url, vcs)) return true;
+    if (url.pathname.startsWith("/api/annotation") && await handleAnnotationRoutes(req, res, url, annotations, null)) return true;
 
     if (await handleNavigationRoutes(req, res, url, navigationService, conceptService)) return true;
-    if (await handleFileRoutes(req, res, url, fileService)) return true;
+    if (await handleFileRoutes(req, res, url, fileService)) { if (req.method === "PUT") conceptScanner.invalidate(); return true; }
 
     return false;
   }
@@ -99,6 +122,10 @@ export function createDesignRoutes(ctx: Ctx) {
   // down many short-lived servers, primarily — see LiveReloadService.close()'s own comment) can
   // release the fs.watch handle. main.ts never calls this; a real Workbench process's watcher is
   // meant to live for the process's entire lifetime.
+  async function handleDesignRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
+    try { return await dispatchRequest(req, res); }
+    catch (error) { sendError(res, error); return true; }
+  }
   handleDesignRequest.liveReload = liveReload;
   return handleDesignRequest;
 }

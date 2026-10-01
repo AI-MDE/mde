@@ -27,11 +27,11 @@ export function validDiagram(data, entities) {
   }
   if (data.sizes !== undefined) {
     if (!data.sizes || typeof data.sizes !== "object" || Array.isArray(data.sizes)) return "Sizes must be a named collection";
-    for (const [name, value] of Object.entries(data.sizes)) { if (!entities.has(name)) return `Unknown entity “${name}”`; if (!value || !Number.isFinite(value.width) || !Number.isFinite(value.height) || value.width < 120 || value.height < 44) return `Size for “${name}” needs a width of at least 120 and height of at least 44`; }
+    for (const [name, value] of Object.entries<{ width: number; height: number }>(data.sizes)) { if (!entities.has(name)) return `Unknown entity “${name}”`; if (!value || !Number.isFinite(value.width) || !Number.isFinite(value.height) || value.width < 120 || value.height < 44) return `Size for “${name}” needs a width of at least 120 and height of at least 44`; }
   }
   if (data.styles !== undefined) {
     if (!data.styles || typeof data.styles !== "object" || Array.isArray(data.styles)) return "Styles must be a named collection";
-    for (const [name, value] of Object.entries(data.styles)) {
+    for (const [name, value] of Object.entries<{ shape?: string }>(data.styles)) {
       if (!entities.has(name)) return `Unknown entity “${name}”`;
       if (!value || Array.isArray(value) || typeof value !== "object") return `Style for “${name}” must be a definition`;
       for (const color of ["bodyColor", "headerColor", "borderColor"]) if (value[color] !== undefined && !/^#[0-9a-f]{6}$/i.test(value[color])) return `Style color “${name}.${color}” must be a six-digit hex color`;

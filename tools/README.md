@@ -2,11 +2,36 @@
 
 MDE provides a reusable engineering Method and a Workbench for inspecting application knowledge and current Work.
 
-## Install (git clone)
+## Target user installation (planned)
 
-This is the supported way to get `mde`: clone the repository, build, and register the `mde`
-command globally from the local folder — the global command then points straight at this
-checkout, so pulling updates and rebuilding is all a later update needs (no reinstall).
+The agreed product installation model is a single workstation-level MDE installation:
+
+```bash
+npm install -g @ai-mde/mde
+mde --version
+```
+
+A user then creates any number of applications with the central installation:
+
+```bash
+mde init /path/to/my-app
+mde workbench /path/to/my-app
+```
+
+The published package will contain compiled MDE code plus the canonical Method. `mde init`
+will copy the complete Method into the application so its meta-model, strategies, workflow,
+rules, and defaults are visible, version-controlled, and editable by that application. Existing
+applications will not install their own copy of the MDE engine.
+
+This target is not yet fully implemented. See [Installation model](../docs/installation.md) for
+the distribution contract and implementation requirements. Until then, use the development
+installation below.
+
+## Current development install (git clone)
+
+For development, clone the repository, build, and register the `mde` command globally from
+the local folder. The global command then points at this checkout, so pulling updates and
+rebuilding is enough for later development updates.
 
 ```bash
 git clone <repository-url> mde
@@ -24,16 +49,56 @@ Requires Node.js 24 or newer. For source development without the global install,
 
 The commands are `mde init` and `mde workbench`.
 
-Workbench defaults to execution mode, which enables instance data, CRUD, and use-case
-execution. Use `mde workbench <project> --mode knowledge` when you want to browse or edit
-Specs and Work without opening application persistence or serving execution routes. The same
-choice can be made with `MDE_WORKBENCH_MODE=knowledge`.
+Start directly from source while developing:
+
+```bash
+npm run dev -- /absolute/path/to/project --port 3091 --host 127.0.0.1 --mode knowledge
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| project folder | current directory | Project to open; empty folders show setup |
+| `--port` | `PORT` or `3091` | HTTP listening port |
+| `--host` | `HOST` or `0.0.0.0` | Network interface to bind |
+| `--mode` | `MDE_WORKBENCH_MODE` or `execution` | `knowledge` disables runtime; `execution` permits lazy runtime loading |
+
+Flags accept `--port 3091` or `--port=3091`. Explicit flags override environment
+variables; the project's `.env` supplies values not already in the environment.
+The CLI calls `startWorkbench()` directly in the same process. There is no launcher
+subprocess or forwarding script. Source development uses TypeScript directly on Node 24;
+the installed command uses the compiled entry point.
+
+Both modes start with knowledge services only: documents, concepts, navigation, editing,
+Git, and AI assistance. Execution mode loads the runtime plugin on the first execution
+request (for example, opening entity data or roles). That plugin owns entities, use cases,
+architecture and validation, roles, notes, diagrams, layouts, entity views, feature catalogs,
+and persistence. `GET /api/runtime` reports its state without initializing it.
+
+Each project owns its watchers, active requests, and optional runtime. Asynchronous disposal
+waits for initialization and closes those resources on shutdown or bundle reload. File edits
+send the version returned by `GET /api/file`; missing versions return 428 and stale versions
+return 409, preserving the editor contents. Writes use a temporary file and atomic rename.
+An external writer can still race the final version check and rename.
+
+Run `npm run typecheck` for TypeScript contracts, `npm run build` for checked compilation,
+`node --test src/workbench/test/*.test.js` for server tests, and `npm run test:browser`
+for browser tests. Type checking currently covers Workbench and its runtime dependencies;
+strict mode and some legacy extension types remain incremental work.
 
 ## Initiative layout
 
-Initialization creates a root `mde.json` locator for Specs, App, Work, and Method. It also creates `bootstrap.md`, `AGENTS.md`, initial requirements, a Work Goal, and a reference to the selected Method-owned Strategy in `work/current.md`.
+Initialization creates a root `mde.json` locator for Specs, App, Work, and Method. It also creates
+`bootstrap.md`, `AGENTS.md`, initial requirements, a Work Goal, and a reference to the selected
+Method-owned Strategy in `work/current.md`.
 
-Workbench settings live in `app/workbench.json`; their paths resolve relative to the initiative root. Architecture and stack selections are recorded in Specs. Method definitions remain in the installed package.
+The **target initialization model** copies the complete canonical `method/` from the central MDE
+installation into the application. After that copy, the local Method belongs to the application
+and is the Method MDE follows for that repository. The current implementation still resolves
+Method content from the product installation; changing that behavior is part of the installation
+work described in [Installation model](../docs/installation.md).
+
+Workbench settings live in `app/workbench.json`; their paths resolve relative to the initiative
+root. Architecture and stack selections are recorded in Specs.
 
 ## Package layout
 
@@ -75,11 +140,12 @@ is enough to build and test. `src/runtime/`'s own top-level files (`api.ts`, `me
 `src/runtime/src/*` path directly, so runtime's internal layout can still change without every
 call site needing to know it.
 
-## Packaged install (alternative)
+## Current packaged-install test (alternative)
 
-`npm pack`/`npm install <tarball>` also works, if `mde` needs to be installed as an ordinary npm
-package rather than via git clone + `npm link` — e.g. testing what a real `npm install
-<git-repo>` install would produce. This is NOT the supported everyday path (see "Install" above):
+`npm pack`/`npm install <tarball>` also works for testing today's package contents before the
+planned global distribution is published. The current package metadata still uses the obsolete
+`@mdex/mde` name and must be changed as part of release packaging. This is NOT the target user
+installation path:
 it installs into `node_modules/@mdex/mde/`, and `method/`/`docs/` land there too (inside
 `node_modules`), not in your own project folder.
 

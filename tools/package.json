@@ -1,8 +1,7 @@
 {
-  "name": "@mdex/mde",
+  "name": "@ai-mde/mde",
   "version": "0.2.0",
-  "private": true,
-  "description": "MDE CLI, Workbench, method and documentation",
+  "description": "MDE CLI, Workbench, Method, and runtime tooling",
   "type": "module",
   "bin": {
     "mde": "bin/mde.mjs"
@@ -18,17 +17,30 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "npm run typecheck && node scripts/build.mjs",
     "prepare": "npm run build",
     "start": "node bin/mde.mjs workbench",
     "dev": "node src/cli/index.mjs workbench",
     "test": "node --env-file-if-exists=../../app/specs/.env --test src/workbench/test/*.test.js src/runtime/test/*.test.js",
-    "test:browser": "playwright test --config src/workbench/playwright.config.js"
+    "test:browser": "playwright test --config src/workbench/playwright.config.js",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "pg": "^8.23.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0"
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.3",
+    "typescript": "^7.0.2"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AI-MDE/mde.git",
+    "directory": "tools"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

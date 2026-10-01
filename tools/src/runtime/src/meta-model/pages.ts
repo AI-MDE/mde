@@ -1,3 +1,4 @@
+import type { EntityMap, PageDefinition } from "../../model-types.ts";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -29,13 +30,18 @@ export function pagePanels(entities, entityFromPath, value) {
 export function defaultPages() { return []; }
 
 export class PageStore {
+  pagesDirectories: string[];
+  entities: EntityMap;
+  getArchitecture: () => any;
+  sourceFiles: Map<string, string>;
+  pages: PageDefinition[];
   // pagesDirectories: one directory (typical, single-slice apps) or several (a sliced app —
   // see app/app-json-contract.md's "Application.specs.pages" — where each slice has its own
   // pages subfolder). All are loaded and merged; a new page's save target is the pages
   // directory belonging to the same slice as the page's entity — see #directoryForEntity —
   // falling back to the first directory when that can't be determined (a flat, single-slice
   // app, or an entity found in none of the slice directories entities came from).
-  constructor({ pagesDirectory, pagesDirectories, entities, getArchitecture }) {
+  constructor({ pagesDirectory, pagesDirectories, entities, getArchitecture }: { pagesDirectory?: string; pagesDirectories?: string[]; entities: EntityMap; getArchitecture: () => any }) {
     this.pagesDirectories = pagesDirectories || (pagesDirectory ? [pagesDirectory] : []);
     this.entities = entities;
     this.getArchitecture = getArchitecture;
@@ -91,14 +97,14 @@ export class PageStore {
     const visibleFields = entityName => Object.entries(this.entities.get(entityName)?.attributes || {}).filter(([, spec]) => !(architecture.constraints?.hideGeneratedKeys && spec.generated)).map(([name]) => name);
     const panels = (page.panels?.length ? page.panels : (page.view === "split" ? [{ id: "list", label: "List", kind: "list", entity: page.entity, fields: visibleFields(page.entity) }, { id: "detail", label: "Detail", kind: "detail", entity: page.entity, fields: visibleFields(page.entity) }] : [{ id: page.view, label: page.view === "grid" ? "Grid" : "List", kind: page.view, entity: page.entity, fields: visibleFields(page.entity) }])).map(panel => ({ ...panel, kind: panel.kind || (panel.id === "list" ? "list" : panel.id === "detail" ? "detail" : panel.id.startsWith("relation:") ? "related-list" : "panel") }));
     for (const [key, child] of Object.entries(rootEntity.relationships || {})) if (!panels.some(panel => panel.id === "relation:" + key)) panels.push({ id: "relation:" + key, label: child.label || key, kind: "related-list", entity: child.entity, relationship: key, fields: visibleFields(child.entity).filter(field => field !== child.foreignKey) });
-    const entityNames = [...new Set(panels.map(panel => panel.entity))], fieldDefinitions = {}, operations = [];
+    const entityNames = [...new Set<string>(panels.map(panel => panel.entity))], fieldDefinitions = {}, operations = [];
     for (const entityName of entityNames) {
       fieldDefinitions[entityName] = structuredClone(this.entities.get(entityName)?.attributes || {});
       for (const [name, spec] of Object.entries(this.entities.get(entityName)?.operations || {})) operations.push({ entity: entityName, name, label: spec.label || name, ...structuredClone(spec), panels: panels.filter(panel => panel.entity === entityName).map(panel => panel.id) });
     }
     const slug = page.slug || pageSlug(page.name);
     const priorRegions = new Map((page.layout?.regions || []).map(region => [region.panel, region]));
-    const layout = { ...(page.layout || {}), displayStyle: page.view, regions: panels.map((panel, index) => ({ ...priorRegions.get(panel.id), panel: panel.id, order: index + 1, placement: panel.id === "list" ? "master" : panel.id === "detail" ? "detail" : "tabs" })) };
+    const layout = { ...(page.layout || {}), displayStyle: page.view, regions: panels.map((panel, index) => ({ ...(priorRegions.get(panel.id) as Record<string, unknown>), panel: panel.id, order: index + 1, placement: panel.id === "list" ? "master" : panel.id === "detail" ? "detail" : "tabs" })) };
     return { ...page, type: "page", slug, route: "/pages/" + slug, panels, layout, fieldDefinitions, operations };
   }
 

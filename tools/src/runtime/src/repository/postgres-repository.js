@@ -28,6 +28,7 @@ export class PostgresStore extends MemoryStore {
     this.lastSqlAt = null;
   }
 
+  /** @param {Map} entities @param {{ connectionString?: string, schema?: string }} options */
   static async connect(entities, { connectionString, schema = "mdex" } = {}) {
     if (!connectionString) throw new Error("DATABASE_URL is required for PostgreSQL persistence.");
     const pool = new Pool({ connectionString });

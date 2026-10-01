@@ -7,11 +7,11 @@ export class AuditFeature extends Feature {
     super("audit");
   }
 
-  contributions(_entity, config = {}) {
+  contributions(_entity, config: Record<string, boolean> = {}) {
     const enabled = config.enabled !== false;
     if (!enabled) return {};
 
-    const attributes = {};
+    const attributes: Record<string, { type: string; readOnly: boolean; source: typeof source; purpose: string }> = {};
     if (config.created !== false) {
       attributes.createdAt = {
         type: "datetime",
@@ -47,14 +47,14 @@ export class AuditFeature extends Feature {
     return { attributes };
   }
 
-  beforeCreate({ record, actor = "System", now = new Date().toISOString(), config = {} }) {
+  beforeCreate({ record, actor = "System", now = new Date().toISOString(), config = {} }: { record: Record<string, unknown>; actor?: string; now?: string; config?: Record<string, boolean> }) {
     if (config.created !== false) record.createdAt = now;
     if (config.createdBy !== false) record.createdBy = actor;
     if (config.updated !== false) record.updatedAt = now;
     if (config.updatedBy !== false) record.updatedBy = actor;
   }
 
-  beforeUpdate({ record, actor = "System", now = new Date().toISOString(), config = {} }) {
+  beforeUpdate({ record, actor = "System", now = new Date().toISOString(), config = {} }: { record: Record<string, unknown>; actor?: string; now?: string; config?: Record<string, boolean> }) {
     if (config.updated !== false) record.updatedAt = now;
     if (config.updatedBy !== false) record.updatedBy = actor;
   }

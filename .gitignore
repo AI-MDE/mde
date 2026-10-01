@@ -8,3 +8,5 @@ tools/.server-version
 tools/.server.log
 tools/*.tgz
 tools/src/workbench/test/.tmp/
+tools/logs/
+tools/*.log

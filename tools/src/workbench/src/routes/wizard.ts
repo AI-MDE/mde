@@ -75,11 +75,12 @@ export function createWizardRoutes(ctx: WizardContext) {
     // real one).
     if (req.method === "POST" && url.pathname === "/wizard/create") {
       const data = await body(req);
-      if (!data?.name?.trim()) throw badRequest("Application name is required");
+      if (typeof data.name !== "string" || !data.name.trim()) throw badRequest("Application name is required");
       const strategies = listStrategyPresets(ctx.frameworkDir);
       const architectures = listArchitecturePresets(ctx.frameworkDir);
       const stacks = listStackPresets(ctx.frameworkDir);
-      const findById = (list: { id: string }[], id: unknown) => (typeof id === "string" && id ? list.find((p) => p.id === id) || null : null);
+      const findById = <T extends { id: string }>(list: T[], id: unknown) => (typeof id === "string" && id ? list.find((p) => p.id === id) || null : null);
+      const gitOptions = data.gitOptions && typeof data.gitOptions === "object" && !Array.isArray(data.gitOptions) ? data.gitOptions : {};
       const result = createApp({
         project: ctx.project,
         frameworkDir: ctx.frameworkDir,
@@ -90,9 +91,9 @@ export function createWizardRoutes(ctx: WizardContext) {
         architecture: findById(architectures, data.architecture),
         stack: findById(stacks, data.stack),
         gitOptions: {
-          mode: ["existing", "init", "none"].includes(data.gitOptions?.mode) ? data.gitOptions.mode : "none",
-          branch: typeof data.gitOptions?.branch === "string" ? data.gitOptions.branch : undefined,
-          commit: data.gitOptions?.commit !== false,
+          mode: gitOptions.mode === "existing" || gitOptions.mode === "init" ? gitOptions.mode : "none",
+          branch: typeof gitOptions.branch === "string" ? gitOptions.branch : undefined,
+          commit: gitOptions.commit !== false,
         },
       });
       if (!result.ok) { send(res, 409, { error: result.error }); return true; }

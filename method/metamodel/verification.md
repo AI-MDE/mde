@@ -1,3 +1,10 @@
+---
+type: concept-type
+title: Verification
+description: Determines whether requirements and design are complete, consistent, and executable.
+icon: ✅
+---
+
 # Verification
 
 Verification determines whether the requirements and design are complete, consistent, and executable enough to realize the intended business behavior.

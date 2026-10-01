@@ -7,7 +7,7 @@ import { interpretRuleWithAI, testRuleWithAI, askAI, askAIStream, cancelAiReques
 
 export interface AiActivity { kind: "status" | "tool" | "tool-done" | "done"; id?: string; label?: string; error?: boolean; }
 
-interface AiAgentConfig { mode?: "demo" | "live"; access?: "none" | "app only" | "full"; }
+export interface AiAgentConfig { mode?: "demo" | "live"; access?: "none" | "app only" | "full"; }
 
 export interface AIServiceContext {
   aiAgentConfig?: AiAgentConfig;
@@ -26,7 +26,7 @@ export class AIService {
 
   interpretRule(args: { entityName: string; statement: string; rule?: unknown }) {
     this.assertEnabled();
-    return interpretRuleWithAI(args);
+    return interpretRuleWithAI({ ...args, rule: args.rule || {} });
   }
 
   testRule(args: { entityName: string; rule: unknown }) {

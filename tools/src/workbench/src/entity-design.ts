@@ -1,3 +1,4 @@
+import type { EntityMap, SourceMap, ModelField, EntityDefinition } from "../../runtime/model-types.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -5,6 +6,11 @@ import { validateArchitecture } from "../../runtime/meta-model.ts";
 import { RULE_CONDITIONS } from "../../runtime/repository.ts";
 
 export class EntityDesignService {
+  entities: EntityMap;
+  useCases: SourceMap<Record<string, any>>;
+  getArchitecture: () => any;
+  getRoles: () => any;
+  entityFeatures: Map<string, any>;
   constructor({ entities, useCases, architecture, roles, entityFeatures }) {
     this.entities = entities;
     this.useCases = useCases;
@@ -13,7 +19,7 @@ export class EntityDesignService {
     this.entityFeatures = entityFeatures ?? new Map();
   }
 
-  propose(name, changes) {
+  propose(name: string, changes: Partial<EntityDefinition>) {
     if (Object.hasOwn(changes, "children")) throw new EntityDesignError("Use relationships instead of children.", 400, [{ section: "relationships", field: "children", message: "Rename children to relationships before saving." }]);
     const entity = this.entities.get(name);
     if (!entity) throw new EntityDesignError(`Entity “${name}” was not found.`, 404, [{ section: "entity", field: name, message: "The entity does not exist." }]);
@@ -25,7 +31,7 @@ export class EntityDesignService {
     return { entity, proposed, requestedKey: changes.key, sourceFile: this.entities.sourceFiles?.get(name), schema };
   }
 
-  check(name, proposal) {
+  check(name: string, proposal: ReturnType<EntityDesignService["propose"]>) {
     const { entity, proposed, sourceFile, schema } = proposal;
     const violations = [];
     if (!sourceFile) violations.push(this.#violation("entity", name, `The source file for “${name}” is unavailable.`));
@@ -44,7 +50,7 @@ export class EntityDesignService {
       if (!rule.message?.trim()) violations.push(this.#violation("rules", `${ruleName}.message`, `Rule “${ruleName}” needs a business message.`));
       for (const section of ["when", "forbid"]) if (rule[section] !== undefined) {
         if (!rule[section] || Array.isArray(rule[section]) || typeof rule[section] !== "object") { violations.push(this.#violation("rules", `${ruleName}.${section}`, `${this.#label(section)} must be a named condition collection.`)); continue; }
-        for (const [field, condition] of Object.entries(rule[section])) {
+        for (const [field, condition] of Object.entries<{ condition?: string; value?: unknown }>(rule[section])) {
           if (!proposed.attributes?.[field]) violations.push(this.#violation("rules", `${ruleName}.${section}.${field}`, `Rule “${ruleName}” refers to unknown attribute “${field}”.`));
           if (section !== "when" || condition === null || typeof condition !== "object") continue;
           const spec = RULE_CONDITIONS[condition.condition];
@@ -54,7 +60,7 @@ export class EntityDesignService {
       }
       if (kind === "precondition" && rule.forbid) violations.push(this.#violation("rules", `${ruleName}.forbid`, `Precondition “${ruleName}” cannot declare a constraint.`));
       if (kind === "constraint" && !rule.forbid) violations.push(this.#violation("rules", `${ruleName}.forbid`, `Constraint “${ruleName}” must declare what is forbidden.`));
-      for (const [field, condition] of Object.entries(rule.forbid ?? {})) {
+      for (const [field, condition] of Object.entries<string | { condition?: string; value?: unknown }>(rule.forbid ?? {})) {
         const conditionName = typeof condition === "string" ? condition : condition?.condition, spec = RULE_CONDITIONS[conditionName];
         if (!spec) { violations.push(this.#violation("rules", `${ruleName}.forbid.${field}`, `Unknown condition “${conditionName}”; supported: ${Object.keys(RULE_CONDITIONS).join(", ")}.`)); continue; }
         const operand = typeof condition === "string" ? undefined : condition?.value;
@@ -164,7 +170,7 @@ export class EntityDesignService {
     if (!schema?.sections || !Object.keys(schema.sections).length) throw new EntityDesignError("Entity design configuration is unavailable.", 500, [this.#violation("architecture", "entityDesign", "Define editable sections in the architecture artifact.")]);
     return schema;
   }
-  #stateNames(values) {
+  #stateNames(values): Record<string, { terminal?: boolean }> | null {
     if (Array.isArray(values)) return values.every(value => typeof value === "string") ? Object.fromEntries(values.map(value => [value, {}])) : undefined;
     if (values && typeof values === "object") return values;
     return undefined;
@@ -175,5 +181,7 @@ export class EntityDesignService {
 }
 
 export class EntityDesignError extends Error {
+  status: number;
+  violations: unknown[];
   constructor(message, status = 400, violations = []) { super(message); this.status = status; this.violations = violations; }
 }

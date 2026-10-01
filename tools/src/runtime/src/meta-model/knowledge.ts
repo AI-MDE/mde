@@ -1,3 +1,4 @@
+import type { EntityMap, SourceMap } from "../../model-types.ts";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -7,7 +8,7 @@ import path from "node:path";
 function parseFrontmatter(text) {
   const match = String(text).replace(/\r\n?/g, "\n").match(/^---\n([\s\S]*?)\n---\n?/);
   if (!match) return {};
-  const frontmatter = {};
+  const frontmatter: Record<string, string> = {};
   for (const line of match[1].split("\n")) {
     const pair = line.match(/^([\w-]+):\s*(.*)$/);
     if (pair) frontmatter[pair[1]] = pair[2];
@@ -76,8 +77,7 @@ export function loadRoles(file) {
       actors.push(name);
       roleFiles.set(name, fullPath);
     }
-    const roles = { type: "roles", name: "Roles", actors };
-    roles.sourceFiles = roleFiles;
+    const roles = { type: "roles", name: "Roles", actors, sourceFiles: roleFiles };
     return roles;
   }
   if (!fs.existsSync(file)) return { type: "roles", name: "Roles", actors: [] };
@@ -96,7 +96,7 @@ export function loadFeatureCatalog(file) {
     if (seen.has(feature.name)) throw new Error(`Duplicate feature "${feature.name}" in catalog: ${file}`);
     seen.add(feature.name);
     if (!Array.isArray(feature.appliesTo) || !feature.appliesTo.length) throw new Error(`Feature "${feature.name}" must declare appliesTo: ${file}`);
-    for (const [optionName, option] of Object.entries(feature.options || {})) {
+    for (const [optionName, option] of Object.entries<{ type: string; values?: unknown[] }>(feature.options || {})) {
       if (!["boolean", "enum", "string", "number"].includes(option?.type)) throw new Error(`Feature "${feature.name}" option "${optionName}" has an unsupported type: ${file}`);
       if (option.type === "enum" && (!Array.isArray(option.values) || !option.values.length)) throw new Error(`Feature "${feature.name}" option "${optionName}" must declare enum values: ${file}`);
     }
@@ -108,7 +108,7 @@ export function featuresFor(catalog, concept) {
   return new Map((catalog.features || []).filter(f => f.appliesTo.includes(concept)).map(f => [f.name, f]));
 }
 
-export function validateArchitecture(architecture, entities, useCases) {
+export function validateArchitecture(architecture, entities: Map<string, import("../../model-types.ts").EntityDefinition>, useCases: Map<string, Record<string, any>>) {
   const findings = [];
   const add=(status,subject,message)=>findings.push({status,subject,message});
   for (const [name,e] of entities) {

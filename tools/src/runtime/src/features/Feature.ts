@@ -6,6 +6,7 @@
  * are materialized in the application model and carry source + purpose metadata.
  */
 export class Feature {
+  name: string;
   constructor(name) {
     this.name = name;
   }

@@ -1,0 +1,206 @@
+# Installation model
+
+> **Status:** Target user installation model. This is the intended MDE distribution model and is not yet fully implemented. Until packaging is completed, use the current source-build instructions in [Quick start](quickstart.md) or [Tools README](../tools/README.md).
+
+## Objective
+
+MDE is a workstation-level engineering product. A user should install MDE once and use that installation to create and operate many application repositories.
+
+Application repositories must not contain their own installation of the MDE engine. They do, however, own a complete editable copy of the MDE Method so that the meta-model, strategies, workflow, rules, defaults, and related knowledge can be adapted for that application.
+
+## Target user experience
+
+Install MDE once on the workstation:
+
+```bash
+npm install -g @ai-mde/mde
+```
+
+Verify the installation:
+
+```bash
+mde --version
+```
+
+Create an application:
+
+```bash
+mde init insurance-app
+```
+
+Then work from the application directory:
+
+```bash
+cd insurance-app
+mde workbench
+```
+
+The user should not need to clone the MDE repository, compile TypeScript, run `npm link`, or install MDE separately in each application.
+
+## Workstation model
+
+Conceptually, the workstation contains one MDE installation and any number of independent application repositories:
+
+```text
+workstation
+├── MDE installation                         installed once
+│   ├── compiled engine / CLI
+│   ├── Workbench
+│   ├── canonical Method
+│   ├── templates
+│   └── documentation
+│
+└── projects
+    ├── insurance-app
+    │   ├── method                           application-owned copy
+    │   ├── specs
+    │   ├── verification
+    │   ├── work
+    │   ├── app
+    │   └── mde.json
+    │
+    └── hr-app
+        ├── method                           application-owned copy
+        ├── specs
+        ├── verification
+        ├── work
+        ├── app
+        └── mde.json
+```
+
+The physical location of the global npm package is controlled by npm and the operating system. MDE should not require users to manage that location manually; the `mde` command on the workstation PATH is the supported entry point.
+
+## Central MDE installation
+
+The published MDE package contains the executable product and a canonical copy of the Method:
+
+```text
+@ai-mde/mde
+├── bin
+├── dist
+├── method
+├── templates
+├── docs
+└── package.json
+```
+
+The TypeScript build is performed as part of MDE release packaging. Published users receive compiled executable code rather than building the product themselves.
+
+The central `method/` directory is the current standard Method supplied by the installed version of MDE. It is the source used when an application is initialized; it is not the live Method used by an existing application.
+
+## Application initialization
+
+`mde init <application>` creates the application workspace and copies the complete canonical Method from the central MDE installation into the new application.
+
+Conceptually:
+
+```text
+central MDE installation
+└── method/
+        │
+        │ copy during mde init
+        ▼
+application/
+└── method/
+```
+
+After initialization, the application's `method/` directory belongs to that application. MDE reads and follows the local Method while working in that repository.
+
+The application can therefore modify or extend its own:
+
+- meta-model and concept definitions;
+- strategies and gates;
+- workflow and behavioral rules;
+- features and defaults;
+- templates and other Method knowledge.
+
+The local Method is version-controlled with the application and can evolve independently of the workstation installation.
+
+## Separation of ownership
+
+The boundary is intentional:
+
+```text
+Central MDE installation
+  owns:
+    engine
+    CLI
+    Workbench
+    canonical Method template
+    product templates and documentation
+
+Application repository
+  owns:
+    copied Method
+    meta-model customizations
+    specifications
+    architecture and design knowledge
+    verification
+    work history
+    generated / maintained application
+```
+
+MDE is therefore installed once, while the Method is copied once per application.
+
+## Application dependency model
+
+The application must not depend on `@ai-mde/mde` in its own `package.json` merely to run MDE commands. MDE is a workstation tool.
+
+The application's own package files contain only dependencies needed by the generated or maintained application, such as its chosen backend, UI framework, persistence libraries, and test tools.
+
+## Version awareness
+
+An application should record the MDE and Method versions from which it was initialized. The exact schema remains an implementation detail, but `mde.json` should carry enough information to report compatibility, for example:
+
+```json
+{
+  "mde": {
+    "createdWith": "1.0.0",
+    "methodBasedOn": "1.0.0"
+  }
+}
+```
+
+This metadata does not install or pin an application-local MDE engine. It records provenance so the current workstation installation can detect and explain compatibility differences.
+
+## Updating MDE
+
+A workstation upgrade updates the central product only:
+
+```bash
+npm install -g @ai-mde/mde@latest
+```
+
+Updating MDE must never silently replace an application's `method/` directory.
+
+A later Method-upgrade workflow should compare the application Method with the canonical Method supplied by the installed MDE version and let the user review and merge changes explicitly. Possible commands are:
+
+```bash
+mde method compare
+mde method update
+```
+
+These commands are design targets, not current command commitments.
+
+## Release packaging requirements
+
+Before this installation model becomes the README default, the product packaging must provide all of the following:
+
+1. Publishable package metadata using the MDE product name rather than obsolete MDEX naming.
+2. A package such as `@ai-mde/mde` with an `mde` executable exposed through `package.json` `bin`.
+3. Compiled CLI, Workbench, and runtime output included in the published package.
+4. The canonical `method/` tree included in the published package.
+5. `mde init` changed to copy the complete Method into the application.
+6. Runtime path resolution changed so application work uses the application's Method rather than the central package Method.
+7. Version/provenance information recorded in the initialized application.
+8. Installation and initialization tests on supported operating systems.
+9. Upgrade behavior verified not to overwrite application-owned Method content.
+
+Once these conditions are satisfied, the top-level README should replace the clone/build/global-install instructions with the two-command user model:
+
+```bash
+npm install -g @ai-mde/mde
+mde init <application>
+```
+
+The repository clone, dependency installation, TypeScript build, and development linking steps remain valid for MDE contributors, but they are not part of the normal product installation experience.

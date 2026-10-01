@@ -1,13 +1,6 @@
 import { packageRoot, knowledgeRoot, repositoryRoot, workbenchRoot } from '../../../paths.mjs';
-// App-config loading + CORE context assembly — extracted from main.js's top-level script body.
-// This file is now runtime-INDEPENDENT: it resolves workbench.json, navigation config, UI modes,
-// and every filesystem path (specs/app/work/method locations, where notes/diagram/layout/etc.
-// live), but never loads entities, use-cases, architecture, roles, or instance data — that's the
-// "runtime" plugin's own job (see server/plugins.ts's PLUGIN_CONTRACTS.runtime), since none of it
-// is needed to browse/navigate a project's files, only to run its Dynamic API and interpret its
-// knowledge as a live model. buildContext() below composes CORE_CONTEXT with the runtime plugin's
-// own contribution (if the active edition includes it) into the one ctx object every service is
-// still constructed from — see PLUGIN_CONTRACTS.runtime.build() for what it adds when present.
+// Startup resolves project configuration and filesystem locations only. Executable
+// models, authored runtime catalogs and persistence belong to the lazy runtime plugin.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,8 +31,8 @@ function resolveWorkbenchMode(cliArgs: CliArgs): WorkbenchMode {
 // before. --app wins when both are given.
 export function resolveAppConfigPath(cliArgs: CliArgs, root: string): string {
   if (cliArgs.app) return path.resolve(root, cliArgs.app);
-  if (process.env.MDE_APP) return path.resolve(root, process.env.MDE_APP);
   if (cliArgs.project) return path.resolve(root, cliArgs.project as string, "mde.json");
+  if (process.env.MDE_APP) return path.resolve(root, process.env.MDE_APP);
   return path.resolve(process.cwd(), "mde.json");
 }
 
@@ -159,7 +152,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   // "demo" answers with the constructed prompt instead of actually calling a CLI; access
   // "none" disables AI entirely (503). The CLI always runs in this app's own directory; "app
   // only" additionally tells the agent to stay inside it, "full" (default) lets it look beyond.
-  const aiAgentConfig = {
+  const aiAgentConfig: import("../services/AIService.ts").AiAgentConfig = {
     mode: appConfig.Application?.ai_agent?.mode === "demo" ? "demo" : "live",
     access: ["none", "app only", "full"].includes(appConfig.Application?.ai_agent?.access) ? appConfig.Application.ai_agent.access : "full",
   };
@@ -239,6 +232,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
 
   return {
     root, appConfigDir, appConfigPath, packageInfo, instanceId, startupNumber, workbenchMode,
+    runtimeEnvironment: { MDE_PERSISTENCE: process.env.MDE_PERSISTENCE, DATABASE_URL: process.env.DATABASE_URL },
     aiAgentConfig, uiModes, hasManifest,
     notesFile, entityViewsFile, pageAnnotationsFile, architectureFile, rolesFile, diagramFile, layoutFile, accessLogFile, dataFile, seedFile,
     pageAnnotations, savePageAnnotations, annotationScreenshotsDir,
@@ -263,17 +257,9 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
 
 export type CoreCtx = Awaited<ReturnType<typeof buildCoreContext>>;
 
-// buildContext() composes CORE_CONTEXT with the runtime plugin's own contribution (if present in
-// the active edition — see server/plugins.ts) into the one ctx object every service is still
-// constructed from. Runtime is genuinely optional: a build without it produces a ctx with no
-// entities/useCases/store/etc. at all, and the Dynamic API (generic CRUD, use-case execution)
-// is simply not composed into the request handler (see project-bundle.ts) — a pure static/
-// navigation Workbench, same as any other edition missing an optional group.
+// Project startup resolves configuration and paths only. Runtime loading belongs
+// to LazyRuntimePlugin and is never part of building a browsable project.
 export async function buildContext(cliArgs: CliArgs, root: string) {
-  const core = await buildCoreContext(cliArgs, root);
-  const { buildRuntimeContext } = await import("./plugins.ts");
-  const runtime = await buildRuntimeContext(core);
-  return { ...core, ...runtime };
+  return buildCoreContext(cliArgs, root);
 }
-
-export type Ctx = Awaited<ReturnType<typeof buildContext>>;
+export type Ctx = CoreCtx;

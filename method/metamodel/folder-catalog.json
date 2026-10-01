@@ -1,5 +1,5 @@
 {
-  "$schema_note": "Canonical specs/ folder layout, generated from mde/method/metamodel/structure.md. Maps each well-known specs/ folder to the OKF concept type (see type-catalog.json) its contents carry, and gives it a tree display label. Consumed by Workbench to (a) auto-derive the requirements/ portion of a project's menu tree instead of it being hand-typed per project, and (b) show that concept type's icon next to the folder node in the left nav. Regenerate by hand when structure.md's canonical layout changes.",
+  "$schema_note": "Legacy canonical specs/ folders used by Workbench list-block validation to warn about missing or mismatched types. Type definitions and display metadata live in the flat metamodel Markdown files; index.md provides navigation.",
   "specsRoot": "specs",
   "sections": [
     {

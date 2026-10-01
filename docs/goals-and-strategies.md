@@ -1,5 +1,7 @@
 # Goals, Work, and Strategies
 
+For the broader relationship between Meta-model, Architecture, Goal, Strategy, Activities, and Work, see [MDE Operating Concepts](operating-concepts.md).
+
 ## Goal
 
 A Goal describes the result the user wants to achieve. Record it in `work/goal.md`. Requirements describe the application; the Goal describes the work being pursued.

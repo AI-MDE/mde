@@ -20,7 +20,8 @@ export async function handleFileRoutes(req: IncomingMessage, res: ServerResponse
     if (!requested) { send(res, 400, { error: "path is required" }); return true; }
     const data = await body(req);
     if (typeof data.content !== "string") { send(res, 400, { error: "content is required" }); return true; }
-    const result = fileService.putFile(requested, data.content);
+    if (typeof data.version !== "string" || !data.version) { send(res, 428, { error: "A document version is required; reload before saving" }); return true; }
+    const result = fileService.putFile(requested, data.content, data.version);
     if ("error" in result) { send(res, result.error, { error: result.message }); return true; }
     send(res, 200, result);
     return true;

@@ -11,8 +11,8 @@ export interface ArchitectureServiceContext {
   architectureFile: string;
   architecture: Architecture;
   architectureFindings: unknown[];
-  entities: unknown;
-  useCases: unknown;
+  entities: Map<string, import("../../../runtime/model-types.ts").EntityDefinition>;
+  useCases: Map<string, Record<string, any>>;
 }
 
 function badRequest(message: string) { return Object.assign(new Error(message), { status: 400 }); }

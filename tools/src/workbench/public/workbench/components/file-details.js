@@ -6,9 +6,10 @@ import { getJson } from "../services/api-client.js";
 import { escapeHtml, formatIsoDate as _formatIsoDate } from "../services/dom.js";
 
 let bindWorkbenchFileLinks = () => {};
+let renderAnnotationsForPage = () => {};
 
 export function init(deps) {
-  ({ bindWorkbenchFileLinks } = deps);
+  ({ bindWorkbenchFileLinks, renderAnnotationsForPage } = deps);
 }
 
 // Renders "Derives from" (this file's own outgoing [text](href) links)
@@ -222,6 +223,9 @@ async function loadFileDetails(path, options = {}) {
     if (detailsPageAnnotationsEl) reviewSlot.appendChild(detailsPageAnnotationsEl);
     if (pageReviewEl) reviewSlot.appendChild(pageReviewEl);
   }
+  // The annotations list lives in this panel but is otherwise only redrawn by the <main>
+  // mutation observer, which can fire before the selected item's path/details are in place.
+  renderAnnotationsForPage();
 }
 
 export { loadFileDetails };

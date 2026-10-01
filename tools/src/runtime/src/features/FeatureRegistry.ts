@@ -1,6 +1,7 @@
 import { AuditFeature } from "./AuditFeature.ts";
 
 export class FeatureRegistry {
+  features: Map<string, AuditFeature>;
   constructor(features = [new AuditFeature()]) {
     this.features = new Map(features.map(feature => [feature.name, feature]));
   }
@@ -9,12 +10,12 @@ export class FeatureRegistry {
     return this.features.get(name);
   }
 
-  enabledFor(entity) {
+  enabledFor(entity: { features?: Record<string, boolean | { enabled?: boolean }> }) {
     return Object.entries(entity.features || {})
-      .filter(([, config]) => config === true || config?.enabled !== false)
+      .filter(([, config]) => config === true || (typeof config === "object" && config?.enabled !== false))
       .map(([name, config]) => ({
         feature: this.get(name),
-        config: config === true ? {} : config
+        config: typeof config === "object" ? config : {}
       }))
       .filter(entry => entry.feature);
   }

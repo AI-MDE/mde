@@ -122,4 +122,72 @@ test.describe("annotations", () => {
       await wb.close();
     }
   });
+
+  // Regression: with the annotation editor (Save/Cancel/Close) open, navigating in-app to another
+  // node left the editor stuck open and the right-panel list stale until it was closed by hand.
+  test("an open annotation editor closes when navigating to another item", async ({ page }) => {
+    const wb = await bootWorkbench({ withGit: false });
+    try {
+      await createPageAnnotation(wb.server.baseUrl, { pagePath: "specs/requirements/entities/widget.json", note: "Widget-only note." });
+      await createPageAnnotation(wb.server.baseUrl, { pagePath: "specs/requirements/entities/order.json", note: "Order-only note." });
+
+      const errors = collectPageErrors(page);
+      await page.goto(fileUrl(wb.server.baseUrl, "specs/requirements/entities/widget.json"));
+      const pageList = page.locator("#detailsPageAnnotationList");
+      await expect(pageList).toContainText("Widget-only note.", { timeout: 10_000 });
+
+      await pageList.locator("[data-annotation-edit]").first().click();
+      await expect(page.locator("#annotationEditor")).toBeVisible({ timeout: 5_000 });
+
+      // Move to order.json without a reload, via the sidebar tree (deep-linking to widget.json
+      // already reveals its folder). NOT via the Annotations list view: its entries deliberately
+      // re-open the editor on the target note.
+      const folder = (name) => page.locator(".folder-toggle").filter({ has: page.locator(".folder-label", { hasText: name }) });
+      const orderLink = page.locator('a.file-link[data-path*="order" i]');
+      // Folder collapse state isn't predictable (see navigation.spec.js): open ancestors as needed.
+      for (const name of ["Specs", "requirements", "entities"]) {
+        if (await orderLink.isVisible()) break;
+        const header = folder(name);
+        if (await header.isVisible()) await header.click();
+      }
+      await orderLink.click();
+      await expect(page.locator("#docTitle")).toContainText(/order/i, { timeout: 5_000 });
+
+      await expect(page.locator("#annotationEditor")).toBeHidden({ timeout: 5_000 });
+      await expect(pageList).toContainText("Order-only note.", { timeout: 5_000 });
+      await expect(pageList).not.toContainText("Widget-only note.");
+      expect(errors, `console/page errors:\n${errors.join("\n")}`).toEqual([]);
+    } finally {
+      await page.close();
+      await wb.close();
+    }
+  });
+
+  test("the Details-panel annotation list follows the selected item when navigating in-app", async ({ page }) => {
+    const wb = await bootWorkbench({ withGit: false });
+    try {
+      await createPageAnnotation(wb.server.baseUrl, { pagePath: "specs/requirements/entities/widget.json", note: "Widget-only note." });
+      await createPageAnnotation(wb.server.baseUrl, { pagePath: "specs/requirements/entities/order.json", note: "Order-only note." });
+
+      const errors = collectPageErrors(page);
+      await page.goto(fileUrl(wb.server.baseUrl, "specs/requirements/entities/widget.json"));
+      const pageList = page.locator("#detailsPageAnnotationList");
+      await expect(pageList).toContainText("Widget-only note.", { timeout: 10_000 });
+      await expect(pageList).not.toContainText("Order-only note.");
+
+      // Switch items without a reload: via the project-wide list, then "open" an entry. The list
+      // is sorted by page path, so the first entry is order.json's (entities/order < entities/widget).
+      await page.locator("#annotationCountBtn").click();
+      await expect(page.locator("#doc")).toContainText("Order-only note.", { timeout: 5_000 });
+      await page.locator("[data-annotations-view-open]").first().click();
+      await expect(page.locator("#docTitle")).toContainText(/order/i, { timeout: 5_000 });
+
+      await expect(pageList).toContainText("Order-only note.", { timeout: 5_000 });
+      await expect(pageList).not.toContainText("Widget-only note.");
+      expect(errors, `console/page errors:\n${errors.join("\n")}`).toEqual([]);
+    } finally {
+      await page.close();
+      await wb.close();
+    }
+  });
 });

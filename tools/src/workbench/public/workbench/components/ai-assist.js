@@ -376,8 +376,6 @@ export function initCurrentUser() {
   });
   document.addEventListener("click", closePopover);
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") closePopover(); });
-  // notes.txt #9: if no role has been picked yet (fresh browser, cleared localStorage), open the
-  // popover immediately instead of waiting for a manual click on the header toggle — every
-  // RBAC-gated request 403s until a role is set, so silently defaulting to "no role" is a trap.
-  if (!loadCurrentUser().role) openPopover();
+  // Load execution roles only when the user opens the popover.
+
 }

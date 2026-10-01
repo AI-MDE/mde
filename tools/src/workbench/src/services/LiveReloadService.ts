@@ -13,6 +13,7 @@ import type { ServerResponse } from "node:http";
 
 export class LiveReloadService {
   private readonly clients = new Set<ServerResponse>();
+  private heartbeats = new Map<ServerResponse, ReturnType<typeof setInterval>>();
   private watcherStarted = false;
   private version = 0;
   // True only for the very first SSE connection this process ever serves — the client's own
@@ -41,7 +42,7 @@ export class LiveReloadService {
   // "changed" broadcast, which makes the client refetch, which writes the access log again.
   // onAppConfigChange fires synchronously (before the debounced broadcast) when app.json
   // itself changed, so the caller can re-read just its "navigation" key live.
-  startWatching(appConfigDir: string, ownWriteTargets: (string | undefined)[] = [], appConfigPath: string | null = null, onAppConfigChange: (() => void) | null = null) {
+  startWatching(appConfigDir: string, ownWriteTargets: (string | undefined)[] = [], appConfigPath: string | null = null, onAppConfigChange: (() => void) | null = null, onKnowledgeChange: (() => void) | null = null) {
     if (this.watcherStarted) return;
     this.watcherStarted = true;
     const excluded = new Set(ownWriteTargets.filter(Boolean) as string[]);
@@ -50,8 +51,9 @@ export class LiveReloadService {
     const pending = new Map<string, ReturnType<typeof setTimeout>>();
     const onChange = (absPath: string) => {
       if (!absPath || excluded.has(absPath)) return;
+      onKnowledgeChange?.();
       if (absPath === appConfigPath) onAppConfigChange?.();
-      if (pending.has(absPath)) clearTimeout(pending.get(absPath));
+      if (pending.has(absPath)) { const previous = pending.get(absPath)!; clearTimeout(previous); this.pendingTimers.delete(previous); }
       const timer = setTimeout(() => {
         pending.delete(absPath);
         this.pendingTimers.delete(timer);
@@ -81,7 +83,11 @@ export class LiveReloadService {
     this.fsWatcher = null;
     for (const timer of this.pendingTimers) clearTimeout(timer);
     this.pendingTimers.clear();
+    for (const timer of this.heartbeats.values()) clearInterval(timer);
+    this.heartbeats.clear();
+    for (const res of this.clients) res.end();
     this.clients.clear();
+    this.watcherStarted = false;
   }
 
   connect(res: ServerResponse) {
@@ -93,6 +99,7 @@ export class LiveReloadService {
     const heartbeat = setInterval(() => {
       try { res.write(": heartbeat\n\n"); } catch { clearInterval(heartbeat); }
     }, 20000);
-    return () => { clearInterval(heartbeat); this.clients.delete(res); };
+    this.heartbeats.set(res, heartbeat);
+    return () => { clearInterval(heartbeat); this.heartbeats.delete(res); this.clients.delete(res); };
   }
 }

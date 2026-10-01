@@ -22,7 +22,7 @@ export interface NavigationServiceContext {
   roles?: RolesArtifact;
   navigation: Record<string, unknown>;
   views: Record<string, string>;
-  featureCatalog: unknown;
+  featureCatalog?: unknown;
 }
 
 type TreeNode = { name: string; label: string; path?: string; files: { path: string; label: string }[]; folders: TreeNode[] };

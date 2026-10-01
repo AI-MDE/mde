@@ -1,3 +1,4 @@
+import type { EntityMap } from "../../model-types.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -20,7 +21,7 @@ export function applyFeatureContributions(entity, registry = featureRegistry) {
 }
 
 export async function loadEntities(directory) {
-  const entities = new Map();
+  const entities = new Map() as EntityMap;
   entities.sourceFiles = new Map();
   entities.appClasses = new Map();
   // A new app may not have created its entities folder yet: that is an empty model, not an error.
@@ -38,7 +39,7 @@ export async function loadEntities(directory) {
     entities.set(artifact.name, artifact);
     entities.sourceFiles.set(artifact.name, path.join(directory, file));
     const appClassFile = path.join(appDirectory, `${artifact.name}.ts`);
-    if (fs.existsSync(appClassFile)) entities.appClasses.set(artifact.name, await import(pathToFileURL(appClassFile)));
+    if (fs.existsSync(appClassFile)) entities.appClasses.set(artifact.name, await import(pathToFileURL(appClassFile).href));
   }
   return entities;
 }

@@ -46,6 +46,7 @@ export const annotationState = {
   mode: false,
   editing: null,
   editingAnnotationId: null,
+  editingPagePath: null,
   renderTimer: null,
   listRenderKey: "",
   observer: null,
@@ -234,6 +235,12 @@ function syncAnnotationEditorActions() {
 }
 
 export function renderAnnotationsForPage() {
+  // The editor belongs to the item it was opened on: moving to another node discards it
+  // (closeAnnotationEditor re-renders, and with editingPagePath cleared this can't loop).
+  if (annotationState.editingPagePath && annotationState.editingPagePath !== annotationPagePath()) {
+    closeAnnotationEditor();
+    return;
+  }
   document.querySelectorAll(".annotation-marker").forEach((marker) => marker.remove());
   // The current page (annotationPagePath()) may have changed since this was
   // last called — this fires on every page swap via the <main> mutation
@@ -443,6 +450,8 @@ export async function openAnnotationContext(annotationId) {
 export function openAnnotationEditor(target, annotation = null) {
   annotationState.editing = target;
   annotationState.editingAnnotationId = annotation?.id || null;
+  // Remembered so renderAnnotationsForPage() can close the editor if the user navigates away.
+  annotationState.editingPagePath = annotationPagePath();
   const editor = document.getElementById("annotationEditor");
   const note = document.getElementById("annotationNote");
   const meta = document.getElementById("annotationTargetMeta");
@@ -476,6 +485,7 @@ export function openAnnotationEditor(target, annotation = null) {
 function closeAnnotationEditor(options = {}) {
   annotationState.editing = null;
   annotationState.editingAnnotationId = null;
+  annotationState.editingPagePath = null;
   annotationState.screenshot = null;
   renderAnnotationScreenshotPreview();
   if (!options.preserveAppPagePath) annotationState.appPagePath = null;
@@ -640,7 +650,9 @@ export async function initAnnotations() {
   }
   annotationApi = buildAnnotationApi();
   document.getElementById("annotationMode")?.addEventListener("click", () => setAnnotationMode(!annotationState.mode));
-  document.getElementById("annotationCountBtn")?.addEventListener("click", () => loadAnnotationsView());
+  const countButton = document.getElementById("annotationCountBtn");
+  countButton?.addEventListener("click", () => loadAnnotationsView());
+  if (countButton) countButton.disabled = false;
   document.getElementById("annotationCancel")?.addEventListener("click", closeAnnotationEditor);
   document.getElementById("detailsPageAnnotationList")?.addEventListener("click", async (event) => {
     const target = event.target;

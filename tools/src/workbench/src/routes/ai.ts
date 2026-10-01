@@ -66,25 +66,25 @@ export async function handleAiRoutes(req: IncomingMessage, res: ServerResponse, 
 
   if (url.pathname === "/ai/interpret-rule") {
     const data = await body(req);
-    if (!data?.statement?.trim()) { send(res, 400, { error: "A business rule statement is required." }); return true; }
-    try { send(res, 200, await aiService.interpretRule({ entityName: data.entityName || "Entity", statement: data.statement, rule: data.rule || {} })); }
+    if (typeof data.statement !== "string" || !data.statement.trim()) { send(res, 400, { error: "A business rule statement is required." }); return true; }
+    try { send(res, 200, await aiService.interpretRule({ entityName: typeof data.entityName === "string" ? data.entityName : "Entity", statement: data.statement, rule: data.rule || {} })); }
     catch (e: any) { send(res, e.status || 502, { error: e.message }); }
     return true;
   }
   if (url.pathname === "/ai/test-rule") {
     const data = await body(req);
     if (!data?.rule) { send(res, 400, { error: "A rule is required." }); return true; }
-    try { send(res, 200, await aiService.testRule({ entityName: data.entityName || "Entity", rule: data.rule })); }
+    try { send(res, 200, await aiService.testRule({ entityName: typeof data.entityName === "string" ? data.entityName : "Entity", rule: data.rule })); }
     catch (e: any) { send(res, e.status || 502, { error: e.message }); }
     return true;
   }
   if (url.pathname === "/ai/ask") {
     const data = await body(req);
-    if (!data?.question?.trim()) { send(res, 400, { error: "A question is required." }); return true; }
+    if (typeof data.question !== "string" || !data.question.trim()) { send(res, 400, { error: "A question is required." }); return true; }
     try {
       send(res, 200, await aiService.ask({
         question: data.question, mode: data.mode === "designer" ? "designer" : "user",
-        page: data.page || {}, history: Array.isArray(data.history) ? data.history : [],
+        page: data.page && typeof data.page === "object" && !Array.isArray(data.page) ? data.page : {}, history: Array.isArray(data.history) ? data.history : [],
         agent: data.agent === "codex" ? "codex" : "claude",
         sessionId: typeof data.sessionId === "string" && data.sessionId ? data.sessionId : null,
         model: typeof data.model === "string" && data.model ? data.model : null,

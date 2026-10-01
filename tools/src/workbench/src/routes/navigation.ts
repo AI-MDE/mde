@@ -5,7 +5,6 @@ import type { ConceptService } from "../services/ConceptService.ts";
 
 // Tree/navigation/search + concept types/tags/graph views.
 export async function handleNavigationRoutes(req: IncomingMessage, res: ServerResponse, url: URL, navigationService: NavigationService, conceptService: ConceptService): Promise<boolean> {
-  if (req.method === "GET" && url.pathname === "/features") { send(res, 200, navigationService.features()); return true; }
   if (req.method === "GET" && url.pathname === "/navigation") { send(res, 200, navigationService.navigation()); return true; }
   if (req.method === "GET" && url.pathname === "/api/tree") { send(res, 200, navigationService.tree()); return true; }
   if (req.method === "GET" && url.pathname === "/api/search") {

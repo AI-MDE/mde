@@ -118,7 +118,11 @@ export const COMPONENT_PLUGINS = [
   {
     name: "file-details",
     path: "../components/file-details.js",
-    deps: (shell) => ({ bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks }),
+    deps: (shell) => ({
+      bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks,
+      // Lazy: the annotations view plugin loads after this component, so shell.renderAnnotationsForPage is set later.
+      renderAnnotationsForPage: () => shell.renderAnnotationsForPage?.(),
+    }),
     apply(mod, shell) {
       mod.init(this.deps(shell));
       shell.loadFileDetails = mod.loadFileDetails;

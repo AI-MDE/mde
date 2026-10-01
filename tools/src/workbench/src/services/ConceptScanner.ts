@@ -36,7 +36,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { splitFrontmatter } from "../../public/workbench/markdown.js";
 
-export interface ConceptEntry { name: string; type: string; path: string; tags: string[]; description?: string; links: string[]; }
+export interface ConceptEntry { name: string; id?: string; type: string; path: string; tags: string[]; description?: string; links: string[]; }
 
 interface ConceptScannerContext { appConfigDir: string; }
 
@@ -51,7 +51,7 @@ const NON_CONCEPT_FILENAMES = new Set(["package.json", "package-lock.json", "mde
 // candidate targets to resolve against other KNOWN concept files, not render anything.
 const MARKDOWN_LINK_RE = /\[[^\]]*\]\(<?([^)#\s>]+)[^)]*\)/g;
 
-interface Declared { type?: string; name?: string; tags?: string[]; description?: string; nameLinks?: string[]; }
+interface Declared { id?: string; type?: string; name?: string; tags?: string[]; description?: string; nameLinks?: string[]; }
 
 // A JSON entity's own attributes/relationships reference specs, by entity NAME (e.g. "Project") —
 // resolved to a path only after the full scan, once every entity's own name->path is known.
@@ -71,14 +71,14 @@ function readDeclaredType(fullPath: string, raw: string): Declared | null {
     let parsed: any;
     try { parsed = JSON.parse(raw); } catch { return null; }
     const tags = Array.isArray(parsed?.tags) ? parsed.tags : [];
-    return { type: parsed?.type, name: parsed?.name || parsed?.title, tags, description: parsed?.description, nameLinks: referencedEntityNames(parsed) };
+    return { id: parsed?.id, type: parsed?.type, name: parsed?.name || parsed?.title, tags, description: parsed?.description, nameLinks: referencedEntityNames(parsed) };
   }
   const { frontmatter } = splitFrontmatter(raw);
   if (!frontmatter) return null;
   // Frontmatter values are always strings (see markdown.js's splitFrontmatter — it doesn't parse
   // YAML, just "key: value" lines), so tags is a comma-separated string here, not a real array.
   const tags = typeof frontmatter.tags === "string" ? frontmatter.tags.split(",").map((t: string) => t.trim()).filter(Boolean) : [];
-  return { type: frontmatter.type, name: frontmatter.title || frontmatter.name, tags, description: frontmatter.description };
+  return { id: frontmatter.id, type: frontmatter.type, name: frontmatter.title || frontmatter.name, tags, description: frontmatter.description };
 }
 
 // Every [text](relative/path) link in a .md file's raw content, resolved to an appConfigDir-
@@ -137,7 +137,7 @@ export class ConceptScanner {
         const relPath = path.relative(appConfigDir, full).split(path.sep).join("/");
         const name = declared.name || path.basename(entry.name).replace(/\.(md|json)$/i, "");
         const links = entry.name.toLowerCase().endsWith(".md") ? extractLinks(raw, dir, appConfigDir) : [];
-        const conceptEntry: ConceptEntry = { name, type: declared.type, path: relPath, tags: declared.tags || [], description: declared.description, links };
+        const conceptEntry: ConceptEntry = { name, ...(declared.id ? { id: declared.id } : {}), type: declared.type, path: relPath, tags: declared.tags || [], description: declared.description, links };
         if (!byType.has(declared.type)) byType.set(declared.type, []);
         byType.get(declared.type)!.push(conceptEntry);
         byName.set(name, relPath);

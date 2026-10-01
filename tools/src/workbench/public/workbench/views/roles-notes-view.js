@@ -27,7 +27,7 @@ async function loadRolesView(options = {}) {
   const historyMode = options.historyMode || "push";
   hideAppHost();
   const path = "roles:";
-  setCurrentPath(path);
+  const view = setCurrentPath(path);
   persistCurrentView(path);
   syncBrowserHistory(path, historyMode);
   document.getElementById("docTitle").textContent = "Roles";
@@ -39,9 +39,10 @@ async function loadRolesView(options = {}) {
 
   const doc = document.getElementById("doc");
   let roles = { actors: [] };
-  try { roles = (await getJson("/roles")).roles || { actors: [] }; }
-  catch (err) { doc.innerHTML = `<p class="empty-state">Failed to load roles: ${escapeHtml(String(err))}</p>`; return; }
+  try { roles = (await getJson("/roles", { signal: view.signal })).roles || { actors: [] }; }
+  catch (err) { if (!view.isCurrent()) return; doc.innerHTML = `<p class="empty-state">Failed to load roles: ${escapeHtml(String(err))}</p>`; return; }
 
+  if (!view.isCurrent()) return;
   const rowHtml = (name = "") => `<tr><td><input class="roles-actor-name" value="${escapeHtml(name)}" placeholder="Manager"></td><td><button type="button" class="roles-remove-btn" title="Remove">×</button></td></tr>`;
   const wireRow = (row) => row.querySelector(".roles-remove-btn").addEventListener("click", () => row.remove());
 
@@ -85,7 +86,7 @@ async function loadNotesView(options = {}) {
   const historyMode = options.historyMode || "push";
   hideAppHost();
   const path = "notes:";
-  setCurrentPath(path);
+  const view = setCurrentPath(path);
   persistCurrentView(path);
   syncBrowserHistory(path, historyMode);
   document.getElementById("docTitle").textContent = "Notes";
@@ -99,16 +100,18 @@ async function loadNotesView(options = {}) {
   let notes, model, useCases, architecture;
   try {
     [notes, model, useCases, architecture] = await Promise.all([
-      getJson("/notes"),
-      getJson("/model"),
-      getJson("/use-cases"),
-      getJson("/architecture").then((r) => r.architecture),
+      getJson("/notes", { signal: view.signal }),
+      getJson("/model", { signal: view.signal }),
+      getJson("/use-cases", { signal: view.signal }),
+      getJson("/architecture", { signal: view.signal }).then((r) => r.architecture),
     ]);
   } catch (err) {
+    if (!view.isCurrent()) return;
     doc.innerHTML = `<p class="empty-state">Failed to load notes: ${escapeHtml(String(err))}</p>`;
     return;
   }
 
+  if (!view.isCurrent()) return;
   function noteTargets() {
     return [
       ...Object.keys(model).map((name) => ["entity:" + name, name]),
@@ -158,7 +161,7 @@ async function loadNotesView(options = {}) {
       const target = doc.querySelector("#notesNewTarget").value;
       const text = doc.querySelector("#notesNewText").value.trim();
       if (!text) return;
-      try { await postJson("/notes", { target, text }); notes = await getJson("/notes"); renderNotes(); }
+      try { await postJson("/notes", { target, text }); notes = await getJson("/notes", { signal: view.signal }); renderNotes(); }
       catch (err) { alert(String(err)); }
     });
     doc.querySelectorAll(".notes-card[data-id]").forEach((card) => {
@@ -171,7 +174,7 @@ async function loadNotesView(options = {}) {
         try {
           const res = await fetch(projectApiUrl(`/notes/${encodeURIComponent(id)}`), { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ target, text, status }) });
           if (!res.ok) throw new Error(await res.text());
-          notes = await getJson("/notes");
+          notes = await getJson("/notes", { signal: view.signal });
           renderNotes();
         } catch (err) { alert(String(err)); }
       });
@@ -180,7 +183,7 @@ async function loadNotesView(options = {}) {
         try {
           const res = await fetch(projectApiUrl(`/notes/${encodeURIComponent(id)}`), { method: "DELETE" });
           if (!res.ok) throw new Error(await res.text());
-          notes = await getJson("/notes");
+          notes = await getJson("/notes", { signal: view.signal });
           renderNotes();
         } catch (err) { alert(String(err)); }
       });

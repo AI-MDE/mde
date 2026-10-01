@@ -40,7 +40,7 @@ async function loadTypesView(options = {}) {
   const historyMode = options.historyMode || "push";
   hideAppHost();
   const path = "__types__";
-  setCurrentPath(path);
+  const view = setCurrentPath(path);
   persistCurrentView(path);
   syncBrowserHistory(path, historyMode);
   document.getElementById("docTitle").textContent = "Types";
@@ -55,12 +55,14 @@ async function loadTypesView(options = {}) {
 
   let data;
   try {
-    data = await getJson("/api/concept-types");
+    data = await getJson("/api/concept-types", { signal: view.signal });
   } catch (err) {
+    if (!view.isCurrent()) return;
     doc.innerHTML = `<p class="empty-state">Failed to load types: ${escapeHtml(String(err))}</p>`;
     return;
   }
 
+  if (!view.isCurrent()) return;
   const groups = data.groups || [];
   if (!groups.length) {
     doc.innerHTML = `<p class="empty-state">No concept types found. This project may not have frontmatter \`type:\` fields or a folder-catalog.json.</p>`;
@@ -103,7 +105,7 @@ async function loadTagsView(options = {}) {
   const historyMode = options.historyMode || "push";
   hideAppHost();
   const path = "__tags__";
-  setCurrentPath(path);
+  const view = setCurrentPath(path);
   persistCurrentView(path);
   syncBrowserHistory(path, historyMode);
   document.getElementById("docTitle").textContent = "Tags";
@@ -118,12 +120,14 @@ async function loadTagsView(options = {}) {
 
   let data;
   try {
-    data = await getJson("/api/concept-tags");
+    data = await getJson("/api/concept-tags", { signal: view.signal });
   } catch (err) {
+    if (!view.isCurrent()) return;
     doc.innerHTML = `<p class="empty-state">Failed to load tags: ${escapeHtml(String(err))}</p>`;
     return;
   }
 
+  if (!view.isCurrent()) return;
   const groups = data.groups || [];
   if (!groups.length) {
     doc.innerHTML = `<p class="empty-state">No spec files found.</p>`;
@@ -163,7 +167,7 @@ async function loadGraphView(options = {}) {
   const historyMode = options.historyMode || "push";
   hideAppHost();
   const path = "__graph__";
-  setCurrentPath(path);
+  const view = setCurrentPath(path);
   persistCurrentView(path);
   syncBrowserHistory(path, historyMode);
   document.getElementById("docTitle").textContent = "Graph";
@@ -178,8 +182,9 @@ async function loadGraphView(options = {}) {
 
   let data;
   try {
-    data = await getJson("/api/concept-graph");
+    data = await getJson("/api/concept-graph", { signal: view.signal });
   } catch (err) {
+    if (!view.isCurrent()) return;
     doc.innerHTML = `<p class="empty-state">Failed to load graph: ${escapeHtml(String(err))}</p>`;
     return;
   }
@@ -190,6 +195,7 @@ async function loadGraphView(options = {}) {
     doc.innerHTML = `<p class="empty-state">No concepts found to graph.</p>`;
     return;
   }
+  if (!view.isCurrent()) return;
   if (typeof cytoscape !== "function") {
     doc.innerHTML = `<p class="empty-state">Graph library failed to load (static/vendor/cytoscape.min.js).</p>`;
     return;
@@ -232,6 +238,7 @@ async function loadGraphView(options = {}) {
   const style = getComputedStyle(document.documentElement);
   const cssVar = (name, fallback) => (style.getPropertyValue(name) || fallback).trim();
 
+  view.onDispose(() => { _graphCy?.destroy(); _graphCy = null; });
   _graphCy = cytoscape({
     container: document.getElementById("graphCanvas"),
     elements,
