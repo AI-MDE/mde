@@ -51,8 +51,8 @@ than inventing it as a design choice. Record selected realizations in Specs and
 provenance and unresolved alternatives in Work, and open questions in `work/current/questions.md`, with no back-references
 from concept Notes.
 
-For each feature/aspect required by the scoped requirements, design how it is
-implemented in the selected runtime or stack, following Feature realization in
+For each aspect required by the scoped requirements, design how it is
+implemented in the selected runtime or stack, following Aspect realization in
 the design meta-model. Inspect actual support and declaration-to-execution wiring;
 do not equate catalog membership with implementation. Reuse a suitable shared
 mechanism or specify the missing implementation, its configuration, enforcement
@@ -190,3 +190,11 @@ The user controls the project and may explicitly waive a control or change this 
 Never infer a waiver from silence, urgency, or the ability to continue technically. Make the missing control visible and obtain explicit direction.
 
 Do not weaken this Strategy by importing behavior from other framework strategies or defaults.
+
+## Target contracts and verification gate
+
+For the current scope, identify applicable output Targets and contributing Features. Resolve their outputs through the initiative manifest, applicable Meta-model, and resolved Specs. Record a coverage inventory and reconcile each required output and check with actual artifacts and evidence. Keep exclusions, unsupported checks, failures, and waivers visible.
+
+Verification is required before current work is accepted as complete or released. Rigor may vary with scope and risk; the gate itself must not be silently skipped. An independent MDE completion/release action must trigger verification, regardless of whether AI requested it. Until the executable trigger is implemented, explicitly report that enforcement is unavailable and record the verification decision in Work.
+
+The gate passes only when applicable obligations have been accounted for and required checks have valid evidence for the current artifact state. Blocking failures prevent acceptance unless the user explicitly waives them; record the affected obligation, rationale, and accepted limitation. Relevant subsequent changes reopen affected checks.

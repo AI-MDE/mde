@@ -112,3 +112,12 @@ MDE installation.
 - `markdown-dsl.md` — representation rules for Markdown specification concepts.
 
 There is no separate universal Workflow or Rules layer. Project behavior is controlled by the selected Method-owned Strategy.
+
+
+## Features and Targets
+
+Method [Features](features/README.md) contribute reusable output obligations and checks. [Targets](targets/README.md) define contracts for kinds of results produced or changed by an Activity. They apply directly to current Work. Meta-model definitions remain authoritative for concept meaning and structure; resolved Architecture remains authoritative for realization constraints.
+
+Contracts define required content, coverage, and evidence. The selected Strategy controls readiness, verification gates, acceptance, and explicit waivers. Contract definitions must not introduce a second workflow authority.
+
+The independent verification trigger and guarded completion/release mechanism are specified in the Target documentation; they still require executable implementation.

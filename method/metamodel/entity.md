@@ -22,10 +22,10 @@ Author one file per Entity in Markdown using the MDE Markdown DSL. Preserve rela
 - Rules
 - Authorization
 - Design Semantics
-- Features
+- Aspects
 - Notes
 
-Attributes use `Attribute | Type | Required | Description`, optionally followed by Features.
+Attributes use `Attribute | Type | Required | Description`, optionally followed by Aspects.
 
 ## Behavior
 

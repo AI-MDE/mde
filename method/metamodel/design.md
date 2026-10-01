@@ -24,7 +24,7 @@ this meta-model does not impose an additional workflow.
 | --- | --- | --- |
 | Entity operations | Inputs, outputs, execution behavior, collaborating operations, failure behavior, and enforcement of existing authorization and lifecycle rules | Entity Design Semantics |
 | Business rules | Algorithm, evaluation context, enforcement points, technical errors, transaction boundaries, and concurrency handling | Rule or owning entity Design Semantics; cross-cutting constraints in Architecture |
-| Features / aspects | Realization of required cross-cutting capabilities, configuration, affected operations, and integration with the selected runtime or stack | Owning concept Design Semantics; shared mechanisms in Architecture |
+| Aspects | Realization of required cross-cutting capabilities, configuration, affected operations, and integration with the selected runtime or stack | Owning concept Design Semantics; shared mechanisms in Architecture |
 | Persistence | Entity/relationship mapping, keys, storage constraints, migrations, and realization of the defined deletion and retention policies | Data Model |
 | API contracts | Exposed semantic operations, request/response shapes, validation, error mapping, and authorization enforcement | API Contract |
 | Interaction | Pages, navigation, semantic labels and references, forms, actions, and loading, empty, validation, error, and success states | Page |
@@ -36,14 +36,14 @@ existing runtime capabilities and existing design decisions without introducing 
 new service, endpoint, or document. Prefer declarative realization where the runtime
 can interpret the knowledge; ordinary application code remains an escape hatch.
 
-## Feature realization
+## Aspect realization
 
-Requirements may declare a required feature or aspect, its scope, and its business
+Requirements may declare a required aspect, its scope, and its business
 options. Design explains how that requirement is implemented in the chosen runtime
-or stack. The feature catalog defines vocabulary and configuration; it is not a
+or stack. The aspect catalog defines vocabulary and configuration; it is not a
 promise that every catalog entry has an executable implementation.
 
-For each required feature in scope, the design identifies:
+For each required aspect in scope, the design identifies:
 
 - the requirement and concepts or operations it applies to;
 - the selected implementation mechanism and its owning component, including how
@@ -51,7 +51,7 @@ For each required feature in scope, the design identifies:
 - configuration and defaults, required model/storage contributions, and applicable
   lifecycle hooks or other enforcement points;
 - relevant API/UI behavior, authorization, failure handling, and interactions with
-  other features, including transaction or ordering concerns where applicable;
+  other aspects, including transaction or ordering concerns where applicable;
 - scenarios that demonstrate the required behavior, using sample data where useful.
 
 An existing shared design can be referenced rather than duplicated per entity.
@@ -60,14 +60,14 @@ a declared hook, or a checkbox alone is insufficient. Where support is missing,
 design specifies the needed reusable capability or application implementation
 consistent with the architecture. Known implementation gaps and evidence of support
 are tracked in Work, without provenance labels or back-references in concepts.
-A design for future implementation is not evidence that the feature already works.
+A design for future implementation is not evidence that the aspect already works.
 
 For example, an auditing requirement identifies what changes and actors need to be
 recorded. Its design identifies the actor context, audit fields or history store,
 write hooks, and transaction behavior. A versioning requirement calls for rejecting
 stale updates; its design explains the version token, atomic comparison/update,
 and conflict response. These mechanisms are selected for the project's stack,
-not assumed from the presence of `audit` or `versioning` in a feature catalog.
+not assumed from the presence of `audit` or `versioning` in a aspect catalog.
 
 ## Sample data for viewing and prototyping
 

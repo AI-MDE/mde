@@ -35,6 +35,10 @@ The MDE Meta-Model is an OKF knowledge bundle. Type definitions are flat: `type:
 - [❓ Questions](questions.md) — Open questions about the work, with the user's answers and the defaults assumed until they answer.
 - [🧭 Strategy](strategy.md) — Reusable guidance describing how a goal or declared behavior should be approached.
 
+## Attached concerns
+
+- [🧷 Aspect](aspect.md) — A configurable concern attached to a repository/model object; see the [catalog](aspects.json).
+
 ## Architecture and Design concepts
 
 - [🏗️ Architecture](architecture.md) — A durable engineering decision or constraint affecting multiple features, components, or future changes.

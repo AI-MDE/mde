@@ -19,8 +19,9 @@ This is the entry point for an AI agent working with an MDE initiative.
    - **Before:** check readiness and required inputs, decisions, prerequisites, or approvals.
    - **During:** follow the Strategy's guidance, constraints, and expected results.
    - **After:** check results, evidence, unresolved issues, and completion conditions.
-7. Update the owning area: durable application knowledge in Specs, executable realization and instance data in App, and execution context/history in Work.
-8. Reassess the Goal and determine whether another Activity is appropriate or the current Work is complete.
+7. Identify applicable Target contracts and Feature contributions for requested or changed outputs. Apply their output and verification obligations under the selected Strategy; consult `method/targets/README.md` through the manifest’s Method path.
+8. Update the owning area: durable application knowledge in Specs, executable realization and instance data in App, and execution context/history in Work.
+9. Reassess the Goal and determine whether another Activity is appropriate or the current Work is complete.
 
 ## Authority and boundaries
 
@@ -37,3 +38,4 @@ Architecture belongs in Specs and governs what is built. Strategy belongs in Met
 Skills and tools provide capabilities used to perform Activities; they do not replace Strategy.
 
 Framework defaults are reusable starting points. Once an initiative-specific decision has been resolved into its owning area, use that resolved knowledge during ordinary work rather than repeatedly consulting defaults.
+

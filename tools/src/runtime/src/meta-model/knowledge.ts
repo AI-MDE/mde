@@ -86,26 +86,38 @@ export function loadRoles(file) {
   return artifact;
 }
 
-export function loadFeatureCatalog(file) {
-  if (!fs.existsSync(file)) return { type: "feature-catalog", version: "0", description: "", features: [] };
-  const artifact = JSON.parse(fs.readFileSync(file, "utf8"));
-  if (artifact.type !== "feature-catalog" || !Array.isArray(artifact.features)) throw new Error("Invalid feature catalog artifact: " + file);
+export function loadAspectCatalog(file) {
+  if (!fs.existsSync(file)) return { type: "aspect-catalog", version: "0", description: "", aspects: [] };
+  const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+  const artifact = raw.type === "feature-catalog" ? { ...raw, type: "aspect-catalog", aspects: raw.features } : raw;
+  delete artifact.features;
+  if (artifact.type !== "aspect-catalog" || !Array.isArray(artifact.aspects)) throw new Error("Invalid aspect catalog artifact: " + file);
   const seen = new Set();
-  for (const feature of artifact.features) {
-    if (!feature?.name || typeof feature.name !== "string") throw new Error(`Feature catalog entry is missing a name: ${file}`);
-    if (seen.has(feature.name)) throw new Error(`Duplicate feature "${feature.name}" in catalog: ${file}`);
+  for (const feature of artifact.aspects) {
+    if (!feature?.name || typeof feature.name !== "string") throw new Error(`Aspect catalog entry is missing a name: ${file}`);
+    if (seen.has(feature.name)) throw new Error(`Duplicate aspect "${feature.name}" in catalog: ${file}`);
     seen.add(feature.name);
-    if (!Array.isArray(feature.appliesTo) || !feature.appliesTo.length) throw new Error(`Feature "${feature.name}" must declare appliesTo: ${file}`);
+    if (!Array.isArray(feature.appliesTo) || !feature.appliesTo.length) throw new Error(`Aspect "${feature.name}" must declare appliesTo: ${file}`);
     for (const [optionName, option] of Object.entries<{ type: string; values?: unknown[] }>(feature.options || {})) {
-      if (!["boolean", "enum", "string", "number"].includes(option?.type)) throw new Error(`Feature "${feature.name}" option "${optionName}" has an unsupported type: ${file}`);
-      if (option.type === "enum" && (!Array.isArray(option.values) || !option.values.length)) throw new Error(`Feature "${feature.name}" option "${optionName}" must declare enum values: ${file}`);
+      if (!["boolean", "enum", "string", "number"].includes(option?.type)) throw new Error(`Aspect "${feature.name}" option "${optionName}" has an unsupported type: ${file}`);
+      if (option.type === "enum" && (!Array.isArray(option.values) || !option.values.length)) throw new Error(`Aspect "${feature.name}" option "${optionName}" must declare enum values: ${file}`);
     }
   }
   return artifact;
 }
 
+export function aspectsFor(catalog, concept) {
+  return new Map((catalog.aspects || []).filter(a => a.appliesTo.includes(concept)).map(a => [a.name, a]));
+}
+
+// Compatibility adapters for existing runtime/editor callers; the authored vocabulary is Aspects.
+export function loadFeatureCatalog(file) {
+  const catalog = loadAspectCatalog(file);
+  const { aspects, ...metadata } = catalog;
+  return { ...metadata, type: "feature-catalog", features: aspects };
+}
 export function featuresFor(catalog, concept) {
-  return new Map((catalog.features || []).filter(f => f.appliesTo.includes(concept)).map(f => [f.name, f]));
+  return aspectsFor({ ...catalog, aspects: catalog.aspects || catalog.features || [] }, concept);
 }
 
 export function validateArchitecture(architecture, entities: Map<string, import("../../model-types.ts").EntityDefinition>, useCases: Map<string, Record<string, any>>) {
