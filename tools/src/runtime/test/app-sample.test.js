@@ -13,13 +13,13 @@ import { loadUseCases } from "../src/meta-model/use-case.ts";
 import { MemoryStore } from "../src/repository/memory-repository.js";
 import { App } from "../src/app/App.ts";
 
-// This test file lives at mde/tools/src/runtime/test/ — 5 levels below the workspace root,
-// where samples/app/ (the real Employee HR sample this test exercises) lives.
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
+// In-repo copy of the Employee HR sample's specs (fixtures/hr-sample/), so the suite runs on a
+// fresh clone of this repository with no sibling workspace folders.
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "hr-sample");
 
 async function loadSampleApp() {
-  const entities = await loadEntities(path.join(root, "samples/app/specs/entities"));
-  const useCases = loadUseCases(path.join(root, "samples/app/specs/use-cases"));
+  const entities = await loadEntities(path.join(root, "specs/entities"));
+  const useCases = loadUseCases(path.join(root, "specs/use-cases"));
   const repository = new MemoryStore(entities);
   const app = new App({ metaModel: { entities, useCases }, repository });
   return { app, entities, useCases, repository };

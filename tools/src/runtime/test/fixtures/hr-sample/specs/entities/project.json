@@ -1,0 +1,150 @@
+{
+  "type": "entity",
+  "name": "Project",
+  "key": "projectId",
+  "display": "name",
+  "attributes": {
+    "projectId": {
+      "type": "uuid",
+      "generated": true
+    },
+    "name": {
+      "type": "string",
+      "required": true,
+      "description": "Project name."
+    },
+    "status": {
+      "type": "enum",
+      "values": [
+        "Planned",
+        "Active",
+        "Completed",
+        "On Hold",
+        "Cancelled"
+      ],
+      "default": "Active",
+      "description": "Current project status."
+    },
+    "client": {
+      "type": "string",
+      "required": true,
+      "description": "Client organization the project is for."
+    },
+    "startDate": {
+      "type": "date",
+      "description": "Planned or actual project start date."
+    },
+    "endDate": {
+      "type": "date",
+      "description": "Planned or actual project end date."
+    }
+  },
+  "operations": {
+    "create": {
+      "action": "create"
+    },
+    "get": {
+      "action": "get"
+    },
+    "list": {
+      "action": "list"
+    },
+    "update": {
+      "action": "update"
+    },
+    "delete": {
+      "action": "delete"
+    }
+  },
+  "relationships": {
+    "assignments": {
+      "entity": "EmployeeAssignment",
+      "foreignKey": "project",
+      "ownership": "composition",
+      "label": "Assignments"
+    }
+  },
+  "rules": {
+    "cancellation-guard": {
+      "kind": "method",
+      "description": "A project cannot be cancelled while it has active assignments.",
+      "message": "End active assignments before cancelling the project.",
+      "method": "projectCancellationGuard",
+      "needs": [
+        "assignments"
+      ]
+    }
+  },
+  "aiRules": {},
+  "authorization": {
+    "create": {
+      "HR-Admin": "Yes",
+      "Manager": "Yes"
+    },
+    "delete": {
+      "HR-Admin": "Yes"
+    },
+    "get": {
+      "HR-Admin": "Yes",
+      "Manager": "Yes",
+      "Employee": "Yes"
+    },
+    "list": {
+      "HR-Admin": "Yes",
+      "Manager": "Yes"
+    },
+    "update": {
+      "HR-Admin": "Yes"
+    }
+  },
+  "states": {
+    "initial": "Planned",
+    "values": {
+      "Planned": {},
+      "Active": {},
+      "Completed": {
+        "terminal": true
+      },
+      "On Hold": {},
+      "Cancelled": {
+        "terminal": true
+      }
+    }
+  },
+  "transitions": {
+    "activate": {
+      "from": [
+        "Planned",
+        "On Hold"
+      ],
+      "to": "Active"
+    },
+    "hold": {
+      "from": [
+        "Active"
+      ],
+      "to": "On Hold"
+    },
+    "complete": {
+      "from": [
+        "Active"
+      ],
+      "to": "Completed"
+    },
+    "cancel": {
+      "from": [
+        "Planned",
+        "Active",
+        "On Hold"
+      ],
+      "to": "Cancelled",
+      "rules": [
+        "cancellation-guard"
+      ]
+    }
+  },
+  "elementOrder": [],
+  "features": {},
+  "description": "A client engagement that employees are assigned to.",
+  "stateAttribute": "status"
+}

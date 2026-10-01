@@ -1,0 +1,65 @@
+{
+  "type": "use-case",
+  "name": "AssignEmployeeToProject",
+  "title": "Assign Employee to Project",
+  "description": "Create an employee assignment to a project with allocation, role, and dates.",
+  "actor": "Manager",
+  "goal": "Assign an active employee to a project with defined allocation, role, and time period.",
+  "inputs": {
+    "employee": {
+      "entity": "Employee",
+      "required": true
+    },
+    "project": {
+      "entity": "Project",
+      "required": true
+    },
+    "allocation": {
+      "type": "number",
+      "required": true
+    },
+    "role": {
+      "type": "string",
+      "required": true
+    },
+    "startDate": {
+      "type": "date",
+      "required": true
+    },
+    "endDate": {
+      "type": "date",
+      "required": false
+    }
+  },
+  "preconditions": [
+    "Employee is Active.",
+    "Project is Planned or Active.",
+    "Actor is Manager or HR-Admin."
+  ],
+  "steps": [
+    {
+      "invoke": {
+        "entity": "$employee",
+        "operation": "assignToProject",
+        "arguments": {
+          "project": "$project",
+          "allocation": "$allocation",
+          "role": "$role",
+          "startDate": "$startDate",
+          "endDate": "$endDate"
+        }
+      }
+    }
+  ],
+  "alternatives": [
+    {
+      "name": "Over-allocation",
+      "outcome": "Reject the assignment and report remaining capacity."
+    },
+    {
+      "name": "Duplicate project assignment",
+      "outcome": "Reject an overlapping active assignment to the same project."
+    }
+  ],
+  "outcome": "Employee is assigned to the project with the specified terms."
+}

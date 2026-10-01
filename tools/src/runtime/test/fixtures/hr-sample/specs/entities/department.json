@@ -1,0 +1,90 @@
+{
+  "type": "entity",
+  "name": "Department",
+  "key": "departmentId",
+  "attributes": {
+    "departmentId": {
+      "type": "uuid",
+      "generated": true
+    },
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "manager": {
+      "type": "reference",
+      "entity": "Employee",
+      "cardinality": "0..1"
+    }
+  },
+  "operations": {
+    "create": {
+      "action": "create"
+    },
+    "get": {
+      "action": "get"
+    },
+    "list": {
+      "action": "list"
+    },
+    "update": {
+      "action": "update"
+    },
+    "delete": {
+      "action": "delete"
+    }
+  },
+  "relationships": {},
+  "rules": {},
+  "transitions": {},
+  "elementOrder": [
+    {
+      "kind": "attribute",
+      "name": "departmentId"
+    },
+    {
+      "kind": "attribute",
+      "name": "name"
+    },
+    {
+      "kind": "attribute",
+      "name": "manager"
+    }
+  ],
+  "features": {
+    "audit": {
+      "enabled": true,
+      "created": true,
+      "createdBy": true,
+      "updated": true,
+      "updatedBy": true,
+      "history": "full"
+    },
+    "bookmark": {
+      "enabled": true
+    }
+  },
+  "authorization": {
+    "get": {
+      "Manager": "Yes",
+      "HR-Admin": "Yes"
+    },
+    "create": {
+      "HR-Admin": "Yes",
+      "Manager": "No"
+    },
+    "delete": {
+      "HR-Admin": "Yes"
+    },
+    "list": {
+      "HR-Admin": "Yes",
+      "Manager": "Yes",
+      "Employee": "Yes"
+    },
+    "update": {
+      "HR-Admin": "Yes"
+    }
+  },
+  "aiRules": {},
+  "states": {}
+}

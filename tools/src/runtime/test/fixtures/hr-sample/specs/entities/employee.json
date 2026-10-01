@@ -1,0 +1,426 @@
+{
+  "type": "entity",
+  "name": "Employee",
+  "key": "employeeId",
+  "stateAttribute": "status",
+  "attributes": {
+    "employeeId": {
+      "type": "uuid",
+      "generated": true
+    },
+    "name": {
+      "type": "string",
+      "required": true,
+      "description": "Full name of the employee."
+    },
+    "email": {
+      "type": "string",
+      "required": true,
+      "description": "Work email address; must be unique."
+    },
+    "department": {
+      "type": "reference",
+      "cardinality": "0..1",
+      "entity": "Department",
+      "description": "Organizational department."
+    },
+    "status": {
+      "type": "string",
+      "default": "Active",
+      "readOnly": true,
+      "description": "Current employment status."
+    },
+    "createdAt": {
+      "type": "datetime",
+      "readOnly": true,
+      "source": {
+        "type": "feature",
+        "name": "audit"
+      },
+      "purpose": "audit"
+    },
+    "createdBy": {
+      "type": "string",
+      "readOnly": true,
+      "source": {
+        "type": "feature",
+        "name": "audit"
+      },
+      "purpose": "audit"
+    },
+    "updatedAt": {
+      "type": "datetime",
+      "readOnly": true,
+      "source": {
+        "type": "feature",
+        "name": "audit"
+      },
+      "purpose": "audit"
+    },
+    "updatedBy": {
+      "type": "string",
+      "readOnly": true,
+      "source": {
+        "type": "feature",
+        "name": "audit"
+      },
+      "purpose": "audit"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Contact phone number."
+    },
+    "jobTitle": {
+      "type": "string",
+      "description": "Current job title."
+    },
+    "hireDate": {
+      "type": "date",
+      "description": "Date the employee joined the organization."
+    }
+  },
+  "operations": {
+    "create": {
+      "action": "create"
+    },
+    "get": {
+      "action": "get"
+    },
+    "list": {
+      "action": "list"
+    },
+    "update": {
+      "action": "update"
+    },
+    "delete": {
+      "action": "delete"
+    },
+    "transfer": {
+      "action": "custom",
+      "parameters": {
+        "department": {
+          "type": "reference",
+          "entity": "Department",
+          "required": true
+        }
+      },
+      "set": {
+        "department": "$department"
+      },
+      "rules": [
+        "active-only"
+      ],
+      "label": "Transfer"
+    },
+    "terminate": {
+      "action": "transition",
+      "transition": "terminate",
+      "label": "Terminate"
+    },
+    "assignSkill": {
+      "action": "custom",
+      "parameters": {
+        "skill": {
+          "type": "reference",
+          "entity": "Skill",
+          "required": true
+        },
+        "level": {
+          "type": "enum",
+          "values": [
+            "Beginner",
+            "Intermediate",
+            "Advanced",
+            "Expert"
+          ],
+          "required": true
+        }
+      },
+      "create": {
+        "entity": "EmployeeSkill",
+        "data": {
+          "employee": "$self",
+          "skill": "$skill",
+          "level": "$level"
+        }
+      },
+      "rules": [
+        "active-only"
+      ],
+      "label": "Assign Skill"
+    },
+    "assignToProject": {
+      "action": "custom",
+      "parameters": {
+        "project": {
+          "type": "reference",
+          "entity": "Project",
+          "required": true
+        },
+        "allocation": {
+          "type": "number",
+          "required": true
+        },
+        "role": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "create": {
+        "entity": "EmployeeAssignment",
+        "data": {
+          "employee": "$self",
+          "project": "$project",
+          "allocation": "$allocation",
+          "role": "$role"
+        }
+      },
+      "rules": [
+        "active-only",
+        "weeklyHoursCap"
+      ],
+      "label": "Assign to Project"
+    }
+  },
+  "states": {
+    "initial": "Active",
+    "values": {
+      "Active": {},
+      "Terminated": {
+        "terminal": true
+      },
+      "Leave": {}
+    }
+  },
+  "transitions": {
+    "terminate": {
+      "from": [
+        "Active"
+      ],
+      "to": "Terminated",
+      "rules": [
+        "active-only"
+      ]
+    },
+    "going": {
+      "from": [
+        "Active"
+      ],
+      "to": "Leave"
+    },
+    "back": {
+      "from": [
+        "Leave"
+      ],
+      "to": "Active"
+    }
+  },
+  "rules": {
+    "active-only": {
+      "kind": "precondition",
+      "description": "The employee must be active.",
+      "message": "Employee must be active.",
+      "when": {
+        "status": {
+          "condition": "equals",
+          "value": "Active"
+        }
+      }
+    },
+    "terminated-no-department": {
+      "kind": "constraint",
+      "description": "A terminated employee cannot be assigned to a department.",
+      "message": "A terminated employee cannot be assigned to a department.",
+      "when": {
+        "status": {
+          "condition": "equals",
+          "value": "Terminated"
+        }
+      },
+      "forbid": {
+        "department": {
+          "condition": "present"
+        }
+      }
+    },
+    "weeklyHoursCap": {
+      "kind": "method",
+      "description": "An employee cannot be allocated more than 40 hours per week.",
+      "message": "Weekly allocation cannot exceed 40 hours.",
+      "method": "weeklyHoursCap",
+      "needs": [
+        "assignments"
+      ]
+    },
+    "unique-email": {
+      "kind": "constraint",
+      "description": "Employee email must be unique across all employees.",
+      "message": "Employee email must be unique."
+    }
+  },
+  "display": "name",
+  "relationships": {
+    "skills": {
+      "entity": "EmployeeSkill",
+      "foreignKey": "employee",
+      "ownership": "composition",
+      "label": "Skills",
+      "cardinality": "0..*"
+    },
+    "assignments": {
+      "entity": "EmployeeAssignment",
+      "foreignKey": "employee",
+      "ownership": "association",
+      "label": "Assignments",
+      "cardinality": "0..*"
+    },
+    "performanceReviews": {
+      "entity": "PerformanceReview",
+      "foreignKey": "employee",
+      "ownership": "composition",
+      "label": "Performance Reviews",
+      "cardinality": "0..*"
+    },
+    "leave": {
+      "entity": "Leave",
+      "foreignKey": "employee",
+      "ownership": "composition",
+      "label": "Leave",
+      "cardinality": "0..*"
+    }
+  },
+  "elementOrder": [
+    {
+      "kind": "attribute",
+      "name": "employeeId"
+    },
+    {
+      "kind": "attribute",
+      "name": "name"
+    },
+    {
+      "kind": "attribute",
+      "name": "email"
+    },
+    {
+      "kind": "attribute",
+      "name": "department"
+    },
+    {
+      "kind": "attribute",
+      "name": "status"
+    },
+    {
+      "kind": "relationship",
+      "name": "skills"
+    },
+    {
+      "kind": "relationship",
+      "name": "assignments"
+    },
+    {
+      "kind": "relationship",
+      "name": "performanceReviews"
+    },
+    {
+      "kind": "relationship",
+      "name": "leave"
+    }
+  ],
+  "features": {
+    "audit": {
+      "enabled": true,
+      "created": true,
+      "createdBy": true,
+      "updated": true,
+      "updatedBy": true,
+      "history": "state"
+    },
+    "bookmark": {
+      "enabled": true
+    }
+  },
+  "aiRules": {
+    "weekly-hours-cap": {
+      "name": "weekly-hours-cap",
+      "statement": "An employee cannot be allocated more than 40 hours per week.",
+      "interpretation": "The total number of hours allocated to an employee across all assignments within a single calendar week must not exceed 40. When saving or updating an employee record that includes weekly hour allocations, the system sums all allocation hours for the relevant week and rejects the operation if that sum is greater than 40. An allocation of exactly 40 hours is permitted; only values strictly greater than 40 are blocked. If no weekly hours field is present the rule is considered not applicable and passes.",
+      "method": "weeklyHoursCap",
+      "message": "Weekly allocation cannot exceed 40 hours. This employee is allocated {totalHours} hours for the week of {weekOf}.",
+      "examples": [
+        {
+          "data": {
+            "weeklyHours": 40
+          },
+          "expected": "pass",
+          "description": "Exactly 40 hours is at the limit and must be allowed"
+        },
+        {
+          "data": {
+            "weeklyHours": 41
+          },
+          "expected": "fail",
+          "description": "One hour over the cap must be rejected"
+        },
+        {
+          "data": {
+            "weeklyHours": 0
+          },
+          "expected": "pass",
+          "description": "Zero hours is valid — an unallocated employee passes"
+        },
+        {
+          "data": {
+            "weeklyHours": 60
+          },
+          "expected": "fail",
+          "description": "Significantly over the cap is clearly rejected"
+        },
+        {
+          "data": {
+            "weeklyHours": ""
+          },
+          "expected": "pass",
+          "description": "No weeklyHours field present — rule is not applicable and must not block the save"
+        }
+      ]
+    }
+  },
+  "authorization": {
+    "create": {
+      "HR-Admin": "Yes"
+    },
+    "delete": {
+      "HR-Admin": "Yes"
+    },
+    "get": {
+      "HR-Admin": "Yes",
+      "Manager": "Yes",
+      "Employee": "Yes"
+    },
+    "list": {
+      "HR-Admin": "Yes",
+      "Manager": "Yes",
+      "Employee": "Yes"
+    },
+    "update": {
+      "HR-Admin": "Yes",
+      "Manager": "Yes"
+    },
+    "assignSkill": {
+      "HR-Admin": "Yes",
+      "Manager": "Yes"
+    },
+    "assignToProject": {
+      "HR-Admin": "Yes",
+      "Manager": "Yes"
+    },
+    "terminate": {
+      "HR-Admin": "Yes"
+    },
+    "transfer": {
+      "HR-Admin": "Yes"
+    }
+  },
+  "description": "A consultant employed by the organization who can be assigned to client projects."
+}

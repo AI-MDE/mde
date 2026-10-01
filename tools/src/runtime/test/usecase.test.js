@@ -4,11 +4,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadUseCases } from "../src/meta-model/use-case.ts";
 
-// This test file lives at mde/tools/src/runtime/test/ — 5 levels below the workspace root,
-// where samples/app/specs/use-cases (the real use-case artifacts this test exercises) lives.
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
+// In-repo copy of the Employee HR sample's specs (see fixtures/hr-sample/) so the suite runs on
+// a fresh clone of this repository, with no sibling workspace folders.
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "hr-sample");
 
 test("use-case artifacts retain their source files for editor persistence", () => {
-  const useCases = loadUseCases(path.join(root, "samples/app/specs/use-cases"));
+  const useCases = loadUseCases(path.join(root, "specs/use-cases"));
   assert.ok(useCases.sourceFiles.get("TransferEmployee")?.endsWith("transfer-employee.json"));
 });

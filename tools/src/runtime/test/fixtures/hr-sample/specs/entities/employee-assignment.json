@@ -1,0 +1,114 @@
+{
+  "type": "entity",
+  "name": "EmployeeAssignment",
+  "key": "assignmentId",
+  "display": "employee",
+  "attributes": {
+    "assignmentId": {
+      "type": "uuid",
+      "generated": true
+    },
+    "project": {
+      "type": "reference",
+      "entity": "Project",
+      "required": true,
+      "description": "Project to which the employee is assigned."
+    },
+    "employee": {
+      "type": "reference",
+      "entity": "Employee",
+      "required": true,
+      "description": "Employee assigned to the project."
+    },
+    "allocation": {
+      "type": "number",
+      "required": true,
+      "description": "Percentage of the employee's capacity allocated to this project.",
+      "min": 1,
+      "max": 100
+    },
+    "role": {
+      "type": "string",
+      "required": true,
+      "description": "Employee's role on this project."
+    },
+    "status": {
+      "type": "enum",
+      "values": [
+        "Active",
+        "Completed"
+      ],
+      "default": "Active"
+    },
+    "startDate": {
+      "type": "date",
+      "required": true,
+      "description": "Date the assignment begins."
+    },
+    "endDate": {
+      "type": "date",
+      "description": "Date the assignment ends."
+    }
+  },
+  "operations": {
+    "create": {
+      "action": "create"
+    },
+    "get": {
+      "action": "get"
+    },
+    "list": {
+      "action": "list"
+    },
+    "update": {
+      "action": "update"
+    },
+    "delete": {
+      "action": "delete"
+    }
+  },
+  "relationships": {},
+  "rules": {
+    "allocation-cap": {
+      "kind": "method",
+      "description": "Total active allocation for an employee must not exceed 100%.",
+      "message": "Employee allocation cannot exceed 100%.",
+      "method": "allocationCap",
+      "needs": [
+        "employee"
+      ]
+    },
+    "assignment-dates": {
+      "kind": "constraint",
+      "description": "Assignment start date must be before or equal to its end date.",
+      "message": "Assignment start date must not be after end date."
+    }
+  },
+  "aiRules": {},
+  "authorization": {
+    "create": {
+      "HR-Admin": "Yes",
+      "Manager": "Yes"
+    },
+    "delete": {
+      "HR-Admin": "Yes"
+    },
+    "get": {
+      "HR-Admin": "Yes",
+      "Manager": "Yes"
+    },
+    "list": {
+      "HR-Admin": "Yes",
+      "Manager": "Yes",
+      "Employee": "Yes"
+    },
+    "update": {
+      "HR-Admin": "Yes"
+    }
+  },
+  "states": {},
+  "transitions": {},
+  "elementOrder": [],
+  "features": {},
+  "description": "Links an employee to a project with allocation, role, and dates."
+}
