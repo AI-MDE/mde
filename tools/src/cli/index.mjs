@@ -9,8 +9,11 @@ import {
   createApp, listStackPresets, listStrategyPresets, listArchitecturePresets, detectGit, suggestedGoals,
 } from './app-scaffold.mjs';
 import { updateApp, UPDATE_AI_PROMPT } from './update-app.mjs';
+import { methodVersion } from './method-baseline.mjs';
+import { renderDiagrams } from './render-diagrams.mjs';
+import { verify } from './verify.mjs';
 
-import { packageRoot, workbenchRoot } from '../paths.mjs';
+import { packageRoot, workbenchRoot, resolveMdeDirectory } from '../paths.mjs';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const FRAMEWORK_DIR = packageRoot;          // framework/
 const WORKBENCH_MAIN = path.join(workbenchRoot, 'src', 'server', fs.existsSync(path.join(workbenchRoot, 'src', 'server', 'main.js')) ? 'main.js' : 'main.ts');
@@ -32,7 +35,13 @@ function installPath() {
   try { return fs.realpathSync(FRAMEWORK_DIR); } catch { return FRAMEWORK_DIR; }
 }
 
-function versionLine() { return `mde ${cliVersion()} (${installPath()})`; }
+// Both versions: the tools (this CLI and Workbench, from package.json) and the Method it installs
+// and updates applications to (method/VERSION.md), which move independently.
+function versionLine() {
+  let method = null;
+  try { method = methodVersion(path.join(resolveMdeDirectory(FRAMEWORK_DIR), 'method')); } catch { /* no Method found */ }
+  return `mde ${cliVersion()}, method ${method ?? 'unknown'} (${installPath()})`;
+}
 
 // --- interactive prompting --------------------------------------------------------------------
 // A single readline interface shared by every prompt in one init run, driven by our own
@@ -220,17 +229,25 @@ function cmdUpdateApp(opts) {
   const say = (past, would) => (result.dryRun ? `Would ${would}` : past);
   log(`${result.dryRun ? 'Checking' : 'Updating'} MDE in: ${project}`);
   log(`  MDE method: ${result.from} -> ${result.to}${result.versionChanged ? '' : ' (same version)'}`);
+  log(`  not synced for now: ${result.excluded.map((p) => `${result.methodRel}/${p}`).join(', ')} (left as they are in this application)`);
   if (!result.baselineKnown) log('  note: this application has no Method baseline (it predates update-app), so changed files cannot be attributed; they are kept and listed for review.');
   log('');
 
   const listed = (items, label) => { if (items.length) { log(`  ${label} (${items.length})`); for (const f of items.slice(0, 12)) log(`    ${result.methodRel}/${f}`); if (items.length > 12) log(`    … and ${items.length - 12} more`); } };
   listed(plan.updated, say('updated from upstream', 'update from upstream'));
   listed(plan.added, say('added', 'add'));
-  for (const action of layout) log(`  ${say(action.kind === 'migrate' ? 'migrated' : 'created', action.kind === 'migrate' ? 'migrate' : 'create')}  ${action.path}${action.from ? `  (from ${action.from})` : ''}`);
+  if (plan.moved.length) {
+    log(`  ${say('moved', 'move')} (${plan.moved.length})`);
+    for (const m of plan.moved.slice(0, 12)) log(`    ${result.methodRel}/${m.from} -> ${m.to}`);
+    if (plan.moved.length > 12) log(`    … and ${plan.moved.length - 12} more`);
+  }
+  const verbs = { migrate: ['migrated', 'migrate'], create: ['created', 'create'], update: ['updated', 'update'] };
+  for (const action of layout) log(`  ${say(...(verbs[action.kind] || verbs.create))}  ${action.path}${action.from ? `  (from ${action.from})` : ''}${action.note ? `  (${action.note})` : ''}`);
   if (layout.length) log('');
   if (!plan.updated.length && !plan.added.length && !layout.length && !result.versionChanged) log('  Already up to date.');
 
   const review = [
+    [plan.movedChanged.map((m) => `${m.from} -> ${m.to}`), 'moved by MDE but changed here — yours left at the old path, merge into the new one'],
     [plan.conflicts, 'changed here AND upstream — kept yours, upstream\'s version saved for review'],
     [plan.unknownBaseline, 'differ from upstream, origin unknown — kept yours, upstream\'s version saved for review'],
     [plan.localOnly, 'changed only in this application — kept'],
@@ -253,6 +270,30 @@ function cmdUpdateApp(opts) {
     if (!result.dryRun) { log(''); log(`      ${UPDATE_AI_PROMPT}`); }
   }
   return 0;
+}
+
+// --- render-diagrams / verify ---------------------------------------------------------
+
+async function cmdRenderDiagrams(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  const result = await renderDiagrams({ project, check: opts.check });
+  if (!result.diagrams.length) { log('No Graphviz (.dot) diagrams found.'); return 0; }
+  log(`${opts.check ? 'Checking' : 'Rendering'} ${result.diagrams.length} diagram(s) with ${result.backend === 'wasm' ? 'bundled WASM Graphviz' : 'Graphviz'}:`);
+  for (const d of result.diagrams) log(`  ${d.status.padEnd(8)} ${d.svg}${d.error ? `  — ${d.error}` : ''}`);
+  if (!result.ok && opts.check) log('\nRun `mde render-diagrams` to render missing or stale SVGs.');
+  return result.ok ? 0 : 1;
+}
+
+async function cmdVerify(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  const result = await verify({ project });
+  if (!result.ok && result.error) { process.stderr.write(`ERROR: ${result.error}\n`); return result.code; }
+  log(`Verifying ${project}${result.scriptsDir ? ` (scripts in ${result.scriptsDir})` : ''}`);
+  for (const c of result.checks) log(`  ${c.status.padEnd(8)} ${c.check.padEnd(10)} ${c.detail}${c.log ? `  [${c.log}]` : ''}`);
+  log('');
+  log(`${result.ok ? 'Passed' : 'Not passed'}. Summary: ${result.summaryPath}`);
+  if (result.checks.some((c) => c.status === 'missing')) log('Declare the missing scripts in package.json — see method/features/server/app-runtime-scripts.md.');
+  return result.code;
 }
 
 // --- workbench -----------------------------------------------------------------------
@@ -283,6 +324,8 @@ function helpText() {
 Usage:
   mde init [project] [--stack <id>] [--strategy <id>] [--architecture <id>] [--non-interactive]
   mde update-app [project] [--dry-run] [--no-commit]
+  mde verify [project]
+  mde render-diagrams [project] [--check]
   mde workbench [project] [--port <n>] [--host <h>] [--mode <knowledge|execution>]
   mde --version
 
@@ -294,6 +337,10 @@ Files the application changed are never overwritten; they are kept and listed in
 work/current/method-update/ with upstream's version alongside. Only the files it touches are
 committed (git). It never calls the AI; it prints a prompt for you to give yours.
 --dry-run shows what would change without writing anything.
+verify runs the application's own mde:build and mde:test scripts, checks that rendered
+diagrams are current, and records logs and a summary in work/current/verification/.
+render-diagrams renders every Graphviz .dot diagram to .svg beside it (native Graphviz if
+installed, otherwise the bundled WASM build); --check only reports missing or stale SVGs.
 workbench launches the initiative's UI; an uninitialized folder opens the setup wizard.
 --mode knowledge opens Specs and Workbench editing without application persistence or CRUD execution. The default is execution, which loads its runtime plugin only when requested.
 
@@ -313,7 +360,7 @@ export function parseArgs(argv) {
   const rest = raw.flatMap(arg => arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg]);
   const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode']);
   for (let i = 0; i < rest.length; i++) if (valueFlags.has(rest[i]) && (!rest[i + 1] || rest[i + 1].startsWith('--'))) throw new Error(`${rest[i]} requires a value`);
-  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, noCommit: false, port: null, host: null, mode: null };
+  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, noCommit: false, check: false, port: null, host: null, mode: null };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--stack') opts.stack = rest[++i] ?? null;
@@ -323,6 +370,7 @@ export function parseArgs(argv) {
     else if (a === '--non-interactive') opts.nonInteractive = true;
     else if (a === '--dry-run') opts.dryRun = true;
     else if (a === '--no-commit') opts.noCommit = true;
+    else if (a === '--check') opts.check = true;
     else if (a === '--port') opts.port = rest[++i] ?? null;
     else if (a === '--host') opts.host = rest[++i] ?? null;
     else if (a === '--mode') {
@@ -347,6 +395,8 @@ export async function main(argv) {
   switch (opts.command) {
     case 'init': return await cmdInitApp(opts);
     case 'update-app': return cmdUpdateApp(opts);
+    case 'verify': return await cmdVerify(opts);
+    case 'render-diagrams': return await cmdRenderDiagrams(opts);
     case 'workbench': return await cmdStartWorkbench(opts);
     default:
       process.stderr.write(`ERROR: unknown command: ${opts.command}\n${helpText()}`);

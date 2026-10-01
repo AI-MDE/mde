@@ -16,11 +16,11 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { resolveMdeDirectory } from '../paths.mjs';
 import {
-  frameworkVersion, haveGit, currentWorkMdContents, questionsMdContents, specsReadmeContents, statusMdContents,
+  frameworkVersion, haveGit, currentWorkMdContents, questionsMdContents, specsReadmeContents, statusMdContents, evidencePackageContents,
 } from './app-scaffold.mjs';
-import { hashFile, listMethodFiles, readBaseline, writeBaseline } from './method-baseline.mjs';
+import { hashFile, listMethodFiles, readBaseline, writeBaseline, methodVersion } from './method-baseline.mjs';
 
-export const UPDATE_AI_PROMPT = 'MDE method has been updated, can you analyze the impact on the app?';
+export const UPDATE_AI_PROMPT = 'MDE method has been updated; read method/CHANGELOG.md for what changed, then analyze the impact on the app.';
 const GIT_TIMEOUT_MS = 10_000;
 
 const posix = (p) => p.split(path.sep).join('/');
@@ -28,13 +28,20 @@ const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return f
 const toFsPath = (base, rel) => path.join(base, ...rel.split('/'));
 const write = (file, contents) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, contents); };
 
+// Method folders update-app does not sync for now: whether Features and Targets stay part of the
+// Method is still undecided. They are neither added, updated nor removed in an application, and
+// their baseline entries are kept, so including them again later loses nothing.
+export const EXCLUDED_FROM_UPDATE = ['features/', 'targets/'];
+const isExcluded = (rel) => EXCLUDED_FROM_UPDATE.some((prefix) => rel.startsWith(prefix));
+
 /**
  * Classifies every Method file. `baseline` is readBaseline() of the application's copy (or null).
- * Files the application authored itself (not shipped, not in the baseline) are ignored.
+ * Files the application authored itself (not shipped, not in the baseline) are ignored, and so are
+ * the folders in EXCLUDED_FROM_UPDATE.
  */
 export function planMethodUpdate(localDir, canonicalDir, baseline) {
-  const local = new Set(listMethodFiles(localDir));
-  const upstream = new Set(listMethodFiles(canonicalDir));
+  const local = new Set(listMethodFiles(localDir).filter((rel) => !isExcluded(rel)));
+  const upstream = new Set(listMethodFiles(canonicalDir).filter((rel) => !isExcluded(rel)));
   const base = baseline?.files ?? null;
   const plan = { added: [], updated: [], unchanged: [], localOnly: [], conflicts: [], unknownBaseline: [], removedUpstream: [], removedLocally: [] };
   for (const rel of upstream) {
@@ -52,7 +59,45 @@ export function planMethodUpdate(localDir, canonicalDir, baseline) {
     else plan.conflicts.push(rel);
   }
   for (const rel of local) if (!upstream.has(rel) && base && rel in base) plan.removedUpstream.push(rel);
+
+  // Moves: a definition gone from one path that reappears at exactly one new upstream path with the
+  // same type id (e.g. metamodel/entity.md -> metamodel/requirements/entity.md). Without this, the
+  // application would keep the old file and gain the new one: two definitions of the same type.
+  plan.moved = []; plan.movedChanged = [];
+  const groupById = (list) => {
+    const byId = new Map();
+    for (const rel of list) { const id = typeIdOf(rel); if (id) byId.set(id, [...(byId.get(id) || []), rel]); }
+    return byId;
+  };
+  // Among same-id candidates, the one sharing the longest folder prefix with the new path; none if tied.
+  const closest = (to, candidates) => {
+    const shared = (a) => { const x = a.split('/'), y = to.split('/'); let n = 0; while (n < x.length - 1 && x[n] === y[n]) n++; return n; };
+    const ranked = candidates.map((c) => [shared(c), c]).sort((a, b) => b[0] - a[0]);
+    return ranked.length === 1 || ranked[0][0] > ranked[1][0] ? ranked[0][1] : null;
+  };
+  const gone = groupById([...local].filter((rel) => !upstream.has(rel)));
+  for (const [id, targets] of groupById(plan.added)) {
+    if (targets.length !== 1 || !gone.has(id)) continue;
+    const to = targets[0];
+    const from = closest(to, gone.get(id));
+    if (!from) continue;
+    const localHash = hashFile(toFsPath(localDir, from));
+    const unchanged = (base?.[from] !== undefined && localHash === base[from]) || localHash === hashFile(toFsPath(canonicalDir, to));
+    (unchanged ? plan.moved : plan.movedChanged).push({ from, to });
+    plan.added.splice(plan.added.indexOf(to), 1);
+    const r = plan.removedUpstream.indexOf(from);
+    if (r >= 0) plan.removedUpstream.splice(r, 1);
+  }
   return plan;
+}
+
+// The type id a Markdown definition stands for: its filename, or for a folder README the folder name.
+function typeIdOf(rel) {
+  if (!rel.endsWith('.md')) return null;
+  const parts = rel.split('/');
+  const name = parts.pop();
+  if (name === 'README.md') return parts.length ? parts[parts.length - 1] : null;
+  return name.slice(0, -3);
 }
 
 // Files the current layout expects that this application lacks. Never overwrites anything.
@@ -91,6 +136,16 @@ function planLayout(project, manifest) {
     const modelRel = posix(path.relative(specsDir, path.join(methodDir, 'metamodel')));
     actions.push({ kind: 'create', path: relOf(specsReadme), apply() { write(specsReadme, specsReadmeContents(modelRel)); } });
   }
+  // The Evidence area: declared in mde.json, with its entry page.
+  if (typeof manifest.evidence !== 'string' || !manifest.evidence.trim()) {
+    const manifestPath = path.join(project, 'mde.json');
+    actions.push({
+      kind: 'update', path: 'mde.json', note: 'adds the evidence area',
+      apply() { manifest.evidence = './evidence'; fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n'); },
+    });
+  }
+  const evidenceReadme = path.join(path.resolve(project, manifest.evidence || 'evidence'), 'README.md');
+  if (!isFile(evidenceReadme)) actions.push({ kind: 'create', path: relOf(evidenceReadme), apply() { write(evidenceReadme, evidencePackageContents()); } });
   return actions;
 }
 
@@ -112,6 +167,11 @@ function reportMarkdown({ from, to, stamp, plan, relUpstreamDir, methodRel }) {
     lines.push('## Differs from the installed Method, origin unknown', '',
       'This application has no record of how these files were installed, so who changed them cannot be told. Upstream\'s version is saved next to this report.', '',
       ...plan.unknownBaseline.flatMap((f) => [`- \`${methodRel}/${f}\``, compare(f)]), '');
+  }
+  if (plan.movedChanged.length) {
+    lines.push('## Moved upstream, changed here', '',
+      'MDE moved these files. Your changed copy was left at its old path and the upstream version was added at the new one. Merge your changes into the new file, then delete the old one.', '',
+      ...plan.movedChanged.flatMap((m) => [`- \`${methodRel}/${m.from}\` → \`${methodRel}/${m.to}\``, `  - compare: \`git diff --no-index ${methodRel}/${m.from} ${methodRel}/${m.to}\``]), '');
   }
   if (plan.localOnly.length) {
     lines.push('## Changed only in this application', '',
@@ -174,17 +234,18 @@ export function updateApp({ project, frameworkDir, dryRun = false, commit = true
   }
 
   const baseline = readBaseline(methodDir);
-  const from = manifest.mde?.methodBasedOn ?? baseline?.version ?? 'unknown';
-  const to = frameworkVersion(frameworkDir);
+  // Method versions come from each Method's VERSION.md; older applications fall back to what they recorded.
+  const from = methodVersion(methodDir) ?? manifest.mde?.methodBasedOn ?? baseline?.version ?? 'unknown';
+  const to = methodVersion(canonicalDir) ?? frameworkVersion(frameworkDir);
   const plan = planMethodUpdate(methodDir, canonicalDir, baseline);
   const layout = planLayout(project, manifest);
-  const needsReview = plan.conflicts.length + plan.unknownBaseline.length + plan.localOnly.length + plan.removedUpstream.length + plan.removedLocally.length > 0;
+  const needsReview = plan.conflicts.length + plan.unknownBaseline.length + plan.localOnly.length + plan.removedUpstream.length + plan.removedLocally.length + plan.movedChanged.length > 0;
   const result = {
-    ok: true, project, dryRun, from, to, methodRel, baselineKnown: Boolean(baseline), plan,
-    layout: layout.map(({ kind, path: p, from: f }) => ({ kind, path: p, ...(f ? { from: f } : {}) })),
+    ok: true, project, dryRun, from, to, methodRel, baselineKnown: Boolean(baseline), plan, excluded: EXCLUDED_FROM_UPDATE,
+    layout: layout.map(({ kind, path: p, from: f, note }) => ({ kind, path: p, ...(f ? { from: f } : {}), ...(note ? { note } : {}) })),
     versionChanged: from !== to, reportPath: null, committed: false, commitNote: null,
   };
-  result.changed = plan.added.length + plan.updated.length + layout.length > 0 || result.versionChanged;
+  result.changed = plan.added.length + plan.updated.length + plan.moved.length + plan.movedChanged.length + layout.length > 0 || result.versionChanged;
   if (dryRun) return result;
 
   const touched = new Set();
@@ -196,15 +257,27 @@ export function updateApp({ project, frameworkDir, dryRun = false, commit = true
     fs.copyFileSync(toFsPath(canonicalDir, rel), target);
     touch(`${methodRel}/${rel}`);
   }
+  for (const { from, to } of [...plan.moved, ...plan.movedChanged]) {
+    const target = toFsPath(methodDir, to);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(toFsPath(canonicalDir, to), target);
+    touch(`${methodRel}/${to}`);
+  }
+  for (const { from } of plan.moved) { fs.rmSync(toFsPath(methodDir, from)); touch(`${methodRel}/${from}`); }
 
   // The baseline records, per file, what the application's copy was last known to match.
-  const upstreamFiles = new Set(listMethodFiles(canonicalDir));
+  const upstreamFiles = new Set(listMethodFiles(canonicalDir).filter((rel) => !isExcluded(rel)));
   const files = {};
+  // Excluded folders keep whatever the baseline recorded for them.
+  for (const [rel, hash] of Object.entries(baseline?.files ?? {})) if (isExcluded(rel)) files[rel] = hash;
   for (const rel of upstreamFiles) {
-    const matches = [...plan.added, ...plan.updated, ...plan.unchanged].includes(rel);
+    const matches = [...plan.added, ...plan.updated, ...plan.unchanged, ...plan.moved.map((m) => m.to), ...plan.movedChanged.map((m) => m.to)].includes(rel);
     if (matches) files[rel] = hashFile(toFsPath(canonicalDir, rel));
     else if (baseline?.files[rel] !== undefined) files[rel] = baseline.files[rel];
   }
+  // A changed copy left at a moved file's old path stays in the baseline, so later runs keep
+  // reporting it (as removed upstream) until it is merged and deleted.
+  for (const { from } of plan.movedChanged) files[from] = baseline?.files[from] ?? hashFile(toFsPath(methodDir, from));
   writeBaseline(methodDir, to, files);
   touch(`${methodRel}/.mde-method.json`);
 
@@ -227,8 +300,10 @@ export function updateApp({ project, frameworkDir, dryRun = false, commit = true
     touch(result.reportPath);
   }
 
-  if (manifest.mde?.methodBasedOn !== to) {
-    manifest.mde = { ...(manifest.mde || {}), methodBasedOn: to };
+  // The application's method/VERSION.md (updated above like any Method file) now carries the
+  // Method version, so the older mde.json field is removed rather than left to go stale.
+  if (manifest.mde && 'methodBasedOn' in manifest.mde) {
+    delete manifest.mde.methodBasedOn;
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
     touch('mde.json');
   }

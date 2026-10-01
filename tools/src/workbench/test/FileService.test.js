@@ -153,7 +153,7 @@ test("{{workstatus:folder}} shows the open-questions link only while a question 
   } finally { cleanup(); }
 });
 
-test("{{workstatus:folder}} reads open questions from work/current/questions.md, in the format method/metamodel/questions.md documents", () => {
+test("{{workstatus:folder}} reads open questions from work/current/questions.md, in the format method/metamodel/work/questions.md documents", () => {
   const { appConfigDir, service, cleanup } = makeAppDir();
   write(appConfigDir, "work/goal.md", "# Work Package\n\n## Goal\n\nDo the thing.\n");
   write(appConfigDir, "view.md", "# View\n\n{{workstatus:work}}\n");

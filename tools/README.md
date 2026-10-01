@@ -89,7 +89,7 @@ strict mode and some legacy extension types remain incremental work.
 
 ## Initiative layout
 
-Initialization creates a root `mde.json` locator for Specs, App, Work, and Method. It also creates
+Initialization creates a root `mde.json` locator for Specs, App, Work, Evidence, and Method. It also creates
 `bootstrap.md`, `AGENTS.md`, initial requirements, a Work Goal, and a reference to the selected
 Method-owned Strategy in `work/current/README.md`, and a `specs/README.md` declaring the application's
 Meta-model (`model: ../method/metamodel`).

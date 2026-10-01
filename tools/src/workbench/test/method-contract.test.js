@@ -1,0 +1,130 @@
+// The checkable parts of "How MDE extends OKF" (method/metamodel/README.md): type definitions are
+// well-formed and unique across the area folders, `extends` resolves, every type `mde init` writes
+// is defined, the index lists every type, every area folder has a README, and the model's own
+// links are not dangling.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { knowledgeRoot, packageRoot } from "../../paths.mjs";
+import { createApp } from "../../cli/app-scaffold.mjs";
+
+const MODEL = path.join(knowledgeRoot, "method", "metamodel");
+
+function frontmatter(file) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(file, "utf8"));
+  const out = {};
+  if (match) for (const line of match[1].split(/\r?\n/)) { const m = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line); if (m) out[m[1]] = m[2].trim(); }
+  return out;
+}
+
+// Every Markdown file under the model, as POSIX paths relative to the model root.
+const modelFiles = [];
+const subfolders = [];
+(function walk(dir, rel) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const relPath = rel ? `${rel}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) { subfolders.push(relPath); walk(path.join(dir, entry.name), relPath); }
+    else if (entry.name.endsWith(".md")) modelFiles.push(relPath);
+  }
+})(MODEL, "");
+
+// Type id: the filename without .md; a folder README that declares concept-type defines the folder's type.
+const idOf = (rel) => {
+  const parts = rel.split("/");
+  const name = parts.pop();
+  return name === "README.md" ? (parts.length ? parts[parts.length - 1] : null) : name.slice(0, -3);
+};
+const typeDefs = {};
+const duplicates = [];
+for (const rel of modelFiles) {
+  const fm = frontmatter(path.join(MODEL, rel));
+  const id = idOf(rel);
+  if (fm.type !== "concept-type" || !id) continue;
+  if (typeDefs[id]) duplicates.push(`${id}: ${typeDefs[id].rel} and ${rel}`);
+  else typeDefs[id] = { ...fm, rel };
+}
+
+test("type definitions live in area folders and their ids are unique across the model", () => {
+  assert.ok(Object.keys(typeDefs).length > 20, "the model defines its concept types");
+  assert.deepEqual(duplicates, [], "two definitions share a type id");
+  for (const area of ["requirements", "architecture", "design", "work", "evidence"]) assert.ok(subfolders.includes(area), `area folder ${area}/ exists`);
+  assert.equal(typeDefs.entity.rel, "requirements/entity.md");
+  assert.equal(typeDefs.requirements.rel, "requirements/README.md", "a folder README defines the folder's type");
+});
+
+test("every type definition has a title, a description, and an emoji icon, and is named in kebab-case", () => {
+  for (const [id, fm] of Object.entries(typeDefs)) {
+    assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/, `${fm.rel} must be lowercase-kebab-case`);
+    assert.ok(fm.title, `${id}: title`);
+    assert.ok(fm.description, `${id}: description`);
+    assert.ok(fm.icon && /\p{Extended_Pictographic}/u.test(fm.icon), `${id}: icon must be an emoji, found "${fm.icon}"`);
+  }
+});
+
+test("every area folder has a README describing it", () => {
+  for (const folder of subfolders) assert.ok(fs.existsSync(path.join(MODEL, folder, "README.md")), `${folder}/README.md`);
+});
+
+test("every `extends` names exactly one existing type definition, wherever it lives, and chains do not cycle", () => {
+  for (const [id, fm] of Object.entries(typeDefs)) {
+    if (fm.extends === undefined) continue;
+    assert.match(fm.extends, /^[a-z0-9]+(-[a-z0-9]+)*$/, `${id}: extends must be a single type id, found "${fm.extends}"`);
+    assert.ok(typeDefs[fm.extends], `${id}: extends "${fm.extends}", which is not a type definition in this model`);
+    const seen = new Set([id]);
+    for (let next = fm.extends; next; next = typeDefs[next]?.extends) {
+      assert.ok(!seen.has(next), `${id}: extends chain cycles through "${next}"`);
+      seen.add(next);
+    }
+  }
+});
+
+test("index.md lists every type definition by its path", () => {
+  const index = fs.readFileSync(path.join(MODEL, "index.md"), "utf8");
+  for (const [id, fm] of Object.entries(typeDefs)) assert.ok(index.includes(`](${fm.rel})`), `index.md is missing a link to ${fm.rel} (${id})`);
+});
+
+test("every type that `mde init` writes has a definition in the model", () => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), "mde-contract-"));
+  const target = path.join(project, "app");
+  const result = createApp({ project: target, frameworkDir: packageRoot, name: "Contract", gitOptions: { mode: "none" }, architecture: { id: "mdex-application" }, stack: { id: "nest-carbon" } });
+  assert.equal(result.ok, true);
+  const used = new Set();
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) { if (entry.name !== "method" && entry.name !== ".git") walk(full); }
+      else if (entry.name.endsWith(".md")) { const t = frontmatter(full).type; if (t) used.add(t); }
+    }
+  };
+  walk(target);
+  assert.ok(used.size >= 5, `init writes typed files (found ${[...used].join(", ")})`);
+  for (const type of used) assert.ok(typeDefs[type], `init writes type "${type}", which the model does not define`);
+});
+
+test("markdown links inside the model resolve from each file's own folder", () => {
+  for (const rel of modelFiles) {
+    const file = path.join(MODEL, rel);
+    const text = fs.readFileSync(file, "utf8").replace(/```[\s\S]*?```/g, "");
+    for (const m of text.matchAll(/\]\(([^)#\s]+)(#[^)]*)?\)/g)) {
+      if (/^[a-z]+:/i.test(m[1])) continue;
+      assert.ok(fs.existsSync(path.resolve(path.dirname(file), m[1])), `${rel}: link to ${m[1]} does not resolve`);
+    }
+  }
+});
+
+test("the Method states its own version in method/VERSION.md", () => {
+  const text = fs.readFileSync(path.join(knowledgeRoot, "method", "VERSION.md"), "utf8");
+  assert.match(text, /\b\d+\.\d+\.\d+\b/, "VERSION.md holds an x.y.z version");
+});
+
+test("each changelog has an entry for its current version", () => {
+  // An entry line reads "YYYY-MM-DD — <version> — <headline>".
+  const entryFor = (file, version) => fs.readFileSync(file, "utf8").split(/\r?\n/)
+    .some((line) => /^\d{4}-\d{2}-\d{2} — /.test(line) && line.split(" — ")[1] === version);
+  const methodVersion = /\b(\d+\.\d+\.\d+)\b/.exec(fs.readFileSync(path.join(knowledgeRoot, "method", "VERSION.md"), "utf8"))[1];
+  assert.ok(entryFor(path.join(knowledgeRoot, "method", "CHANGELOG.md"), methodVersion), `method/CHANGELOG.md has an entry for ${methodVersion}`);
+  const toolsVersion = JSON.parse(fs.readFileSync(path.join(packageRoot, "package.json"), "utf8")).version;
+  assert.ok(entryFor(path.join(packageRoot, "CHANGELOG.md"), toolsVersion), `tools/CHANGELOG.md has an entry for ${toolsVersion}`);
+});

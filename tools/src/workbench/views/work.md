@@ -6,5 +6,5 @@
 
 ---
 
-See `mde/method/bootstrap.md` and `mde/method/metamodel/goals.md`
-for the Project / Work Package model and the current `work/` state layout.
+See `method/bootstrap.md` and `method/metamodel/work/current-work.md`
+for the current `work/` layout.

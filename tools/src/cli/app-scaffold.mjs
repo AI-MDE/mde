@@ -1,7 +1,7 @@
 // Shared initiative initialization for the CLI and Workbench.
 import fs from 'node:fs';
 import { resolveMdeDirectory } from '../paths.mjs';
-import { snapshotBaseline } from './method-baseline.mjs';
+import { snapshotBaseline, methodVersion } from './method-baseline.mjs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -185,12 +185,18 @@ export function questionsMdContents() {
 
 // specs/README.md declares the Meta-model governing this application's Specs (the app's own
 // copy of the Method), per method/metamodel/README.md's model-discovery contract.
+// evidence/README.md is the Evidence Package (metamodel/evidence/evidence-package.md): the reviewer's
+// entry page. `mde verify` replaces this placeholder with the real package.
+export function evidencePackageContents() {
+  return `---\ntype: evidence-package\nproduced-by: mde init\n---\n\n# Evidence\n\nNo evidence yet. After building the application, run \`mde verify\`: it writes the test reports to \`tests/\` and refreshes this page. Written evidence (the guides in \`docs/\` and the architecture review) is kept here too; see the Evidence concepts in \`method/metamodel/evidence/\`.\n`;
+}
+
 export function specsReadmeContents(modelRel = '../method/metamodel') {
   return `---\nmodel: ${modelRel}\n---\n\n# Specs\n\nDurable application knowledge, governed by the Meta-model in this application's \`method/\`.\n`;
 }
 
 // specs/requirements/domain.md: seeded from the wizard's requirements statement (a real, if
-// minimal, starting Requirements Spec — see metamodel/requirements.md's "Domain" section) — a
+// minimal, starting Requirements Spec — see metamodel/requirements/README.md's "Domain" section) — a
 // separate document from work/goal.md's Goal text, per this session's "two separate fields"
 // decision: a requirements statement is a starting point for durable Specs, not the Goal itself.
 function domainMdContents(name, requirements) {
@@ -272,7 +278,9 @@ export function createApp(opts) {
   const { freshRepo, branchCreated } = applyGitOptions(project, opts.gitOptions);
 
   fs.cpSync(sourceMethod, targetMethod, { recursive: true, force: false, errorOnExist: true });
-  snapshotBaseline(targetMethod, version); // what `mde update-app` later compares against
+  // The baseline is what `mde update-app` later compares against; the Method's own VERSION.md
+  // (copied with it) is the application's Method version from here on.
+  snapshotBaseline(targetMethod, methodVersion(targetMethod) ?? version);
   created.push('method/');
 
   fs.mkdirSync(path.join(project, 'app'), { recursive: true }); // the manifest's App area; empty until the application has an executable realization
@@ -281,8 +289,9 @@ export function createApp(opts) {
     specs: './specs',
     app: './app',
     work: './work',
+    evidence: './evidence',
     method: './method',
-    mde: { createdWith: version, methodBasedOn: version },
+    mde: { createdWith: version }, // the tools version that created it; the Method version is method/VERSION.md
   }, null, 2) + '\n');
   fs.mkdirSync(path.join(project, 'specs'), { recursive: true });
   write('bootstrap.md', bootstrapMdContents(name));
@@ -291,6 +300,7 @@ export function createApp(opts) {
   const strategyLink = opts.strategy ? `[${opts.strategy.title || opts.strategy.id}](../../method/defaults/strategies/${opts.strategy.id}.md)` : 'No Strategy selected.';
   write('work/current/README.md', currentWorkMdContents(strategyLink));
   write('specs/README.md', specsReadmeContents());
+  write('evidence/README.md', evidencePackageContents());
   write('work/current/status.md', statusMdContents());
   write('work/current/questions.md', questionsMdContents());
   fs.mkdirSync(path.join(project, 'work', 'current', 'notes'), { recursive: true });

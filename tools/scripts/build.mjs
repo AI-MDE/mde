@@ -40,6 +40,13 @@ copyTree(path.join(packageRoot, 'src'), output);
 // (mde/tools/method, mde/tools/docs), siblings of bin/ and dist/, not nested inside dist/, so an
 // installed package shows install-folder/docs, install-folder/method directly (see paths.mjs's
 // own knowledgeRoot comment for how the CLI finds them either way).
-for (const name of ['method', 'docs']) fs.cpSync(path.resolve(packageRoot, '..', name), path.join(packageRoot, name), { recursive: true });
+// Replace the snapshot rather than copying over it: files moved or deleted in the source must not
+// linger in the package (they would ship, and `mde init` would copy them into new applications).
+for (const name of ['method', 'docs']) {
+  const target = path.join(packageRoot, name);
+  if (path.dirname(target) !== packageRoot) throw new Error(`Invalid snapshot path ${target}`);
+  fs.rmSync(target, { recursive: true, force: true });
+  fs.cpSync(path.resolve(packageRoot, '..', name), target, { recursive: true });
+}
 fs.chmodSync(path.join(packageRoot, 'bin', 'mde.mjs'), 0o755);
 console.log('Built CLI, Workbench, runtime support, static assets, method and docs.');

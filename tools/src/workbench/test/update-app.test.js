@@ -26,6 +26,9 @@ const BASE_FILES = {
 function writeInstall(dir, version, files) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "fake-mde", version }));
+  // The Method's own version (method/VERSION.md); here it moves in step with the fake install.
+  fs.mkdirSync(path.join(dir, "method"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "method", "VERSION.md"), `# Method version\n\n${version}\n`);
   for (const [rel, contents] of Object.entries(files)) {
     const file = path.join(dir, "method", ...rel.split("/"));
     if (contents === null) { fs.rmSync(file, { force: true }); continue; }
@@ -34,9 +37,9 @@ function writeInstall(dir, version, files) {
   }
 }
 
-function setup({ git = false } = {}) {
+function setup({ git = false, extra = {} } = {}) {
   const install = scratch("mde-install-");
-  writeInstall(install, "1.0.0", BASE_FILES);
+  writeInstall(install, "1.0.0", { ...BASE_FILES, ...extra });
   const project = path.join(scratch("mde-app-"), "app");
   const result = createApp({
     project, frameworkDir: install, name: "Demo",
@@ -50,7 +53,7 @@ test("init records a Method baseline that matches the installed Method", () => {
   const { install, project } = setup();
   const baseline = readBaseline(path.join(project, "method"));
   assert.equal(baseline.version, "1.0.0");
-  assert.deepEqual(Object.keys(baseline.files).sort(), Object.keys(BASE_FILES).sort());
+  assert.deepEqual(Object.keys(baseline.files).sort(), [...Object.keys(BASE_FILES), "VERSION.md"].sort());
   assert.equal(baseline.files["bootstrap.md"], hashFile(path.join(install, "method", "bootstrap.md")));
 });
 
@@ -69,11 +72,13 @@ test("upstream changes to files the app never touched are applied; new upstream 
   const { install, project } = setup();
   writeInstall(install, "1.1.0", { "bootstrap.md": "# Bootstrap\nv2\n", "commands/new.md": "# New\n" });
   const result = updateApp({ project, frameworkDir: install });
-  assert.deepEqual(result.plan.updated, ["bootstrap.md"]);
+  assert.deepEqual(result.plan.updated, ["VERSION.md", "bootstrap.md"]);
   assert.deepEqual(result.plan.added, ["commands/new.md"]);
   assert.equal(read(project, "method", "bootstrap.md"), "# Bootstrap\nv2\n");
   assert.equal(read(project, "method", "commands", "new.md"), "# New\n");
-  assert.equal(JSON.parse(read(project, "mde.json")).mde.methodBasedOn, "1.1.0");
+  assert.deepEqual([result.from, result.to], ["1.0.0", "1.1.0"], "versions come from the two Methods' VERSION.md");
+  assert.match(read(project, "method", "VERSION.md"), /1\.1\.0/, "the app's Method now states the version it matches");
+  assert.equal(JSON.parse(read(project, "mde.json")).mde.methodBasedOn, undefined, "no duplicate version in mde.json");
   assert.equal(readBaseline(path.join(project, "method")).version, "1.1.0");
   assert.equal(result.reportPath, null, "nothing needs review");
 
@@ -111,7 +116,7 @@ test("a file only the app changed is kept and reported as a local change", () =>
   writeInstall(install, "1.1.0", { "bootstrap.md": "# Bootstrap\nv2\n" });
   const result = updateApp({ project, frameworkDir: install });
   assert.deepEqual(result.plan.localOnly, ["metamodel/index.md"]);
-  assert.deepEqual(result.plan.updated, ["bootstrap.md"]);
+  assert.deepEqual(result.plan.updated, ["VERSION.md", "bootstrap.md"]);
   assert.equal(read(project, "method", "metamodel", "index.md"), "# Index\nmine\n");
   assert.match(read(project, result.reportPath), /Changed only in this application/);
 });
@@ -123,7 +128,7 @@ test("an app without a baseline keeps every differing file and still adds missin
   writeInstall(install, "1.1.0", { "bootstrap.md": "# Bootstrap\nv2\n" });
   const result = updateApp({ project, frameworkDir: install });
   assert.equal(result.baselineKnown, false);
-  assert.deepEqual(result.plan.unknownBaseline, ["bootstrap.md"]);
+  assert.deepEqual(result.plan.unknownBaseline, ["VERSION.md", "bootstrap.md"]);
   assert.deepEqual(result.plan.added, ["commands/go.md"]);
   assert.equal(read(project, "method", "bootstrap.md"), "# Bootstrap\nv1\n", "no way to tell who changed it, so it is not overwritten");
   assert.ok(readBaseline(path.join(project, "method")), "a baseline is recorded for next time");
@@ -134,7 +139,7 @@ test("--dry-run reports the plan and writes nothing", () => {
   writeInstall(install, "1.1.0", { "bootstrap.md": "# Bootstrap\nv2\n" });
   const before = read(project, "mde.json");
   const result = updateApp({ project, frameworkDir: install, dryRun: true });
-  assert.deepEqual(result.plan.updated, ["bootstrap.md"]);
+  assert.deepEqual(result.plan.updated, ["VERSION.md", "bootstrap.md"]);
   assert.equal(result.versionChanged, true);
   assert.equal(read(project, "method", "bootstrap.md"), "# Bootstrap\nv1\n");
   assert.equal(read(project, "mde.json"), before);
@@ -197,7 +202,7 @@ test("the update commits only the files it touched", () => {
     assert.equal(result.committed, true);
     assert.equal(g("log", "--format=%s", "-n", "1"), "MDE method update: 1.0.0 -> 1.1.0");
     const changedInCommit = g("show", "--name-only", "--format=", "HEAD").split("\n").sort();
-    assert.deepEqual(changedInCommit, ["mde.json", "method/.mde-method.json", "method/bootstrap.md"]);
+    assert.deepEqual(changedInCommit, ["method/.mde-method.json", "method/VERSION.md", "method/bootstrap.md"]);
     assert.match(g("status", "--porcelain"), /work\/goal\.md/, "the unrelated change is still uncommitted");
 
     // --no-commit leaves the files in the working tree.
@@ -218,4 +223,97 @@ test("planMethodUpdate ignores files the app authored itself, and line-ending di
   fs.writeFileSync(path.join(project, "method", "bootstrap.md"), "# Bootstrap\r\nv1\r\n"); // same content, CRLF
   const plan = planMethodUpdate(path.join(project, "method"), path.join(install, "method"), readBaseline(path.join(project, "method")));
   assert.deepEqual([plan.added, plan.updated, plan.conflicts, plan.localOnly, plan.unknownBaseline, plan.removedUpstream], [[], [], [], [], [], []]);
+});
+
+// The flat-to-hierarchy restructure: definitions move into area folders, often with their links edited.
+const FLAT = {
+  "metamodel/entity.md": "---\ntype: concept-type\n---\n# Entity\n[Role](role.md)\n",
+  "metamodel/requirements.md": "---\ntype: concept-type\n---\n# Requirements\n",
+};
+const NESTED = {
+  "metamodel/entity.md": null,
+  "metamodel/requirements.md": null,
+  "metamodel/requirements/entity.md": "---\ntype: concept-type\n---\n# Entity\n[Role](role.md)\n[Diagram](../diagram.md)\n",
+  "metamodel/requirements/README.md": "---\ntype: concept-type\n---\n# Requirements\n",
+};
+
+test("files MDE moved into folders are moved in the app when it never changed them, with no duplicates left", () => {
+  const { install, project } = setup({ extra: FLAT });
+  writeInstall(install, "1.1.0", NESTED);
+  const result = updateApp({ project, frameworkDir: install });
+  assert.deepEqual(result.plan.moved.map((m) => `${m.from} -> ${m.to}`).sort(), [
+    "metamodel/entity.md -> metamodel/requirements/entity.md",
+    "metamodel/requirements.md -> metamodel/requirements/README.md",
+  ], "a folder README counts as the folder's type, so requirements.md -> requirements/README.md is a move");
+  assert.deepEqual(result.plan.added, [], "moved files are not also reported as added");
+  assert.deepEqual(result.plan.removedUpstream, [], "nor as removed");
+  assert.equal(exists(project, "method", "metamodel", "entity.md"), false, "the old copy is gone");
+  assert.equal(read(project, "method", "metamodel", "requirements", "entity.md"), NESTED["metamodel/requirements/entity.md"]);
+  const baseline = readBaseline(path.join(project, "method"));
+  assert.ok(baseline.files["metamodel/requirements/entity.md"] && !baseline.files["metamodel/entity.md"]);
+  assert.equal(result.reportPath, null, "nothing needs review");
+  assert.equal(updateApp({ project, frameworkDir: install }).changed, false, "a second run is a no-op");
+});
+
+test("a moved file the app changed is left at its old path, the new one is added, and it stays reported until merged", () => {
+  const { install, project } = setup({ extra: FLAT });
+  fs.writeFileSync(path.join(project, "method", "metamodel", "entity.md"), "---\ntype: concept-type\n---\n# Entity\nmy own rule\n");
+  writeInstall(install, "1.1.0", NESTED);
+  const result = updateApp({ project, frameworkDir: install });
+  assert.deepEqual(result.plan.movedChanged, [{ from: "metamodel/entity.md", to: "metamodel/requirements/entity.md" }]);
+  assert.match(read(project, "method", "metamodel", "entity.md"), /my own rule/, "the app's changes are not lost");
+  assert.ok(exists(project, "method", "metamodel", "requirements", "entity.md"), "the upstream version is added at the new path");
+  assert.match(read(project, result.reportPath), /Moved upstream, changed here[\s\S]*git diff --no-index method\/metamodel\/entity\.md method\/metamodel\/requirements\/entity\.md/);
+  assert.deepEqual(updateApp({ project, frameworkDir: install }).plan.removedUpstream, ["metamodel/entity.md"], "still reported on the next run");
+});
+
+test("an app without a baseline moves files that already match upstream and keeps the others for review", () => {
+  const { install, project } = setup({ extra: FLAT });
+  fs.rmSync(path.join(project, "method", ".mde-method.json"));
+  writeInstall(install, "1.1.0", NESTED);
+  const result = updateApp({ project, frameworkDir: install });
+  assert.deepEqual(result.plan.moved.map((m) => m.from), ["metamodel/requirements.md"], "identical to the new upstream file: safe to move");
+  assert.deepEqual(result.plan.movedChanged.map((m) => m.from), ["metamodel/entity.md"], "content differs and no baseline to tell why: kept");
+});
+
+test("when two old files share a moved file's id, the move is matched to the one in the closest folder", () => {
+  const { install, project } = setup({ extra: { "architecture.md": "# Unrelated note\n", "metamodel/architecture.md": "---\ntype: concept-type\n---\n# Architecture\n" } });
+  writeInstall(install, "1.1.0", { "architecture.md": null, "metamodel/architecture.md": null, "metamodel/architecture/README.md": "---\ntype: concept-type\n---\n# Architecture\n" });
+  const result = updateApp({ project, frameworkDir: install });
+  assert.deepEqual(result.plan.moved, [{ from: "metamodel/architecture.md", to: "metamodel/architecture/README.md" }]);
+  assert.deepEqual(result.plan.removedUpstream, ["architecture.md"], "the unrelated file is reported, not treated as the move");
+});
+
+test("features/ and targets/ are not synced for now: not added, updated, or removed, and their baseline is kept", () => {
+  const { install, project } = setup({ extra: { "features/api/x.md": "# X\nv1\n", "targets/app/y.md": "# Y\nv1\n" } });
+  writeInstall(install, "1.1.0", {
+    "features/api/x.md": "# X\nv2\n",          // changed upstream
+    "features/api/new.md": "# New\n",          // added upstream
+    "targets/app/y.md": null,                  // removed upstream
+  });
+  const result = updateApp({ project, frameworkDir: install });
+  const touched = [...result.plan.added, ...result.plan.updated, ...result.plan.removedUpstream, ...result.plan.unchanged];
+  assert.equal(touched.some((rel) => rel.startsWith("features/") || rel.startsWith("targets/")), false, "excluded folders are not in the plan");
+  assert.equal(read(project, "method", "features", "api", "x.md"), "# X\nv1\n", "not updated");
+  assert.equal(exists(project, "method", "features", "api", "new.md"), false, "not added");
+  assert.equal(exists(project, "method", "targets", "app", "y.md"), true, "not removed");
+  const baseline = readBaseline(path.join(project, "method"));
+  assert.ok(baseline.files["features/api/x.md"] && baseline.files["targets/app/y.md"], "their baseline entries are kept");
+});
+
+test("an application without the Evidence area gets it: declared in mde.json, with its entry page", () => {
+  const { install, project } = setup();
+  const manifestPath = path.join(project, "mde.json");
+  const manifest = JSON.parse(read(project, "mde.json"));
+  delete manifest.evidence;
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+  fs.rmSync(path.join(project, "evidence"), { recursive: true, force: true });
+
+  const result = updateApp({ project, frameworkDir: install });
+  const byPath = Object.fromEntries(result.layout.map((a) => [a.path, a]));
+  assert.equal(byPath["mde.json"].kind, "update");
+  assert.equal(byPath["evidence/README.md"].kind, "create");
+  assert.equal(JSON.parse(read(project, "mde.json")).evidence, "./evidence");
+  assert.match(read(project, "evidence", "README.md"), /type: evidence-package/);
+  assert.deepEqual(updateApp({ project, frameworkDir: install }).layout, [], "a second run adds nothing");
 });

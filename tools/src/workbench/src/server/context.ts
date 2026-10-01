@@ -143,7 +143,20 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
     // No real manifest: Specs/App/Work/Method would all resolve to "." (the folder itself, see
     // the synthesized manifest above), which would render four identical, redundant tree
     // sections — one plain "Files" section over the whole folder instead.
-    navigation: configured.navigation || (hasManifest ? { Specs: manifest.specs, App: manifest.app, Work: manifest.work, Method: manifest.method } : { Files: "." }),
+    // Docs (e.g. docs/diagrams/, which holds the rendered diagram views) appears when it exists;
+    // Evidence when the manifest declares it or the folder exists.
+    navigation: configured.navigation || (hasManifest
+      ? {
+          Specs: manifest.specs,
+          ...(fs.existsSync(path.join(appConfigDir, "docs")) ? { Docs: "./docs" } : {}),
+          App: manifest.app,
+          Work: manifest.work,
+          ...(typeof manifest.evidence === "string" && manifest.evidence.trim()
+            ? { Evidence: manifest.evidence }
+            : fs.existsSync(path.join(appConfigDir, "evidence")) ? { Evidence: "./evidence" } : {}),
+          Method: manifest.method,
+        }
+      : { Files: "." }),
     views: { ...builtInViews, ...configuredViews },
   };
   const specs = appConfig.Application?.specs || {};

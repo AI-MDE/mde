@@ -45,8 +45,19 @@ export function parseGrammars(markdown: string): ConceptGrammar[] {
 
 export function loadGrammars(metamodelDir = DEFAULT_METAMODEL_DIR): Record<string, ConceptGrammar> {
   const grammars: Record<string, ConceptGrammar> = {};
-  for (const file of fs.readdirSync(metamodelDir).filter(f => f.endsWith('.md')).sort()) {
-    for (const g of parseGrammars(fs.readFileSync(path.join(metamodelDir, file), 'utf8'))) {
+  // The meta-model is organized in area folders; walk the whole tree.
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith('.md')) files.push(full);
+    }
+  };
+  walk(metamodelDir);
+  for (const full of files.sort()) {
+    const file = path.relative(metamodelDir, full);
+    for (const g of parseGrammars(fs.readFileSync(full, 'utf8'))) {
       if (grammars[g.type]) throw new Error(`Concept type "${g.type}" has an outline in more than one meta-model file (also ${file})`);
       grammars[g.type] = g;
     }

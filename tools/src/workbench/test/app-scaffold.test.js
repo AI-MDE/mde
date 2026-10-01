@@ -14,6 +14,8 @@ import { execFileSync } from "node:child_process";
 import {
   createApp, listStackPresets, listStrategyPresets, listArchitecturePresets, detectGit, suggestedGoals,
 } from "../../cli/app-scaffold.mjs";
+import { methodVersion, readBaseline } from "../../cli/method-baseline.mjs";
+import { knowledgeRoot } from "../../paths.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(here, "..", "..", "..", "..", "..");
@@ -81,7 +83,7 @@ test("createApp: a minimal call (no stack/strategy/architecture/requirements/goa
   const result = createApp({ project: dir, frameworkDir: FRAMEWORK_DIR, gitOptions: { mode: "none" } });
   assert.equal(result.ok, true);
   assert.equal(result.name, path.basename(dir), "defaults the name to the folder's own name");
-  for (const relPath of ["mde.json", "bootstrap.md", "AGENTS.md", ".gitignore", "work/goal.md", "work/current/README.md", "work/current/status.md", "work/current/questions.md", "specs/README.md"]) {
+  for (const relPath of ["mde.json", "bootstrap.md", "AGENTS.md", ".gitignore", "work/goal.md", "work/current/README.md", "work/current/status.md", "work/current/questions.md", "specs/README.md", "evidence/README.md"]) {
     assert.ok(fs.existsSync(path.join(dir, relPath)), `expected ${relPath} to exist`);
   }
   for (const sub of ["work/current/notes", "work/current/reviews", "work/current/logs"]) {
@@ -98,9 +100,11 @@ test("createApp: a minimal call (no stack/strategy/architecture/requirements/goa
   assert.ok(fs.statSync(path.join(dir, "app")).isDirectory(), "the manifest's App area exists");
   assert.ok(!fs.existsSync(path.join(dir, "specs", "architecture", "overview.md")), "no architecture/stack selected -> no architecture overview");
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, "mde.json"), "utf8"));
-  assert.deepEqual(Object.keys(manifest).sort(), ["app", "mde", "method", "specs", "type", "work"]);
+  assert.deepEqual(Object.keys(manifest).sort(), ["app", "evidence", "mde", "method", "specs", "type", "work"]);
   const packageJson = JSON.parse(fs.readFileSync(path.join(FRAMEWORK_DIR, "package.json"), "utf8"));
-  assert.deepEqual(manifest.mde, { createdWith: packageJson.version, methodBasedOn: packageJson.version });
+  assert.deepEqual(manifest.mde, { createdWith: packageJson.version }, "mde.json records the tools version; the Method version lives in method/VERSION.md");
+  assert.equal(methodVersion(path.join(dir, "method")), methodVersion(path.join(knowledgeRoot, "method")), "the app's Method carries the installed Method's version");
+  assert.equal(readBaseline(path.join(dir, "method")).version, methodVersion(path.join(dir, "method")), "the baseline records the Method version");
   assert.ok(fs.existsSync(path.resolve(dir, manifest.method, "bootstrap.md")));
   assert.equal(manifest.method, "./method", "the app owns its own copy of the Method");
   // specs/README.md's model reference resolves (relative to that README) to the app's own metamodel.

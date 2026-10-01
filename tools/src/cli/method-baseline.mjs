@@ -10,6 +10,14 @@ import crypto from 'node:crypto';
 export const BASELINE_FILE = '.mde-method.json';
 const SKIP_DIRS = new Set(['node_modules', '.git']);
 
+/** A Method's own version, from its VERSION.md (the first x.y.z found), or null when it has none. */
+export function methodVersion(methodDir) {
+  try {
+    const m = /\b(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)\b/.exec(fs.readFileSync(path.join(methodDir, 'VERSION.md'), 'utf8'));
+    return m ? m[1] : null;
+  } catch { return null; }
+}
+
 // Line endings are normalized before hashing: a checkout with autocrlf must not make every file
 // look modified.
 export function hashFile(file) {

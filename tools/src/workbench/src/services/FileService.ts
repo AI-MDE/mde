@@ -101,13 +101,13 @@ export class FileService {
     this.scanner = scanner || new ConceptScanner({ appConfigDir: context.appConfigDir });
   }
 
-  // Icon + clickable type name, linking to that concept's own definition in
-  // mde/method/metamodel/ — shown as the document's actual header line.
+  // Icon + clickable type name, linking to that concept's own definition in the
+  // mde/method/metamodel/ tree — shown as the document's actual header line.
   private specHeaderFor(type: string | null, name: string | null): string {
     if (!type || !name) return "";
     const metadata = readTypeMetadata().get(type);
     const icon = metadata?.icon || artifactIcon(type);
-    const ref = metadata ? { path: `method/metamodel/${type}.md`, anchor: null } : artifactMetamodelRef(type);
+    const ref = metadata ? { path: `method/metamodel/${metadata.path}`, anchor: null } : artifactMetamodelRef(type);
     const typeLabel = type.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     // .spec-header-icon-type wraps icon+type together as one clickable unit, not as separate siblings.
     const badgeContent = `${icon ? `<span class="spec-header-icon" aria-hidden="true">${escAttr(icon)}</span>` : ""}<span class="spec-header-type">${escAttr(typeLabel)}</span>`;
@@ -264,7 +264,7 @@ export class FileService {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
-  // Reads work/status.jsonl: one JSON object per line, per metamodel/goals.md's "Status"
+  // Reads work/status.jsonl: one JSON object per line, per metamodel/work/status.md
   // section. Returns null when the file is missing/unreadable (distinct from an empty array,
   // which means the file exists but has no records yet). A line that fails to parse as JSON is
   // skipped rather than aborting the whole read.
@@ -322,7 +322,7 @@ export class FileService {
       );
     }
 
-    // Questions (method/metamodel/questions.md, /go): <work>/current/questions.md, with the older
+    // Questions (method/metamodel/work/questions.md, /go): <work>/current/questions.md, with the older
     // <work>/questions.md still honored. Only surfaced while a question is genuinely still open.
     const questionsPath = [`${folder}/current/questions.md`, `${folder}/questions.md`]
       .find((candidate) => this.safeProjectText(candidate) !== null) ?? `${folder}/current/questions.md`;
@@ -415,6 +415,19 @@ export class FileService {
   private sourceFor(type: string, name: string): string | undefined {
     const entry = this.scanner.scan([type]).get(type)?.find(entry => entry.name === name || entry.id === name);
     return entry ? path.join(this.context.appConfigDir, entry.path) : undefined;
+  }
+
+  // A Markdown document's relative images (e.g. docs/diagrams/erd.md embedding erd.svg) point at
+  // files beside the document, but the page is shown at the Workbench's URL, not the document's —
+  // so each relative src is resolved against the document's folder and served via /api/file-raw.
+  private resolveDocImages(html: string, requested: string): string {
+    const dir = path.posix.dirname(requested.replace(/\\/g, "/"));
+    return html.replace(/<img src="([^"]+)"/g, (whole, src: string) => {
+      const target = src.replace(/&amp;/g, "&");
+      if (/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(target)) return whole; // absolute, data:, or anchor
+      const resolved = path.posix.normalize(path.posix.join(dir, target));
+      return `<img src="${escAttr(`/api/file-raw?path=${encodeURIComponent(resolved)}&folder=${encodeURIComponent(this.context.appConfigDir)}`)}"`;
+    });
   }
 
   /** Bytes + content type of an image file inside the project (same path rules as getFile), else null. */
@@ -548,7 +561,7 @@ export class FileService {
 
     if (ext === ".md" || ext === ".mdx") {
       const { tokenized, pending } = this.tokenizeListBlocks(raw);
-      bodyHtml = this.expandListBlocks(markdownToHtml(tokenized), pending);
+      bodyHtml = this.resolveDocImages(this.expandListBlocks(markdownToHtml(tokenized), pending), requested);
       mode = "markdown";
       // A real, on-disk .md artifact declares its type in frontmatter, not a parsed JSON
       // `type` field — checked here so use-cases/roles/capabilities/etc. authored as .md get

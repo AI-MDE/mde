@@ -12,10 +12,31 @@ test("type metadata comes from definitions, without an index or JSON catalog", (
     fs.writeFileSync(path.join(root, "custom.md"), "---\ntype: concept-type\ntitle: Custom\nicon: X\ndescription: Custom definition.\n---\n");
     fs.writeFileSync(path.join(root, "notes.md"), "# Not a type\n");
     const types = readTypeMetadata(root);
-    assert.deepEqual([...types], [["custom", { title: "Custom", icon: "X", description: "Custom definition." }]]);
+    assert.deepEqual([...types], [["custom", { title: "Custom", icon: "X", description: "Custom definition.", path: "custom.md" }]]);
     fs.writeFileSync(path.join(root, "custom.md"), "---\ntype: concept-type\ndescription: Updated.\n---\n");
     assert.equal(readTypeMetadata(root).get("custom").description, "Updated.");
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test("type definitions are found in area folders; a folder README defines the folder's type", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "mde-types-tree-"));
+  try {
+    fs.mkdirSync(path.join(root, "requirements"));
+    fs.writeFileSync(path.join(root, "README.md"), "---\ntype: concept-type\ntitle: Model root\n---\n");
+    fs.writeFileSync(path.join(root, "requirements", "README.md"), "---\ntype: concept-type\ntitle: Requirements\nicon: R\n---\n");
+    fs.writeFileSync(path.join(root, "requirements", "entity.md"), "---\ntype: concept-type\ntitle: Entity\nicon: E\n---\n");
+    fs.mkdirSync(path.join(root, "work"));
+    fs.writeFileSync(path.join(root, "work", "README.md"), "# Work\n\nDescribes the folder only.\n");
+    const types = readTypeMetadata(root);
+    assert.deepEqual([...types.keys()].sort(), ["entity", "requirements"], "the model root README and a plain folder README define no type");
+    assert.equal(types.get("entity").path, "requirements/entity.md");
+    assert.equal(types.get("requirements").path, "requirements/README.md");
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test("the real model resolves entity to its area folder", () => {
+  assert.equal(readTypeMetadata().get("entity").path, "requirements/entity.md");
+  assert.equal(readTypeMetadata().get("questions").path, "work/questions.md");
 });
 
 test("concept views use model metadata while retaining unknown types", () => {

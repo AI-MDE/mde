@@ -1,5 +1,5 @@
 // Concept views discover declared types independently of model metadata.
-// Flat model documents supply optional icons and descriptions.
+// Model type definitions (anywhere in the metamodel tree) supply optional icons and descriptions.
 import type { ConceptIndex } from "./ProjectIndex.ts";
 import { readTypeMetadata } from "./TypeMetadata.ts";
 

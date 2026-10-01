@@ -1,0 +1,150 @@
+// `mde render-diagrams`, `mde verify`, and the Workbench's display of diagram pages (Markdown
+// images resolved beside the document, and a Docs section in the default navigation).
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { renderDiagrams } from "../../cli/render-diagrams.mjs";
+import { verify, findScriptsDir } from "../../cli/verify.mjs";
+import { createApp } from "../../cli/app-scaffold.mjs";
+import { packageRoot } from "../../paths.mjs";
+import { markdownToHtml } from "../public/workbench/markdown.js";
+import { startTestServer } from "./support/test-server.js";
+
+const scratch = (prefix) => fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+const write = (root, rel, text) => { const f = path.join(root, ...rel.split("/")); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+const DOT = 'digraph erd { Employee -> Assignment [label="has"]; }';
+
+test("render-diagrams renders each .dot to an .svg beside it, and --check reports missing and stale ones", async () => {
+  const project = scratch("mde-diagrams-");
+  write(project, "docs/diagrams/erd.dot", DOT);
+  write(project, "node_modules/x/ignored.dot", DOT);
+
+  const check1 = await renderDiagrams({ project, check: true });
+  assert.equal(check1.ok, false);
+  assert.deepEqual(check1.diagrams.map((d) => [d.svg, d.status]), [["docs/diagrams/erd.svg", "missing"]], "node_modules is skipped");
+  assert.equal(fs.existsSync(path.join(project, "docs/diagrams/erd.svg")), false, "--check writes nothing");
+
+  const rendered = await renderDiagrams({ project });
+  assert.equal(rendered.ok, true);
+  const svg = fs.readFileSync(path.join(project, "docs/diagrams/erd.svg"), "utf8");
+  assert.match(svg, /<svg/);
+  assert.match(svg, /Employee/);
+  assert.equal((await renderDiagrams({ project, check: true })).diagrams[0].status, "current");
+
+  write(project, "docs/diagrams/erd.dot", 'digraph erd { Employee -> Skill [label="holds"]; }');
+  assert.equal((await renderDiagrams({ project, check: true })).diagrams[0].status, "stale");
+});
+
+test("render-diagrams reports a DOT syntax error as failed instead of writing an SVG", async () => {
+  const project = scratch("mde-diagrams-bad-");
+  write(project, "docs/diagrams/broken.dot", "digraph { a -> ");
+  const result = await renderDiagrams({ project });
+  assert.equal(result.ok, false);
+  assert.equal(result.diagrams[0].status, "failed");
+  assert.equal(fs.existsSync(path.join(project, "docs/diagrams/broken.svg")), false);
+});
+
+function app(scripts, where = ".") {
+  const project = scratch("mde-verify-");
+  write(project, "mde.json", JSON.stringify({ type: "mde", specs: "./specs", app: "./app", work: "./work", method: "./method" }));
+  if (scripts) write(project, `${where === "." ? "" : `${where}/`}package.json`, JSON.stringify({ name: "x", private: true, scripts }));
+  return project;
+}
+
+test("verify runs mde:build and mde:test and writes the Test Report and Evidence Package into evidence/", async () => {
+  const project = app({ "mde:build": "node -e \"console.log('built ok')\"", "mde:test": "node -e \"console.log('2 passing'); process.exit(1)\"" });
+  const result = await verify({ project });
+  assert.equal(result.ok, false, "a failing test suite is not a pass");
+  const byCheck = Object.fromEntries(result.checks.map((c) => [c.check, c.status]));
+  assert.deepEqual(byCheck, { "mde:build": "passed", "mde:test": "failed", diagrams: "passed" });
+
+  const buildLog = fs.readFileSync(path.join(project, "evidence/tests/logs/build.log"));
+  assert.notEqual(buildLog[0], 0xff, "no UTF-16 BOM");
+  assert.match(buildLog.toString("utf8"), /built ok/);
+  assert.match(buildLog.toString("utf8"), /# exit: 0/);
+  assert.match(fs.readFileSync(path.join(project, "evidence/tests/logs/test.log"), "utf8"), /# exit: 1/);
+
+  const report = fs.readFileSync(path.join(project, result.reportPath), "utf8");
+  assert.equal(result.reportPath, "evidence/tests/mde-test.md");
+  assert.match(report, /^---\ntype: test-report\ncommit: \S+\nproduced-by: mde verify\nproduced-at: /, "the report carries its provenance");
+  assert.match(report, /not passed/);
+  assert.match(report, /\[test\.log\]\(logs\/test\.log\)/);
+
+  const pkg = fs.readFileSync(path.join(project, result.summaryPath), "utf8");
+  assert.equal(result.summaryPath, "evidence/README.md");
+  assert.match(pkg, /^---\ntype: evidence-package\n/);
+  assert.match(pkg, /\| Test report \| not passed \| \[tests\/mde-test\.md\]/);
+  assert.match(pkg, /\| Test coverage \| missing \|/, "evidence that does not exist is shown as missing");
+});
+
+test("the Evidence Package flags written evidence that describes another commit as stale", async () => {
+  const project = app({ "mde:build": "node -e \"0\"", "mde:test": "node -e \"0\"" });
+  write(project, "evidence/docs/user-guide.md", "---\ntype: documentation\ncommit: abc1234\nproduced-by: agent\n---\n\n# User guide\n");
+  write(project, "evidence/docs/admin-guide.md", "---\ntype: documentation\nproduced-by: agent\n---\n\n# Admin guide\n");
+  const result = await verify({ project });
+  const pkg = fs.readFileSync(path.join(project, result.summaryPath), "utf8");
+  if (result.commit) assert.match(pkg, /\| User guide \| stale \(describes abc1234\) \|/);
+  assert.match(pkg, /\| Admin guide \| present \|/);
+  assert.match(pkg, /\| Operations guide \| missing \|/);
+});
+
+test("verify skips tests when the build fails, and reports scripts that are not declared", async () => {
+  const failing = await verify({ project: app({ "mde:build": "node -e \"process.exit(2)\"", "mde:test": "node -e \"0\"" }) });
+  assert.deepEqual(failing.checks.slice(0, 2).map((c) => c.status), ["failed", "skipped"]);
+
+  const none = await verify({ project: app(null) });
+  assert.equal(none.ok, false);
+  assert.deepEqual(none.checks.slice(0, 2).map((c) => c.status), ["missing", "missing"]);
+});
+
+test("verify finds the scripts at the project root first, then in the App area, and flags stale diagrams", async () => {
+  const project = app({ "mde:build": "node -e \"0\"", "mde:test": "node -e \"0\"" }, "app");
+  assert.equal(findScriptsDir(project, { app: "./app" }).dir, path.join(project, "app"));
+  write(project, "docs/diagrams/erd.dot", DOT);
+  const result = await verify({ project });
+  assert.equal(result.checks.find((c) => c.check === "diagrams").status, "failed", "an unrendered diagram fails verification");
+  await renderDiagrams({ project });
+  assert.equal((await verify({ project })).ok, true);
+});
+
+test("markdown images render as <img>, not as a link", () => {
+  const html = markdownToHtml("![Entity relationships](erd.svg)");
+  assert.match(html, /<img src="erd\.svg" alt="Entity relationships">/);
+  assert.doesNotMatch(html, /<a href="erd\.svg"/);
+});
+
+test("the Workbench resolves a diagram page's images beside it and shows Docs in the navigation", async () => {
+  const project = path.join(scratch("mde-docs-"), "app");
+  assert.equal(createApp({ project, frameworkDir: packageRoot, name: "Docs", gitOptions: { mode: "none" } }).ok, true);
+  write(project, "docs/diagrams/erd.dot", DOT);
+  write(project, "docs/diagrams/erd.md", "# Entities\n\n![ERD](erd.svg)\n");
+  await renderDiagrams({ project });
+  const server = await startTestServer(project);
+  try {
+    const page = await (await fetch(`${server.baseUrl}/api/file?path=${encodeURIComponent("docs/diagrams/erd.md")}`)).json();
+    const src = /<img src="([^"]+)"/.exec(page.html)?.[1]?.replace(/&amp;/g, "&");
+    assert.ok(src?.startsWith("/api/file-raw?path=docs%2Fdiagrams%2Ferd.svg"), `image src resolved beside the page, got ${src}`);
+    const image = await fetch(`${server.baseUrl}${src}`);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get("content-type"), "image/svg+xml");
+
+    const tree = JSON.stringify(await (await fetch(`${server.baseUrl}/api/tree`)).json());
+    assert.match(tree, /"Docs"/, "a project with docs/ gets a Docs section");
+    assert.match(tree, /"Evidence"/, "the Evidence area declared in mde.json gets an Evidence section");
+  } finally { await server.close(); }
+});
+
+test("a spec's header links to its type definition in the Meta-model's area folder", async () => {
+  const project = path.join(scratch("mde-header-"), "app");
+  assert.equal(createApp({ project, frameworkDir: packageRoot, name: "Header", gitOptions: { mode: "none" } }).ok, true);
+  write(project, "specs/requirements/entities/widget.md", "---\ntype: entity\ntitle: Widget\n---\n\n# Widget\n");
+  const server = await startTestServer(project);
+  try {
+    const page = await (await fetch(`${server.baseUrl}/api/file?path=${encodeURIComponent("specs/requirements/entities/widget.md")}`)).json();
+    const link = /class="spec-header-icon-type" href="[^"]*" data-workbench-file="([^"]+)"/.exec(page.specHeaderHtml || page.html)?.[1];
+    assert.ok(link?.endsWith("method/metamodel/requirements/entity.md"), `header links to the definition in its folder, got ${link}`);
+    assert.ok(fs.existsSync(path.resolve(project, link)), "and that definition exists");
+  } finally { await server.close(); }
+});

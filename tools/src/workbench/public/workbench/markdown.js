@@ -11,6 +11,9 @@ function inlineHtml(text) {
   return esc(text)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    // ![alt](src) — before links, which would otherwise match its [alt](src) part. The server
+    // resolves a relative src against the document's folder (FileService.resolveDocImages).
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1">')
     // [label](url) — url is already HTML-escaped by esc() above (this runs on the whole line's
     // escaped text, not raw markdown), so it's already safe to drop straight into href="".
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
@@ -190,29 +193,29 @@ ${bullets(actions)}
 // location (paths.mjs) — see that function's own comment for why resolving it there, once, in
 // the one place that already knows both real absolute paths, is correct regardless of nesting.
 
-registerArtifactViewer("entity", entityArtifactMarkdown, "🧩", { path: "method/metamodel/entity.md", anchor: null });
-registerArtifactViewer("use-case", useCaseArtifactMarkdown, "▶️", { path: "method/metamodel/use-case.md", anchor: null });
-registerArtifactViewer("page", pageArtifactMarkdown, "🖥️", { path: "method/metamodel/page.md", anchor: null });
+registerArtifactViewer("entity", entityArtifactMarkdown, "🧩", { path: "method/metamodel/requirements/entity.md", anchor: null });
+registerArtifactViewer("use-case", useCaseArtifactMarkdown, "▶️", { path: "method/metamodel/requirements/use-case.md", anchor: null });
+registerArtifactViewer("page", pageArtifactMarkdown, "🖥️", { path: "method/metamodel/design/page.md", anchor: null });
 // Per-role files (see loadRoles' directory form) are already plain markdown with frontmatter —
 // nothing to convert — so this only needs to register the icon/metamodel-link half of the
 // viewer registry (specHeaderFor in routes.js), not a toMarkdown converter. isArtifactJson()
 // only gets called on parsed JSON, and role files here are .md, so a no-op converter is never
 // actually invoked; it exists purely to satisfy registerArtifactViewer's shape.
-registerArtifactViewer("role", (r, name) => "", "🎭", { path: "method/metamodel/role.md", anchor: null });
+registerArtifactViewer("role", (r, name) => "", "🎭", { path: "method/metamodel/requirements/role.md", anchor: null });
 // Remaining meta-model vocabulary that, in practice, is authored as markdown+frontmatter rather
 // than JSON (no structured toMarkdown conversion needed — same no-op shape as "role" above,
 // since routes.js's real-file .md branch renders these through markdownToHtml directly and only
 // needs the icon/metamodelRef half of this registry to badge them).
-registerArtifactViewer("capability", (r, name) => "", "🧭", { path: "method/metamodel/capability.md", anchor: null });
-registerArtifactViewer("domain", (r, name) => "", "🌐", { path: "method/metamodel/domain.md", anchor: null });
-registerArtifactViewer("business-rule", (r, name) => "", "⚖️", { path: "method/metamodel/business-rule.md", anchor: null });
-registerArtifactViewer("api-contract", (r, name) => "", "🔌", { path: "method/metamodel/api-contract.md", anchor: null });
-registerArtifactViewer("data-model", (r, name) => "", "🗄️", { path: "method/metamodel/data-model.md", anchor: null });
+registerArtifactViewer("capability", (r, name) => "", "🧭", { path: "method/metamodel/requirements/capability.md", anchor: null });
+registerArtifactViewer("domain", (r, name) => "", "🌐", { path: "method/metamodel/requirements/domain.md", anchor: null });
+registerArtifactViewer("business-rule", (r, name) => "", "⚖️", { path: "method/metamodel/requirements/business-rule.md", anchor: null });
+registerArtifactViewer("api-contract", (r, name) => "", "🔌", { path: "method/metamodel/design/api-contract.md", anchor: null });
+registerArtifactViewer("data-model", (r, name) => "", "🗄️", { path: "method/metamodel/design/data-model.md", anchor: null });
 // "architecture" has no dedicated ## Architecture heading in the metamodel docs the way
 // Entity/Role/Capability do — it's documented as a whole-file concept (this project's single,
 // per-app architecture.json/.md), not a repeatable per-instance type — so this links to the
 // file itself with no anchor rather than guessing at a nonexistent fragment.
-registerArtifactViewer("architecture", (r, name) => "", "🏛️", { path: "method/metamodel/architecture.md", anchor: null });
+registerArtifactViewer("architecture", (r, name) => "", "🏛️", { path: "method/metamodel/architecture/README.md", anchor: null });
 registerArtifactViewer("diagram", (r, name) => "", "📊", { path: "method/metamodel/diagram.md", anchor: null });
 
 export function markdownToHtml(markdown) {
