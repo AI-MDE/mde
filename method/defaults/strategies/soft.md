@@ -103,3 +103,12 @@ Git is authoritative for release/version history. Do not duplicate Git release h
 The user controls the project and may tighten any control here (up to and including switching to a stricter Strategy such as `strong`) or relax the one non-negotiable gate explicitly.
 
 Never infer that the user wants less visibility than this Strategy already gives by default — "soft" relaxes *when* a control is satisfied, not whether a gap stays visible.
+
+
+## Target contracts and verification gate
+
+For the current scope, identify applicable output Targets and contributing Features. Resolve their outputs through the initiative manifest, applicable Meta-model, and resolved Specs. Record a coverage inventory and reconcile each required output and check with actual artifacts and evidence. Keep exclusions, unsupported checks, failures, and waivers visible.
+
+Verification is required before current work is accepted as complete or released. Rigor may vary with scope and risk; the gate itself must not be silently skipped. An independent MDE completion/release action must trigger verification, regardless of whether AI requested it. Until the executable trigger is implemented, explicitly report that enforcement is unavailable and record the verification decision in Work.
+
+The gate passes only when applicable obligations have been accounted for and required checks have valid evidence for the current artifact state. Blocking failures prevent acceptance unless the user explicitly waives them; record the affected obligation, rationale, and accepted limitation. Relevant subsequent changes reopen affected checks.
