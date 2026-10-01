@@ -51,7 +51,7 @@ The rendering follows the business semantics:
   confirmation. It is terminal only for its declared panel context, not the whole page.
 
 In both cases, the action targets the exact inline, selected, routed, draft, modal, or checked
-record context defined by [page-composition](../ui-design/page-composition.md). It never falls back to a first/default record.
+record context defined by [Page (Meta-model)](../../metamodel/design/page.md). It never falls back to a first/default record.
 Abandoning the active context discards the proposed transition and leaves Current State unchanged.
 Where the entity is versioned, the committing action carries the version and handles conflicts.
 

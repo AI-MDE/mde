@@ -5,7 +5,7 @@ This is the entry point for an AI agent working with an MDE initiative.
 ## Bootstrap
 
 1. Read the root MDE manifest (`mde.json`).
-   - `mde.json` identifies and locates the four top-level MDE areas: Specs, App, Work, and Method.
+   - `mde.json` identifies and locates the five top-level MDE areas: Specs, App, Work, Evidence, and Method.
    - It is a locator, not a second source of application or Method knowledge. Do not place architecture, technology stack, features, Meta-model internals, Strategy definitions, runtime settings, navigation, or view configuration in it.
    - Resolve Method and its Meta-model through the `method` path rather than declaring the Meta-model separately in `mde.json`.
    - **If `mde.json` does not exist**, treat the initiative as new or not yet migrated and help establish the MDE context before normal work proceeds.
@@ -20,7 +20,9 @@ This is the entry point for an AI agent working with an MDE initiative.
    - **During:** follow the Strategy's guidance, constraints, and expected results.
    - **After:** check results, evidence, unresolved issues, and completion conditions.
 7. Identify applicable Target contracts and Feature contributions for requested or changed outputs. Apply their output and verification obligations under the selected Strategy; consult `method/targets/README.md` through the manifest’s Method path.
-8. Update the owning area: durable application knowledge in Specs, executable realization and instance data in App, and execution context/history in Work.
+8. Update the owning area: durable application knowledge in Specs, executable realization and instance data in App, execution context/history in Work, and proof of the built application in Evidence.
+   - Evidence (`evidence/`, defined by `metamodel/evidence/`) is what a reviewer reads instead of the code: test reports with screenshots, test and code coverage, the user, administrator, and operations guides, the architecture review, and findings.
+   - After building or changing the application, run `mde verify` to produce the generated evidence, and keep the written evidence (guides, the architecture review narrative) current. Never present missing or stale evidence as passed.
 9. Reassess the Goal and determine whether another Activity is appropriate or the current Work is complete.
 
 ## Authority and boundaries

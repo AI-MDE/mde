@@ -30,8 +30,8 @@ Output paths above are suggested locations, not a replacement for the initiative
 ## Contributing Features
 
 - [adapter-isolation](../../features/integration/adapter-isolation.md)
-- [architecture-design](../../features/application-design/architecture-design.md)
-- [architecture-diagram](../../features/architecture/architecture-diagram.md)
+- [Architecture (Meta-model)](../../metamodel/architecture/README.md)
+- [Architecture Diagram (Meta-model)](../../metamodel/architecture/architecture-diagram.md)
 - [authentication](../../features/architecture/authentication.md)
 - [business-event-recording](../../features/architecture/business-event-recording.md)
 - [capability-api-boundary](../../features/api/capability-api-boundary.md)
@@ -40,8 +40,8 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [context-propagation](../../features/architecture/context-propagation.md)
 - [cross-cutting-concerns](../../features/architecture/cross-cutting-concerns.md)
 - [data-conversion](../../features/integration/data-conversion.md)
-- [entity-operations-and-access](../../features/business-requirements/entity-operations-and-access.md)
-- [interaction-diagrams](../../features/architecture/interaction-diagrams.md)
+- [Entity (Meta-model)](../../metamodel/requirements/entity.md)
+- [Interaction Diagram (Meta-model)](../../metamodel/design/interaction-diagram.md)
 - [layering-boundaries](../../features/architecture/layering-boundaries.md)
 - [logging](../../features/server/logging.md)
 - [production-runtime](../../features/deployment/production-runtime.md)

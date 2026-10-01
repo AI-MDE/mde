@@ -11,8 +11,8 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 
 ## Feature checks
 
-- [architecture-design — Checks](../../features/application-design/architecture-design.md#checks)
-- [capability-design — Checks](../../features/application-design/capability-design.md#checks)
+- [Architecture — Checks (Meta-model)](../../metamodel/architecture/README.md#checks)
+- [Design — Checks (Meta-model)](../../metamodel/design/README.md#checks)
 - [data-conversion — Checks](../../features/integration/data-conversion.md#checks)
 - [data-source-switch — Checks](../../features/prototyping/data-source-switch.md#checks)
 - [design-decisions-log — Checks](../../features/application-design/design-decisions-log.md#checks)
@@ -21,6 +21,6 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 - [model-derived-data-pipeline — Checks](../../features/prototyping/model-derived-data-pipeline.md#checks)
 - [production-runtime — Checks](../../features/deployment/production-runtime.md#checks)
 - [standard-root-operations — Checks](../../features/server/standard-root-operations.md#checks)
-- [tech-stack-selection — Checks](../../features/application-design/tech-stack-selection.md#checks)
+- [Architecture — Checks (Meta-model)](../../metamodel/architecture/README.md#checks)
 - [traceability-to-business-specs — Checks](../../features/application-design/traceability-to-business-specs.md#checks)
-- [use-case-realization — Checks](../../features/application-design/use-case-realization.md#checks)
+- [Design — Checks (Meta-model)](../../metamodel/design/README.md#checks)

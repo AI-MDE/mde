@@ -25,7 +25,7 @@ Requirements may live only in conversation and evolve informally at first. Captu
 The AI performs design for the requested scope: determine how the requirements
 will be realized within the selected architecture and technology stack, resolve
 implementation choices, and capture the resulting design knowledge. Use the
-Design activity definition in the framework's `method/metamodel/design.md`, located
+Design activity definition in the framework's `method/metamodel/design/README.md`, located
 through the project manifest. Cover the relevant operation, rule-enforcement,
 persistence, API, interaction, and integration concerns; do not create artifacts
 for concerns outside the scope.
@@ -68,7 +68,7 @@ back-references from concept Notes.
 
 Architecture and Technology Stack may be chosen implicitly by moving forward with a working prototype. The first time a choice becomes consequential to change later (a persistence technology, a public API shape, a framework the rest of the app will depend on), make it explicit and record it in Specs before continuing — this is the one place "decide as you go" stops being safe.
 
-Resolve architecture and stack choices into Specs using [Architecture](../../metamodel/architecture.md#resolve-selections-into-specs), at the depth needed for the current scope. A preset name alone leaves its implementation choices unresolved. Reuse resolved decisions during ordinary work; this adds no approval gate to the advisory controls above.
+Resolve architecture and stack choices into Specs using [Architecture](../../metamodel/architecture/README.md#resolve-selections-into-specs), at the depth needed for the current scope. A preset name alone leaves its implementation choices unresolved. Reuse resolved decisions during ordinary work; this adds no approval gate to the advisory controls above.
 
 ## Build control
 
@@ -79,7 +79,8 @@ Build incrementally against the available Requirements, performing the applicabl
 A step is a completed unit of work within an Activity: a set of requirements captured, a concept designed, a feature built, a defect fixed. At the end of every step:
 
 1. Verify what the step produced (see Verification control).
-2. Commit it to Git with a message that says what the step did. Commit small and often; do not batch several steps into one commit.
+2. When the step changed the application, run `mde verify` so its evidence (`evidence/`) is current.
+3. Commit it to Git with a message that says what the step did. Commit small and often; do not batch several steps into one commit.
 
 If verification finds a problem, fix it or record it before committing. A commit that knowingly includes a recorded gap says so in its message.
 
@@ -111,7 +112,7 @@ Git is authoritative for release/version history. Do not duplicate Git release h
 To release (`/release`):
 
 1. Make sure every step is committed and the working tree is clean.
-2. Run the complete test suite and look at the result.
+2. Run `mde verify` and check the evidence package (`evidence/README.md`): tests pass, the evidence is current, and any finding is fixed or accepted.
 3. Show the user what is shipping, meaning what changed since the last release and anything known to be broken, and get an explicit go.
 4. Tag the released commit in Git with the version, adding release notes when they help. The tag is the record; do not repeat it elsewhere.
 5. Tell the user what was released and under which tag.

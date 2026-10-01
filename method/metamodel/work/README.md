@@ -1,0 +1,11 @@
+# Work
+
+Work concepts describe how the work on an application is being done: the Goal it pursues, the Current Work, its Status, the open Questions, and the Strategy that guides it. They live in the application's `work/` area.
+
+Work records what was done and why; it is not durable application knowledge (that belongs in Specs) and not proof of the product's state (that belongs in Evidence).
+
+- [Goal](goal.md)
+- [Current Work](current-work.md)
+- [Status](status.md)
+- [Questions](questions.md)
+- [Strategy](strategy.md)

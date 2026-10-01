@@ -31,9 +31,9 @@ applicability to the work's scope.
 | rule-test | rule-violation-proof | tests/business-rules/{rule}.feature | business-rule | always |
 | rule-test-report | rule-execution-evidence | reports/evidence/tests-business-rules/ | — | always |
 | coverage-report | coverage-evidence | reports/evidence/coverage/ | — | always |
-| test-evidence | test-execution-evidence | evidence/logs/ | — | always |
-| migrate-log | migration-evidence | evidence/logs/migrate.log | — | persistence |
-| seed-log | seed-evidence | evidence/logs/seed.log | — | persistence |
+| test-evidence | test-execution-evidence | work/current/verification/logs/ | — | always |
+| migrate-log | migration-evidence | work/current/verification/logs/migrate.log | — | persistence |
+| seed-log | seed-evidence | work/current/verification/logs/seed.log | — | persistence |
 
 ## Path resolution
 

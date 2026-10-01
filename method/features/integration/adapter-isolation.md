@@ -28,8 +28,8 @@ translation. Direct vendor coupling in domain code is a failure.
 
 ## Impact on architecture
 
-The adapter is the integration boundary in the architecture + interaction diagrams (see
-`architecture-diagram`, `interaction-diagrams`).
+The adapter is the integration boundary in the architecture + interaction diagrams (see the
+[Architecture Diagram](../../metamodel/architecture/architecture-diagram.md) and [Interaction Diagram](../../metamodel/design/interaction-diagram.md) concepts).
 
 ## Checks
 

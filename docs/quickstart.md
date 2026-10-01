@@ -22,7 +22,7 @@ To register the local development command, run `npm link` from `tools`. Then use
 
 Open the initialized initiative in your AI tool and ask it to read `bootstrap.md`. Describe your intended result and provide a [business requirements story](guides/entering-business-requirements.md).
 
-The root `mde.json` locates Specs, App, Work, and Method. Work records a Goal and references a Method-owned Strategy. The AI follows the selected Strategy while performing the appropriate engineering Activities.
+The root `mde.json` locates Specs, App, Work, Evidence, and Method. Work records a Goal and references a Method-owned Strategy. The AI follows the selected Strategy while performing the appropriate engineering Activities.
 
 Requirements capture needed behavior and features. During design, AI determines how to implement them and prepares representative sample data for user viewing and prototyping. Record durable decisions in Specs and execution evidence in Work.
 

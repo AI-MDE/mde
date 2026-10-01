@@ -34,12 +34,12 @@ recorded. Evidence is labeled as fixture/mock, emulator, sandbox, or production-
 
 ## Impact on testing
 
-These run in a capable environment and capture output under `evidence/logs/`, classified
+These run in a capable environment and capture output under `work/current/verification/logs/`, classified
 static (existence) vs. requires-environment (the run).
 
 ## Checks
 
 - Do contract + failure-path tests exist, run in a capable environment, with output captured
   and evidence accurately labeled (fixture/mock/emulator/sandbox/production-like)?
-  · evidence: test source + run logs under `evidence/logs/`
+  · evidence: test source + run logs under `work/current/verification/logs/`
   · when: static (existence) + requires-environment (run)

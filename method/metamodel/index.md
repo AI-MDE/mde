@@ -1,53 +1,67 @@
 # Meta-Model
 
-The MDE Meta-Model is an OKF knowledge bundle. Type definitions are flat: `type: entity` resolves to `entity.md` in this model. Each definition owns its title, description, and icon; this index presents them for navigation.
+The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A type id is the definition's filename, wherever it sits in the tree: `type: entity` resolves to `requirements/entity.md`. A folder's `README.md` describes the area and may itself define the type named after the folder. Each definition owns its title, description, and icon; this index presents them for navigation.
 
 ## Core conventions
 
 - [OKF Profile](okf.md) — representation and frontmatter rules.
 - [OKF Model and Tooling Conventions](README.md) — models, type resolution, directory semantics, and tooling.
+- [Overview](overview.md) — the knowledge areas and how they relate.
 
-## Requirements concepts
+## Shared
 
-- [📋 Requirements](requirements.md) — Requirements describe what the application means, needs, allows, constrains, and expects.
-- [🌐 Domain](domain.md) — The overall business domain, purpose, boundaries, and capability decomposition served by an application.
-- [🧩 Capability](capability.md) — A meaningful business ability or area of responsibility supported by the application.
-- [📦 Entity](entity.md) — A durable business concept with identity, information, behavior, relationships, or lifecycle.
-- [🎯 Use Case](use-case.md) — A behavioral specification describing how an actor or external trigger achieves a meaningful goal.
-- [🔁 Workflow](workflow.md) — A durable end-to-end business process spanning multiple interactions, actors, or states.
-- [⚖️ Business Rule](business-rule.md) — A durable constraint, derivation, authorization, eligibility condition, or policy governing business behavior.
-- [👤 Role](role.md) — A business responsibility or actor classification relevant to permissions and use cases.
-- [DIA Diagram](diagram.md) — A version-controlled visual view of knowledge whose semantics remain owned by the concepts it depicts.
-
-## Diagram kinds
-
-- [🏗️ Architecture Diagram](architecture-diagram.md) — The system's components or layers and the dependencies between them.
-- [🎯 Use-Case Diagram](use-case-diagram.md) — The actors of the application and the use cases each performs.
-- [🧩 Logical Data Model Diagram](logical-data-model-diagram.md) — Business entities and their relationships, independent of storage technology.
-- [🗄️ Physical Data Model Diagram](physical-data-model-diagram.md) — The persisted representation of the business entities in the selected persistence technology.
-- [🔄 Interaction Diagram](interaction-diagram.md) — The sequence or flow of a key use-case scenario across the relevant system boundaries.
-- [🔀 State-Transition Diagram](state-transition-diagram.md) — The lifecycle states of an entity or workflow, with the events or operations and guards that move it between them.
-
-## Work and behavior concepts
-
-- [🎯 Goal](goal.md) — The result the user is ultimately trying to achieve.
-- [🔨 Current Work](current-work.md) — The bounded work currently being performed toward a Goal.
-- [❓ Questions](questions.md) — Open questions about the work, with the user's answers and the defaults assumed until they answer.
-- [🧭 Strategy](strategy.md) — Reusable guidance describing how a goal or declared behavior should be approached.
-
-## Attached concerns
-
+- [📐 Diagram](diagram.md) — A version-controlled visual view of knowledge whose semantics remain owned by the concepts it depicts. Each diagram kind is defined in the area that owns it.
 - [🧷 Aspect](aspect.md) — A configurable concern attached to a repository/model object; see the [catalog](aspects.json).
 
-## Architecture and Design concepts
+## [Requirements](requirements/README.md)
 
-- [🏗️ Architecture](architecture.md) — A durable engineering decision or constraint affecting multiple features, components, or future changes.
-- [✏️ Design](design.md) — Application-specific realization choices within business requirements and architecture.
-- [🖥️ Page](page.md) — An independently meaningful presentation and interaction surface.
-- [🔌 API Contract](api-contract.md) — A design contract defining a system operation exposed to consumers.
-- [🔗 Integration](integration.md) — A design concept defining interaction with an external system.
-- [🗄️ Data Model](data-model.md) — The physical realization of business entities and relationships in the selected persistence technology.
+- [📋 Requirements](requirements/README.md) — Requirements describe what the application means, needs, allows, constrains, and expects.
+- [🌐 Domain](requirements/domain.md) — The overall business domain, purpose, boundaries, and capability decomposition served by an application.
+- [🧩 Capability](requirements/capability.md) — A meaningful business ability or area of responsibility supported by the application.
+- [📦 Entity](requirements/entity.md) — A durable business concept with identity, information, behavior, relationships, or lifecycle.
+- [🎯 Use Case](requirements/use-case.md) — A behavioral specification describing how an actor or external trigger achieves a meaningful goal.
+- [🔁 Workflow](requirements/workflow.md) — A durable end-to-end business process spanning multiple interactions, actors, or states.
+- [⚖️ Business Rule](requirements/business-rule.md) — A durable constraint, derivation, authorization, eligibility condition, or policy governing business behavior.
+- [👤 Role](requirements/role.md) — A business responsibility or actor classification relevant to permissions and use cases.
+- [⚡ Business Event](requirements/business-event.md) — A business-significant fact that has occurred and that the business must recognize on its own.
+- [📖 Glossary](requirements/glossary.md) — The authoritative, plain-language definitions of the application's business terms.
+- [🎯 Use-Case Diagram](requirements/use-case-diagram.md) — The actors of the application and the use cases each performs.
+- [🪜 Use-Case Behavior Diagram](requirements/use-case-behavior-diagram.md) — What happens inside one use case — its steps, branches, and outcomes.
+- [🧩 Logical Data Model Diagram](requirements/logical-data-model-diagram.md) — Business entities and their relationships, independent of storage technology.
+- [🔀 State-Transition Diagram](requirements/state-transition-diagram.md) — The lifecycle states of an entity or workflow, with the events or operations and guards that move it between them.
 
-## Verification
+## [Architecture](architecture/README.md)
 
-- [✅ Verification](verification.md) — Determines whether requirements and design are complete, consistent, and executable.
+- [🏗️ Architecture](architecture/README.md) — A durable engineering decision or constraint affecting multiple features, components, or future changes.
+- [🏗️ Architecture Diagram](architecture/architecture-diagram.md) — The system's components or layers and the dependencies between them.
+
+## [Design](design/README.md)
+
+- [✏️ Design](design/README.md) — Application-specific realization choices within business requirements and architecture.
+- [🖥️ Page](design/page.md) — An independently meaningful presentation and interaction surface.
+- [🔌 API Contract](design/api-contract.md) — A design contract defining a system operation exposed to consumers.
+- [🔗 Integration](design/integration.md) — A design concept defining interaction with an external system.
+- [🗄️ Data Model](design/data-model.md) — The physical realization of business entities and relationships in the selected persistence technology.
+- [🔄 Interaction Diagram](design/interaction-diagram.md) — The sequence or flow of a key use-case scenario across the relevant system boundaries.
+- [🗄️ Physical Data Model Diagram](design/physical-data-model-diagram.md) — The persisted representation of the business entities in the selected persistence technology.
+- [🗺️ Navigation Diagram](design/navigation-diagram.md) — The page-to-page map of the user interface, from entry points to the pages they lead to.
+
+## [Work](work/README.md)
+
+- [🎯 Goal](work/goal.md) — The result the user is ultimately trying to achieve.
+- [🔨 Current Work](work/current-work.md) — The bounded work currently being performed toward a Goal.
+- [❓ Questions](work/questions.md) — Open questions about the work, with the user's answers and the defaults assumed until they answer.
+- [📍 Status](work/status.md) — The current state of the work: what has been done and what comes next.
+- [🧭 Strategy](work/strategy.md) — Reusable guidance describing how a goal or declared behavior should be approached.
+
+## [Evidence](evidence/README.md)
+
+- [🔎 Evidence](evidence/evidence.md) — Proof of what the application is at a given commit, with where it came from.
+- [🗂️ Evidence Package](evidence/evidence-package.md) — The reviewer's entry page to all evidence for one commit.
+- [🧪 Test Report](evidence/test-report.md) — The result of one test suite run, scenario by scenario, with logs and screenshots.
+- [🧾 Test Coverage](evidence/test-coverage.md) — Which requirements are proven by tests, and which are not.
+- [📊 Code Coverage](evidence/code-coverage.md) — How much of the source code the tests executed.
+- [📚 Documentation](evidence/documentation.md) — The guides that ship with the application, for its users, administrators, and operators.
+- [🔬 Architecture Review](evidence/architecture-review.md) — A map from each architecture decision to where it is realized, how it is checked, and whether the code conforms.
+- [🚩 Finding](evidence/finding.md) — A failure, gap, or violation found in the evidence, and what was decided about it.
+- [✅ Verification](evidence/verification.md) — Determines whether requirements and design are complete, consistent, and executable.

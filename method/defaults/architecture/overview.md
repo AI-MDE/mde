@@ -46,7 +46,7 @@ Identity, authorization, validation, error handling, logging, transactions, obse
 
 Maintain an architecture overview. Diagrams are explanatory views of architecture, not a separate source of truth.
 
-Every application maintains the mandatory diagram set defined in `mde/method/metamodel/architecture.md` and keeps it consistent as the application evolves.
+Every application maintains the mandatory diagram set defined in `mde/method/metamodel/architecture/README.md` and keeps it consistent as the application evolves.
 
 ## Topic documents
 

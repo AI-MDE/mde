@@ -28,7 +28,7 @@ Output paths above are suggested locations, not a replacement for the initiative
 ## Contributing Features
 
 - [audit-history](../../features/persistence/audit-history.md)
-- [entity-model](../../features/business-requirements/entity-model.md)
+- [Entity (Meta-model)](../../metamodel/requirements/entity.md)
 - [optimistic-locking](../../features/persistence/optimistic-locking.md)
 - [schema-from-entities](../../features/persistence/schema-from-entities.md)
 - [storage-view-model](../../features/persistence/storage-view-model.md)

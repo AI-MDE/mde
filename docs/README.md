@@ -12,9 +12,9 @@ MDE helps people and AI maintain application knowledge and carry out engineering
 
 ## Current Method
 
-The [Method bootstrap](../method/bootstrap.md) is the AI entry point. Follow its references to the [Method model](../method/README.md), [Meta-model](../method/metamodel/overview.md), and [Strategy catalog](../method/defaults/strategies/). Documentation does not add mandatory activities or approval gates beyond the selected Strategy and user instructions.
+The [Method bootstrap](../method/bootstrap.md) is the AI entry point. Follow its references to the [Method model](../method/README.md), [Meta-model](../method/metamodel/overview.md), and [Strategy catalog](../method/defaults/strategies). Documentation does not add mandatory activities or approval gates beyond the selected Strategy and user instructions.
 
-An initiative uses `mde.json` to locate Specs, App, Work, and Method. Requirements state what is needed; architecture and design describe its realization; App contains implementation and instance data; Work records the Goal, Strategy selection, progress, evidence, and history.
+An initiative uses `mde.json` to locate Specs, App, Work, Evidence, and Method. Requirements state what is needed; architecture and design describe its realization; App contains implementation and instance data; Work records the Goal, Strategy selection, progress, evidence, and history.
 
 ## Technical references
 

@@ -35,7 +35,7 @@ Output paths above are suggested locations, not a replacement for the initiative
 ## Contributing Features
 
 - [business-transaction-analysis](../../features/business-requirements/business-transaction-analysis.md)
-- [entity-operations-and-access](../../features/business-requirements/entity-operations-and-access.md)
+- [Entity (Meta-model)](../../metamodel/requirements/entity.md)
 
 ## Verification contract
 

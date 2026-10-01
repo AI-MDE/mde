@@ -41,22 +41,22 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 ## Contributing Features
 
-- [actor-and-role-model](../../features/business-requirements/actor-and-role-model.md)
-- [business-event-catalogue](../../features/business-requirements/business-event-catalogue.md)
-- [business-rule-catalogue](../../features/business-requirements/business-rule-catalogue.md)
-- [business-scope](../../features/business-requirements/business-scope.md)
+- [Role (Meta-model)](../../metamodel/requirements/role.md)
+- [Business Event (Meta-model)](../../metamodel/requirements/business-event.md)
+- [Business Rule (Meta-model)](../../metamodel/requirements/business-rule.md)
+- [Domain (Meta-model)](../../metamodel/requirements/domain.md)
 - [business-transaction-analysis](../../features/business-requirements/business-transaction-analysis.md)
-- [capability-definition](../../features/business-requirements/capability-definition.md)
-- [entity-model](../../features/business-requirements/entity-model.md)
-- [entity-operations-and-access](../../features/business-requirements/entity-operations-and-access.md)
-- [erd-diagram](../../features/documentation/erd-diagram.md)
-- [glossary](../../features/business-requirements/glossary.md)
+- [Capability (Meta-model)](../../metamodel/requirements/capability.md)
+- [Entity (Meta-model)](../../metamodel/requirements/entity.md)
+- [Entity (Meta-model)](../../metamodel/requirements/entity.md)
+- [Logical Data Model Diagram (Meta-model)](../../metamodel/requirements/logical-data-model-diagram.md)
+- [Glossary (Meta-model)](../../metamodel/requirements/glossary.md)
 - [governed-values-from-specs](../../features/web-ui/governed-values-from-specs.md)
-- [open-questions-tracking](../../features/business-requirements/open-questions-tracking.md)
-- [state-transition-diagram](../../features/business-requirements/state-transition-diagram.md)
-- [use-case-behavior-diagram](../../features/business-requirements/use-case-behavior-diagram.md)
-- [use-case-catalogue](../../features/business-requirements/use-case-catalogue.md)
-- [usecase-actor-diagram](../../features/business-requirements/usecase-actor-diagram.md)
+- [Questions (Meta-model)](../../metamodel/work/questions.md)
+- [State-Transition Diagram (Meta-model)](../../metamodel/requirements/state-transition-diagram.md)
+- [Use-Case Behavior Diagram (Meta-model)](../../metamodel/requirements/use-case-behavior-diagram.md)
+- [Use Case (Meta-model)](../../metamodel/requirements/use-case.md)
+- [Use-Case Diagram (Meta-model)](../../metamodel/requirements/use-case-diagram.md)
 
 ## Verification contract
 

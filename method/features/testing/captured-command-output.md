@@ -21,10 +21,10 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Impact on testing
 
-For each executable check run, save real stdout/stderr under `evidence/logs/`: install →
+For each executable check run, save real stdout/stderr under `work/current/verification/logs/`: install →
 `install.log`, build → `build.log`, typecheck → `typecheck.log`, tests → `test.log` (+ a
 machine-readable report), coverage → `reports/evidence/coverage/`, migrations/seeds → `migrate.log` /
-`seed.log`. `work/current/verification.md` references these files (path + headline result). A check claimed
+`seed.log`. `work/current/verification/verification.md` references these files (path + headline result). A check claimed
 `passed` with **no captured artifact** does not satisfy the gate — capture it or record it
 deferred with the reason.
 
@@ -50,7 +50,7 @@ its `LOG_PATH` leaves its "passed" claim unverified against real server activity
 ## Checks
 
 - For every executable check claimed `passed` (install/build/typecheck/tests/coverage/migrate/
-  seed), is its captured output saved under `evidence/logs/` or `reports/evidence/coverage/` and
-  referenced from `work/current/verification.md`?
-  · evidence: `evidence/logs/*` + `work/current/verification.md` references
+  seed), is its captured output saved under `work/current/verification/logs/` or `reports/evidence/coverage/` and
+  referenced from `work/current/verification/verification.md`?
+  · evidence: `work/current/verification/logs/*` + `work/current/verification/verification.md` references
   · when: requires-environment

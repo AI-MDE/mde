@@ -23,7 +23,7 @@ Before implementation work begins, require explicit user selection or confirmati
 
 Framework defaults may be proposed during selection, but a default is not an approved project decision until the user confirms it.
 
-Once Architecture and Technology Stack are selected, resolve the applicable preset guidance and concrete technology choices into project Specs as described in [Architecture](../../metamodel/architecture.md#resolve-selections-into-specs). A preset name alone is not a resolved specification. Use the resolved Specs during ordinary work; revisit defaults only for a missing decision or requested change. Existing explicit user confirmations remain valid; do not ask again merely because the selection is being recorded in detail.
+Once Architecture and Technology Stack are selected, resolve the applicable preset guidance and concrete technology choices into project Specs as described in [Architecture](../../metamodel/architecture/README.md#resolve-selections-into-specs). A preset name alone is not a resolved specification. Use the resolved Specs during ordinary work; revisit defaults only for a missing decision or requested change. Existing explicit user confirmations remain valid; do not ask again merely because the selection is being recorded in detail.
 
 ## Requirements control
 
@@ -40,7 +40,7 @@ Requirements may continue to evolve after work proceeds.
 The AI performs design for the requested scope: determine how the requirements
 will be realized within the selected architecture and technology stack, resolve
 implementation choices, and capture the resulting design knowledge. Use the
-Design activity definition in the framework's `method/metamodel/design.md`, located
+Design activity definition in the framework's `method/metamodel/design/README.md`, located
 through the project manifest. Address the relevant operation, rule-enforcement,
 persistence, API, interaction, and integration concerns. Reuse existing semantic
 runtime capabilities and resolved designs where they fit.
@@ -104,7 +104,7 @@ Generated or modified implementation must remain consistent with the applicable 
 
 A step is a completed unit of work within an Activity: a set of requirements captured, a concept designed, a feature built, a defect fixed. At the end of every step:
 
-1. Verify what the step produced (see Verification control), and record the evidence.
+1. Verify what the step produced (see Verification control), and record the evidence in `evidence/` (run `mde verify` for the generated parts).
 2. Commit it to Git with a message that says what the step did and which Specs or concepts it touched. Commit each step separately; do not batch steps into one commit.
 
 Do not commit a step as complete while its verification is failing or missing. If the user explicitly waives this, record the waiver with the current work and say so in the commit message.
@@ -131,11 +131,11 @@ Record material verification findings and resolve failures in the concept or imp
 
 Write use-case, business-rule, and acceptance scenarios as Gherkin `.feature` files executed by Cucumber. Use semantic traceability tags (for example `@assign-employee-to-project` or `@allocation-cap`) mapped to specification paths. Keep internal unit tests in the selected unit runner; avoid duplicating the same behavioral scenarios in both.
 
-Produce a Cucumber HTML report for each applicable category, such as `reports/tests-api/cucumber.html`, `reports/tests-business-rules/cucumber.html`, and `reports/tests-ui/cucumber.html`. Provide documented commands for each category and the complete suite; npm scripts are one option for Node.js projects.
+Produce a Cucumber HTML report for each applicable category, under `evidence/tests/` (see the Test Report concept). Provide documented commands for each category and the complete suite; npm scripts are one option for Node.js projects.
 
-When coverage is required by this Strategy or the project, preserve machine-readable and human-readable coverage reports under a documented location such as `reports/coverage/`.
+When coverage is required by this Strategy or the project, preserve machine-readable and human-readable coverage reports under `evidence/coverage/` (see the Code Coverage concept).
 
-Capture a screenshot at the end of each UI scenario, pass or fail, and at the point of failure when available. Store screenshots under `reports/screenshots/` with scenario-identifying filenames. Report failures to capture required evidence.
+Capture a screenshot at the end of each UI scenario, pass or fail, and at the point of failure when available. Store screenshots under `evidence/tests/screenshots/` with scenario-identifying filenames. Report failures to capture required evidence.
 
 A project may substitute a different behavioral-testing tool; record the substitution and its equivalent evidence expectations explicitly rather than silently dropping this section's requirements.
 
@@ -169,7 +169,7 @@ To release (`/release`):
 
 1. Make sure every step is committed and the working tree is clean.
 2. Check the release controls above against the applicable Specs and the verification evidence, and make any gap visible to the user.
-3. Run the complete test suite and keep its reports.
+3. Run `mde verify` and confirm the evidence package (`evidence/README.md`) is complete and current: test reports, test and code coverage, the guides, and the architecture review.
 4. Confirm the required review is complete and that blocking findings are resolved or explicitly accepted by the user.
 5. Get the user's explicit go for the release scope. Never infer it.
 6. Tag the released commit in Git with the version and release notes. The tag is the record; do not repeat it elsewhere.

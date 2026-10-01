@@ -20,7 +20,17 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Impact on server
 
-Use the discoverable operations map as the source for command realization. If an integration requires named scripts or health contracts, inspect its actual requirements and record the adopted adapter. Do not promise a script or API exists merely because this Feature is selected.
+The application declares its operations as scripts named by role, in the `package.json` at the project root (or at the App area root). Callers, including `mde verify`, invoke them by role and never hard-code the tools behind them.
+
+| Script | Does | Success |
+|---|---|---|
+| `mde:install` | install every dependency the app needs | exit 0 |
+| `mde:build` | typecheck and build every tier | exit 0 |
+| `mde:test` | run the full test suite (it starts nothing; the app is already running if tests need it) | exit 0 |
+| `mde:start` | start every tier on its configured ports | the app answers its health check |
+| `mde:health` | check the running app identifies itself and its dependencies | reports healthy |
+
+`mde verify` runs `mde:build` and `mde:test` and records their logs in `work/current/verification/`. A stack without npm declares equivalent commands with the same roles. Declare only roles that really work; a script that does nothing and exits 0 is a defect.
 
 ## Checks
 

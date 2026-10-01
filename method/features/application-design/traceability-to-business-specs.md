@@ -36,14 +36,14 @@ hidden in UI or persistence). All design diagrams live under `docs/diagrams/` (n
 each a view tracing to its source.
 
 **Use-case trace.** The use case's ```usecase DSL block is the behavioural source of truth
-(`use-case-catalogue`), and the trace runs out of it:
+(the [Use Case](../../metamodel/requirements/use-case.md) concept), and the trace runs out of it:
 
 - a **step** joins to everything that attaches to it by its **step id** — never by its sequence
   number, which is derived narrative and shifts whenever a step is inserted;
 - a **condition** attaches to a step by `at-step` (an id) or to the use case itself, and joins to
   the scenarios that `prove` it by title;
 - a step **invokes** an entity operation or a page through `operation.target` — a logical id design
-  resolves to a declared entity operation or page spec (`use-case-realization`);
+  resolves to a declared entity operation or page spec (use-case realization, in the [Design](../../metamodel/design/README.md) concept);
 - a step **never** references a business rule: rules govern the operation it invokes, and rule
   coverage comes from execution evidence.
 

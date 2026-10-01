@@ -1,5 +1,7 @@
 # Feature catalog review for references from Specs
 
+> Note (later): the 23 Features this review marks as restating Meta-model concepts were folded into those concepts and removed from the catalog; their links below no longer resolve. See `method/metamodel/index.md`.
+
 > Historical review before the definition cleanup. The [cleanup record](../work/current/feature-cleanup.md) supersedes its catalog-state findings. The routing proposals remain alternatives, not a decision to insert references or compile Targets.
 
 **Branch:** Targets. **Scope:** 130 feature definitions read from the branch; indexes and README excluded. **Status:** review and proposed routing, not approval of every imported requirement.

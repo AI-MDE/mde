@@ -26,7 +26,7 @@ not page-level inline styling. `completion gate` checks this mechanically with
 `verify-method-followed.mjs`: catalog/design-system stack agree, declared tokens/components
 exist in source, governed page source does not replace shared composition with inline styles.
 (The page's **composition** — its canvases and panels — is governed separately by the
-`page-composition` capability; this capability is about styling/visual composition, not page
+[Page](../../metamodel/design/page.md) concept's composition model; this capability is about styling/visual composition, not page
 structure.)
 
 Unless the project explicitly declares another governed profile, [carbon-ui-profile](carbon-ui-profile.md) supplies

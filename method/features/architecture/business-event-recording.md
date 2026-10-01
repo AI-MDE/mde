@@ -19,7 +19,7 @@ declared fact is recorded the same way wherever it is produced — and so there 
 audit, and the viewer can read it from.
 
 The authoritative model is `mde.specs/design/business-event.md` (§Canonical Event Recording). The
-business catalogue (`business-event-catalogue`) declares *which* facts matter; this feature governs
+business catalogue (the [Business Event](../../metamodel/requirements/business-event.md) concept) declares *which* facts matter; this feature governs
 *how* an occurrence is recorded.
 
 ## Applicability

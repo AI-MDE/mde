@@ -28,12 +28,12 @@ The artifacts a work loading this target must produce. `perEach` is the **Scope 
 
 | output | resolves | path | perEach | when |
 | --- | --- | --- | --- | --- |
-| env-check-log | _(target-native)_ | work/current/evidence/logs/env-check.log | — | always |
-| db-connect-log | _(target-native)_ | work/current/evidence/logs/db-connect.log | — | db-in-scope |
-| migrate-log | migration-evidence | work/current/evidence/logs/migrate.log | — | migrations-exist |
-| health-log | _(target-native)_ | work/current/evidence/logs/health.log | — | always |
-| smoke-log | _(target-native)_ | work/current/evidence/logs/smoke.log | — | always |
-| teardown-log | _(target-native)_ | work/current/evidence/logs/teardown.log | — | always |
+| env-check-log | _(target-native)_ | work/current/work/current/verification/logs/env-check.log | — | always |
+| db-connect-log | _(target-native)_ | work/current/work/current/verification/logs/db-connect.log | — | db-in-scope |
+| migrate-log | migration-evidence | work/current/work/current/verification/logs/migrate.log | — | migrations-exist |
+| health-log | _(target-native)_ | work/current/work/current/verification/logs/health.log | — | always |
+| smoke-log | _(target-native)_ | work/current/work/current/verification/logs/smoke.log | — | always |
+| teardown-log | _(target-native)_ | work/current/work/current/verification/logs/teardown.log | — | always |
 
 **`db-connect.log` is the proof the database is reachable** — a real connection to the live
 `DATABASE_URL` plus a trivial round-trip (`SELECT 1` or equivalent). When the app has a

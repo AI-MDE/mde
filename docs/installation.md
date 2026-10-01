@@ -150,18 +150,22 @@ The application's own package files contain only dependencies needed by the gene
 
 ## Version awareness
 
-An application should record the MDE and Method versions from which it was initialized. The exact schema remains an implementation detail, but `mde.json` should carry enough information to report compatibility, for example:
+MDE has two versions that move independently:
+
+- **Tools** — the CLI and Workbench, versioned in `tools/package.json`.
+- **Method** — versioned in `method/VERSION.md`. Because each application owns a copy of the Method, its `method/VERSION.md` says which Method version the application has.
+
+`mde --version` states both, for example `mde 0.2.0, method 0.3.0`. An application's `mde.json` records the tools version that created it:
 
 ```json
 {
   "mde": {
-    "createdWith": "1.0.0",
-    "methodBasedOn": "1.0.0"
+    "createdWith": "0.2.0"
   }
 }
 ```
 
-This metadata does not install or pin an application-local MDE engine. It records provenance so the current workstation installation can detect and explain compatibility differences.
+`mde update-app` reads the application's `method/VERSION.md` (from) and the installed Method's (to), and updates the application's copy with the rest of the Method. Applications created before `VERSION.md` existed fall back to the older `mde.json` `methodBasedOn` field, which `update-app` removes once the Method carries its own version. None of this pins an application-local MDE engine; it records provenance so the installed MDE can report what changed.
 
 ## Updating MDE
 

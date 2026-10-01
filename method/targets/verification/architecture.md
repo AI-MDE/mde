@@ -12,8 +12,8 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 ## Feature checks
 
 - [adapter-isolation — Checks](../../features/integration/adapter-isolation.md#checks)
-- [architecture-design — Checks](../../features/application-design/architecture-design.md#checks)
-- [architecture-diagram — Checks](../../features/architecture/architecture-diagram.md#checks)
+- [Architecture — Checks (Meta-model)](../../metamodel/architecture/README.md#checks)
+- [Architecture Diagram — Checks (Meta-model)](../../metamodel/architecture/architecture-diagram.md)
 - [authentication — Checks](../../features/architecture/authentication.md#checks)
 - [business-event-recording — Checks](../../features/architecture/business-event-recording.md#checks)
 - [capability-api-boundary — Checks](../../features/api/capability-api-boundary.md#checks)
@@ -22,8 +22,8 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 - [context-propagation — Checks](../../features/architecture/context-propagation.md#checks)
 - [cross-cutting-concerns — Checks](../../features/architecture/cross-cutting-concerns.md#checks)
 - [data-conversion — Checks](../../features/integration/data-conversion.md#checks)
-- [entity-operations-and-access — Checks](../../features/business-requirements/entity-operations-and-access.md#checks)
-- [interaction-diagrams — Checks](../../features/architecture/interaction-diagrams.md#checks)
+- [Entity — Checks (Meta-model)](../../metamodel/requirements/entity.md#checks)
+- [Interaction Diagram — Checks (Meta-model)](../../metamodel/design/interaction-diagram.md)
 - [layering-boundaries — Checks](../../features/architecture/layering-boundaries.md#checks)
 - [logging — Checks](../../features/server/logging.md#checks)
 - [production-runtime — Checks](../../features/deployment/production-runtime.md#checks)

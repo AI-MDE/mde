@@ -8,7 +8,7 @@ Markdown remains the source format. The DSL standardizes how concept identity, s
 
 ## Document Contract
 
-Every concept document authored in this DSL has the following stricter contract, in addition to the base [OKF profile](metamodel/okf.md). Base OKF permits an omitted title; MDEX DSL concepts require one. Reserved structural files (`index.md`, `log.md`) are outside this document contract. A runtime that derives its own representation (e.g. JSON) from an authored document at load time is a rendering concern of that runtime, not a second authored format — see `metamodel/requirements.md`'s Entity section.
+Every concept document authored in this DSL has the following stricter contract, in addition to the base [OKF profile](metamodel/okf.md). Base OKF permits an omitted title; MDEX DSL concepts require one. Reserved structural files (`index.md`, `log.md`) are outside this document contract. A runtime that derives its own representation (e.g. JSON) from an authored document at load time is a rendering concern of that runtime, not a second authored format — see `metamodel/requirements/README.md`'s Entity section.
 
 Every DSL concept document has:
 
@@ -127,7 +127,7 @@ Executable code augments the specification; it does not replace the authoritativ
 
 The meta-model is the source of truth for each concept type's sections. This document does not repeat them.
 
-Each concept type is defined under a `## <Concept Name>` heading in a meta-model file ([requirements.md](metamodel/requirements.md), [design.md](metamodel/design.md)). Its grammar is the bullet list that follows the `Recommended outline:` line under that heading:
+Each concept type is defined under a `## <Concept Name>` heading in a meta-model file ([requirements.md](metamodel/requirements/README.md), [design.md](metamodel/design/README.md)). Its grammar is the bullet list that follows the `Recommended outline:` line under that heading:
 
 ```markdown
 ## Business Rule
@@ -144,7 +144,7 @@ Recommended outline:
 - `(required)` marks the required minimum for that type.
 - Outline order is the recommended section order.
 
-Tools, including the shared [Markdown DSL library](../../framework/lib/markdown-dsl/), must read grammars from these outlines rather than keep their own copy. To add or change a concept's sections, edit its meta-model outline.
+Tools, including the shared [Markdown DSL library](../tools/src/markdown-dsl), must read grammars from these outlines rather than keep their own copy. To add or change a concept's sections, edit its meta-model outline.
 
 ## Addressing
 

@@ -48,7 +48,7 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [authentication](../../features/architecture/authentication.md)
 - [business-event-recording](../../features/architecture/business-event-recording.md)
 - [constraints-and-keys](../../features/persistence/constraints-and-keys.md)
-- [entity-model](../../features/business-requirements/entity-model.md)
+- [Entity (Meta-model)](../../metamodel/requirements/entity.md)
 - [meaningful-seed-data](../../features/persistence/meaningful-seed-data.md)
 - [optimistic-locking](../../features/persistence/optimistic-locking.md)
 - [persistence-integration-test](../../features/persistence/persistence-integration-test.md)

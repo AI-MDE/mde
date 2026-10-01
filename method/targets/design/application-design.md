@@ -33,8 +33,8 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 ## Contributing Features
 
-- [architecture-design](../../features/application-design/architecture-design.md)
-- [capability-design](../../features/application-design/capability-design.md)
+- [Architecture (Meta-model)](../../metamodel/architecture/README.md)
+- [Design (Meta-model)](../../metamodel/design/README.md)
 - [data-conversion](../../features/integration/data-conversion.md)
 - [data-source-switch](../../features/prototyping/data-source-switch.md)
 - [design-decisions-log](../../features/application-design/design-decisions-log.md)
@@ -43,9 +43,9 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [model-derived-data-pipeline](../../features/prototyping/model-derived-data-pipeline.md)
 - [production-runtime](../../features/deployment/production-runtime.md)
 - [standard-root-operations](../../features/server/standard-root-operations.md)
-- [tech-stack-selection](../../features/application-design/tech-stack-selection.md)
+- [Architecture (Meta-model)](../../metamodel/architecture/README.md)
 - [traceability-to-business-specs](../../features/application-design/traceability-to-business-specs.md)
-- [use-case-realization](../../features/application-design/use-case-realization.md)
+- [Design (Meta-model)](../../metamodel/design/README.md)
 
 ## Verification contract
 

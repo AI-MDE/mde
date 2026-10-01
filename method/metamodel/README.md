@@ -6,6 +6,22 @@ MDE uses OKF as the universal representation for durable knowledge. The MDE Meta
 
 This document defines the small set of conventions needed for models, model extension, semantic directories, generic viewers and DSLs, and type-specific tooling.
 
+## How MDE extends OKF
+
+MDE is an application of OKF, not a fork of it. A file is valid OKF when it has a `type`; everything else in this table is what MDE adds on top. **Anything not listed here is not part of the MDE contract.**
+
+| # | Extension | The rule | Status |
+|---|-----------|----------|--------|
+| 1 | Models | A bundle may declare its governing model with `model:` in its root `README.md` frontmatter. A concept's `type` resolves to the type definition with that id in that model. | Contract. `mde init` writes `model:`; the Workbench does not read it yet and uses the installed model. |
+| 2 | Type definitions | A model defines each concept type in its own file, organized in area folders: `type: concept-type` with `title`, `description`, and an emoji `icon`. Type ids are the filenames and are unique across the model. | Enforced by test; read by the Workbench for titles and icons. |
+| 3 | `extends` | A type definition may name one base type it specializes; a model may name one model it builds on. See [Extension](#extension). | Contract, informational: no tool resolves it yet. A test checks that each base exists and chains do not cycle. |
+| 4 | Directory semantics | `README.md` gives a directory its meaning; `index.md` is navigation only. | Contract; `index.md` rules enforced by the OKF profile. |
+| 5 | Profile conventions | Lowercase-kebab-case types, one modeled object per file, `title` required for Markdown DSL concepts. | Defined in the [OKF profile](okf.md). |
+
+**Status** means: *enforced* is checked by a test or a tool, *informational* is defined and valid to write but nothing consumes it yet.
+
+These rules govern knowledge under `/specs` and the model itself. Other Method files, such as commands, defaults, Strategies, Features, Targets, verification views, and catalogs like `aspects.json`, are Method assets. They may use `type:` and other frontmatter as defined by the README of their own folder; that vocabulary does not extend the model, and they need no type definition here. If Specs begin to reference such an asset as a typed concept, define its concept type in this model first.
+
 ## Model
 
 A knowledge bundle may declare the model that governs its concepts. A model defines concept types, structure, relationships, constraints, semantics, and declared behavior.
@@ -24,7 +40,13 @@ Meta-model concepts use ordinary Markdown with YAML frontmatter for machine-read
 
 ## Type definitions and discovery
 
-Type definitions live in a flat model directory. A concept declaring `type: entity` resolves to `entity.md` relative to its applicable model root. Type definition files declare `type: concept-type` and own their `title`, `description`, and `icon` frontmatter. `icon` is an optional model extension for display metadata.
+Type definitions live in the model directory, organized in folders by area: `requirements/`, `architecture/`, `design/`, `work/`, and `evidence/`, with shared definitions such as `diagram.md` at the root. The folders are for people; they do not change type identity:
+
+- A type id is the definition's filename without `.md`, wherever it sits in the tree. A concept declaring `type: entity` resolves to `requirements/entity.md`.
+- A folder's `README.md` that declares `type: concept-type` defines the type named after the folder: `requirements/README.md` defines `requirements`. A folder README without it only describes the folder.
+- Type ids are unique across the whole model. Two definitions with the same id are an error, not an override.
+
+Type definition files declare `type: concept-type` and own their `title`, `description`, and `icon` frontmatter. `icon` is a single emoji used for display; it is an MDE addition to OKF, not an upstream field.
 
 `index.md` is the browsable type catalog, grouping links with icons and descriptions drawn from those definitions. It has no populated frontmatter and is not a required machine registry. Tooling discovers type definitions from their frontmatter and filenames; unknown types remain browsable without model metadata. No separate JSON type catalog is maintained.
 
@@ -54,17 +76,27 @@ Execution belongs to a human, AI, runtime, or tool.
 
 ## Extension
 
-The only model-extension mechanism introduced here is `extends`.
+`extends` is MDE's only extension mechanism, at two levels. At both, it means: build upon the referenced definition and add or refine local meaning. It is not a programming-language class system.
 
-A concept may extend another concept:
+**Concept types.** A type definition may declare one `extends: <type-id>`, where `<type-id>` is the name of another type definition (its filename without `.md`, lowercase-kebab-case):
 
 ```yaml
-type: ConceptType
-name: Entity
-extends: Repository
+---
+type: concept-type
+title: Use-Case Diagram
+description: The actors of the application and the use cases each performs.
+icon: 🎯
+extends: diagram
+---
 ```
 
-A model may likewise extend another model:
+- The extending type is a specialization. Its definition states only what it adds or refines; the base type's meaning still applies.
+- At most one base type.
+- Resolution looks for `<type-id>.md` in the declaring model first, then in the models it extends. A cycle or an unresolved base is an error to report, never something to guess around.
+- A document may declare either the base type or a specialized type. A document that holds several kinds (such as one `diagrams.md`) declares the base type. Instances do not repeat `extends`.
+- A tool that supports a base type may treat a specialized type as that base unless it knows better.
+
+**Models.** A model's root `README.md` may declare `extends: <relative path to another model directory>`, resolved relative to that README. Types are looked up locally first, then in the extended model:
 
 ```text
 MDE Model
@@ -76,7 +108,7 @@ Healthcare Model
 Physical Therapy Model
 ```
 
-`extends` means build upon the referenced definition and add or refine local meaning. It does not imply a programming-language class system.
+**Status.** Informational today: no tool resolves `extends`. A test verifies that every declared base exists and that chains do not cycle, so what is written stays valid for when a tool does.
 
 ## Directory semantics
 
@@ -128,7 +160,9 @@ workspace/
   mde/method/metamodel/
     README.md
     index.md
-    entity.md
+    requirements/
+      README.md
+      entity.md
   app/specs/
     README.md
     customer.md
@@ -148,7 +182,7 @@ The viewer follows these steps:
 1. Explore the workspace and read directory `README.md` frontmatter to find model declarations. The workspace root itself need not declare a model.
 2. Apply each declaration to its directory and descendants. A nearer directory `README.md` with its own `model` declaration starts a new model scope; a README without that field leaves the inherited scope unchanged.
 3. Resolve the declared model directory. Its `README.md` explains the model and its `index.md` provides browsable navigation. The index is optional for discovery and is not parsed as a required registry.
-4. For a concept such as `customer.md` declaring `type: entity`, resolve `entity.md` in that model directory. Read the definition's frontmatter for its title, description, and icon, and its body for semantics and guidance. Only definitions declaring `type: concept-type` are treated as type definitions.
+4. For a concept such as `customer.md` declaring `type: entity`, find the definition whose id is `entity` anywhere in that model directory's tree (here `requirements/entity.md`). Read the definition's frontmatter for its title, description, and icon, and its body for semantics and guidance. Only definitions declaring `type: concept-type` are treated as type definitions.
 5. If the model declares `extends` in its root README frontmatter, resolve that model reference relative to the declaring README as well. Look for a type locally first, then in the extended model. Detect extension cycles and report unresolved references.
 
 If no model is declared, or a model or type definition cannot be resolved, the viewer continues displaying the concept as ordinary OKF knowledge. It preserves the declared type and makes unresolved references visible rather than guessing a model from folder names.
@@ -202,7 +236,7 @@ The physical plugin/discovery mechanism is intentionally left open until a concr
 2. A Meta-Model is itself OKF knowledge.
 3. Knowledge is interpreted through its applicable model.
 4. `extends` is the simple extension mechanism for concepts and models.
-5. `index.md` is navigation; `README.md` may give a directory semantic identity.
+5. `index.md` is navigation; `README.md` may give a directory semantic identity; folders organize type definitions by area without changing their ids.
 6. Architecture realizes structural concerns and constrains the solution.
 7. Strategy realizes behavioral concerns and guides the work.
 8. Architecture constrains behavior; Strategy guides behavior.

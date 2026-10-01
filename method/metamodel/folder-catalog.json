@@ -6,7 +6,7 @@
       "label": "Requirements",
       "path": "specs/requirements",
       "domainFile": {"label": "Domain", "path": "specs/requirements/domain.md", "type": "domain"},
-      "diagramsFile": {"label": "Diagrams", "path": "specs/requirements/diagrams.md", "type": "diagram"},
+      "glossaryFile": {"label": "Glossary", "path": "specs/requirements/glossary.md", "type": "glossary"},
       "folders": [
         {"label": "Capabilities", "path": "specs/requirements/capabilities", "type": "capability"},
         {"label": "Entities",     "path": "specs/requirements/entities",     "type": "entity"},

@@ -16,7 +16,7 @@ Framework documentation, Commands, Meta-model definitions, Defaults, Architectur
 
 ## Project manifest
 
-An MDE initiative has a root `mde.json` manifest with `type: "mde"` and paths for `specs`, `app`, `work`, and `method`. Application decisions belong in Specs; Workbench settings belong in App.
+An MDE initiative has a root `mde.json` manifest with `type: "mde"` and paths for `specs`, `app`, `work`, `evidence`, and `method`. Application decisions belong in Specs; Workbench settings belong in App.
 
 The manifest is a map, not a duplicate source of project knowledge.
 
@@ -25,6 +25,12 @@ The manifest is a map, not a duplicate source of project knowledge.
 `work/goal.md` records the intended result. `work/current/` is the Current Work: its `README.md` (type `current-work`) references the selected Method-owned Strategy and records current execution context. There is no separate Objective layer.
 
 Current status, notes, reviews, and logs also live under `work/current/`; completed execution context may be preserved under `work/history/`. Provenance and inferred/confirmed status belong in Work. Git remains authoritative for version and release history.
+
+## Evidence — proof of the built application
+
+`evidence/` holds the proof of what the application is at a given commit, so a reviewer can judge it without reading the code: test reports with screenshots, test and code coverage, the user, administrator, and operations guides, the architecture review, and findings. `mde verify` produces the generated parts; the guides and the review narrative are written. The concepts are defined in `metamodel/evidence/`.
+
+Work records how the job was done; Evidence shows the result.
 
 ## Specs — durable application knowledge
 

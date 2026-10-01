@@ -4,7 +4,7 @@
 
 This catalog provides visual references for application design. Application Specs remain authoritative for business purpose, behavior, relationships, rules, and outcomes. Use these references when consistent with the selected Strategy and application design decisions.
 
-The reference images are in [assets/ui-patterns](assets/ui-patterns/). A screenshot does not supply missing business behavior or require a particular implementation. The [design-system profile](ui-design-system.md) describes the existing Carbon profile; applicability depends on the application's architecture.
+The reference images are in [assets/ui-patterns](assets/ui-patterns). A screenshot does not supply missing business behavior or require a particular implementation. The [design-system profile](ui-design-system.md) describes the existing Carbon profile; applicability depends on the application's architecture.
 
 ## Preferred page-pattern sandbox
 

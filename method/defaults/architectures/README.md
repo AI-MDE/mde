@@ -6,7 +6,7 @@ Architecture presets offer a named shape and point to candidate guidance. Select
 
 ## Selection
 
-Record the chosen preset in the application's Specs, then resolve its relevant layers, dependency direction, constraints, and exceptions using [Architecture](../../metamodel/architecture.md#resolve-selections-into-specs). AI performs this resolution before dependent design or implementation treats those decisions as settled, subject to the selected Strategy.
+Record the chosen preset in the application's Specs, then resolve its relevant layers, dependency direction, constraints, and exceptions using [Architecture](../../metamodel/architecture/README.md#resolve-selections-into-specs). AI performs this resolution before dependent design or implementation treats those decisions as settled, subject to the selected Strategy.
 
 The application's resolved Specs are authoritative. Source references document the origin of decisions; they do not import changing defaults. Keep architecture and stack settings out of the root `mde.json` locator.
 

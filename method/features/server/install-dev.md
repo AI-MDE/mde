@@ -40,19 +40,19 @@ role) that provisions the dev environment end to end:
   the app (`mde:start`), hit `/__mde/health` and confirm identity, and run a small
   smoke test. Tear down what it started.
 
-**Every smokescreen step writes a real log to `evidence/logs/` as it runs** — the
+**Every smokescreen step writes a real log to `work/current/verification/logs/` as it runs** — the
 smokescreen is only "passed" when the logs exist and show success, not when the
 agent says it passed. The required set (one file per step, captured live, never
 reconstructed after the fact):
 
 | log | proves | pass condition in the log |
 |---|---|---|
-| `evidence/logs/env-check.log` | `.env` resolved, `DATABASE_URL` present | the resolved connection target (host/port/db, **never the password**) is printed |
-| `evidence/logs/db-connect.log` | the DB is reachable on `DATABASE_URL` | a real connection opened and a trivial round-trip (`SELECT 1` or equivalent) returned |
-| `evidence/logs/migrate.log` | migrations apply (when the app has any) | the migrate operation ran to completion, exit 0 |
-| `evidence/logs/health.log` | the app started and identifies | `mde:start` came up and `/__mde/health` returned `status: pass` with the matching app name |
-| `evidence/logs/smoke.log` | the small smoke test passed against the running app | the smoke test ran and exited 0 |
-| `evidence/logs/teardown.log` | what was started was stopped | `mde:kill` freed the app's ports |
+| `work/current/verification/logs/env-check.log` | `.env` resolved, `DATABASE_URL` present | the resolved connection target (host/port/db, **never the password**) is printed |
+| `work/current/verification/logs/db-connect.log` | the DB is reachable on `DATABASE_URL` | a real connection opened and a trivial round-trip (`SELECT 1` or equivalent) returned |
+| `work/current/verification/logs/migrate.log` | migrations apply (when the app has any) | the migrate operation ran to completion, exit 0 |
+| `work/current/verification/logs/health.log` | the app started and identifies | `mde:start` came up and `/__mde/health` returned `status: pass` with the matching app name |
+| `work/current/verification/logs/smoke.log` | the small smoke test passed against the running app | the smoke test ran and exited 0 |
+| `work/current/verification/logs/teardown.log` | what was started was stopped | `mde:kill` freed the app's ports |
 
 Each log is the **real captured stdout/stderr of that step**, timestamped, written
 while the step runs — not a summary typed afterward. A missing log means the step
@@ -82,17 +82,17 @@ Verify the documented setup on the actual selected toolchain and required servic
   · when: static
 - **Smokescreen logs exist — every required step wrote its log.** Are all of
   `env-check.log`, `db-connect.log`, `migrate.log` (when the app has migrations),
-  `health.log`, `smoke.log`, and `teardown.log` present under `evidence/logs/`? A
+  `health.log`, `smoke.log`, and `teardown.log` present under `work/current/verification/logs/`? A
   missing log means that step did not run — the smokescreen is incomplete, not
   passed.
-  · evidence: the `evidence/logs/*.log` set listed above
+  · evidence: the `work/current/verification/logs/*.log` set listed above
   · when: requires-environment
 - **Smokescreen logs show success — not just present, but green.** Does
   `db-connect.log` show a live connection + trivial round-trip, `health.log` show
   `status: pass` with the matching app name, `smoke.log` show exit 0, and none of
   the logs show a non-zero exit or connection/auth error? A log that exists but
   shows failure is a blocker, never a pass.
-  · evidence: the contents of `evidence/logs/db-connect.log`, `health.log`, `smoke.log`
+  · evidence: the contents of `work/current/verification/logs/db-connect.log`, `health.log`, `smoke.log`
   · when: requires-environment
 - **A blocker was reported, not deferred.** If `install-dev` could not reach the DB
   (or hit an auth failure), does it report the exact connection tried (host/port/db,
