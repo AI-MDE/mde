@@ -14,7 +14,7 @@ default: on
 
 A **Login page** is the app's front door — the `/login` entry point and the route guard that
 sends un-logged-in traffic there. It is the **UI** of authentication; the **mechanism and modes**
-are owned by [[authentication]]. The page adapts to the mode **the server reports** — it never
+are owned by [authentication](../architecture/authentication.md). The page adapts to the mode **the server reports** — it never
 decides the mode from its own build flags:
 
 | server-reported mode | front door | what the guard checks |
@@ -25,20 +25,24 @@ decides the mode from its own build flags:
 
 The first two look identical to the developer and are structurally different underneath: in
 **no-auth** there is no session at all, while in **bypassed** the server issues a real session and
-only credential verification is skipped ([[authentication]]). Do not collapse them — a bypassed app
+only credential verification is skipped ([authentication](../architecture/authentication.md)). Do not collapse them — a bypassed app
 that sets browser-only identity state is a defect there, not a shortcut here.
 
 **Turning auth on must be additive.** The picker, the seeded people, and the route guard survive the
 transition; what changes is where identity comes from (a server session instead of client state) and
 that a real form appears when the bypass is off.
 
-It is the entry-point companion to [[user-profile-header]] (shows the current user) and
-[[role-switcher]] (changes them in-app). This feature governs the **login screen + guard**; it
-does not define the verification/session mechanism — that is [[authentication]].
+It is the entry-point companion to [user-profile-header](user-profile-header.md) (shows the current user) and
+[role-switcher](../prototyping/role-switcher.md) (changes them in-app). This feature governs the **login screen + guard**; it
+does not define the verification/session mechanism — that is [authentication](../architecture/authentication.md).
+
+## Applicability
+
+Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
 
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **OWASP ASVS** — https://owasp.org/www-project-application-security-verification-standard/
   - SEC-ASVS-02 (Authentication)
@@ -46,7 +50,7 @@ _Documentation only — traceability to external standards for review context. T
 ## Impact on web-ui
 
 The app has a **`/login` page** and one shared **route guard**. Both read the **server-reported auth
-mode** (see [[authentication]] — a small unauthenticated endpoint or bootstrap config). The page is
+mode** (see [authentication](../architecture/authentication.md) — a small unauthenticated endpoint or bootstrap config). The page is
 **generated** (never a shipped auth library) whenever UI is in scope and the project has
 roles/users; a project with no roles may omit it (the app opens directly).
 
@@ -58,7 +62,7 @@ prevents.
 
 **Picker modes (no-auth and bypassed)** — the page selects the acting user from the project's
 **seeded people** (`specs/requirements/roles/` + seed data): a dropdown / list of users **by
-display-label** (name and role), not a raw id/credential field (see [[reference-display]]).
+display-label** (name and role), not a raw id/credential field (see [reference-display](reference-display.md)).
 Choosing one establishes the acting identity and routes into the app.
 
 - In **no-auth**, the selection sets client identity state (the same state the switcher toggles and
@@ -92,7 +96,7 @@ test shortcut that establishes the *same* identity the page would), so role-scop
 testable. Because the guard redirects un-logged-in traffic to `/login`, **a test must log in first**
 before it can reach an app page — the login step is part of E2E setup, not an obstacle. Keep
 **stable selectors** for the user chooser, the username/password fields, and submit (see
-[[stable-selectors]]). When auth is real, the real-login E2E path is owned by [[authentication]];
+[stable-selectors](stable-selectors.md)). When auth is real, the real-login E2E path is owned by [authentication](../architecture/authentication.md);
 this page only guarantees the selectors exist.
 
 ## Audit
@@ -147,30 +151,3 @@ auth is real, report the guard as **enforced** (server refuses without a valid s
   username/password, submit), with tests logging in before hitting app pages?
   · evidence: the selectors + a test that logs in through the page
   · when: static
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# A generated UI with roles should have a login entry point. Checks for a login
-# route/page artifact that reads as a front door in EITHER mode — seeded-person picker
-# (no-auth/bypassed) or credential form (real). Catches the gap: no front door to
-# establish the acting identity. Which mode is correct is the semantic check.
-WHEN  $item.type IS "source"
-  AND $item.path MATCHES "src/web/src/pages/.*[Ll]ogin.*\.tsx$"
-THEN  $item.content MATCHES "([Ll]ogin|sign ?in|[Ss]elect user|acting user|[Pp]assword|[Uu]sername)"
-  ELSE "login page present but does not read as an entry point — it must either let the user pick a seeded person (no-auth/bypassed) or collect a credential (real auth)"
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# Route guard: the app's router/shell must redirect un-logged-in traffic to /login.
-# Checks the routing source (App/router/guard) for a login redirect / protected-route
-# wrapper. Catches the gap: a login page exists but no guard, so app pages are
-# reachable without logging in and /login is dead-ends nothing.
-WHEN  $item.type IS "source"
-  AND $item.path MATCHES "src/web/src/(App\.tsx|.*[Rr]out.*\.tsx|.*[Gg]uard.*\.tsx)$"
-  AND $item.content MATCHES "([Ll]ogin|/login)"
-THEN  $item.content MATCHES "([Nn]avigate|[Rr]edirect|[Pp]rotected|[Rr]equireAuth|requireUser|[Gg]uard)"
-  ELSE "router references /login but has no redirect guard — un-logged-in access to app routes must redirect to /login (one shared protected-route wrapper)"
-```

@@ -1,37 +1,29 @@
 ---
 type: feature
 id: static-vs-executable-classification
-title: Static vs executable classification (verification debt)
+title: Verification check classification
 origin: mde
 impacts:
   - testing
 default: n/a
 ---
 
-# Static vs executable classification (verification debt)
+# Verification check classification
 
 ## Purpose
 
-Verification splits into static (run in every environment, never deferred) and executable
-(needs runtime/DB/install). This classification is what lets `completion gate` defer correctly and open
-a verification debt — and what stops a capable agent from deferring fixable setup.
+Distinguish artifact inspection, executable checks, environment dependencies and semantic review without hiding missing evidence.
+
+## Applicability
+
+Applies to required verification for the scope. Strategy sets rigor and gate policy; Design resolves the test realization and tooling.
 
 ## Impact on testing
 
-- **Static checks run in every environment** and must never be deferred (structure/tracing,
-  dependency resolution, layout, selector presence, …).
-- **Executable checks** (run the suite, measure coverage, capture screenshots, apply
-  migrations) need a runtime. When the environment **genuinely cannot execute**, record
-  `deferred — requires execution environment` and open a verification debt — not marked passed,
-  not invented. A **capable agent** with a real toolchain must **repair** a broken install /
-  missing binary / stopped service and run the check before deferring; falling back to a stale
-  build to clear a debt is a process failure. `node --check` is not a substitute for running
-  tests.
+Classify each applicable check and the evidence needed. Repair routine fixable setup within authorized scope. If a check cannot run, record the cause and required next action as blocked/unexecuted; static inspection is not a substitute for execution. Strategy determines whether unresolved checks block acceptance or require an explicit waiver.
 
 ## Checks
 
-- Are executable checks that genuinely cannot run recorded as `deferred — requires execution
-  environment` with an open verification debt (not passed on `--check`), and did a capable agent
-  repair fixable setup rather than defer?
-  · evidence: `work/current/verification.md` deferral records + `status.md` verification-debt flag
-  · when: static (the classification itself)
+- Are checks classified honestly with their prerequisites?
+- Are unsupported/unexecuted checks distinguished from passed checks?
+- Is an acceptance decision traceable to evidence and explicit waivers under Strategy?

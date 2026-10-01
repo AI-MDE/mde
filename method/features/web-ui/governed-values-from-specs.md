@@ -16,6 +16,10 @@ default: n/a
 Any categorical/governed value a page shows or seeds — roles, statuses, enums, departments —
 uses the vocabularies defined in business specs, not invented alternatives.
 
+## Applicability
+
+Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
+
 ## Impact on web-ui
 
 Governed values come from entity `## Storage View` enums/CHECK values,

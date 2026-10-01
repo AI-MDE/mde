@@ -35,16 +35,19 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 - [architecture-design](../../features/application-design/architecture-design.md)
 - [capability-design](../../features/application-design/capability-design.md)
+- [data-conversion](../../features/integration/data-conversion.md)
+- [data-source-switch](../../features/prototyping/data-source-switch.md)
 - [design-decisions-log](../../features/application-design/design-decisions-log.md)
+- [integration-spec](../../features/integration/integration-spec.md)
+- [meaningful-seed-data](../../features/persistence/meaningful-seed-data.md)
+- [model-derived-data-pipeline](../../features/prototyping/model-derived-data-pipeline.md)
+- [production-runtime](../../features/deployment/production-runtime.md)
+- [standard-root-operations](../../features/server/standard-root-operations.md)
 - [tech-stack-selection](../../features/application-design/tech-stack-selection.md)
 - [traceability-to-business-specs](../../features/application-design/traceability-to-business-specs.md)
 - [use-case-realization](../../features/application-design/use-case-realization.md)
-- [production-runtime](../../features/deployment/production-runtime.md)
-- [data-conversion](../../features/integration/data-conversion.md)
-- [integration-spec](../../features/integration/integration-spec.md)
-- [semantic-references](../../features/method/semantic-references.md)
-- [data-source-switch](../../features/prototyping/data-source-switch.md)
 
 ## Verification contract
 
 Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+

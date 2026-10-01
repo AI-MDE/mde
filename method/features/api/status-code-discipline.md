@@ -15,9 +15,13 @@ default: n/a
 Status codes are intentional and consistent — happy path, validation failure, business-rule
 failure, and not-found/conflict each return the right code.
 
+## Applicability
+
+Applies to exposed API operations and their contracts. Resolve protocols, error conventions and implementation techniques through the selected Architecture and API Design.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **OpenAPI** — https://spec.openapis.org/oas/v3.2.0.html
   - API-OAS-04 (Status codes and errors)

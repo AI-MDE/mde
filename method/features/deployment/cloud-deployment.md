@@ -15,6 +15,10 @@ default: off
 When `cloud` is explicitly selected, getting the application into its cloud target is a **documented, repeatable pipeline**, not a
 sequence of console clicks — so a deploy is reproducible and a rollback is possible.
 
+## Applicability
+
+Applies when this deployment mechanism or operational concern is selected for the application. Resolve environment and tool choices in Architecture and Technology Specs.
+
 ## Impact on deployment
 
 The path from a built image/artifact to a running cloud environment is committed and documented:

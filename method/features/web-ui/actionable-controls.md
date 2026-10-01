@@ -18,6 +18,10 @@ dialogs, tabs, toasts, validation, and approve/reject flows actually respond.
 Every modifying control also acts on the exact object or object set declared by its owning Page
 Spec panel. A control never substitutes an implicit first/default collection record.
 
+## Applicability
+
+Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
+
 ## Impact on web-ui
 
 All visible buttons are actionable, disabled with explanation, or replaced with a clear
@@ -28,7 +32,7 @@ confirmations where relevant.
 
 **A persisting control (Save / Create / Submit / approve / a use-case operation) must perform a
 real, data-backed operation — a local-only state update is a fake.** A lifecycle action follows
-the governed presentation and terminal-scope rules in [[lifecycle-transition-control]]. When the capability's real
+the governed presentation and terminal-scope rules in [lifecycle-transition-control](lifecycle-transition-control.md). When the capability's real
 API exists, such a control proves an end-to-end path: a concrete **API method + route**, the
 **payload** it sends, a **DB-backed route → service → repository** behind it, and **optimistic
 version handling** where the entity is versioned (send the version, handle the conflict). A
@@ -84,28 +88,3 @@ changed" is not a pass.
   record? Does each terminal action end only its declared panel context?
   · evidence: Page Spec panel/action/relationship vs. handler payload, selected state, and disabled state
   · when: static + requires-environment
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# Dead-control smell (deterministic, HANDLER-level): a click handler that goes
-# straight to a placeholder — onClick={() => onAction(…)} / setToast / alert /
-# console.log — is a button "posting to nothing". (A file-level "has any api call"
-# test is too coarse: a page can load data via the API yet wire its ACTION buttons
-# to a toast.) A real action handler calls the API client, not just a message.
-EVERY $t IN $scope.trace WHERE $t.type IS "source"
-  AND $t.path MATCHES "src/web/.*\.(tsx|jsx)$"
-THEN  $t.content NOT MATCHES "onClick=\{\(\)\s*=>\s*(onAction|setToast|alert|console\.log)\("
-  ELSE "dead control — a button's onClick only fires a toast/message (placeholder), not a real action; the button does not operate"
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# Unscoped-collection-Save smell: a modifying handler must use the panel's bound
-# row/selection/route/draft/checked set, never a fixed first/default record.
-EVERY $t IN $scope.trace WHERE $t.type IS "source"
-  AND $t.path MATCHES "src/web/src/pages/.*\.(tsx|jsx)$"
-THEN  $t.content NOT MATCHES "on(Save|Click)=\{[^}]*\b(update|save)[A-Za-z]*\((state\.)?[A-Za-z]+\[0\]"
-  ELSE "unscoped modifying action — handler targets collection[0] instead of the object bound by its owning panel and relationships"
-```

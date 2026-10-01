@@ -17,6 +17,10 @@ own/their team's data) **as a specific seeded person**. The nav is filtered by r
 **soft view filter, not access control** (all routes stay reachable; no guards). Identity is
 client state; it is a **dev/review affordance, not** authentication.
 
+## Applicability
+
+Applies to a preview or prototype requested for the scope. Use the selected real components and connected sample data; any substitute requires an explicit project decision.
+
 ## Impact on web-ui
 
 A standard UI facet, **generated** (not a shipped library) from the project's roles

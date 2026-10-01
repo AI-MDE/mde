@@ -33,26 +33,30 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 ## Contributing Features
 
-- [authentication](../../features/architecture/authentication.md)
-- [context-propagation](../../features/architecture/context-propagation.md)
-- [cross-cutting-concerns](../../features/architecture/cross-cutting-concerns.md)
-- [layering-boundaries](../../features/architecture/layering-boundaries.md)
-- [repository-pattern](../../features/architecture/repository-pattern.md)
-- [transaction-boundaries](../../features/architecture/transaction-boundaries.md)
-- [user-identity](../../features/architecture/user-identity.md)
 - [app-runtime-scripts](../../features/server/app-runtime-scripts.md)
+- [app-start-contract](../../features/server/app-start-contract.md)
+- [audit-history](../../features/persistence/audit-history.md)
+- [authentication](../../features/architecture/authentication.md)
 - [boundary-validation](../../features/server/boundary-validation.md)
 - [capability-vertical-slices](../../features/server/capability-vertical-slices.md)
+- [context-propagation](../../features/architecture/context-propagation.md)
+- [cross-cutting-concerns](../../features/architecture/cross-cutting-concerns.md)
+- [dependency-resolution](../../features/testing/dependency-resolution.md)
 - [env-contract](../../features/server/env-contract.md)
 - [install-dev](../../features/server/install-dev.md)
+- [layering-boundaries](../../features/architecture/layering-boundaries.md)
 - [logging](../../features/server/logging.md)
+- [optimistic-locking](../../features/persistence/optimistic-locking.md)
+- [reference-display](../../features/web-ui/reference-display.md)
+- [repository-pattern](../../features/architecture/repository-pattern.md)
 - [source-trace-header](../../features/server/source-trace-header.md)
 - [stack-conformant-source](../../features/server/stack-conformant-source.md)
 - [standard-root-operations](../../features/server/standard-root-operations.md)
 - [thin-routes-fat-services](../../features/server/thin-routes-fat-services.md)
-- [dependency-resolution](../../features/testing/dependency-resolution.md)
-- [reference-display](../../features/web-ui/reference-display.md)
+- [transaction-boundaries](../../features/architecture/transaction-boundaries.md)
+- [user-identity](../../features/architecture/user-identity.md)
 
 ## Verification contract
 
 Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+

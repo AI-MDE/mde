@@ -15,6 +15,10 @@ default: n/a
 Generated source follows the declared stack and project conventions, with consistent error
 and logging patterns — not ad hoc per file.
 
+## Applicability
+
+Applies to relevant application implementation and runtime contracts. Follow the selected stack and Architecture; examples do not mandate a framework, folder layout or unsupported tool.
+
 ## Impact on server
 
 Source follows the declared stack and project conventions. Errors and logging follow a

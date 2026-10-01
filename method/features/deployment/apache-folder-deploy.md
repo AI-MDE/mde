@@ -22,9 +22,13 @@ Each surface internally still listens on a port; Apache maps the public folder t
 The app/workbench must support the base path (see the `base-path-routing` capability) so assets and
 routes resolve under the folder.
 
+## Applicability
+
+Applies when this deployment mechanism or operational concern is selected for the application. Resolve environment and tool choices in Architecture and Technology Specs.
+
 ## Impact on deployment
 
-A work that deploys to a Linux host produces an **Apache reverse-proxy configuration** that maps each
+Work that deploys to a Linux host produces an **Apache reverse-proxy configuration** that maps each
 public folder to the surface's internal port, e.g.:
 
 ```apache

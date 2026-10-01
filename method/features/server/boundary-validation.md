@@ -16,6 +16,10 @@ default: n/a
 Validation happens where inputs cross into the system — API/UI boundaries and important
 business-rule boundaries — not scattered or skipped.
 
+## Applicability
+
+Applies to relevant application implementation and runtime contracts. Follow the selected stack and Architecture; examples do not mandate a framework, folder layout or unsupported tool.
+
 ## Impact on server
 
 Validation happens at API/UI boundaries and important business-rule boundaries; it is explicit

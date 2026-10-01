@@ -16,6 +16,10 @@ A logical view of **who does what** — the actors/roles and the use cases they 
 use cases relate (uses/extends) — derived from the use-case catalogue and the actor/role
 model. A view, never a new source of truth; it visualizes the BA text, it does not replace it.
 
+## Applicability
+
+Applies to the relevant Requirements concepts in scope. The current Meta-model defines concept structure; keep unresolved questions and provenance in Work.
+
 ## Impact on business-requirements
 
 When business analysis defines or refines actors, roles, or use cases, produce a Use Case /

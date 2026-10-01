@@ -23,6 +23,10 @@ sensible default, never hardcoded.
 This pairs with the **app-start contract** (the `mde:start` script + `/__mde/health` round-trip): the
 proxy detects/starts/routes an app behind its folder using that contract.
 
+## Applicability
+
+Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
+
 ## Impact on web-ui
 
 The web app derives its base path from config and applies it everywhere a URL is formed:

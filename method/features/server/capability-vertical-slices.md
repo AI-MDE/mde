@@ -5,8 +5,8 @@ title: Capability vertical slices (source)
 origin: mde
 impacts:
   - server
-  - architecture
   - documentation
+  - architecture
 default: n/a
 ---
 
@@ -16,6 +16,10 @@ default: n/a
 
 When the app is capability-based, source is organized by capability/vertical slice — matching
 the architecture's slices.
+
+## Applicability
+
+Applies to relevant application implementation and runtime contracts. Follow the selected stack and Architecture; examples do not mandate a framework, folder layout or unsupported tool.
 
 ## Impact on server
 
@@ -90,28 +94,3 @@ route responds 200" and "the files are present" are not passes.
   its Service method **and** its Repository method (the same convention Routes already carries)?
   · evidence: marked Service/Repository methods per `entity.op`
   · when: static
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# serviceMarked/repositoryMarked = the slice's Service/Repository method implementing this
-#   operation carries the // MDE: <entity>.<op> marker.
-# This check: a routed operation (routePresent, from capability-api-boundary) must also be
-# marked at Service and Repository — not just at the Route — so the code coverage matrix
-# (mde review app) can derive layer coverage from markers instead of guessing.
-EVERY $op IN $scope.expectedOperations WHERE $op.routePresent IS "true"
-THEN  $op.serviceMarked IS "true" AND $op.repositoryMarked IS "true"
-  ELSE "operation has a marked Route but its Service/Repository method is unmarked or missing — layering gap; see ref"
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# serverSlices = one entry per src/server/<slice>/ dir (excluding shared/), with
-#   hasTypes/hasRepository/hasService/hasRoutes = whether each layer file is present.
-# This check: a slice with a Service must also have a Repository — data access belongs
-# in its own file, not folded into the service (that's the layering being skipped).
-EVERY $s IN $scope.serverSlices WHERE $s.hasService IS "true"
-THEN  $s.hasRepository IS "true"
-  ELSE "server slice has a Service but no Repository — data access is not in a repository (layering skipped); see ref"
-```

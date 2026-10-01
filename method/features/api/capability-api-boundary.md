@@ -16,9 +16,13 @@ default: n/a
 Each capability exposes its own API boundary when implemented; endpoints map to capability use
 cases, not random database operations.
 
+## Applicability
+
+Applies to exposed API operations and their contracts. Resolve protocols, error conventions and implementation techniques through the selected Architecture and API Design.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **OpenAPI** — https://spec.openapis.org/oas/v3.2.0.html
   - API-OAS-01 (Paths and operations)
@@ -85,27 +89,3 @@ Report each endpoint as **live** (persists + shows a DB-backed path in the log) 
   operation set.)
   · evidence: a marked route handler per `entity.op`
   · when: static
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# expectedOperations = every operation declared in the entity specs, CRUD and lifecycle.
-# routePresent = a route implements this operation (it has the // MDE: <entity>.<op>
-#   marker, or a matching HTTP verb + path). "true" means the endpoint exists.
-# This check: every operation must have an endpoint. Missing one is a real coverage gap.
-EVERY $op IN $scope.expectedOperations
-THEN  $op.routePresent IS "true"
-  ELSE "no API endpoint implements this operation (no route found, marked or verb-mapped); see ref"
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# routeMarked = a route carries the explicit // MDE: <entity>.<op> marker declaring it.
-# This check: an endpoint that exists (routePresent) must also be marked, so its
-# operation is declared, not just inferred. Unmarked = a traceability gap, not a missing
-# endpoint.
-EVERY $op IN $scope.expectedOperations WHERE $op.routePresent IS "true"
-THEN  $op.routeMarked IS "true"
-  ELSE "endpoint exists but is not marked // MDE: <entity>.<op> — the route is present (see ref) but its operation is not declared; add the marker for traceability"
-```

@@ -16,9 +16,13 @@ Every page shows **who is acting** — a user-profile control at the **top-right
 with an **avatar** and the user's display-label (name). It gives the app a consistent identity
 affordance and a home for the sign-out / switch-user action.
 
-This is the **presentation** of the current identity ([[user-identity]] is the backend principal;
-[[role-switcher]] is the dev control to change who is acting). Like those, it is a **dev/review
+This is the **presentation** of the current identity ([user-identity](../architecture/user-identity.md) is the backend principal;
+[role-switcher](../prototyping/role-switcher.md) is the dev control to change who is acting). Like those, it is a **dev/review
 affordance, not authentication** — it shows the current user; it does not prove identity.
+
+## Applicability
+
+Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
 
 ## Impact on web-ui
 
@@ -27,7 +31,7 @@ page** (it lives in the shell/layout, not per-page). It shows:
 
 - an **avatar** — the user's image if present, otherwise a generated fallback (e.g. initials from
   the display-label);
-- the user's **display-label** (name) — never a raw `id`/technical key (see [[reference-display]]);
+- the user's **display-label** (name) — never a raw `id`/technical key (see [reference-display](reference-display.md));
 - a menu with at least **sign out** and, where the role/user switcher applies, **switch user**
   (the switcher lives in this control rather than as a separate widget).
 
@@ -47,15 +51,3 @@ roles/users, the control degrades to a minimal placeholder or is omitted.
   applies), rather than being a static badge?
   · evidence: profile control source — the actions/menu
   · when: static
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# The app shell must carry a top-right profile control with an avatar. Checks the
-# shell/layout/App source for a profile/avatar element. Generation smell this
-# catches: a UI with no identity affordance in the header at all.
-WHEN  $item.type IS "source"
-  AND $item.path MATCHES "src/web/src/(App\.tsx|.*([Ll]ayout|[Ss]hell|[Hh]eader).*\.tsx)$"
-THEN  $item.content MATCHES "([Aa]vatar|[Pp]rofile|user-menu|userMenu)"
-  ELSE "app shell has no top-right user-profile/avatar control — every page should show the acting user (avatar + name) in the header"
-```

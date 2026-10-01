@@ -15,6 +15,10 @@ default: n/a
 A deployable app ships a runbook for whoever installs, deploys, and operates it — covering
 setup, deployment for the in-scope target, and troubleshooting of common operational issues.
 
+## Applicability
+
+Applies to documentation and evidence relevant to the requested scope. Durable application meaning belongs in Specs; execution findings and evidence belong in Work or configured reports.
+
 ## Impact on documentation
 
 When a deployment target is in scope, the app ships an **operator guide** at

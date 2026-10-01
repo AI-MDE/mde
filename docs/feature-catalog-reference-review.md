@@ -1,5 +1,7 @@
 # Feature catalog review for references from Specs
 
+> Historical review before the definition cleanup. The [cleanup record](../work/current/feature-cleanup.md) supersedes its catalog-state findings. The routing proposals remain alternatives, not a decision to insert references or compile Targets.
+
 **Branch:** Targets. **Scope:** 130 feature definitions read from the branch; indexes and README excluded. **Status:** review and proposed routing, not approval of every imported requirement.
 
 ## Finding
@@ -180,3 +182,4 @@ References should also identify the adopted revision or rely on the application'
 - Adapt before reference: 87
 - Resolve conflict / choice: 13
 - Method / verification policy: 17
+

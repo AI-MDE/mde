@@ -24,6 +24,10 @@ Distinct from `usecase-actor-diagram`, which shows **who performs which use case
 capability. This one shows the behaviour **within** a single use case. Both are views; neither is a
 source of truth.
 
+## Applicability
+
+Applies to the relevant Requirements concepts in scope. The current Meta-model defines concept structure; keep unresolved questions and provenance in Work.
+
 ## Impact on business-requirements
 
 When a use case is created or its behaviour changes, produce a **behaviour diagram** as

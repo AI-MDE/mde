@@ -44,21 +44,22 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 ## Contributing Features
 
+- [audit-history](../../features/persistence/audit-history.md)
 - [authentication](../../features/architecture/authentication.md)
 - [business-event-recording](../../features/architecture/business-event-recording.md)
-- [repository-pattern](../../features/architecture/repository-pattern.md)
-- [transaction-boundaries](../../features/architecture/transaction-boundaries.md)
-- [entity-model](../../features/business-requirements/entity-model.md)
-- [audit-history](../../features/persistence/audit-history.md)
 - [constraints-and-keys](../../features/persistence/constraints-and-keys.md)
+- [entity-model](../../features/business-requirements/entity-model.md)
 - [meaningful-seed-data](../../features/persistence/meaningful-seed-data.md)
 - [optimistic-locking](../../features/persistence/optimistic-locking.md)
 - [persistence-integration-test](../../features/persistence/persistence-integration-test.md)
+- [repository-pattern](../../features/architecture/repository-pattern.md)
 - [runnable-migrate-seed](../../features/persistence/runnable-migrate-seed.md)
 - [schema-from-entities](../../features/persistence/schema-from-entities.md)
 - [storage-view-model](../../features/persistence/storage-view-model.md)
+- [transaction-boundaries](../../features/architecture/transaction-boundaries.md)
 - [versioned-migrations](../../features/persistence/versioned-migrations.md)
 
 ## Verification contract
 
 Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+

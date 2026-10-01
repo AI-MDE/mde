@@ -36,24 +36,25 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 ## Contributing Features
 
+- [app-start-contract](../../features/server/app-start-contract.md)
+- [authentication](../../features/architecture/authentication.md)
+- [base-path-routing](../../features/web-ui/base-path-routing.md)
+- [boundary-validation](../../features/server/boundary-validation.md)
 - [business-rule-responses](../../features/api/business-rule-responses.md)
 - [capability-api-boundary](../../features/api/capability-api-boundary.md)
 - [endpoint-contracts](../../features/api/endpoint-contracts.md)
-- [openapi-contract](../../features/api/openapi-contract.md)
-- [request-response-validation](../../features/api/request-response-validation.md)
-- [status-code-discipline](../../features/api/status-code-discipline.md)
-- [authentication](../../features/architecture/authentication.md)
-- [shared-access-enforcer](../../features/architecture/shared-access-enforcer.md)
-- [user-identity](../../features/architecture/user-identity.md)
-- [optimistic-locking](../../features/persistence/optimistic-locking.md)
-- [app-start-contract](../../features/server/app-start-contract.md)
-- [boundary-validation](../../features/server/boundary-validation.md)
 - [env-contract](../../features/server/env-contract.md)
-- [thin-routes-fat-services](../../features/server/thin-routes-fat-services.md)
-- [test-correlation-id](../../features/testing/test-correlation-id.md)
-- [base-path-routing](../../features/web-ui/base-path-routing.md)
+- [openapi-contract](../../features/api/openapi-contract.md)
+- [optimistic-locking](../../features/persistence/optimistic-locking.md)
 - [reference-display](../../features/web-ui/reference-display.md)
+- [request-response-validation](../../features/api/request-response-validation.md)
+- [shared-access-enforcer](../../features/architecture/shared-access-enforcer.md)
+- [status-code-discipline](../../features/api/status-code-discipline.md)
+- [test-correlation-id](../../features/testing/test-correlation-id.md)
+- [thin-routes-fat-services](../../features/server/thin-routes-fat-services.md)
+- [user-identity](../../features/architecture/user-identity.md)
 
 ## Verification contract
 
 Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+

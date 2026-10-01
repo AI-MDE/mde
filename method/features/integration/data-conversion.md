@@ -20,6 +20,10 @@ Move bounded existing/external datasets into an application's governed productio
 confusing conversion with schema migration, seed data, interactive import, or continuous ETL.
 Every source record is explainable and every production application is controlled.
 
+## Applicability
+
+Applies to an actual external integration in scope. Resolve the selected contract and mechanism in the owning Integration specification.
+
 ## Impact on integration
 
 An in-scope conversion has a versioned integration spec, source schemas, and an explicit mapping

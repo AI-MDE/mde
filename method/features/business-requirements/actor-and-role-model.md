@@ -16,9 +16,13 @@ Define who participates in the business system, what outcomes they are responsib
 they may do at the business level — the role ids later referenced by entity operations, use cases,
 access control, and role-shaped UI.
 
+## Applicability
+
+Applies to the relevant Requirements concepts in scope. The current Meta-model defines concept structure; keep unresolved questions and provenance in Work.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **ISO/IEC/IEEE 42010** — https://standards.ieee.org/ieee/42010/6846/
   - ARC-42010-02 (Identify architecture stakeholders)

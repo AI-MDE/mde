@@ -17,6 +17,10 @@ with instructions and progress — they do **not** duplicate the app's screens. 
 **capability workflow**: a capability's `workflow.md` ordered stages are the tour; each stage
 maps to a use case → page spec → live route.
 
+## Applicability
+
+Applies to a preview or prototype requested for the scope. Use the selected real components and connected sample data; any substitute requires an explicit project decision.
+
 ## Impact on web-ui
 
 A standard UI facet, **generated** and produced **whenever UI is in scope and the project

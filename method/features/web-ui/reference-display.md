@@ -20,6 +20,10 @@ Label**, the human-readable label, not the raw technical `id` and not (by defaul
 Key. This holds on **both** sides: **displaying** an existing reference, and **entering/choosing**
 one in a create/edit form.
 
+## Applicability
+
+Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
+
 ## Impact on web-ui
 
 **Displaying a reference.** A reference to another entity is rendered using the target entity
@@ -97,66 +101,3 @@ returns the bare row, the caller falls back to the raw id until the next refetch
   · evidence: create/update method body — the fetched related entity's display-label flows into
     the returned object
   · when: static
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# Fields-vs-spec: an artifact for an entity that has a display-label must reference
-# that label field, not just the id. Catches the classic "page shows employee id /
-# department_id instead of the name" generation bug. $item.entity comes from the
-# artifact's source.ref; the entity spec declares the display-label field.
-WHEN  $item.type IS "source"
-  AND $item.path MATCHES "src/web/src/pages/.*\.tsx$"
-  AND $spec.entity[$item.entity].displayLabel EXISTS
-THEN  $item.content CONTAINS-ANY $spec.entity[$item.entity].displayLabelForms
-  ELSE "page for this entity does not reference its display-label field — likely showing the id, not the name"
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# Reference INPUT smell: a form that labels a reference field "<X> ID" (Employee ID,
-# Reviewer ID) or renders a raw-id text input is entering references by id, not by a
-# name picker. A create/edit page should choose the related entity by display-label
-# in a <select>/combobox — the raw key is submitted, never typed. Flags the exact
-# defect (a visible "... ID" form label on a page that has form inputs).
-WHEN  $item.type IS "source"
-  AND $item.path MATCHES "src/web/src/pages/.*\.tsx$"
-  AND $item.content MATCHES "<(input|form)"
-THEN  $item.content NOT MATCHES ">\s*[A-Z][A-Za-z ]* ID\s*(\*?)\s*<"
-  ELSE "form labels a reference as '<X> ID' — capture references with a name dropdown of the related entity's display-label, not a raw-id text field"
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# Repository join smell: a Repository file whose SELECT targets a foreign-key-shaped
-# column (something_id) but contains NO "JOIN" anywhere in the file is very likely
-# returning the bare foreign id with no way for the caller to show a name — the
-# repository never fetched the referenced row at all. A file with NO foreign-key
-# column in its SELECT (a leaf entity with no references) correctly never matches the
-# WHEN and is not flagged. This is a smell, not a proof (a service-layer join, or a
-# genuinely reference-free entity using an _id-shaped OWN column, can false-positive
-# rarely) — the AI semantic pass judges borderline cases.
-WHEN  $item.type IS "source"
-  AND $item.path MATCHES "src/server/.*Repository\.(t|j)s$"
-  AND $item.content MATCHES "SELECT[\s\S]*?\w+_id\b[\s\S]*?FROM"
-THEN  $item.content MATCHES "\bJOIN\b"
-  ELSE "repository selects a foreign-key column (…_id) but has no JOIN anywhere in the file — the referenced entity's display-label is never fetched, so callers can only show the raw id; add a JOIN and alias the referenced table's display-label column into the SELECT"
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# Semantic (AI judgment) — the deterministic join-smell check above can only see
-# "does this file contain the word JOIN anywhere," which cannot confirm the join is
-# actually WIRED to the SELECTed foreign-key column, or that a create/update method
-# that already fetched the related entity (for validation) actually carries that
-# entity's display-label into what it returns rather than discarding it. The AI reads
-# each Repository/Service file the smell check flagged (or any create/update method
-# with FK validation) and judges: does every response shape genuinely include the
-# related entity's display-label, end to end, not just the word JOIN being present
-# somewhere unrelated?
-EVERY $t IN $scope.trace WHERE $t.type IS "source"  AND  $t.path MATCHES "src/server/.*(Repository|Service)\.(t|j)s$"
-ASK   "In ${$t.path}: for every method that returns a row/object carrying a foreign-key reference (employee_id, project_id, manager_id, …), does the returned shape also carry that related entity's display-label (e.g. employeeName, projectName) — via a real SQL JOIN for list/read, or by threading through an already-fetched related entity for create/update — rather than leaving the caller with only the raw id? List any method whose response has a foreign-key field but no corresponding display-label field."
-```

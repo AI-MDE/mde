@@ -20,6 +20,10 @@ Define the operational qualities every selected deployment mechanism must realiz
 artifact, external configuration/secrets, least privilege, persistence, health, observability,
 safe database lifecycle, backup/restore, upgrade, rollback, and repeatable evidence.
 
+## Applicability
+
+Applies when this deployment mechanism or operational concern is selected for the application. Resolve environment and tool choices in Architecture and Technology Specs.
+
 ## Impact on deployment
 
 The deployment declares its selected mechanisms; unselected Apache, cloud, container, and

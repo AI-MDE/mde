@@ -17,6 +17,10 @@ later drives the API boundary, source-code module, and test scope. **"Capability
 do not relabel capabilities as "areas" or rename them** — refer to each by its defined name
 (e.g. `employee-records`, `performance-management`), never an invented grouping label.
 
+## Applicability
+
+Applies to the relevant Requirements concepts in scope. The current Meta-model defines concept structure; keep unresolved questions and provenance in Work.
+
 ## Impact on business-requirements
 
 Each capability defines: capability ID, name, business purpose, primary actors, business

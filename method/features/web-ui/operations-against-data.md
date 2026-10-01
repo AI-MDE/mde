@@ -15,6 +15,10 @@ default: n/a
 A filter/sort/page operation performs over the actual result set and re-renders — replacing
 the table with a hardcoded row, or describing what *would* happen, is a fake.
 
+## Applicability
+
+Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
+
 ## Impact on web-ui
 
 A filter narrows the **actual result set** and re-renders (the visible count genuinely changes

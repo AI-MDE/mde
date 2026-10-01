@@ -12,20 +12,18 @@ default: n/a
 
 ## Purpose
 
-Tests are written in a layer-specific style so behavioral tests read as specifications and unit
-tests stay close to the code.
+Use suitable test techniques for each obligation while keeping behavioral scenarios understandable.
+
+## Applicability
+
+Applies to required verification for the scope. Strategy sets rigor and gate policy; Design resolves the test realization and tooling.
 
 ## Impact on testing
 
-- **API** and **UI/E2E** behavior → **Gherkin `.feature`** files (Given/When/Then) with step
-  definitions wired to the real route/UI (the stack's Cucumber binding).
-- **Unit** tests → the stack's **native** runner (vitest/jest, pytest, xUnit) — not Gherkin;
-  cover rules, validation, calculations, mapping logic.
-A work implementing API/UI behavior with **no `.feature` files** for those layers fails this.
+Use the selected unit runner for isolated internal behavior. Use executable behavioral scenarios for use cases, business rules and acceptance according to Strategy. Use integration tests for actual boundaries and UI tests for interactions that need browser evidence. Reuse scenario data/obligations across layers and avoid duplicating the same proof without purpose.
 
 ## Checks
 
-- Are API and UI/E2E behaviors expressed as Gherkin `.feature` scenarios (steps wired to the
-  real route/UI), and are unit tests in the native runner?
-  · evidence: presence of `.feature` files for API/UI + native unit tests
-  · when: static
+- Do techniques match what each check must prove?
+- Are behavioral scenarios readable and executable?
+- Are selected runners and evidence compatible with Strategy and Architecture?

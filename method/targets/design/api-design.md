@@ -36,9 +36,8 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 - [business-transaction-analysis](../../features/business-requirements/business-transaction-analysis.md)
 - [entity-operations-and-access](../../features/business-requirements/entity-operations-and-access.md)
-- [semantic-references](../../features/method/semantic-references.md)
-- [standard-root-operations](../../features/server/standard-root-operations.md)
 
 ## Verification contract
 
 Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+

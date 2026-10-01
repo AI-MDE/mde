@@ -16,6 +16,10 @@ default: n/a
 A built page demonstrates the workflow, not a static screen — real client-routing links
 between the app's pages, current page active.
 
+## Applicability
+
+Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
+
 ## Impact on web-ui
 
 For each live page, client routing contains **real links** to the app's sibling pages (at

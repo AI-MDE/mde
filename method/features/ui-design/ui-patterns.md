@@ -22,9 +22,13 @@ Images such as `search-results`, `detail-page`, `split-master-detail`, `form-pag
 `approval-queue`, `status-stepper`, and `stat-cards` are examples beneath these semantics, not
 independent sources of business behavior.
 
+## Applicability
+
+Applies to applicable Page and interaction Design. The current Page meta-model remains authoritative; optional composition techniques extend its Design rather than replace its schema.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **ISO/IEC 25010** — https://www.iso.org/obp/ui/en/
   - QUAL-04 (Interaction capability/usability)
@@ -100,4 +104,4 @@ reference while dropping its business bindings.
 - Does the generated page realize the declared pattern without losing panel sources,
   relationships, panel action targets, terminal scope, or business rules?
   · evidence: Page Spec vs. page source and UI review
-  · when: static + AI review at go / review app
+  · when: static + AI or human review

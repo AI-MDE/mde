@@ -14,6 +14,10 @@ default: n/a
 
 Pages represent the states a real user hits — not just the happy populated view.
 
+## Applicability
+
+Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
+
 ## Impact on web-ui
 
 Empty, loading, error, and success states are represented where relevant to the page. Each

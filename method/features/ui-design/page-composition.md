@@ -15,7 +15,7 @@ default: n/a
 
 Define a technology-independent UI composition model based on business concepts, not controls or widgets.
 
-The model is:
+When a canvas/panel composition is useful, the design technique is:
 
 ```text
 Page
@@ -27,12 +27,16 @@ Page
 - **Canvas** — a composition surface that coordinates one or more panels.
 - **Panel** — the smallest business UI unit; it has one source, one purpose, and a set of services.
 
-The page pattern is declared separately (see [[ui-patterns]]). The canvas supplies the page-wide
+The page pattern is declared separately (see [ui-patterns](ui-patterns.md)). The canvas supplies the page-wide
 working surface; panels supply bounded business views; relationships explain how panels coordinate.
+
+## Applicability
+
+Applies to applicable Page and interaction Design. The current Page meta-model remains authoritative; optional composition techniques extend its Design rather than replace its schema.
 
 ## Canvas types
 
-Valid canvas types:
+Candidate canvas types when this composition technique is selected:
 
 - `Standard` / `MultiPanel` — ordinary application page / workspace.
 - `Dashboard` — KPI, status, summary, and alert panels.
@@ -46,7 +50,7 @@ Valid canvas types:
 
 ## Panel model
 
-Each panel declares:
+For the selected panel composition technique, each panel records:
 
 - **Panel Type**: `Search`, `Filter`, `List`, `Grid`, `Tree`, `Detail`, `Form`, `Editor`,
   `Summary`, `Info`, `Chart`, `Comparison`, `MatchResult`, or `StateTransition`.
@@ -69,7 +73,7 @@ not required. Each modifying action belongs to one panel and declares:
 - **Result** — the business result or state change;
 - **Navigation** — the post-success destination, when applicable.
 
-The target is derived by a small closed set of panel contexts:
+Common action-context bindings include:
 
 | Panel context | Action target |
 |---|---|
@@ -114,7 +118,7 @@ Valid services:
 
 - `Edit` — create or modify the panel source data where allowed. This includes changing the
   entity's **lifecycle state**: a lifecycle transition (`kind: lifecycle`) is a governed field
-  of the edit, committed by **Save** — not a standalone action (see [[lifecycle-transition-control]]).
+  of the edit, committed by **Save** — not a standalone action (see [lifecycle-transition-control](../web-ui/lifecycle-transition-control.md)).
 - `Operate` — expose business **use-case** operations/actions (Promote Employee, Transfer,
   Send Reminder, …). `Operate` is **not** for lifecycle state changes — those belong to `Edit`
   via the state field + Save.
@@ -126,7 +130,7 @@ Valid services:
 Business operations are not themselves services. A panel may have service `Operate` and then
 list the specific **use-case** operations it renders, such as `employee.promote` or
 `employee.transfer`. `Operate` is for use-case actions; **lifecycle** state changes are not
-`Operate` — they are part of `Edit`, committed by Save (see [[lifecycle-transition-control]]).
+`Operate` — they are part of `Edit`, committed by Save (see [lifecycle-transition-control](../web-ui/lifecycle-transition-control.md)).
 
 `Profile` is a **page pattern**, not a panel type. A collection page may show a compact `Detail`
 panel for its selected row; `Open` navigates to the object's full Profile page.
@@ -155,10 +159,10 @@ A subpanel is owned by a parent panel or panel action. It inherits that object's
 does not establish an independent page context.
 
 - `Info` is a read-only metadata subpanel for identity, provenance, ownership, version, timestamps,
-  lifecycle state, and audit/history navigation (see [[object-info-metadata]]).
+  lifecycle state, and audit/history navigation (see [object-info-metadata](../web-ui/object-info-metadata.md)).
 - `StateTransition` previews a governed lifecycle change: **Current State**, **New State**,
   **Impact**, and applicable **Rules**. It changes nothing until its owning panel action commits
-  (see [[lifecycle-transition-control]]).
+  (see [lifecycle-transition-control](../web-ui/lifecycle-transition-control.md)).
 
 ## Maintenance rule
 
@@ -218,7 +222,7 @@ A built page realizes the declared composition:
 - maintenance panels allow the declared editable business properties to be maintained,
 - reference panels remain summary/context unless explicitly allowed to edit.
 
-Whether the rendering realizes the composition is judged at `completion gate` and `mde review app`.
+Whether the rendering realizes the composition is judged at `completion gate` and `the application review activity`.
 
 ## Checks
 
@@ -264,33 +268,6 @@ Whether the rendering realizes the composition is judged at `completion gate` an
   · evidence: panels across page specs / UI catalog
   · when: static
 
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# Up-drift: every entity.op a page's ## Composition renders MUST resolve to an operation
-# some entity actually declares. A page rendering an op no entity declares invented it —
-# a UI defect, reconciled to the entity (or the entity gains the operation). $t.opsResolve
-# / $t.unresolvedOps are decided model-side against every entity's ## Operations.
-# (Replaces the up-drift half of validateOperationCoverage in verify-method-followed.mjs.)
-EVERY $t IN $scope.trace WHERE $t.path MATCHES "specs/design/pages/.*\.md$"
-THEN  $t.opsResolve IS "true"
-  ELSE "page renders operation(s) no entity declares (up-drift): ${$t.unresolvedOps} — reconcile each to a declared entity ## Operations id, or add the operation to the entity"
-# Composition well-formedness: each page's ## Composition declares a KNOWN canvas type,
-# and each panel uses known kind/purpose/service vocabulary. $t.compositionValid /
-# $t.compositionIssues are decided model-side against the declared vocabularies (see the
-# canvas-type list above + panel kind/purpose/service sets). (Replaces validateComposition
-# in verify-method-followed.mjs.)
-EVERY $t IN $scope.trace WHERE $t.path MATCHES "specs/design/pages/.*\.md$"
-THEN  $t.compositionValid IS "true"
-  ELSE "page ## Composition is malformed: ${$t.compositionIssues} — use a known canvas type and known panel kind/purpose/service vocabulary"
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-ASK "Read every entity spec under specs/requirements/entities/**, and every page spec's ## Composition section under specs/design/pages/**, across the whole project. List any entity with NO Maintenance panel on any page (the Maintenance Rule). Do not report an entity as missing if it has no page-spec at all yet — that is a separate, more basic gap (a spec was never written), which this question does not distinguish from 'has a page but no Maintenance panel on it'; call out that difference explicitly for each entity you report."
-```
-
 - Do Reference panels navigate to the target entity's Maintenance panel when full maintenance is needed?
   · evidence: panel services and panel relationships
   · when: static
@@ -307,10 +284,10 @@ ASK "Read every entity spec under specs/requirements/entities/**, and every page
   workspace) expose maintenance actions unrelated to its task — e.g. "New/Edit
   <lookup>" for an entity it only selects from?
   · evidence: page spec Actions/Services vs. page purpose; built page controls
-  · when: static + AI review at go / review app
+  · when: static + AI or human review
 
 - Do rendered pages match the declared composition and services — and does a
   rendered page show no create/edit/delete controls for a supporting entity it only
   references?
   · evidence: built page vs. page spec
-  · when: static + AI review at go / review app
+  · when: static + AI or human review

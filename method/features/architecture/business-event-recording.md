@@ -22,6 +22,10 @@ The authoritative model is `mde.specs/design/business-event.md` (§Canonical Eve
 business catalogue (`business-event-catalogue`) declares *which* facts matter; this feature governs
 *how* an occurrence is recorded.
 
+## Applicability
+
+Applies where this structural or cross-cutting concern is relevant. An architectural technique is adopted explicitly in Specs; it does not override an existing Architecture or stack decision.
+
 ## Impact on architecture
 
 **Every producer records through one shared method.** Producers must not invent their own event
@@ -148,29 +152,3 @@ Report recording as **canonical** (one recorder, append-only journal, in-transac
   runs? A declared event that never appears is unrecorded, whatever the catalogue says.
   · evidence: `eventEvidence` — declared events vs. journal occurrences in the run evidence
   · when: requires-environment
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# eventEvidence (app.eventEvidence): a declared event is PROVEN only when an occurrence appears in
-# the recorded evidence. The catalogue is the denominator — read from the declarations, never from
-# what the app happened to record, or an event nobody implemented would vanish from both sides of
-# the comparison and report as covered. This mirrors `ruleEvidence`: a static declaration that an
-# event exists proves nothing about it being recorded. requires-environment — vacuous until the
-# journal evidence exists (evidencePresent guards it).
-WHEN  $app.eventEvidence.inScope IS "true"
-THEN  $app.eventEvidence.complete IS "true"
-  ELSE "declared business events show no recorded occurrence — ${$app.eventEvidence.noEvidenceCount} never observed: ${$app.eventEvidence.noEvidence}. A declared event that is never recorded is unimplemented, however green the suite is: run the producing use case and record through the canonical recorder so the occurrence reaches the journal."
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# A producer writing its own event row, or publishing directly, bypasses the journal — and an
-# occurrence the journal never saw is invisible to evidence, audit, and the viewer. Catch the
-# common forms: an INSERT into an events-ish table, or a broker publish, in capability source
-# that is not the shared recorder itself.
-EVERY $t IN $scope.trace WHERE $t.type IS "source"  AND  $t.path MATCHES "src/server/(?!shared/).*\.(ts|js|mjs)$"
-THEN  $t.content NOT MATCHES "(INSERT\s+INTO\s+[\"'`]?(business_)?event(s|_journal|_log)\b|\.(publish|emit)\s*\(\s*[\"'][a-z][a-z0-9-]*[\"']\s*,)"
-  ELSE "a producer writes or publishes an event outside the canonical recorder — that occurrence never reaches the Business Event Journal, so evidence, audit, and the viewer cannot see it; call the shared recorder (recordBusinessEvent) in the business transaction instead"
-```

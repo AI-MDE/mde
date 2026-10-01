@@ -15,9 +15,13 @@ default: n/a
 For every exchanged entity/field, who owns the data and the decision is explicit, and the
 mapping between external and internal shapes is defined.
 
+## Applicability
+
+Applies to an actual external integration in scope. Resolve the selected contract and mechanism in the owning Integration specification.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **AsyncAPI** — https://www.asyncapi.com/docs/reference/specification/latest
   - EVT-ASYNC-01 (Identify producers and consumers)

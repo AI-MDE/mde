@@ -16,6 +16,10 @@ For each in-scope capability, a **thin design index**: what the capability is, i
 entity, its module boundary, and **references** to the artifacts that hold the detail — its
 entities, use cases, and pages. It **indexes**; it does not restate.
 
+## Applicability
+
+Applies to the scoped application design concerns. Reuse resolved decisions and the current Meta-model; do not require a separate artifact where the owning concept already records the design.
+
 ## Impact on application-design
 
 `specs/design/capabilities/<slug>/overview.md` records the capability's **primary entity**, its

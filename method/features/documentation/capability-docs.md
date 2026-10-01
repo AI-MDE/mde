@@ -12,13 +12,17 @@ default: n/a
 
 ## Purpose
 
-A work that implements or changes a capability/capability also produces **its** docs — scoped to
+Work that implements or changes a capability also produces **its** docs — scoped to
 what it built, not the whole application.
+
+## Applicability
+
+Applies to documentation and evidence relevant to the requested scope. Durable application meaning belongs in Specs; execution findings and evidence belong in Work or configured reports.
 
 ## Impact on documentation
 
 Implementation includes documentation (business/requirements/design/api/user as applicable),
-alongside source and tests. Docs are **scope-specific**: document the capability/capability
+alongside source and tests. Docs are **scope-specific**: document the capability
 implemented or changed, not other capabilities. Docs trace to capabilities, page specs, use
 cases, APIs, or work. API docs are updated when endpoints/contracts change. Generated
 docs/output do not become authoritative unless explicitly confirmed and reconciled.
@@ -36,7 +40,7 @@ current UI is incomplete — flag it, do not keep a stale walkthrough as if curr
 
 ## Checks
 
-- Did the work produce docs for the capability/capability it implemented (scope-specific, traced
+- Did the work produce docs for the capability it implemented (scope-specific, traced
   to capabilities/specs/APIs), with API docs updated when contracts changed?
   · evidence: `docs/` for the implemented scope
   · when: static

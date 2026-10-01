@@ -18,6 +18,10 @@ a reviewer (or an AI) can leave contextual notes on the running prototype. The m
 **domain-agnostic** — it targets an element by `id`, then `data-testid`, then a DOM path,
 and stores the note — so it ships as a **library copied once**, not regenerated per project.
 
+## Applicability
+
+Applies to a preview or prototype requested for the scope. Use the selected real components and connected sample data; any substitute requires an explicit project decision.
+
 ## Impact on web-ui
 
 A standard UI facet, produced **whenever UI is in scope** (cheap, domain-agnostic) — the user

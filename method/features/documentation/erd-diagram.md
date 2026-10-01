@@ -18,6 +18,10 @@ live in each entity's Storage View). A view, never a new source of truth. The **
 ERD is first produced during business analysis (from the entity files) and later kept current
 during design — one file, two phases, never two competing ERDs.
 
+## Applicability
+
+Applies to documentation and evidence relevant to the requested scope. Durable application meaning belongs in Specs; execution findings and evidence belong in Work or configured reports.
+
 ## Impact on business-requirements
 
 When business analysis defines or refines the entity model, produce the logical ERD as

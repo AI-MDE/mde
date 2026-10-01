@@ -16,6 +16,10 @@ When `orchestration` is explicitly selected and the application is deployed to a
 secrets, health, resources — is declared **as committed manifests**, not configured by hand in a
 cluster.
 
+## Applicability
+
+Applies when this deployment mechanism or operational concern is selected for the application. Resolve environment and tool choices in Architecture and Technology Specs.
+
 ## Impact on deployment
 
 Orchestration manifests (Kubernetes YAML / Helm chart, or the stack equivalent) are committed and

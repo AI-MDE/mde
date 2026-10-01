@@ -14,7 +14,11 @@ default: n/a
 ## Purpose
 
 Every `import`/`require` in generated source resolves to a **declared** dependency — using a
-package not in the manifest is a failure, even if the file `--check`s clean.
+package not in the scoped output/evidence inventory is a failure, even if the file `--check`s clean.
+
+## Applicability
+
+Applies to required verification for the scope. Strategy sets rigor and gate policy; Design resolves the test realization and tooling.
 
 ## Impact on testing
 

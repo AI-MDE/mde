@@ -16,6 +16,10 @@ default: n/a
 Design coverage proves a required operation is **rendered**; this proves it **works** — every
 role-permitted operation a page part renders has a UI/E2E scenario that performs it.
 
+## Applicability
+
+Applies to required verification for the scope. Strategy sets rigor and gate policy; Design resolves the test realization and tooling.
+
 ## Impact on testing
 
 For every entity operation a page part claims, there must be a Gherkin/E2E scenario that
@@ -44,7 +48,7 @@ the known-seeded record is returned. Presence-only assertions are a **defect**, 
 
 **The proof is the log — and the validator examines it.** A hollow test that only renders drives
 **no server activity**, so its captured log is silent; a real round-trip drives the request through
-the boundary (and, for a write, its transaction), leaving a correlated trace (see [[logging]] — the
+the boundary (and, for a write, its transaction), leaving a correlated trace (see [logging](../server/logging.md) — the
 hard-core boundary log point exists for exactly this). So during test runs the app **logs to a
 declared file, captured as evidence** alongside screenshots, and the validator **examines that log
 against each scenario's claimed operations**: a scenario claiming `employee.create` whose captured
@@ -53,9 +57,9 @@ is watched: presence-only is the losing move; the real round-trip is the only pa
 required trace.
 
 **The test-run log location comes from `.env` — `LOG_PATH`.** The app's log destination is
-configurable (`LOG_PATH` in `.env`, per [[logging]] / [[env-contract]]), not a hardcoded path.
+configurable (`LOG_PATH` in `.env`, per [logging](../server/logging.md) / [env-contract](../server/env-contract.md)), not a hardcoded path.
 For a test run, the suite **sets `LOG_PATH`** to a known file so the captured log is findable and
-manifested — conventionally next to that suite's HTML report:
+recorded in the scoped output/evidence inventory — conventionally next to that suite's HTML report:
 
 - Cucumber UI (`test:ui`): `LOG_PATH=./reports/evidence/tests-ui/run.log`
 - Cucumber API (`test:api`): `LOG_PATH=./reports/evidence/tests-api/run.log`

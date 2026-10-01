@@ -16,9 +16,13 @@ default: n/a
 Make validation, auth, logging, errors, and transactions **explicit** in the architecture
 rather than scattered ad hoc.
 
+## Applicability
+
+Applies where this structural or cross-cutting concern is relevant. An architectural technique is adopted explicitly in Specs; it does not override an existing Architecture or stack decision.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **arc42** — https://arc42.org/overview
   - ARC42-08 (Cross-cutting concepts)
@@ -62,15 +66,3 @@ design intent above — checked only when source is in scope, not at design time
   layer?
   · evidence: boundary middleware building the context + service/repo signatures taking it
   · when: static (shape) + AI review (threading)
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# Judgment: the ONE request context established at the boundary and threaded down.
-# SOURCE check — gated on server, so a design-only work never fires it.
-# Deterministic sub-parts live in logging (labels reach logs) and transaction-boundaries
-# (a transaction is used in services); this [ASK] owns that they are the SAME object
-# passed through, not three re-derived values.
-WHEN  "server" IN $scope.loaded
-ASK   "Is there ONE request-scoped context (correlationId, principalId, and the transaction/connection) built at the request boundary and passed through the service/repository layers — rather than each layer re-deriving its own id or opening its own transaction? A single context object threaded down is the intended design."
-```

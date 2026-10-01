@@ -16,9 +16,13 @@ default: n/a
 Turn business specs into an application design the team can build from — layers, boundaries,
 request flow, integration points — referencing the declared stack.
 
+## Applicability
+
+Applies to the scoped application design concerns. Reuse resolved decisions and the current Meta-model; do not require a separate artifact where the owning concept already records the design.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **ISO/IEC/IEEE 42010** — https://standards.ieee.org/ieee/42010/6846/
   - ARC-42010-01 (Identify the entity/system of interest)

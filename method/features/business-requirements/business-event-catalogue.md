@@ -19,6 +19,10 @@ systems is a declared artifact rather than an implicit consequence of a state tr
 The authoritative model is `mde.specs/design/business-event.md`. This feature states what the
 method requires of an event catalogue.
 
+## Applicability
+
+Applies to the relevant Requirements concepts in scope. The current Meta-model defines concept structure; keep unresolved questions and provenance in Work.
+
 ## Impact on business-requirements
 
 An event is a **fact that has occurred**, named in past tense, owned by the entity it is about
@@ -111,29 +115,3 @@ Report each event as **justified** (an independent consequence, a real consumer 
   audit requirement, or a business milestone?
   · evidence: event count vs. entity transition count; each event's consumers
   · when: AI review
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# businessEvents (app.businessEvents): the catalogue is the denominator, and the joins run BOTH
-# ways.
-#   unproduced  — a declared event no use-case outcome produces (and not marked external):
-#                 declared but unreachable, so anything waiting on it waits forever.
-#   unresolved  — a `trigger.event` or `wait-for.event` naming no declared event: the reference
-#                 is free text, which is exactly the state this feature exists to end.
-# Vacuous until the app declares events (inScope guards it) — an app with no events is not in
-# violation, it simply does not use the feature.
-WHEN  $app.businessEvents.inScope IS "true"
-THEN  $app.businessEvents.ok IS "true"
-  ELSE "the business-event catalogue does not join up — ${$app.businessEvents.unproducedCount} declared event(s) that no use-case outcome produces (${$app.businessEvents.unproduced}), ${$app.businessEvents.unresolvedCount} event reference(s) naming no declared event (${$app.businessEvents.unresolved}), and ${$app.businessEvents.idMismatchCount} event(s) whose frontmatter id disagrees with the filename (${$app.businessEvents.idMismatch}). Every event must be produced by an outcome or marked `external: true`, every trigger/wait-for must name a declared event, and the id must equal the filename (OKF identity is the path) — otherwise a use case can suspend on an event nothing raises and every check still passes."
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# An event named as a command or a CRUD verb is a mis-modelled operation, not a fact. The
-# name is the cheapest place to catch it: a fact reads in the past tense.
-EVERY $t IN $scope.trace WHERE $t.type IS "source"  AND  $t.path MATCHES "specs/requirements/.*/events/.*\.md$"
-THEN  $t.content NOT MATCHES "(?im)^title:\s*(create|update|delete|approve|reject|activate|process|handle|manage|submit|cancel|get|list|read|save)\b"
-  ELSE "a business event is named as a COMMAND or CRUD verb (`Approve Assignment`, `Update Record`) — that is an operation, not a fact that occurred. Name the completed fact in past tense (`Assignment Approved`), and if no fact remains once you do, it was not an event"
-```

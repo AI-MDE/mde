@@ -7,7 +7,7 @@ title: Verification — method-change
 
 Output contract: [method-change](../method-change.md).
 
-For each applicable output, record the source, owning artifact, required check, result, evidence, and exceptions. Missing or unsupported checks cannot count as passed.
+These links expose owning Feature acceptance checks; they do not imply an executable verifier or require compilation as the consumption mechanism. Apply only relevant obligations under the selected Strategy.
 
 ## Feature checks
 
@@ -15,3 +15,4 @@ For each applicable output, record the source, owning artifact, required check, 
 - [incoming-file-pipeline — Checks](../../features/method/incoming-file-pipeline.md#checks)
 - [method-internal-consistency — Checks](../../features/method/method-internal-consistency.md#checks)
 - [reference-doc-reconciliation — Checks](../../features/method/reference-doc-reconciliation.md#checks)
+- [semantic-references — Checks](../../features/method/semantic-references.md#checks)

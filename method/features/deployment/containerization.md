@@ -15,6 +15,10 @@ default: off
 When `container` is explicitly selected, the application builds into a **container image** by a committed, reproducible recipe — so it
 runs the same way on any host, with no "works on my machine" drift.
 
+## Applicability
+
+Applies when this deployment mechanism or operational concern is selected for the application. Resolve environment and tool choices in Architecture and Technology Specs.
+
 ## Impact on deployment
 
 A committed container recipe (e.g. `Dockerfile` + `.dockerignore`, or the stack equivalent)

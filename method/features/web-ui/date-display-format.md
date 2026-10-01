@@ -23,9 +23,13 @@ them into a pretty date: they are often not shown at all, or shown as full date-
 time when they are. The rule targets the *business-meaningful calendar dates* a user reads as
 dates.
 
-This is the temporal analogue of [[reference-display]]: just as a related entity is shown by its
+This is the temporal analogue of [reference-display](reference-display.md): just as a related entity is shown by its
 human display-label rather than its raw `id`, a business date is shown human-formatted rather than
 as its raw stored value.
+
+## Applicability
+
+Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
 
 ## Impact on web-ui
 
@@ -55,18 +59,3 @@ util/hook), not re-implemented per page.
   re-implemented per page?
   · evidence: a single formatting module referenced by the pages
   · when: static
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# Static — no raw ISO date literal rendered in a page. Flags a hardcoded ISO date
-# (YYYY-MM-DD, optionally with a time part) sitting in page source, the smell from
-# the report. Timestamps aren't literals in page source (they come from the API as
-# createdAt/updatedAt), so this literal check does not touch them; the timestamp
-# carve-out is enforced by the semantic check above. Formatting helpers
-# (Intl/toLocale*/format*) are the expected path for real date values.
-WHEN  $item.type IS "source"
-  AND $item.path MATCHES "src/web/src/pages/.*\.tsx$"
-THEN  $item.content NOT MATCHES "\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?)?"
-  ELSE "page contains a raw ISO date literal — format business dates for display (Intl/toLocale/format helper); raw ISO is storage, not display"
-```

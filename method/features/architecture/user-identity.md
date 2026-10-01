@@ -20,9 +20,13 @@ principal rather than re-deriving it or pulling it from globals. This is **not**
 (how the user proves who they are); it is the in-process representation of *who is acting*, used
 by access enforcement and scoping.
 
+## Applicability
+
+Applies where this structural or cross-cutting concern is relevant. An architectural technique is adopted explicitly in Specs; it does not override an existing Architecture or stack decision.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **OWASP ASVS** — https://owasp.org/www-project-application-security-verification-standard/
   - SEC-ASVS-04 (Authorization and access control)

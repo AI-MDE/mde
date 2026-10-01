@@ -15,6 +15,10 @@ default: n/a
 Asynchronous or synchronized data has an operational reconciliation path — a way to detect and
 correct drift between systems.
 
+## Applicability
+
+Applies to an actual external integration in scope. Resolve the selected contract and mechanism in the owning Integration specification.
+
 ## Impact on integration
 
 There is an operational reconciliation path for asynchronous or synchronized data

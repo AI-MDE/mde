@@ -1,50 +1,34 @@
 ---
 type: feature
 id: data-source-switch
-title: Capability-aware data-source switch (fake → real)
+title: Configured data sources
 origin: mde
 impacts:
-  - web-ui
   - application-design
+  - web-ui
 default: n/a
 ---
 
-# Capability-aware data-source switch (fake → real)
+# Configured data sources
 
 ## Purpose
 
-The switch from the fake JSON API to the real API must happen **when the real API is
-generated**, not as a manual step. It realizes the **`data-source` stack axis** recorded in
-`specs/technology/overview.md`, resolved **per capability** by the API client:
+Allow an explicitly selected environment or data source to be changed without rewriting page behavior.
 
-```text
-src/server/<cap>/Routes.ts exists?  → page uses the REAL  /api/<cap>
-otherwise                           → page uses the FAKE  JSON API
-```
+## Applicability
 
-Each capability flips itself the moment its real API is generated — automatically,
-incrementally, nothing to forget.
+Applies to a preview or prototype requested for the scope. Use the selected real components and connected sample data; any substitute requires an explicit project decision.
 
 ## Impact on application-design
 
-The `data-source` axis is **declared** in the stack templates and **recorded** in
-`specs/technology/overview.md` (Application Design target reads it and ties it to the resolver). Source →
-reader → enforcer: the axis is real only when it has all three.
+Record the source/API contract and explicit environment configuration. A real backend is the normal prototype source; do not infer backend availability from a source filename or silently substitute a fake API.
 
 ## Impact on web-ui
 
-Each page must resolve to the **real** `/api/<cap>` once `src/server/<cap>/Routes.ts`
-exists, and to the **fake** JSON API otherwise; no page hard-codes a base URL. The fake-API
-pipeline serves a capability until its real API exists; the resolver realizes the axis, so the
-UI promotes to production with **no page rewrite** — only the resolver flips as real APIs appear.
+Pages use the resolved data-access boundary and configured endpoints. Preserve operation and error contracts across supported environments. Substitutes, when explicitly authorized, must be visible and cannot establish production verification.
 
 ## Checks
 
-- Does the API client resolve **per capability** (real `/api/<cap>` when `Routes.ts` exists,
-  else fake), and does **no page hard-code a base URL**?
-  · evidence: API client source + page imports
-  · when: static
-- Does every page still on the fake API **genuinely lack** a real API for its capability
-  (else it is drift)?
-  · evidence: per-page resolved source vs. `src/server/<cap>/Routes.ts` presence
-  · when: static
+- Does the configured source match the project decision and required API contract?
+- Does changing a supported environment require configuration rather than page rewrites?
+- Are any substitutes explicit, with their verification limitations recorded?

@@ -4,8 +4,9 @@ id: optimistic-locking
 title: Optimistic locking
 origin: mde
 impacts:
-  - persistence
   - persistence-design
+  - persistence
+  - server
   - api
 default: n/a
 ---
@@ -17,6 +18,10 @@ default: n/a
 Concurrent updates to the same record must not silently overwrite each other. When an entity
 is concurrently editable, it carries a **version** and updates are guarded by it — a stale
 update is rejected, not lost.
+
+## Applicability
+
+Applies to persisted concepts and selected persistence concerns in scope. Object-specific selections belong to their owning concepts; Design chooses the realization within Architecture.
 
 ## Impact on persistence-design
 
@@ -60,27 +65,3 @@ The API does not last-write-wins silently.
 - Does a version mismatch return a conflict response (not 200) carrying current state?
   · evidence: API conflict-path code + a `.capability` conflict scenario
   · when: static (code) + requires-environment (test run)
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# locked = the entity's spec declares the Version / optimistic-locking aspect.
-# allColumnsPresent = the migration table has every Storage-View column (incl. version).
-# This check (schema layer): a locked entity's table must carry the version column.
-EVERY $e IN $scope.expectedTables WHERE $e.locked IS "true"
-THEN  $e.allColumnsPresent IS "true"
-  ELSE "locked entity's table is missing its version column; see ref"
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# lockingRealized = the entity's repository UPDATE guards on the read version and
-#   increments it (WHERE …version=… , version=version+1) AND marks the site with
-#   // MDE: optimistic-locking (a version column with no enforcement doesn't count).
-# This check (code layer): locking must be enforced in the repository, not just declared.
-EVERY $e IN $scope.expectedTables WHERE $e.locked IS "true"
-THEN  $e.lockingRealized IS "true"
-  ELSE "locked entity's repository UPDATE is not version-guarded/incrementing (WHERE …version=… , version=version+1), or is missing the // MDE: optimistic-locking marker — version column without enforcement; see ref"
-  ASK "For ${$e.entity}: does a stale-version update surface a CONFLICT end-to-end (service raises it, API returns 409 with current state, not a silent 200), and is there a conflict test proving a stale write is rejected?"
-```

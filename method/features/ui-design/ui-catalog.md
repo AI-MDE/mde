@@ -17,6 +17,10 @@ The **panel inventory** — one row **per panel**, so the whole UI is visible in
 page, its canvas, and each panel within it (source, purpose, services). A page with several
 panels has several rows; the page/route/canvas columns repeat.
 
+## Applicability
+
+Applies to applicable Page and interaction Design. The current Page meta-model remains authoritative; optional composition techniques extend its Design rather than replace its schema.
+
 ## Impact on ui-design
 
 `specs/design/ui-catalog.md` is a table with **one row per panel**:

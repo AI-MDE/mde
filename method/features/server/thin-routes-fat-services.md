@@ -16,6 +16,10 @@ default: n/a
 Keep business behavior in services/use-cases and data access in repositories — routes and UI
 handlers stay thin.
 
+## Applicability
+
+Applies to relevant application implementation and runtime contracts. Follow the selected stack and Architecture; examples do not mandate a framework, folder layout or unsupported tool.
+
 ## Impact on server
 
 Routes/controllers remain thin. Business logic belongs in service/use-case/domain logic, not

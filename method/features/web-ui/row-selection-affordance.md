@@ -12,8 +12,12 @@ default: on
 
 ## Purpose
 
-Soft guidance on how a list row is selected. This is **advice, not a rule** — there is no check
-and nothing fails a build over it. It exists to nudge generation away from redundant controls.
+Soft guidance on how a list row is selected. This is **advice, not a rule** — its review questions are advisory,
+and do not independently block acceptance. It exists to nudge generation away from redundant controls.
+
+## Applicability
+
+Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
 
 ## Impact on web-ui
 
@@ -28,8 +32,8 @@ when selecting a row is not obviously distinct from opening it, or the interacti
 separate "choose this one" step. **Left to the AI's judgment**; the method only advises the
 lighter, cue-driven default.
 
-This complements — it does not override — [[actionable-controls]] (controls must do something),
-[[reference-display]] (navigate/choose by display-label, not raw id), and [[stable-selectors]]
+This complements — it does not override — [actionable-controls](actionable-controls.md) (controls must do something),
+[reference-display](reference-display.md) (navigate/choose by display-label, not raw id), and [stable-selectors](stable-selectors.md)
 (selectable elements remain test/annotation-addressable whether the affordance is a row or a
 button).
 
@@ -39,4 +43,4 @@ button).
   states without adding a redundant per-row Select button? Where selection and opening are
   different operations, is their distinction clear and keyboard accessible?
   · evidence: Page Spec List action/relationship and rendered list behavior
-  · when: AI review at go / review app (advisory)
+  · when: AI or human review (advisory)

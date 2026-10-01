@@ -16,6 +16,10 @@ default: n/a
 Capability code depends on an application-owned interface; a dedicated adapter owns the vendor
 contract — so vendor types never leak into domain code.
 
+## Applicability
+
+Applies to an actual external integration in scope. Resolve the selected contract and mechanism in the owning Integration specification.
+
 ## Impact on integration
 
 Capability domain/services depend on an application-owned interface, while a **dedicated

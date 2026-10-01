@@ -19,6 +19,10 @@ model**, not of the UI — it is produced wherever an entity with a lifecycle is
 including backend-only work with no UI. Produced **where relevant** — only for entities that
 actually carry a lifecycle.
 
+## Applicability
+
+Applies to the relevant Requirements concepts in scope. The current Meta-model defines concept structure; keep unresolved questions and provenance in Work.
+
 ## Impact on business-requirements
 
 When business analysis defines or refines the entity model and an **in-scope entity declares a

@@ -35,16 +35,19 @@ Output paths above are suggested locations, not a replacement for the initiative
 ## Contributing Features
 
 - [business-transaction-analysis](../../features/business-requirements/business-transaction-analysis.md)
-- [semantic-references](../../features/method/semantic-references.md)
-- [required-operation-ui-coverage](../../features/testing/required-operation-ui-coverage.md)
+- [carbon-ui-profile](../../features/web-ui/carbon-ui-profile.md)
+- [live-page-navigation](../../features/web-ui/live-page-navigation.md)
+- [object-info-metadata](../../features/web-ui/object-info-metadata.md)
+- [operation-coverage](../../features/ui-shared/operation-coverage.md)
 - [page-composition](../../features/ui-design/page-composition.md)
 - [page-defaulting](../../features/ui-design/page-defaulting.md)
 - [page-spec](../../features/ui-design/page-spec.md)
+- [required-operation-ui-coverage](../../features/testing/required-operation-ui-coverage.md)
+- [single-tier-live-page](../../features/web-ui/single-tier-live-page.md)
 - [ui-catalog](../../features/ui-design/ui-catalog.md)
 - [ui-patterns](../../features/ui-design/ui-patterns.md)
-- [operation-coverage](../../features/ui-shared/operation-coverage.md)
-- [live-page-navigation](../../features/web-ui/live-page-navigation.md)
 
 ## Verification contract
 
 Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+

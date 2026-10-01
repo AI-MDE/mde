@@ -15,9 +15,13 @@ default: n/a
 Sequence views of key use cases — the boundaries that actually collaborate, request and
 response per step, with error/alternate paths marked. Views, never new sources of truth.
 
+## Applicability
+
+Applies where this structural or cross-cutting concern is relevant. An architectural technique is adopted explicitly in Specs; it does not override an existing Architecture or stack decision.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **ISO/IEC/IEEE 42010** — https://standards.ieee.org/ieee/42010/6846/
   - ARC-42010-05 (Produce architecture views)

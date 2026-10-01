@@ -19,6 +19,10 @@ domain/service code never issues raw queries or depends on the driver. This make
 data-access style explicit rather than implicit, and is what the persistence-integration test
 exercises.
 
+## Applicability
+
+Applies where this structural or cross-cutting concern is relevant. An architectural technique is adopted explicitly in Specs; it does not override an existing Architecture or stack decision.
+
 ## Impact on architecture
 
 Each capability that owns persistence exposes a **repository** (or equivalent data-access
@@ -48,21 +52,3 @@ repository against the **real** schema (see `persistence-integration-test`).
 - Does row↔domain mapping live in the repository (not leaked into services/UI)?
   · evidence: repository source
   · when: static
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# Layering smell (deterministic): a Service must not issue queries — SQL / the DB
-# driver belongs in the Repository. Match only genuine call sites, NOT bare uppercase
-# words (the trace header carries "update own profile" etc., which must not trip this):
-# a .query(/.execute( call, a pool/db handle, or an SQL keyword immediately opening a
-# quoted/template string. Iterates slices that actually have a Service file.
-# The RULE is stack-neutral — data access belongs in the Repository whatever the
-# language — so the idiom list names the query call sites of each stack MDE ships a
-# template for: Node (pool/db/client.query, .execute), Python (session.exec/execute,
-# cursor.fetchone/fetchall, select( from an ORM), .NET (ExecuteReader/ExecuteScalar/
-# ExecuteNonQuery, FromSql). Add a stack's form rather than leave it unexamined.
-EVERY $s IN $scope.serverSlices WHERE $s.hasService IS "true"
-THEN  $s.serviceFile.content NOT MATCHES "(\.(query|execute|exec)\(|\b(pool|db|client|session|conn|connection)\.(query|execute|exec)|\.(fetchone|fetchall|fetchmany)\(|\.(ExecuteReader|ExecuteScalar|ExecuteNonQuery|FromSql\w*)\(|(SELECT |INSERT INTO |DELETE FROM )[\"'`A-Za-z_])"
-  ELSE "Service issues SQL/DB queries — data access must live in the Repository, not the Service; see ref"
-```

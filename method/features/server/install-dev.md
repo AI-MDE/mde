@@ -19,6 +19,10 @@ clone to a working, testable app without undocumented manual steps. This is what
 makes the runtime checks (DB reachable, app starts, tests pass) actually runnable
 rather than perpetually deferred.
 
+## Applicability
+
+Applies to relevant application implementation and runtime contracts. Follow the selected stack and Architecture; examples do not mandate a framework, folder layout or unsupported tool.
+
 ## Impact on server
 
 The app ships an **`install-dev`** script (a committed script, or an `mde:` script
@@ -56,7 +60,7 @@ did not run; a log present but showing a non-zero exit or an error means the ste
 **failed** — either is a blocker, never a pass. `db-connect.log` in particular is
 the anchor: once it shows a live connection, the environment is **proven capable**,
 so any later `requires-environment` check in the same work may **not** be deferred
-for "no environment" (see [[persistence-integration-test]] and work.evaluate's
+for "no environment" (see [persistence-integration-test](../persistence/persistence-integration-test.md) and work.evaluate's
 deferral audit — a proven-capable runtime that defers executable checks is a defect).
 
 The script is **idempotent** (safe to re-run) and **reports blockers clearly**
@@ -64,6 +68,10 @@ The script is **idempotent** (safe to re-run) and **reports blockers clearly**
 proceeding on a broken environment. On a connection/auth failure it reports the
 exact connection it tried (host/port/db, never the password) and directs the user
 to fix `.env`, then re-run — it does not silently skip or defer.
+
+## Impact on dev-setup
+
+Verify the documented setup on the actual selected toolchain and required services. Capture failures and missing inputs; setup instructions alone do not prove readiness.
 
 ## Checks
 
@@ -100,61 +108,6 @@ to fix `.env`, then re-run — it does not silently skip or defer.
   · evidence: `db-connect.log` (live) cross-checked against `work/current/verification.md` deferrals
   · when: requires-environment
 
-Verification predicate (specification for a future collector; not executable):
-
-```text
-WHEN  $scope.installDev.dbInScope IS "true"
-THEN  $scope.installDev.dbConnectReal IS "true"
-  ELSE "install-dev: db-connect.log does not prove a REAL database round-trip — it is missing, empty, or only prints instructions (e.g. 'now run mde:install…') instead of opening a connection and running a trivial query (SELECT 1). A script that prints a to-do list is not a readiness check; connect for real and capture the round-trip."
-```
-
 The other five readiness stages carry the same obligation, each proven by its own witness.
 `*InScope` is true only when the work declares that log or one is on disk, so a work with no
 readiness stage is not failed for a stage it never claimed.
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# env-check.log must REPORT the resolved configuration (the connection target, ports, the
-# variables that were found) — not tell the reader to go and set them.
-WHEN  $scope.readiness.envCheckInScope IS "true"
-THEN  $scope.readiness.envCheckReal IS "true"
-  ELSE "install-dev: env-check.log does not show resolved configuration — it is empty, shows an error, or only prints instructions to set variables. The log must report what was actually resolved (host/port/db, ports, the variables found — never the password)."
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# migrate.log must show a migration APPLIED (or a genuine "already up to date"). A log that
-# only lists PENDING migrations proves the opposite of what it is offered as evidence for.
-WHEN  $scope.readiness.migrateInScope IS "true"
-THEN  $scope.readiness.migrateReal IS "true"
-  ELSE "install-dev: migrate.log does not show migrations applying to completion — it is empty, shows a failure, or only lists pending migrations. The log must show the migrate operation running to completion (or a real 'already up to date'), exit 0."
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# health.log must contain the RESPONSE, not merely that a request was sent.
-WHEN  $scope.readiness.healthInScope IS "true"
-THEN  $scope.readiness.healthReal IS "true"
-  ELSE "install-dev: health.log does not show a health round-trip answering — it is empty, shows an error, or records only that a request was made. The log must show /__mde/health returning status pass with the matching app name."
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-WHEN  $scope.readiness.smokeInScope IS "true"
-THEN  $scope.readiness.smokeReal IS "true"
-  ELSE "install-dev: smoke.log does not show the smoke test running against the live app — it is empty, shows a failure, or prints instructions instead of a request/response. The log must show the smoke test executing and exiting 0."
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# teardown closes the loop: what was started was stopped. A missing teardown leaves the
-# next run fighting for ports, and "it was running" is not evidence it was cleaned up.
-WHEN  $scope.readiness.teardownInScope IS "true"
-THEN  $scope.readiness.teardownReal IS "true"
-  ELSE "install-dev: teardown.log does not show the started processes being stopped — it is empty, shows a failure, or only prints instructions. The log must show mde:kill freeing the app's ports."
-```

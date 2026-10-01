@@ -16,9 +16,13 @@ default: n/a
 Every in-scope external system has a non-placeholder contract+adapter design recording how the
 app integrates with it.
 
+## Applicability
+
+Applies to an actual external integration in scope. Resolve the selected contract and mechanism in the owning Integration specification.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **arc42** — https://arc42.org/overview
   - ARC42-03 (Context and scope)

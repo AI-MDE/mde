@@ -15,6 +15,10 @@ default: n/a
 External calls never block forever and never commit secrets — timeouts are explicit and secrets
 are externalized.
 
+## Applicability
+
+Applies to an actual external integration in scope. Resolve the selected contract and mechanism in the owning Integration specification.
+
 ## Impact on integration
 
 Committed source contains **no secrets** (secrets externalized), and external calls have

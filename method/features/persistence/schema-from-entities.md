@@ -16,6 +16,10 @@ default: n/a
 Persistence reflects the entity model without making entities artificially owned by one
 capability — schema follows the confirmed entities, not the other way around.
 
+## Applicability
+
+Applies to persisted concepts and selected persistence concerns in scope. Object-specific selections belong to their owning concepts; Design chooses the realization within Architecture.
+
 ## Impact on persistence
 
 Schema/migrations follow the confirmed entity model + each entity's `## Storage View`. Entities
@@ -40,25 +44,3 @@ The schema is the realization of the `## Storage View` recorded during design (s
 - Do APIs/services avoid leaking raw database details unnecessarily?
   · evidence: repository/service boundaries
   · when: static
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# expectedTables = one entry per entity the work touched that declares a Storage View.
-# tableExists = the migration creates a table with the entity's Storage-View table name.
-# This check: every entity's table must exist in the migration (schema follows the spec).
-EVERY $e IN $scope.expectedTables
-THEN  $e.tableExists IS "true"
-  ELSE "entity has a Storage View but the migration creates no matching table — schema not derived from the entity; see ref"
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# allColumnsPresent = every column the entity's Storage View lists appears in its
-#   create-table body. (missingColumns names the ones that don't.)
-# This check: the table must have every declared column, not just exist.
-EVERY $e IN $scope.expectedTables WHERE $e.tableExists IS "true"
-THEN  $e.allColumnsPresent IS "true"
-  ELSE "migration table is missing columns the entity's Storage View declares; see ref (missingColumns)"
-```

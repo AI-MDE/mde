@@ -15,6 +15,10 @@ default: n/a
 Foreign keys, constraints, and audit/history fields are deliberate and aligned with design —
 not accidental.
 
+## Applicability
+
+Applies to persisted concepts and selected persistence concerns in scope. Object-specific selections belong to their owning concepts; Design chooses the realization within Architecture.
+
 ## Impact on persistence
 
 Foreign keys/constraints are deliberate and aligned with the design model. Audit/history fields

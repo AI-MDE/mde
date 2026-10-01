@@ -4,8 +4,9 @@ id: audit-history
 title: Audit history
 origin: mde
 impacts:
-  - persistence
   - persistence-design
+  - persistence
+  - server
 default: n/a
 ---
 
@@ -16,6 +17,10 @@ default: n/a
 When the business needs to know **who changed what, when** (and optionally the before/after),
 the entity carries audit fields and/or a history trail — deliberately, per the design, not as
 an accidental side effect.
+
+## Applicability
+
+Applies to persisted concepts and selected persistence concerns in scope. Object-specific selections belong to their owning concepts; Design chooses the realization within Architecture.
 
 ## Impact on persistence-design
 
@@ -51,26 +56,3 @@ repository update (the mutation path) sets `updated_at`/`updated_by` (and insert
 `created_*`), and the site carries the inline marker `// MDE: audit-history — …` (see
 `source-trace-header`). A `created_at` column that no write populates is a dead column, not
 auditing.
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# audited = the entity's spec declares the Audit aspect.
-# allColumnsPresent = the migration table has every Storage-View column (incl. audit).
-# This check (schema layer): an audited entity's table must carry the audit columns.
-EVERY $e IN $scope.expectedTables WHERE $e.audited IS "true"
-THEN  $e.allColumnsPresent IS "true"
-  ELSE "audited entity's table is missing declared audit columns (created_at/updated_at/by); see ref"
-```
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# auditRealized = the entity's repository actually WRITES the audit fields on update
-#   AND marks the site with // MDE: audit-history (column present but never written = dead).
-# This check (code layer): auditing must be implemented, not just have columns.
-EVERY $e IN $scope.expectedTables WHERE $e.audited IS "true"
-THEN  $e.auditRealized IS "true"
-  ELSE "audited entity has audit columns but its repository does not set them on the mutation path (or is missing the // MDE: audit-history marker) — dead audit columns; see ref"
-  ASK "For ${$e.entity}: is the audit write on the UNBYPASSABLE mutation path (trigger/repository/service, not optional), and are audit rows not editable through the app?"
-```

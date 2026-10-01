@@ -41,18 +41,20 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 ## Contributing Features
 
+- [annotations](../../features/prototyping/annotations.md)
 - [authentication](../../features/architecture/authentication.md)
 - [business-event-recording](../../features/architecture/business-event-recording.md)
-- [production-runtime](../../features/deployment/production-runtime.md)
-- [contract-and-failure-tests](../../features/integration/contract-and-failure-tests.md)
-- [data-conversion](../../features/integration/data-conversion.md)
-- [persistence-integration-test](../../features/persistence/persistence-integration-test.md)
-- [annotations](../../features/prototyping/annotations.md)
 - [captured-command-output](../../features/testing/captured-command-output.md)
+- [contract-and-failure-tests](../../features/integration/contract-and-failure-tests.md)
 - [coverage-threshold](../../features/testing/coverage-threshold.md)
+- [data-conversion](../../features/integration/data-conversion.md)
 - [dependency-resolution](../../features/testing/dependency-resolution.md)
 - [gherkin-traceability](../../features/testing/gherkin-traceability.md)
+- [operation-coverage](../../features/ui-shared/operation-coverage.md)
+- [persistence-integration-test](../../features/persistence/persistence-integration-test.md)
+- [production-runtime](../../features/deployment/production-runtime.md)
 - [required-operation-ui-coverage](../../features/testing/required-operation-ui-coverage.md)
+- [stable-selectors](../../features/web-ui/stable-selectors.md)
 - [static-vs-executable-classification](../../features/testing/static-vs-executable-classification.md)
 - [test-correlation-id](../../features/testing/test-correlation-id.md)
 - [test-scenarios](../../features/testing/test-scenarios.md)
@@ -60,9 +62,9 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [ui-screenshots](../../features/testing/ui-screenshots.md)
 - [use-case-execution-report](../../features/testing/use-case-execution-report.md)
 - [use-case-step-adapter](../../features/testing/use-case-step-adapter.md)
-- [operation-coverage](../../features/ui-shared/operation-coverage.md)
-- [stable-selectors](../../features/web-ui/stable-selectors.md)
+- [versioned-migrations](../../features/persistence/versioned-migrations.md)
 
 ## Verification contract
 
 Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+

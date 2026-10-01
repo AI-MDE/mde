@@ -1,34 +1,36 @@
 ---
 type: feature
 id: meaningful-seed-data
-title: Meaningful seed data
+title: Meaningful sample and seed data
 origin: mde
 impacts:
   - persistence
+  - application-design
 default: n/a
 ---
 
-# Meaningful seed data
+# Meaningful sample and seed data
 
 ## Purpose
 
-Seed data is the **single dataset** the application is demonstrated and tested against — the one
-source other capabilities consume (projected into fake-API JSON, rendered on listing pages). This
-capability **owns** what that dataset is and how much of it there is; other capabilities only say
-how to *use* it.
+Provide coherent fictional records that make design, prototyping and verification useful.
+
+## Applicability
+
+Applies to persisted concepts and selected persistence concerns in scope. Object-specific selections belong to their owning concepts; Design chooses the realization within Architecture.
+
 
 ## Impact on persistence
 
-Seed data (`db/seeds/*`) is **meaningful** and **conforms to the physical model** (Storage Views,
-enums); governed values come from the model, only free-text is fabricated. It carries a
-**realistic volume**: at least the configured `minRecords` floor (**default 30**) per primary
-entity, so listing/filter/sort/paging are meaningful downstream. Set
-`capabilitySettings.meaningful-seed-data.minRecords` in `specs/design/mde-policy.md` to override
-for this application. Generated from the model — never hand-authored row by row.
+Use the selected sample/seed location and repeatable loading mechanism. Preserve relationships, governed values and relevant business constraints; use readable fictional names and enough connected records to demonstrate the scope. Keep invalid rejection inputs separate from valid demo data. Seed loading must not replace unrelated operational records.
+
+## Impact on application-design
+
+Create sample records during Design even before a database or UI exists. Keep the sample representation aligned with the model and reuse it across previews and tests where appropriate. Authoring or generation are both valid techniques; no fake-API projection pipeline is mandatory.
 
 ## Checks
 
-- Is seed data meaningful, conforming to the physical model, with at least the configured
-  `minRecords` floor (default 30) per primary entity?
-  · evidence: `db/seeds/*` vs. Storage Views + per-entity row counts
-  · when: static
+- Do records demonstrate normal and boundary behavior with valid relationships?
+- Are labels meaningful rather than placeholder technical IDs?
+- Are invalid test inputs and operational data kept separate?
+- Is loading/reset repeatable and aligned with current Specs?

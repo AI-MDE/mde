@@ -22,6 +22,10 @@ Acknowledge, or Reopen when that action completes a scoped business review or de
 Spec declares which model applies; the method does not force every transition through a generic
 Save.
 
+## Applicability
+
+Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
+
 ## What counts as a lifecycle transition
 
 An entity operation whose `kind` is `lifecycle`, with valid transitions, guards, consequences,
@@ -47,7 +51,7 @@ The rendering follows the business semantics:
   confirmation. It is terminal only for its declared panel context, not the whole page.
 
 In both cases, the action targets the exact inline, selected, routed, draft, modal, or checked
-record context defined by [[page-composition]]. It never falls back to a first/default record.
+record context defined by [page-composition](../ui-design/page-composition.md). It never falls back to a first/default record.
 Abandoning the active context discards the proposed transition and leaves Current State unchanged.
 Where the entity is versioned, the committing action carries the version and handles conflicts.
 
@@ -56,7 +60,7 @@ Where the entity is versioned, the committing action carries the version and han
 - Does every lifecycle change appear through a `StateTransition` subpanel showing Current State,
   valid New State/Decision, Impact, and Rules before commit?
   · evidence: Page Spec panel/subpanel/action and rendered page
-  · when: static + AI review at go / review app
+  · when: static + AI or human review
 
 - Does the transition offer only outcomes reachable from the current state, with guards and
   consequences drawn from the entity lifecycle and operation specifications?
@@ -66,7 +70,7 @@ Where the entity is versioned, the committing action carries the version and han
 - Does the committing action use the appropriate declared model—record Save for edit-with-state,
   or a named terminal action for a scoped lifecycle decision—without duplicating both paths?
   · evidence: Page Spec action and handler/API behavior
-  · when: static + AI review at go / review app
+  · when: static + AI or human review
 
 - Is the action bound to the exact panel target and terminal scope, with required selection,
   permissions, validation, confirmation, persistence, and optimistic version handling?

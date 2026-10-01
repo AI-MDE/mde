@@ -15,6 +15,10 @@ default: n/a
 A UI-bearing app ships one consolidated, whole-system manual an end user reads to operate the
 application — distinct from the per-use-case walkthroughs, which each trace a single actor path.
 
+## Applicability
+
+Applies to documentation and evidence relevant to the requested scope. Durable application meaning belongs in Specs; execution findings and evidence belong in Work or configured reports.
+
 ## Impact on documentation
 
 When the UI is in scope, the app ships **one consolidated user guide** at

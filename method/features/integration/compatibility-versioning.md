@@ -15,9 +15,13 @@ default: n/a
 Contract versioning and compatibility behavior are defined — so an external contract change
 doesn't silently break the integration.
 
+## Applicability
+
+Applies to an actual external integration in scope. Resolve the selected contract and mechanism in the owning Integration specification.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **AsyncAPI** — https://www.asyncapi.com/docs/reference/specification/latest
   - EVT-ASYNC-08 (Compatibility and versioning)

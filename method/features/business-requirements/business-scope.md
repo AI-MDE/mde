@@ -15,9 +15,13 @@ default: n/a
 Capture what the business needs at a business level, clearly enough to drive design, page
 specs, use cases, rules, prototypes, implementation, and tests.
 
+## Applicability
+
+Applies to the relevant Requirements concepts in scope. The current Meta-model defines concept structure; keep unresolved questions and provenance in Work.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **arc42** — https://arc42.org/overview
   - ARC42-03 (Context and scope)

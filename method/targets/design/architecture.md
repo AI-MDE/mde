@@ -29,28 +29,28 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 ## Contributing Features
 
-- [capability-api-boundary](../../features/api/capability-api-boundary.md)
+- [adapter-isolation](../../features/integration/adapter-isolation.md)
 - [architecture-design](../../features/application-design/architecture-design.md)
 - [architecture-diagram](../../features/architecture/architecture-diagram.md)
 - [authentication](../../features/architecture/authentication.md)
 - [business-event-recording](../../features/architecture/business-event-recording.md)
+- [capability-api-boundary](../../features/api/capability-api-boundary.md)
 - [capability-slices](../../features/architecture/capability-slices.md)
+- [capability-vertical-slices](../../features/server/capability-vertical-slices.md)
 - [context-propagation](../../features/architecture/context-propagation.md)
 - [cross-cutting-concerns](../../features/architecture/cross-cutting-concerns.md)
+- [data-conversion](../../features/integration/data-conversion.md)
+- [entity-operations-and-access](../../features/business-requirements/entity-operations-and-access.md)
 - [interaction-diagrams](../../features/architecture/interaction-diagrams.md)
 - [layering-boundaries](../../features/architecture/layering-boundaries.md)
+- [logging](../../features/server/logging.md)
+- [production-runtime](../../features/deployment/production-runtime.md)
 - [repository-pattern](../../features/architecture/repository-pattern.md)
 - [shared-access-enforcer](../../features/architecture/shared-access-enforcer.md)
 - [transaction-boundaries](../../features/architecture/transaction-boundaries.md)
 - [user-identity](../../features/architecture/user-identity.md)
-- [entity-operations-and-access](../../features/business-requirements/entity-operations-and-access.md)
-- [production-runtime](../../features/deployment/production-runtime.md)
-- [adapter-isolation](../../features/integration/adapter-isolation.md)
-- [data-conversion](../../features/integration/data-conversion.md)
-- [semantic-references](../../features/method/semantic-references.md)
-- [capability-vertical-slices](../../features/server/capability-vertical-slices.md)
-- [logging](../../features/server/logging.md)
 
 ## Verification contract
 
 Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+

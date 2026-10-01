@@ -15,9 +15,13 @@ default: n/a
 Organize source by capability/vertical slice — each capability owns its layers, with shared
 modules factored out.
 
+## Applicability
+
+Applies where this structural or cross-cutting concern is relevant. An architectural technique is adopted explicitly in Specs; it does not override an existing Architecture or stack decision.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **arc42** — https://arc42.org/overview
   - ARC42-05 (Building-block view)

@@ -17,9 +17,13 @@ but nothing machine-readable describes them app-wide. A governed, generated `ope
 single machine-readable contract — for client generation, documentation, and conformance testing —
 derived from the real routes rather than hand-maintained prose that drifts from the code.
 
+## Applicability
+
+Applies to exposed API operations and their contracts. Resolve protocols, error conventions and implementation techniques through the selected Architecture and API Design.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **OpenAPI** — https://spec.openapis.org/oas/v3.2.0.html
   - API-OAS-07 (Machine-readable OpenAPI artifact)
@@ -70,15 +74,3 @@ passes review, the implementation drifts from it, and nothing fails.
   requests/responses match the declared schemas)?
   · evidence: contract-test run + captured output
   · when: requires-environment
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# expectedOperations = every operation declared in the entity specs, CRUD and lifecycle.
-# openApiDeclared = the generated openapi.yaml declares a path+method for this operation
-#   (derived from its marked route, same trace-join as capability-api-boundary).
-# This check: every implemented operation must appear in the machine-readable contract.
-EVERY $op IN $scope.expectedOperations WHERE $op.routeMarked IS "true"
-THEN  $op.openApiDeclared IS "true"
-  ELSE "operation has a route but no matching openapi.yaml entry — the machine-readable contract is out of date; regenerate it from the routes; see ref"
-```

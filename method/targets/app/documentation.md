@@ -35,22 +35,22 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 ## Contributing Features
 
-- [production-runtime](../../features/deployment/production-runtime.md)
 - [capability-docs](../../features/documentation/capability-docs.md)
+- [capability-vertical-slices](../../features/server/capability-vertical-slices.md)
 - [change-rationale](../../features/documentation/change-rationale.md)
 - [changelog](../../features/documentation/changelog.md)
 - [code-coverage-matrix](../../features/documentation/code-coverage-matrix.md)
+- [data-conversion](../../features/integration/data-conversion.md)
 - [erd-diagram](../../features/documentation/erd-diagram.md)
 - [evidence-attachment](../../features/documentation/evidence-attachment.md)
 - [navigation-diagram](../../features/documentation/navigation-diagram.md)
 - [operator-guide](../../features/documentation/operator-guide.md)
+- [production-runtime](../../features/deployment/production-runtime.md)
 - [release-notes](../../features/documentation/release-notes.md)
 - [stale-doc-detection](../../features/documentation/stale-doc-detection.md)
 - [user-guide](../../features/documentation/user-guide.md)
-- [data-conversion](../../features/integration/data-conversion.md)
-- [semantic-references](../../features/method/semantic-references.md)
-- [capability-vertical-slices](../../features/server/capability-vertical-slices.md)
 
 ## Verification contract
 
 Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+

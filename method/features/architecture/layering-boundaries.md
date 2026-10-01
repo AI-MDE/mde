@@ -16,9 +16,13 @@ default: n/a
 Keep capability internals private and concerns layered, so cross-capability coupling only
 happens through APIs/interfaces.
 
+## Applicability
+
+Applies where this structural or cross-cutting concern is relevant. An architectural technique is adopted explicitly in Specs; it does not override an existing Architecture or stack decision.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **arc42** — https://arc42.org/overview
   - ARC42-05 (Building-block view)
@@ -47,16 +51,3 @@ repositories, validation at boundaries (see `thin-routes-fat-services`, `boundar
   persistence)?
   · evidence: source layering
   · when: static
-
-Verification predicate (specification for a future collector; not executable):
-
-```text
-# Boundary smell (deterministic): a capability slice must not import another slice's
-# internals — capabilities talk through APIs/interfaces, not by reaching into a
-# sibling's files. `$scope.crossSliceImports` is the (model-computed) set of server
-# files that import a KNOWN sibling slice's dir; every member is a violation, so the
-# THEN is unsatisfiable and each is reported (ref = the offending file).
-EVERY $f IN $scope.crossSliceImports
-THEN  $f.slice IS ""
-  ELSE "server file imports another capability slice's internals — cross-slice coupling; communicate through an API/interface instead; see ref"
-```

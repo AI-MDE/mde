@@ -18,12 +18,16 @@ the project's **ubiquitous language** in one place: what each term means, in bus
 its synonyms and any terms it must not be confused with.
 
 The glossary is also the human-readable companion to the machine references of
-[[semantic-references]]: the domain terms that `{{kind:slug}}` tags point at are the terms the
+[semantic-references](../method/semantic-references.md): the domain terms that `{{kind:slug}}` tags point at are the terms the
 glossary defines.
+
+## Applicability
+
+Applies to the relevant Requirements concepts in scope. The current Meta-model defines concept structure; keep unresolved questions and provenance in Work.
 
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **arc42** — https://arc42.org/overview
   - ARC42-12 (Architecture glossary)

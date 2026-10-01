@@ -5,8 +5,8 @@ title: Business transaction analysis
 origin: mde
 impacts:
   - business-requirements
-  - ui-design
   - api-design
+  - ui-design
 default: n/a
 ---
 
@@ -24,6 +24,10 @@ examples — belong to the **use-case realization in design**, not the business 
 
 A structurally complete use case is still defective when its trigger disappears from the main
 flow or its outcome only says that a record was created without explaining the business result.
+
+## Applicability
+
+Applies to the relevant Requirements concepts in scope. The current Meta-model defines concept structure; keep unresolved questions and provenance in Work.
 
 ## Impact on business-requirements
 
@@ -114,6 +118,14 @@ executable examples are added in the design realization, not here.
 For example, *"the candidate has only 40% available against a 60% demand"* becomes a test
 condition whose expected result is *"a 40% assignment is created and the demand remains open for
 20%"* — a business outcome, stated without API/table mechanics.
+
+## Impact on api-design
+
+Use the analyzed transaction outcomes and actor authority to design operation contracts, preserving business meaning and error outcomes.
+
+## Impact on ui-design
+
+Choose interactions that realize the transaction and expose its required decisions and outcomes; do not invent business policy to suit a layout.
 
 ## Checks
 

@@ -12,13 +12,17 @@ default: n/a
 
 ## Purpose
 
-Enforce **RULE-CORE-001 "Commands are target-agnostic"** with an actual check, not just prose.
+Enforce **the applicable owning contract "Commands are target-agnostic"** with an actual check, not just prose.
 A command profile (`method/commands/*.md`) must operate over *whatever targets are loaded* —
 it must never name or enumerate a specific target, feature, or target-mandated artifact, nor
 hardcode a gate that belongs in a feature. The *what/when* lives in features (tagged to a
 target); the command runs it generically. If a method change adds behaviour by editing a command,
 that is the wrong file — the behaviour belongs in a feature whose target the command already
 iterates.
+
+## Applicability
+
+Applies to maintenance of the Method itself. This is engineering guidance, not an application behavior requirement or an independently imposed gate.
 
 ## Impact on method-change
 
@@ -34,7 +38,7 @@ the command defer to the loaded targets instead.
 - For every command file this work changed, is it free of target/feature/artifact-specific
   logic — it iterates the loaded targets and defers *which artifacts/checks/gates* to them, naming
   no specific target, feature, diagram, or required-artifact list?
-  · evidence: the changed `commands/*.md` vs. RULE-CORE-001 "Commands are target-agnostic"
+  · evidence: the changed `commands/*.md` vs. the applicable owning contract "Commands are target-agnostic"
   · when: static
 - Was any new required artifact / check / gate added as a **feature** (tagged to a target),
   rather than as inline command text?

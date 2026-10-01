@@ -15,9 +15,13 @@ default: n/a
 Every design artifact must trace back to business specs (capability, entity, use case, or
 rule) — design is the bridge, not a new source of truth.
 
+## Applicability
+
+Applies to the scoped application design concerns. Reuse resolved decisions and the current Meta-model; do not require a separate artifact where the owning concept already records the design.
+
 ## External Standards
 
-_Documentation only — traceability to external standards for review context. This section is_
+External standards are background references, not a declaration of compliance.
 
 - **ISO/IEC/IEEE 42010** — https://standards.ieee.org/ieee/42010/6846/
   - ARC-42010-09 (Maintain correspondence between views)

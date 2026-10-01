@@ -49,16 +49,16 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [capability-definition](../../features/business-requirements/capability-definition.md)
 - [entity-model](../../features/business-requirements/entity-model.md)
 - [entity-operations-and-access](../../features/business-requirements/entity-operations-and-access.md)
+- [erd-diagram](../../features/documentation/erd-diagram.md)
 - [glossary](../../features/business-requirements/glossary.md)
+- [governed-values-from-specs](../../features/web-ui/governed-values-from-specs.md)
 - [open-questions-tracking](../../features/business-requirements/open-questions-tracking.md)
 - [state-transition-diagram](../../features/business-requirements/state-transition-diagram.md)
 - [use-case-behavior-diagram](../../features/business-requirements/use-case-behavior-diagram.md)
 - [use-case-catalogue](../../features/business-requirements/use-case-catalogue.md)
 - [usecase-actor-diagram](../../features/business-requirements/usecase-actor-diagram.md)
-- [erd-diagram](../../features/documentation/erd-diagram.md)
-- [semantic-references](../../features/method/semantic-references.md)
-- [governed-values-from-specs](../../features/web-ui/governed-values-from-specs.md)
 
 ## Verification contract
 
 Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+

@@ -15,6 +15,10 @@ default: n/a
 Retries and replays are safe — through idempotency or explicit duplicate detection — and
 timeout/consistency/recovery behavior is defined.
 
+## Applicability
+
+Applies to an actual external integration in scope. Resolve the selected contract and mechanism in the owning Integration specification.
+
 ## Impact on integration
 
 Retries/replays are safe through idempotency or explicit duplicate detection and

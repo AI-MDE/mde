@@ -27,9 +27,8 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 ## Contributing Features
 
-- [entity-model](../../features/business-requirements/entity-model.md)
-- [semantic-references](../../features/method/semantic-references.md)
 - [audit-history](../../features/persistence/audit-history.md)
+- [entity-model](../../features/business-requirements/entity-model.md)
 - [optimistic-locking](../../features/persistence/optimistic-locking.md)
 - [schema-from-entities](../../features/persistence/schema-from-entities.md)
 - [storage-view-model](../../features/persistence/storage-view-model.md)
@@ -37,3 +36,4 @@ Output paths above are suggested locations, not a replacement for the initiative
 ## Verification contract
 
 Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+

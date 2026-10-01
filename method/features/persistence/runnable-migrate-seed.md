@@ -15,6 +15,10 @@ default: n/a
 Migrations and seeds must be **runnable through the project**, not just present as files — a
 fresh clone can apply them with the project's own tooling. Orphaned SQL is a defect.
 
+## Applicability
+
+Applies to persisted concepts and selected persistence concerns in scope. Object-specific selections belong to their owning concepts; Design chooses the realization within Architecture.
+
 ## Impact on persistence
 
 A work introducing persistence adds: `package.json` scripts (or stack equivalent) to apply the
