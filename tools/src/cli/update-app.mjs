@@ -16,7 +16,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { resolveMdeDirectory } from '../paths.mjs';
 import {
-  frameworkVersion, haveGit, currentWorkMdContents, questionsMdContents, specsReadmeContents, statusMdContents, evidencePackageContents, findingsMdContents,
+  frameworkVersion, haveGit, currentWorkMdContents, questionsMdContents, specsReadmeContents, statusMdContents, evidencePackageContents, findingsMdContents, strategyLine,
 } from './app-scaffold.mjs';
 import { hashFile, listMethodFiles, readBaseline, writeBaseline, methodVersion } from './method-baseline.mjs';
 
@@ -24,6 +24,10 @@ export const UPDATE_AI_PROMPT = 'MDE method has been updated; read method/CHANGE
 const GIT_TIMEOUT_MS = 10_000;
 
 const posix = (p) => p.split(path.sep).join('/');
+// The Method used to ship one Strategy file per rigor; Work linked one of them. Now there is one
+// Strategy (strategy/) and Work records the rigor.
+const OLD_STRATEGY_LINK = /\[[^\]]*\]\(([^)]*?)defaults\/strategies\/([a-z][a-z0-9-]*)\.md\)/;
+const newStrategyLink = (_match, prefix, rigor) => `[Strategy](${prefix}strategy/README.md), rigor: **${rigor}**`;
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
 const toFsPath = (base, rel) => path.join(base, ...rel.split('/'));
 const write = (file, contents) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, contents); };
@@ -75,23 +79,40 @@ export function planMethodUpdate(localDir, canonicalDir, baseline) {
     const ranked = candidates.map((c) => [shared(c), c]).sort((a, b) => b[0] - a[0]);
     return ranked.length === 1 || ranked[0][0] > ranked[1][0] ? ranked[0][1] : null;
   };
-  const gone = groupById([...local].filter((rel) => !upstream.has(rel)));
-  for (const [id, targets] of groupById(plan.added)) {
-    if (targets.length !== 1 || !gone.has(id)) continue;
-    const to = targets[0];
-    const from = closest(to, gone.get(id));
-    if (!from) continue;
+  const pair = (from, to) => {
     const localHash = hashFile(toFsPath(localDir, from));
     const unchanged = (base?.[from] !== undefined && localHash === base[from]) || localHash === hashFile(toFsPath(canonicalDir, to));
     (unchanged ? plan.moved : plan.movedChanged).push({ from, to });
     plan.added.splice(plan.added.indexOf(to), 1);
     const r = plan.removedUpstream.indexOf(from);
     if (r >= 0) plan.removedUpstream.splice(r, 1);
+  };
+  const isGone = (rel) => local.has(rel) && !upstream.has(rel);
+  // Whole folders MDE moved: matched by path, whatever the file type.
+  for (const to of [...plan.added]) {
+    const move = FOLDER_MOVES.find(([, newPrefix]) => to.startsWith(newPrefix));
+    const from = move && `${move[0]}${to.slice(move[1].length)}`;
+    if (from && isGone(from)) pair(from, to);
+  }
+  // Single definitions MDE moved: matched by type id.
+  const gone = groupById([...local].filter((rel) => isGone(rel) && !plan.moved.some((m) => m.from === rel) && !plan.movedChanged.some((m) => m.from === rel)));
+  for (const [id, targets] of groupById(plan.added)) {
+    if (targets.length !== 1 || !gone.has(id)) continue;
+    const to = targets[0];
+    const from = closest(to, gone.get(id));
+    if (from) pair(from, to);
   }
   return plan;
 }
 
 // The type id a Markdown definition stands for: its filename, or for a folder README the folder name.
+// Folders the Method moved, [old prefix, new prefix], relative to method/. Files in them are paired
+// by path, so a moved file never shows up as one removed and one added.
+const FOLDER_MOVES = [
+  ['defaults/architecture/', 'architecture/'],
+  ['defaults/stacks/', 'stacks/'],
+];
+
 function typeIdOf(rel) {
   if (!rel.endsWith('.md')) return null;
   const parts = rel.split('/');
@@ -128,15 +149,25 @@ function planLayout(project, manifest) {
         apply() {
           let text = fs.readFileSync(legacy, 'utf8');
           text = text.replace(/\]\(\.\.\//g, '](../../'); // one directory deeper now
+          text = text.replace(OLD_STRATEGY_LINK, newStrategyLink);
           if (!/^---\s*\r?\n/.test(text)) text = `---\ntype: current-work\n---\n\n${text}`;
           write(readme, text);
           fs.rmSync(legacy);
         },
       });
     } else {
-      const link = isFile(path.join(workDir, 'strategy.md')) ? '[Strategy](../strategy.md)' : 'No Strategy selected.';
+      const link = isFile(path.join(workDir, 'strategy.md')) ? '[Strategy](../strategy.md)' : strategyLine(null);
       actions.push({ kind: 'create', path: relOf(readme), apply() { write(readme, currentWorkMdContents(link)); } });
     }
+  }
+  // The Method used to ship one Strategy file per rigor (defaults/strategies/soft.md, strong.md);
+  // now there is one Strategy (strategy/) and Work records the rigor. Rewrite the old link.
+  // (An older work/current.md gets the same rewrite as it is moved, above.)
+  if (isFile(readme) && OLD_STRATEGY_LINK.test(fs.readFileSync(readme, 'utf8'))) {
+    actions.push({
+      kind: 'update', path: relOf(readme), note: 'links the Strategy and records its rigor',
+      apply() { write(readme, fs.readFileSync(readme, 'utf8').replace(OLD_STRATEGY_LINK, newStrategyLink)); },
+    });
   }
   const status = path.join(workDir, 'current', 'status.md');
   if (!isFile(status)) actions.push({ kind: 'create', path: relOf(status), apply() { write(status, statusMdContents()); } });

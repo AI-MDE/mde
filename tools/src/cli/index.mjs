@@ -175,15 +175,15 @@ async function cmdInitApp(opts) {
     requirements = await promptRequirements(opts.nonInteractive);
     goal = await promptGoal(name, opts.nonInteractive);
 
-    const strategyResult = await pickFromCatalog('strategy', 'mde/method/defaults/strategies/', strategies, opts.strategy, opts.nonInteractive, 'Decide later (no Strategy selected yet)');
+    const strategyResult = await pickFromCatalog('strategy', 'mde/method/strategy/README.md, rigor', strategies, opts.strategy, opts.nonInteractive, 'Decide later (no rigor chosen yet)');
     if (!strategyResult.ok) return 1;
     strategy = strategyResult.value;
 
-    const architectureResult = await pickFromCatalog('architecture', 'mde/method/defaults/architectures/', architectures, opts.architecture, opts.nonInteractive, 'Decide later');
+    const architectureResult = await pickFromCatalog('architecture', 'mde/method/architecture/', architectures, opts.architecture, opts.nonInteractive, 'Decide later');
     if (!architectureResult.ok) return 1;
     architecture = architectureResult.value;
 
-    const stackResult = await pickFromCatalog('stack', 'mde/method/defaults/stacks/', stacks, opts.stack, opts.nonInteractive, 'Decide later');
+    const stackResult = await pickFromCatalog('stack', 'mde/method/stacks/', stacks, opts.stack, opts.nonInteractive, 'Decide later');
     if (!stackResult.ok) return 1;
     stack = stackResult.value;
 
@@ -350,13 +350,13 @@ workbench launches the initiative's UI; an uninitialized folder opens the setup 
 --mode knowledge opens Specs and Workbench editing without application persistence or CRUD execution. The default is execution, which loads its runtime plugin only when requested.
 
 --stack selects one of:
-${stacks.length ? stacks.map((s) => `  ${s.id}${s.default ? ' (recommended)' : ''}${s.description ? ` — ${s.description}` : ''}`).join('\n') : '  (no presets found under mde/method/defaults/stacks/)'}
+${stacks.length ? stacks.map((s) => `  ${s.id}${s.default ? ' (recommended)' : ''}${s.description ? ` — ${s.description}` : ''}`).join('\n') : '  (no presets found under mde/method/stacks/)'}
 
---strategy selects one of:
-${strategies.length ? strategies.map((s) => `  ${s.id}${s.description ? ` — ${s.description}` : ''}`).join('\n') : '  (no presets found under mde/method/defaults/strategies/)'}
+--strategy chooses the Strategy's rigor (method/strategy/):
+${strategies.length ? strategies.map((s) => `  ${s.id}${s.description ? ` — ${s.description}` : ''}`).join('\n') : '  (no rigor levels found in mde/method/strategy/README.md)'}
 
 --architecture selects one of:
-${architectures.length ? architectures.map((a) => `  ${a.id}${a.default ? ' (recommended)' : ''}${a.description ? ` — ${a.description}` : ''}`).join('\n') : '  (no presets found under mde/method/defaults/architectures/)'}
+${architectures.length ? architectures.map((a) => `  ${a.id}${a.default ? ' (recommended)' : ''}${a.description ? ` — ${a.description}` : ''}`).join('\n') : '  (no architectures found under mde/method/architecture/)'}
 `;
 }
 

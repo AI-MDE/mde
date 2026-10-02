@@ -2,6 +2,14 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.15 — Architectures and stacks come from `method/architecture/` and `method/stacks/`.
+
+`mde init` and the setup wizard list the architectures from `method/architecture/` (the files whose frontmatter has a `name`) and the stacks from `method/stacks/`. A new application's `specs/architecture/overview.md` records the selected architecture and stack and lists the stack's Targets in scope. `mde update-app` recognizes whole folders the Method moved (`defaults/architecture/` to `architecture/`, `defaults/stacks/` to `stacks/`) by path, so their files are moved in the application rather than reported as removed and added, whatever their type or name.
+
+2026-10-02 — 0.3.14 — The Strategy choice is its rigor.
+
+`mde init --strategy` and the setup wizard offer the one Strategy's rigor levels (`soft`, `strong`), read from `method/strategy/README.md`. A new application's `work/current/README.md` links `method/strategy/README.md` and records the rigor. `mde update-app` rewrites an older link to `defaults/strategies/<rigor>.md` the same way, keeping the rigor.
+
 2026-10-02 — 0.3.13 — The Workbench no longer freezes when many files change.
 
 When a build, an install, or a checkout changed many files, the server sent the browser two messages per file, and the browser started a full tree and page reload for each, all running at once. Now the server sends one message per burst (300 ms after it goes quiet, or every 2 seconds during a long one), with every changed path, and ignores the folders the tree skips (`node_modules`, configured `exclude` names, git-ignored folders). The browser runs one refresh at a time, with a single follow-up if more changes arrived meanwhile. When Windows' file watcher overflows and reports a change without a file name, the Workbench now still refreshes instead of missing the change.

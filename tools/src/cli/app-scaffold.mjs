@@ -56,31 +56,50 @@ function listPresets(dir, { withLayers = false } = {}) {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-function parseStrategyMd(text) {
-  const title = text.match(/^#\s+(.+)$/m)?.[1]?.trim() || '';
-  const purpose = text.match(/^## Purpose\s*\n+([^\n]+)/m)?.[1]?.trim() || '';
-  return { title, description: purpose };
+// The Strategy's rigor levels, from the "## Rigor" list in method/strategy/README.md:
+// "- **soft** — description". There is one Strategy; a project chooses only its rigor.
+function parseRigorLevels(text) {
+  const section = text.match(/^## Rigor\s*\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] || '';
+  return [...section.matchAll(/^- \*\*([a-z][a-z0-9-]*)\*\*\s*[—-]\s*(.+)$/gm)]
+    .map(([, id, description]) => ({ id, title: `${id[0].toUpperCase()}${id.slice(1)}`, description: description.trim() }));
 }
 
+// method/stacks/*.yaml; each also lists the Targets in scope for an application on that stack.
 export function listStackPresets(frameworkDir) {
-  return listPresets(path.join(resolveMdeDirectory(frameworkDir), 'method', 'defaults', 'stacks'));
+  const dir = path.join(resolveMdeDirectory(frameworkDir), 'method', 'stacks');
+  return listPresets(dir).map((preset) => ({ ...preset, targets: parseYamlList(fs.readFileSync(path.join(dir, `${preset.id}.yaml`), 'utf8'), 'targets') }));
 }
 
+// An architecture a project can choose is a method/architecture/*.md file whose frontmatter has a
+// `name` (today only overview.md: mdex-application). Its id is that name.
 export function listArchitecturePresets(frameworkDir) {
-  return listPresets(path.join(resolveMdeDirectory(frameworkDir), 'method', 'defaults', 'architectures'), { withLayers: true });
-}
-
-export function listStrategyPresets(frameworkDir) {
-  const dir = path.join(resolveMdeDirectory(frameworkDir), 'method', 'defaults', 'strategies');
+  const dir = path.join(resolveMdeDirectory(frameworkDir), 'method', 'architecture');
   if (!exists(dir)) return [];
   return fs.readdirSync(dir)
     .filter((f) => f.endsWith('.md'))
     .map((f) => {
-      const id = f.replace(/\.md$/, '');
-      const parsed = parseStrategyMd(fs.readFileSync(path.join(dir, f), 'utf8'));
-      return { id, file: path.join(dir, f), ...parsed };
+      const frontmatter = fs.readFileSync(path.join(dir, f), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
+      if (!frontmatter) return null;
+      const parsed = parseFlatYaml(frontmatter);
+      if (!parsed.name) return null;
+      return { ...parsed, id: parsed.name, file: path.join(dir, f), description: parsed.description || '', default: parsed.default === 'true', layers: parseYamlList(frontmatter, 'layers') };
     })
+    .filter(Boolean)
     .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+// The choices offered for "strategy" are the one Strategy's rigor levels (soft, strong).
+export function listStrategyPresets(frameworkDir) {
+  const file = path.join(resolveMdeDirectory(frameworkDir), 'method', 'strategy', 'README.md');
+  if (!exists(file)) return [];
+  return parseRigorLevels(fs.readFileSync(file, 'utf8'))
+    .map((level) => ({ ...level, file }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+// work/current/README.md's Strategy section: a link to the Method's Strategy and the chosen rigor.
+export function strategyLine(rigor, prefix = '../../method') {
+  return rigor ? `[Strategy](${prefix}/strategy/README.md), rigor: **${rigor}**` : 'No rigor chosen yet; see the [Strategy](../../method/strategy/README.md).';
 }
 
 // Suggested Goal phrasings for the wizard's radio list (mockup's "Suggested goals") — plain
@@ -209,6 +228,23 @@ function domainMdContents(name, requirements) {
   return `---\ntype: domain\ntitle: ${name}\n---\n\n# Domain\n\n## Purpose\n\n${requirements?.trim() || 'Not yet described.'}\n\n## Scope / Boundaries\n\nNot yet described.\n`;
 }
 
+// specs/architecture/overview.md for a new application: the selected architecture and stack (inputs
+// for resolving them, see method/metamodel/architecture/README.md) and the stack's Targets in
+// scope, which the Strategy's step loop chooses from.
+export function architectureOverviewContents(architecture, stack) {
+  const targets = stack?.targets?.length
+    ? ['## Targets in scope', '', `From the \`${stack.id}\` stack; drop any this application does not use. See \`method/targets/\`.`, '', ...stack.targets.map((t) => `- ${t}`), '']
+    : [];
+  return [
+    '---', 'type: architecture', 'title: Application architecture', '---', '',
+    '# Application architecture', '',
+    '## Decision or principle', '',
+    ...(architecture ? [`Selected architecture: ${architecture.id}.`, ''] : []),
+    ...(stack ? [`Selected stack: ${stack.id}.`, ''] : []),
+    ...targets,
+  ].join('\n');
+}
+
 function bootstrapMdContents(name) {
   return `# ${name}\n\nRead mde.json to locate Specs, App, Work, and Method. Follow the bootstrap.md in the referenced Method directory.\n`;
 }
@@ -303,7 +339,7 @@ export function createApp(opts) {
   write('bootstrap.md', bootstrapMdContents(name));
   write('AGENTS.md', agentsMdContents());
   write('work/goal.md', goalMdContents(name, opts.requirements, opts.goal));
-  const strategyLink = opts.strategy ? `[${opts.strategy.title || opts.strategy.id}](../../method/defaults/strategies/${opts.strategy.id}.md)` : 'No Strategy selected.';
+  const strategyLink = strategyLine(opts.strategy?.id);
   write('work/current/README.md', currentWorkMdContents(strategyLink));
   write('specs/README.md', specsReadmeContents());
   write('evidence/README.md', evidencePackageContents());
@@ -314,7 +350,7 @@ export function createApp(opts) {
   fs.mkdirSync(path.join(project, 'work', 'current', 'reviews'), { recursive: true });
   fs.mkdirSync(path.join(project, 'work', 'current', 'logs'), { recursive: true });
   write('specs/requirements/domain.md', domainMdContents(name, opts.requirements));
-  if (opts.architecture || opts.stack) write('specs/architecture/overview.md', `---\ntype: architecture\ntitle: Application architecture\n---\n\n# Application architecture\n\n## Decision or principle\n\n${opts.architecture ? `Selected architecture: ${opts.architecture.id}.` : ''}\n\n${opts.stack ? `Selected stack: ${opts.stack.id}.` : ''}\n`);
+  if (opts.architecture || opts.stack) write('specs/architecture/overview.md', architectureOverviewContents(opts.architecture, opts.stack));
   const gitignorePath = path.join(project, '.gitignore');
   if (!isFile(gitignorePath)) write('.gitignore', gitignoreContents());
 

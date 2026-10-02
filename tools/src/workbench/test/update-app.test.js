@@ -20,6 +20,7 @@ const BASE_FILES = {
   "commands/go.md": "# Go\nv1\n",
   "metamodel/index.md": "# Index\nv1\n",
   "defaults/strategies/soft.md": "# Soft Strategy\n\n## Purpose\n\nLightweight.\n",
+  "strategy/README.md": "# Strategy\n\n## Rigor\n\n- **soft** — Light.\n- **strong** — Strict.\n",
 };
 
 // An "installed MDE": package.json (version) + method/. Passing null for a file deletes it.
@@ -162,8 +163,8 @@ test("missing layout files are created, and the older work/current.md is migrate
   assert.equal(exists(project, "work", "current.md"), false, "the old file is moved, not duplicated");
   const readme = read(project, "work", "current", "README.md");
   assert.match(readme, /^---\ntype: current-work\n---/);
-  assert.match(readme, /\]\(\.\.\/\.\.\/method\/defaults\/strategies\/soft\.md\)/, "the link is rewritten for its new depth");
-  assert.ok(fs.existsSync(path.resolve(project, "work", "current", "../../method/defaults/strategies/soft.md")), "and it resolves");
+  assert.match(readme, /\[Strategy\]\(\.\.\/\.\.\/method\/strategy\/README\.md\), rigor: \*\*soft\*\*/, "the link is rewritten for its new depth, to the one Strategy, keeping the rigor");
+  assert.ok(fs.existsSync(path.resolve(project, "work", "current", "../../method/strategy/README.md")), "and it resolves");
   assert.match(read(project, "specs", "README.md"), /model: \.\.\/method\/metamodel/);
 
   // Existing files are never touched, and a second run changes nothing.
@@ -255,6 +256,25 @@ test("files MDE moved into folders are moved in the app when it never changed th
   assert.equal(updateApp({ project, frameworkDir: install }).changed, false, "a second run is a no-op");
 });
 
+test("whole folders MDE moved are matched by path, whatever the file type and however common the file name", () => {
+  const before = { "defaults/stacks/web.yaml": "name: web\n", "defaults/architecture/api.md": "# API guidance\n" };
+  const { install, project } = setup({ extra: before });
+  writeInstall(install, "1.1.0", {
+    "defaults/stacks/web.yaml": null, "stacks/web.yaml": "name: web\ntargets:\n  - api\n",
+    "defaults/architecture/api.md": null, "architecture/api.md": "# API guidance\n",
+    "commands/api.md": "# API command\n", // another api.md arriving at the same time
+  });
+  const result = updateApp({ project, frameworkDir: install });
+  assert.deepEqual(result.plan.moved.map((m) => `${m.from} -> ${m.to}`).sort(), [
+    "defaults/architecture/api.md -> architecture/api.md",
+    "defaults/stacks/web.yaml -> stacks/web.yaml",
+  ]);
+  assert.deepEqual(result.plan.added, ["commands/api.md"], "the other api.md is a new file, not a move");
+  assert.deepEqual(result.plan.removedUpstream, []);
+  assert.equal(read(project, "method", "stacks", "web.yaml"), "name: web\ntargets:\n  - api\n", "an unchanged file takes upstream's new content");
+  assert.ok(!exists(project, "method", "defaults", "stacks", "web.yaml") && !exists(project, "method", "defaults", "architecture", "api.md"));
+});
+
 test("a moved file the app changed is left at its old path, the new one is added, and it stays reported until merged", () => {
   const { install, project } = setup({ extra: FLAT });
   fs.writeFileSync(path.join(project, "method", "metamodel", "entity.md"), "---\ntype: concept-type\n---\n# Entity\nmy own rule\n");
@@ -332,6 +352,16 @@ test("findings and guides kept in evidence/ by older applications move to Work a
   assert.equal(read(project, "work", "current", "findings.md"), "# Findings\n\nSee [log](../../evidence/tests/logs/build.log), [spec](../../specs/x.md#rule) and [web](https://example.com).\n");
   assert.equal(read(project, "app", "docs", "user-guide.md"), "# User guide\n\nSee [findings](../../evidence/findings.md).\n", "links still point where they pointed");
   assert.ok(!exists(project, "evidence", "findings.md") && !exists(project, "evidence", "docs", "user-guide.md"));
+});
+
+test("a link to an old per-rigor Strategy file becomes a link to the one Strategy with its rigor", () => {
+  const { install, project } = setup();
+  const readme = path.join(project, "work", "current", "README.md");
+  fs.writeFileSync(readme, "---\ntype: current-work\n---\n\n# Current Work\n\n## Strategy\n\n[Strong Strategy](../../method/defaults/strategies/strong.md)\n\nMore notes.\n");
+  const result = updateApp({ project, frameworkDir: install });
+  assert.equal(result.layout.find((a) => a.path === "work/current/README.md")?.kind, "update");
+  assert.equal(read(project, "work", "current", "README.md"), "---\ntype: current-work\n---\n\n# Current Work\n\n## Strategy\n\n[Strategy](../../method/strategy/README.md), rigor: **strong**\n\nMore notes.\n", "only the link changes");
+  assert.ok(!updateApp({ project, frameworkDir: install }).layout.some((a) => a.path === "work/current/README.md"), "a second run changes nothing");
 });
 
 test("an application without findings gets work/current/findings.md", () => {

@@ -141,9 +141,9 @@ test("createApp: a full call (requirements, goal, strategy, architecture, stack,
   assert.match(domainMd, /Manage employees and their skills\./);
 
   const strategyMd = fs.readFileSync(path.join(dir, "work", "current", "README.md"), "utf8");
-  assert.match(strategyMd, /\[Strong Strategy\]\(.+strong.md\)/);
+  assert.match(strategyMd, /\[Strategy\]\(.+strategy\/README\.md\), rigor: \*\*strong\*\*/, "links the one Strategy and records the chosen rigor");
   // The link must actually resolve from where it is written (work/current/ -> ../../method/...).
-  const linkTarget = /\]\((.+strong\.md)\)/.exec(strategyMd)[1];
+  const linkTarget = /\]\((.+strategy\/README\.md)\)/.exec(strategyMd)[1];
   assert.ok(fs.existsSync(path.resolve(dir, "work", "current", linkTarget)), `Strategy link ${linkTarget} resolves`);
   assert.ok(!fs.existsSync(path.join(dir,"work/strategy.md")));
 
