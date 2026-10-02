@@ -304,6 +304,19 @@ test("when two old files share a moved file's id, the move is matched to the one
   assert.deepEqual(result.plan.removedUpstream, ["architecture.md"], "the unrelated file is reported, not treated as the move");
 });
 
+test("a file deleted here stays deleted while MDE ships the same content, and comes back when MDE changes it", () => {
+  const { install, project } = setup({ extra: { "targets/app/kept-out.md": "# Kept out\n", "targets/app/rewritten.md": "# Old\n" } });
+  fs.rmSync(path.join(project, "method", "targets", "app", "kept-out.md"));
+  fs.rmSync(path.join(project, "method", "targets", "app", "rewritten.md"));
+  writeInstall(install, "1.1.0", { "targets/app/rewritten.md": "# New shape\n" });
+  const result = updateApp({ project, frameworkDir: install });
+  assert.deepEqual(result.plan.removedLocally, ["targets/app/kept-out.md"], "unchanged upstream: the deletion stands");
+  assert.deepEqual(result.plan.restored, ["targets/app/rewritten.md"], "changed upstream: the new version is restored");
+  assert.equal(exists(project, "method", "targets", "app", "kept-out.md"), false);
+  assert.equal(read(project, "method", "targets", "app", "rewritten.md"), "# New shape\n");
+  assert.match(fs.readFileSync(path.join(project, result.reportPath), "utf8"), /## Restored[\s\S]*targets\/app\/rewritten\.md/);
+});
+
 test("Targets are synced again: changed, added, and removed like any Method file", () => {
   const { install, project } = setup({ extra: { "targets/app/y.md": "# Y\nv1\n" } });
   writeInstall(install, "1.1.0", { "targets/app/y.md": "# Y\nv2\n", "targets/app/z.md": "# Z\n" });

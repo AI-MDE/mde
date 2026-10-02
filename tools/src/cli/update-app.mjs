@@ -53,11 +53,16 @@ export function planMethodUpdate(localDir, canonicalDir, baseline) {
   const local = new Set(listMethodFiles(localDir).filter((rel) => !isExcluded(rel)));
   const upstream = new Set(listMethodFiles(canonicalDir).filter((rel) => !isExcluded(rel)));
   const base = baseline?.files ?? null;
-  const plan = { added: [], updated: [], unchanged: [], localOnly: [], conflicts: [], unknownBaseline: [], removedUpstream: [], removedLocally: [] };
+  const plan = { added: [], updated: [], unchanged: [], localOnly: [], conflicts: [], unknownBaseline: [], removedUpstream: [], removedLocally: [], restored: [] };
   for (const rel of upstream) {
     const upstreamHash = hashFile(toFsPath(canonicalDir, rel));
     if (!local.has(rel)) {
-      (base && rel in base ? plan.removedLocally : plan.added).push(rel);
+      // Deleted here: the deletion stands only while MDE ships the same content that was deleted.
+      // When MDE has changed the file since, the new version is restored (and reported): the
+      // application deleted an older version, not this one.
+      if (!base || !(rel in base)) plan.added.push(rel);
+      else if (upstreamHash === base[rel]) plan.removedLocally.push(rel);
+      else { plan.added.push(rel); plan.restored.push(rel); }
       continue;
     }
     const localHash = hashFile(toFsPath(localDir, rel));
@@ -111,9 +116,11 @@ export function planMethodUpdate(localDir, canonicalDir, baseline) {
     const from = move && `${move[0]}${to.slice(move[1].length)}`;
     if (from && isGone(from)) pair(from, to);
   }
-  // Single definitions MDE moved: matched by type id.
-  const gone = groupById([...local].filter((rel) => isGone(rel) && !plan.moved.some((m) => m.from === rel) && !plan.movedChanged.some((m) => m.from === rel)));
-  for (const [id, targets] of groupById(plan.added)) {
+  // Single definitions MDE moved: matched by type id, which only Meta-model type definitions have
+  // (a Target named `integration.md` is not a moved `metamodel/integration.md`).
+  const inModel = (rel) => rel.startsWith('metamodel/');
+  const gone = groupById([...local].filter((rel) => inModel(rel) && isGone(rel) && !plan.moved.some((m) => m.from === rel) && !plan.movedChanged.some((m) => m.from === rel)));
+  for (const [id, targets] of groupById(plan.added.filter(inModel))) {
     if (targets.length !== 1 || !gone.has(id)) continue;
     const to = targets[0];
     const from = closest(to, gone.get(id));
@@ -271,6 +278,7 @@ function reportMarkdown({ from, to, stamp, plan, relUpstreamDir, methodRel }) {
   }
   if (plan.removedUpstream.length) lines.push('## Removed upstream', '', 'MDE no longer ships these; they were left in place.', '', list(plan.removedUpstream), '');
   if (plan.removedLocally.length) lines.push('## Removed here', '', 'These were deleted from this application\'s Method and were not restored.', '', list(plan.removedLocally), '');
+  if (plan.restored.length) lines.push('## Restored', '', 'These were deleted from this application\'s Method, but MDE has changed them since, so the new version was added. Delete them again if this application does not want them.', '', list(plan.restored), '');
   lines.push('## What to do', '',
     '1. For each file above, merge the two versions by hand (or decide to keep yours), then save the result in the application\'s `method/`.',
     '2. When a file equals upstream\'s version, the next `mde update-app` records it as up to date.',
@@ -330,7 +338,7 @@ export function updateApp({ project, frameworkDir, dryRun = false, commit = true
   const to = methodVersion(canonicalDir) ?? frameworkVersion(frameworkDir);
   const plan = planMethodUpdate(methodDir, canonicalDir, baseline);
   const layout = planLayout(project, manifest);
-  const needsReview = plan.conflicts.length + plan.unknownBaseline.length + plan.localOnly.length + plan.removedUpstream.length + plan.removedLocally.length + plan.movedChanged.length > 0;
+  const needsReview = plan.conflicts.length + plan.unknownBaseline.length + plan.localOnly.length + plan.removedUpstream.length + plan.removedLocally.length + plan.restored.length + plan.movedChanged.length > 0;
   const result = {
     ok: true, project, dryRun, from, to, methodRel, baselineKnown: Boolean(baseline), plan, excluded: EXCLUDED_FROM_UPDATE,
     layout: layout.map(({ kind, path: p, from: f, note }) => ({ kind, path: p, ...(f ? { from: f } : {}), ...(note ? { note } : {}) })),

@@ -258,6 +258,7 @@ function cmdUpdateApp(opts) {
     [plan.localOnly, 'changed only in this application — kept'],
     [plan.removedUpstream, 'no longer shipped by MDE — left in place'],
     [plan.removedLocally, 'deleted here — not restored'],
+    [plan.restored, 'deleted here but changed by MDE since — new version restored'],
   ];
   if (review.some(([items]) => items.length)) {
     log('');

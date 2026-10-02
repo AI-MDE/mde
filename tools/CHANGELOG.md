@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.18 — `mde update-app` restores deleted files MDE has changed since.
+
+A Method file the application deleted stays deleted only while MDE ships the same content that was deleted. When MDE has changed it since, the new version is restored and listed ("deleted here but changed by MDE since"), with a Restored section in the report. This matters for Targets: applications that had deleted the old Target files while Targets were not synced were left with none after the Targets were rewritten. Moves recognized by type id are now limited to Meta-model type definitions, so a Target such as `targets/app/integration.md` is no longer mistaken for a moved `metamodel/integration.md`.
+
 2026-10-02 — 0.3.17 — `mde update-app` syncs Targets and retires Features.
 
 `mde update-app` syncs `method/targets/` again; nothing is excluded any more. Folders the Method retired as a whole (`features/`, `targets/verification/`) are cleaned up in an application: files it never changed are removed, along with emptied folders, and changed ones (or ones with no baseline to tell) are kept and reported. The CLI lists the removed files per folder. `mde verify` points to the server Target for the runtime script roles.
