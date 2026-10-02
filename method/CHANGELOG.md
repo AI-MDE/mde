@@ -2,6 +2,12 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.24 — Progressive elaboration and the Prototype's phases.
+
+- Requirements work starts conceptual and descends (conceptual, structural, behavioral, detailed, implementation) only as far as the Goal needs, whatever the Strategy. The [Requirements stage](strategy/stages/requirements.md#progressive-elaboration) states it for Guided and Controlled. Controlled may require more depth, but still starts conceptually.
+- The [Prototyping Strategy](strategy/prototype.md) describes its Phase 1 behavior (no Targets, light requirements, the whole application built normally on the selected stack, no simulated backend) and a phased roadmap: a prototype stack with a simulated backend is planned for Phase 2, and Phase 3 is reserved. It prefers infer, propose, visualize, and let the user correct over repeated questioning.
+- Requirements and UI visualization are optional capabilities, not Strategies or gates; see [Prototyping and Progressive Visualization](../docs/prototyping.md).
+
 2026-10-02 — 0.3.23 — Three Strategies, one file each.
 
 `strategy/` mixed whole Strategies with the parts of one: its README was at once the folder's introduction, the Guided Strategy with its soft and strong rigor, and rules meant for every Strategy, beside a complete Prototyping Strategy and seven stage pages that only Guided used. Now each file in `strategy/` is a Strategy, and an agent reads just the one Current Work links:
