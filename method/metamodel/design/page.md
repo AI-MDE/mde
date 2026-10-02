@@ -7,12 +7,17 @@ icon: 🖥️
 
 # Page
 
-A Page defines an independently meaningful presentation and interaction surface.
+A Page defines an independently meaningful presentation and interaction surface. Its rules and checks are in the [ui-design](../../targets/design/ui-design.md) Target.
+
+## Location
+
+One file per page: `specs/design/pages/<page>.md`. Every page appears in the [UI Catalog](ui-catalog.md).
 
 ## Structure
 
 - Purpose
 - Users
+- Page Pattern (`pagePattern.primary`, optional `pagePattern.composed`, and the reason when it is `Custom`)
 - Presents
 - Inputs
 - Actions
@@ -20,10 +25,24 @@ A Page defines an independently meaningful presentation and interaction surface.
 - Navigation
 - Related Use Cases
 - Semantic Bindings
+- Composition, when the page coordinates several views
+
+## Page patterns
+
+Proven page shapes a page names as its pattern:
+
+1. **Search–Filter–List** — discover or narrow a collection, then open a result.
+2. **Profile** — one routable business object: an identity and status header, Detail panels, dependent or related panels, and panel-owned actions. Profile is a page, never a panel.
+3. **Parent–Children** — one parent context with dependent child collections and child-scoped add and edit.
+4. **Compare–Match** — sources for human comparison, or system-evaluated match results.
+5. **Summary–Drilldown** — summaries or measures that lead to the supporting collection and detail.
+6. **Custom** — a page no preferred pattern fits.
+
+Patterns may compose; for example staffing uses Search–Filter–List with Compare–Match.
 
 ## Composition
 
-When a page coordinates several views, compose it from business concepts rather than controls or widgets:
+A page that coordinates several views is composed from business concepts, not controls or widgets:
 
 ```text
 Page
@@ -35,177 +54,69 @@ Page
 - **Canvas** — a composition surface that coordinates one or more panels.
 - **Panel** — the smallest business UI unit, with one source, one purpose, and a set of services.
 
-The canvas supplies the page-wide working surface, panels supply bounded business views, and relationships explain how panels coordinate. A page spec using composition declares its route and context, its canvases and their types, the panels in each canvas with source, type, purpose, placement, and services, the relationships and subpanels, and each panel action with its exact target, terminal scope, and role-specific behavior.
+A page spec using composition declares its route and context, its canvases and their types, the panels in each canvas with source, type, purpose, placement, and services, the relationships and subpanels, and each panel action.
 
 ### Canvas types
 
-Candidate canvas types when this composition technique is selected:
+`Standard` / `MultiPanel` (ordinary page or workspace), `Dashboard` (KPI, status, summary, and alert panels), `Calendar` (objects by date), `Timeline` (objects on a time axis), `Kanban` (objects by workflow state), `Map` (location surface), `Diagram` (ERD, BPMN, architecture, flowchart), `Workflow` (process stage navigation or progress), `Custom` (explicitly described).
 
-- `Standard` / `MultiPanel` — ordinary application page / workspace.
-- `Dashboard` — KPI, status, summary, and alert panels.
-- `Calendar` — objects positioned by date/time.
-- `Timeline` — objects positioned on a time axis.
-- `Kanban` — objects grouped by workflow state.
-- `Map` — geographic/location surface.
-- `Diagram` — ERD, BPMN, architecture, flowchart, or similar diagram.
-- `Workflow` — process/stage navigation or progress.
-- `Custom` — explicitly described custom surface.
+### Panel
 
-### Panel model
+Each panel records:
 
-For the selected panel composition technique, each panel records:
-
-- **Panel Type**: `Search`, `Filter`, `List`, `Grid`, `Tree`, `Detail`, `Form`, `Editor`,
-  `Summary`, `Info`, `Chart`, `Comparison`, `MatchResult`, or `StateTransition`.
+- **Panel Type**: `Search`, `Filter`, `List`, `Grid`, `Tree`, `Detail`, `Form`, `Editor`, `Summary`, `Info`, `Chart`, `Comparison`, `MatchResult`, or `StateTransition`. `Tree` is a panel type, not a canvas.
 - **Source**: `Entity`, `View`, or `Relationship`.
-- **Purpose**: `Maintenance` or `Reference`.
+- **Purpose**: `Maintenance` (the canonical place its source is maintained) or `Reference` (context, with a way to open the source's own Maintenance page).
 - **Placement**: layout guidance such as `Primary`, `Side`, `Bottom`, or `Inline`.
-- **Services**: what the user can do in the panel.
-- **Actions**: the terminal or committing operations exposed by that panel, with their exact
-  business operation, target, result, and optional navigation.
+- **Services**: what the user can do in the panel (below).
+- **Actions**: its terminal or committing operations (below).
 
-### Panel actions and target binding
+### Panel actions
 
-Panels and their relationships are the UI interaction model. A separate interaction structure is
-not required. Each modifying action belongs to one panel and declares:
+Each modifying action belongs to one panel and declares:
 
 - **Label** — the visible action name;
-- **Operation** — the resolvable entity/use-case operation it performs;
+- **Operation** — the entity or use-case operation it performs;
 - **Target** — normally derived from the owning panel and its relationships;
-- **Terminal For** — the active panel context it completes or abandons, when applicable;
+- **Terminal For** — the panel context it completes or abandons, when applicable;
 - **Result** — the business result or state change;
-- **Navigation** — the post-success destination, when applicable.
+- **Navigation** — the destination after success, when applicable.
 
-Common action-context bindings include:
+### List behaviors
 
-| Panel context | Action target |
-|---|---|
-| In-place List edit | The row being edited |
-| Detail reached by `Selected` | The visibly selected record in the source panel |
-| Routable Profile/Detail | The record identified by the route context |
-| Add Form/Editor | The new draft owned by that panel |
-| Modal Form/Editor | The draft or record for which the modal was opened |
-| Bulk List action | The visibly checked record set |
-
-Where selection is required, no selection means the dependent panel is empty/disabled and its
-modifying actions are disabled. It must never fall back to the first/default record. Bulk actions
-state their partial-failure behavior.
-
-An action is terminal only for its declared panel context, not automatically for the page.
-`Cancel` may terminate `Add` or `Edit`; `Propose` may terminate assignment drafting; `Approve` or
-`Reject` may terminate review/decision. Search, filter, select, open, and navigation normally
-continue or change context rather than terminate the page.
-
-### List panel behavior
-
-A **List** panel is many records. Because "edit" over many records is undefined unless the panel
-says *how*, a List declares which of two behaviors it has — this is what makes an editing List
-complete (an editing List that declares neither is the defect behind a Save wired to the first
-record):
+A List panel is one of two kinds:
 
 | List panel | read | edit | delete | add |
 |---|---|---|---|---|
-| **List** (navigating)       | yes | select → **navigate** to the record's Maintenance page (`Open`) | select → delete | **navigate** to an add surface |
-| **List with in-place edit** | yes | select → edit **in the row** | select → delete | add **in the row** |
-
-- A plain **List navigates** to edit and add — it never edits in the panel, so it has no in-panel
-  Save over the collection.
-- A **List with in-place edit** edits and adds **in the row** — the target is that row.
-
-A List panel that offers `Edit` but neither navigates (`Open` / a `Selected` relationship → Detail)
-nor edits in-place is **incomplete** — resolve it to one of the two rows before generating.
+| **List** (navigating) | yes | select, then open the record's Maintenance page | select, then delete | open an add surface |
+| **List with in-place edit** | yes | select, then edit in the row | select, then delete | add in the row |
 
 ### Panel services
 
-Valid services:
-
-- `Edit` — create or modify the panel source data where allowed. This includes changing the
-  entity's **lifecycle state**: a lifecycle transition (`kind: lifecycle`) is a governed field
-  of the edit, committed by **Save** — not a standalone action.
-- `Operate` — expose business **use-case** operations/actions (Promote Employee, Transfer,
-  Send Reminder, …). `Operate` is **not** for lifecycle state changes — those belong to `Edit`
-  via the state field + Save.
-- `Open` — open the source's own Maintenance page (a Reference panel offers this to reach the full, editable page).
-- `Inspect` — show technical/audit/system details when requested.
-- `Order` — allow user-defined ordering.
-- `Transfer` — move/copy/link items between panels.
-
-Business operations are not themselves services. A panel may have service `Operate` and then
-list the specific **use-case** operations it renders, such as `employee.promote` or
-`employee.transfer`. `Operate` is for use-case actions; **lifecycle** state changes are not
-`Operate` — they are part of `Edit`, committed by Save.
-
-`Profile` is a **page pattern**, not a panel type. A collection page may show a compact `Detail`
-panel for its selected row; `Open` navigates to the object's full Profile page.
-
-`Tree` is a **panel type**, not a canvas: it renders a bounded hierarchical source within a canvas.
+- `Edit` — create or modify the panel's source where allowed, including a lifecycle state change, committed by Save.
+- `Operate` — expose use-case operations (Promote Employee, Transfer, Send Reminder), listed by name.
+- `Open` — open the source's own Maintenance page.
+- `Inspect` — show technical, audit, or system details on request.
+- `Order` — user-defined ordering.
+- `Transfer` — move, copy, or link items between panels.
+- `Select`, `Filter` — choose or narrow, for Reference panels.
 
 ### Panel relationships
 
-Panel relationships state why panels appear together and how they coordinate. They replace vague
-layout-only links with business semantics.
-
-Valid relationship types:
+Why panels appear together and how they coordinate:
 
 - `Dependent` / `Child` — target records belong to the source object.
-- `Selected` / `Detail` — target displays the record selected in the source.
-- `Reference` — target supplies related context without being owned or maintained here.
+- `Selected` / `Detail` — target shows the record selected in the source.
+- `Reference` — target supplies related context it neither owns nor maintains.
 - `Compare` — sources are presented for human comparison.
-- `Match` — the system evaluates compatibility and exposes score, gaps, conflicts, or eligibility.
+- `Match` — the system evaluates compatibility and shows score, gaps, conflicts, or eligibility.
 - `Aggregate` / `Summary` — target summarizes the source collection.
-- `Compose` / `Result` — multiple source panels contribute to a working/result object.
+- `Compose` / `Result` — several sources contribute to a working or result object.
 - `Control` / `Filter` — source criteria control the target collection.
 
 ### Subpanels
 
-A subpanel is owned by a parent panel or panel action. It inherits that object's context and
-does not establish an independent page context.
+A subpanel is owned by a parent panel or panel action and inherits its context; it does not establish a page context of its own.
 
-- `Info` is a read-only metadata subpanel for identity, provenance, ownership, version, timestamps,
-  lifecycle state, and audit/history navigation.
-- `StateTransition` previews a governed lifecycle change: **Current State**, **New State**,
-  **Impact**, and applicable **Rules**. It changes nothing until its owning panel action commits
- .
-
-### Maintenance rule
-
-Every entity must have at least one Maintenance panel.
-
-The Maintenance panel is the canonical place where the entity is maintained. Reference panels show summary/context and navigate to the Maintenance panel when full maintenance is needed.
-
-### Maintenance stays on the entity's own page
-
-A page maintains only its **subject** — the entity its task or workflow is about
-(Assignment Board maintains assignments; Employee Directory maintains employees).
-Every **other** entity the page touches is a **supporting** entity: it is there to
-be **selected, filtered, or navigated to**, not maintained here.
-
-- A supporting entity must appear as a **Reference** panel with services limited to
-  `Select` / `Filter` / `Open` (`Open` reaches its own Maintenance page). It must
-  **not** be a **Maintenance** panel and must **not** carry `Edit`/`Operate` or
-  `create` / `update` / `delete` / `change-status` operations.
-- A **workflow / task** canvas (a `Workflow` canvas, or a `MultiPanel` workspace
-  whose purpose is to perform an operation) exposes only the maintenance its task
-  requires. It must not become a general CRUD surface for the lookups it consumes.
-  If the workflow needs a supporting entity to exist first, the user creates it on
-  **that entity's own page** and returns — the page does not grow "New <lookup>" /
-  "Edit <lookup>" buttons.
-
-Consequence: if a supporting entity has no page of its own, that is a **missing
-page** in the design, not a licence to bolt its CRUD onto the page that references
-it. Add the entity's own Maintenance page; keep the reference here read/select-only.
-
-## Guidance
-
-- Actions bind to actual operations and an explicit record, draft, or selection context.
-- A built page realizes its spec with real behavior: usable labels, validation, and the loading, empty, error, success, and access-denied states that apply. Do not substitute a generic placeholder screen.
-- A page serves its own subject entity; it does not absorb the entities it references.
-
-## Checks
-
-- Does the page capture this structure at the depth its scope needs, and do its actions resolve to valid operations and the correct object context?
-- With composition: does each canvas have a valid type and real panels, and does each panel name a resolvable source, type, purpose, placement, and services?
-- Does every modifying action belong to a panel, resolve to a declared operation, and have one unambiguous target (inline row, selected record, route record, panel draft, modal record, or checked set)? Is it disabled when its required selection is missing, with no fallback to a first or default record, and is bulk partial-failure behavior declared?
-- Is every terminal action scoped to the panel context it completes, not the whole page? Is `Profile` used only as a page pattern and `Tree` only as a panel type?
-- Does every in-scope entity have a Maintenance panel, does each page maintain only its subject entity, and do Reference panels reach the target's own Maintenance page?
-- Does the built page match the declared composition, with no create, edit, or delete controls for an entity it only references?
+- `Info` — read-only metadata: identity, provenance, ownership, version, timestamps, lifecycle state, and audit or history navigation.
+- `StateTransition` — previews a governed lifecycle change (current state, new state, impact, applicable rules); it changes nothing until its owning action commits.

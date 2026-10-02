@@ -2,6 +2,17 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.16 — Design: shape in the Meta-model, judgment in the Targets.
+
+The four design Targets are rewritten in the new shape and hold all design judgment:
+
+- `application-design`: what design does, policy staying in requirements, decisions and traceability (from the Strategy's Design stage), use-case realization, aspect realization, sample data, the capability index, and verifying requirements and design (from the removed Verification concept), with the interaction diagram's maintenance.
+- `ui-design`: the page set and patterns, action targets (no fallback to a first record), terminal scope, list behaviors, maintenance ownership, operation coverage, the built page, the UI catalog, and the navigation diagram. The `ui-design/` and `ui-shared/` Features (page defaulting, UI catalog, page patterns, operation coverage) are folded in and removed.
+- `api-design`: operations and access on entities, no design-time endpoint table; an API Contract only for outside consumers.
+- `persistence-design`: storage following the entities, keys, constraints, migrations, and the physical data model diagram.
+
+The design concepts keep only shape: the Design README says where design knowledge lives (its ownership table and the capability index), Page keeps its structure, page patterns, and composition vocabulary, Data Model its structure and Storage View, and API Contract and Integration gain explicit Locations. A new UI Catalog concept defines the one-row-per-panel inventory. The Verification concept is removed. The Strategy's Design stage keeps only its control. The design Targets' verification views are removed; Features not yet folded are listed in each Target.
+
 2026-10-02 — 0.3.15 — The architecture Features are part of the chosen architecture.
 
 The ten Features in `features/architecture/` are rules of the mdex-application architecture, so they fold into its topic documents in `architecture/`, each now ending with Conformance checks; the folder is gone.

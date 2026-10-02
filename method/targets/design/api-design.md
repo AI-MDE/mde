@@ -1,43 +1,37 @@
 ---
 type: target
-id: TARGET-API-DESIGN
-title: API Design Target Profile
-applies_when:
-  - a work designs a capability's API surface, endpoints, or operations
-  - a work defines entity operations and the access that governs them
+id: api-design
+title: API design
 ---
 
-# API Design Target Profile
+# API design
 
-## Purpose
+What a good API design looks like, and how to check it: a capability's operations, the access that governs them, and the standard root operations, as the design the real API is built from. Its shape is defined by the [Entity](../../metamodel/requirements/entity.md) operations and, for operations exposed to outside consumers, the [API Contract](../../metamodel/design/api-contract.md); the built API is checked by the [API](../app/api.md) Target.
 
-API Design specifies a capability's API surface — its operations, the access that governs them, and the standard root operations — as Design Specs the team builds the real API from. It is the design counterpart of the API (implementation) target.
+## Applies when
+
+- the work designs a capability's operations or the access that governs them;
+- the work exposes an operation to an outside consumer.
+
+## Governs
+
+Entity operations and their access, as designed; [API Contract](../../metamodel/design/api-contract.md).
 
 ## Outputs
 
-The artifacts a work loading this target must produce. `perEach` is the **Scope Type** — the upstream concept each output is produced for (a business capability, entity, use case, business rule, role, page, integration; `—` = one per app). The verifier reads this to check the work's manifest produced each mandated output, one per scope instance.
+| Output | Where | When |
+|---|---|---|
+| Operations and access | on each entity (`## Operations`, access per operation) | per entity |
+| API Contract | `specs/design/api/<contract>.md` | for an operation exposed to an outside consumer |
 
-| output | resolves | path | perEach | when |
-| --- | --- | --- | --- | --- |
+## Rules
 
-_No design-stage API-contract artifact._ The HTTP contract (endpoints, request/response shapes,
-status codes) is **generated last from the real routes** into `openapi.yaml` (see the `api`
-implementation target / `openapi-contract`), not authored at design. **Operations** are declared
-on the entity (`## Operations`), **access** on each operation (roles + scope), and each operation
-is **invoked by a use-case step** (the `target` of an `api` operation) — so API design adds no
-restated operation/endpoint table. This target governs the operation/access **design** (via the
-checks below); the endpoint shape is downstream, code-first.
+- There is no design-time endpoint table. Operations are declared on the entity, access on each operation (roles and scope), and each operation is invoked by a use-case step (the `target` of its operation). The HTTP contract (endpoints, request and response shapes, status codes) is generated last, from the real routes, by the API Target.
+- For each operation, design the exposed semantic operation, its inputs and outputs, validation, error mapping, and how its authorization is enforced, on the owning concept's Design Semantics.
+- An API Contract is written only when an outside consumer depends on an operation's interaction contract (an integration partner, a public API); it then states consumers, request, response, validation, errors, and authorization, and traces to the entity operations and use cases behind it.
 
-## Path resolution
+## Checks
 
-Output paths above are suggested locations, not a replacement for the initiative manifest, current Meta-model structure, resolved Architecture, or existing project conventions. Resolve each applicable output to its actual owning artifact in Work. Evidence belongs in work/current/verification/ or the project’s configured reports location.
-
-## Contributing Features
-
-- [Use Case (Meta-model)](../../metamodel/requirements/use-case.md)
-- [Entity (Meta-model)](../../metamodel/requirements/entity.md)
-
-## Verification contract
-
-Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
-
+- Does every operation a use case invokes exist on its entity, with its access declared?
+- Are inputs, outputs, validation, error mapping, and authorization enforcement designed for each operation in scope?
+- Does each API Contract trace to the entity operations and use cases behind it, and agree with them?

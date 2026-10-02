@@ -7,7 +7,11 @@ icon: 🔗
 
 # Integration
 
-An Integration defines interaction with an external system.
+An Integration defines interaction with an external system. Its rules and checks are in the [integration](../../targets/app/integration.md) Target.
+
+## Location
+
+One file per external system: `specs/design/integrations/<integration>.md`.
 
 ## Structure
 

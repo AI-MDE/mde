@@ -39,6 +39,7 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 
 - [✏️ Design](design/README.md) — Application-specific realization choices within business requirements and architecture.
 - [🖥️ Page](design/page.md) — An independently meaningful presentation and interaction surface.
+- [🗂️ UI Catalog](design/ui-catalog.md) — The inventory of every panel in the user interface, one row per panel.
 - [🔌 API Contract](design/api-contract.md) — A design contract defining a system operation exposed to consumers.
 - [🔗 Integration](design/integration.md) — A design concept defining interaction with an external system.
 - [🗄️ Data Model](design/data-model.md) — The physical realization of business entities and relationships in the selected persistence technology.
@@ -55,7 +56,6 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 - [🚩 Finding](work/finding.md) — A failure, gap, or violation found by verification, and what was decided about it.
 - [📣 Release Notes](work/release-notes.md) — What a release changes for its users, how to move to it, and what it knowingly leaves out.
 - [🧭 Strategy](work/strategy.md) — Reusable guidance describing how a goal or declared behavior should be approached.
-- [✅ Verification](work/verification.md) — Determines whether requirements and design are complete, consistent, and executable.
 
 ## [Evidence](evidence/README.md)
 

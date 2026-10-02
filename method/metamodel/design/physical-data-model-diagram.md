@@ -20,10 +20,8 @@ Design owns it. Author it in `docs/diagrams/pdm.dot`, render it to `pdm.svg`, an
 - Columns and types where they matter to the design; avoid duplicating the Data Model text.
 - Realization of each business relationship, including join structures.
 
-## Maintain
-
-Create it with the first Data Model specification. Update it whenever the Data Model or the persistence technology changes. Keep it traceable to the [Logical Data Model Diagram](../requirements/logical-data-model-diagram.md): each business entity should be accounted for, and the diagram must agree with the schema it depicts.
-
 ## Representation
 
 Graphviz DOT source, rendered to SVG with `mde render-diagrams`. The DOT file is the source; never edit the SVG by hand.
+
+When to create and update it, and its checks, are in the [persistence-design](../../targets/design/persistence-design.md) Target.

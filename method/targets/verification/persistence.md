@@ -21,5 +21,5 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 - [persistence-integration-test — Checks](../../features/persistence/persistence-integration-test.md#checks)
 - [Architecture: persistence — Conformance checks](../../architecture/persistence.md#conformance-checks)
 - [runnable-migrate-seed — Checks](../../features/persistence/runnable-migrate-seed.md#checks)
-- [Data Model (Meta-model)](../../metamodel/design/data-model.md#checks)
+- [persistence-design — Checks](../design/persistence-design.md#checks)
 - [versioned-migrations — Checks](../../features/persistence/versioned-migrations.md#checks)

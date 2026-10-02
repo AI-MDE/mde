@@ -50,7 +50,7 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [data-conversion](../../features/integration/data-conversion.md)
 - [dependency-resolution](../../features/testing/dependency-resolution.md)
 - [gherkin-traceability](../../features/testing/gherkin-traceability.md)
-- [operation-coverage](../../features/ui-shared/operation-coverage.md)
+- [ui-design](../design/ui-design.md)
 - [persistence-integration-test](../../features/persistence/persistence-integration-test.md)
 - [production-runtime](../../features/deployment/production-runtime.md)
 - [required-operation-ui-coverage](../../features/testing/required-operation-ui-coverage.md)

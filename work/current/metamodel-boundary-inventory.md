@@ -29,7 +29,7 @@
 | [Architecture](../../method/metamodel/architecture/README.md) | definition, Diagrams (which kinds exist) | "Framework architecture guidance" (how to resolve selections), Guidance, Checks |
 | [Architecture Diagram](../../method/metamodel/architecture/architecture-diagram.md) | Owner and location, Content, Representation | Maintain |
 
-## Design → Targets `application-design`, `ui-design`, `api-design`, `persistence-design`
+## Design → Targets `application-design`, `ui-design`, `api-design`, `persistence-design` ✅ done (0.3.16)
 
 | Concept | Stays | Moves | To |
 |---|---|---|---|

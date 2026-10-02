@@ -72,7 +72,7 @@ requirement.
 
 ## Impact on ui-design
 
-The denominator is the rendered, role-permitted operations from `operation-coverage`.
+The denominator is the rendered, role-permitted operations from operation coverage ([ui-design](../../targets/design/ui-design.md#operation-coverage)).
 
 ## Checks
 

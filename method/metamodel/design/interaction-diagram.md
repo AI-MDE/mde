@@ -20,10 +20,8 @@ Design owns it. Place it in `docs/diagrams/interactions.md`, one diagram per key
 - Messages in order, including the failure or alternative paths that change the outcome.
 - The use case and scenario it illustrates, named so the link can be followed.
 
-## Maintain
-
-Create it with the design of the scenario it depicts. Update it whenever the design of that scenario changes. It must agree with the use-case steps and the [API Contracts](api-contract.md) and [Integrations](integration.md) it passes through.
-
 ## Representation
 
 A Mermaid `sequenceDiagram` in a Markdown fence. Use a `flowchart` when the flow is not message-ordered.
+
+When to create and update it, and its checks, are in the [application-design](../../targets/design/application-design.md) Target.

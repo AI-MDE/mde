@@ -20,10 +20,8 @@ Design owns it. Place it in `docs/diagrams/navigation.md`, under `## Navigation`
 - One edge per real navigation action defined in a page.
 - Landing and entry pages clearly identifiable. Split into several diagrams when one becomes unreadable.
 
-## Maintain
-
-Create it with the first page designs. Update it whenever a page or a navigation action is added, renamed, or removed. It must agree with the pages' actual client-side navigation.
-
 ## Representation
 
 A Mermaid `flowchart` in a Markdown fence.
+
+When to create and update it, and its checks, are in the [ui-design](../../targets/design/ui-design.md) Target.

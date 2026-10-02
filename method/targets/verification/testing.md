@@ -20,7 +20,7 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 - [data-conversion — Checks](../../features/integration/data-conversion.md#checks)
 - [dependency-resolution — Checks](../../features/testing/dependency-resolution.md#checks)
 - [gherkin-traceability — Checks](../../features/testing/gherkin-traceability.md#checks)
-- [operation-coverage — Checks](../../features/ui-shared/operation-coverage.md#checks)
+- [ui-design — Checks](../design/ui-design.md#checks)
 - [persistence-integration-test — Checks](../../features/persistence/persistence-integration-test.md#checks)
 - [production-runtime — Checks](../../features/deployment/production-runtime.md#checks)
 - [required-operation-ui-coverage — Checks](../../features/testing/required-operation-ui-coverage.md#checks)
