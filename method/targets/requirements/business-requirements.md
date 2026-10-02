@@ -37,7 +37,7 @@ Each where its concept's *Location* says.
 | Use-case behavior diagram | use case | always |
 | State-transition diagram | entity or workflow with states | when it has states |
 
-Open questions go to `work/current/questions.md`, not into the requirements.
+Open questions go to `work/current/questions.md`, not into the requirements. Before claiming requirements are complete, review material ambiguity in actors, entity boundaries, cardinality, quantities, lifecycle, exceptions, concurrency, and scope, and make sure no unresolved policy has silently become implementation behavior.
 
 ## Rules
 

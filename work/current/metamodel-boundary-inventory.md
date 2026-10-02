@@ -51,14 +51,14 @@
 | [Code Coverage](../../method/metamodel/evidence/code-coverage.md) | The matrix (rows, columns, cell states), Also in the page, Evidence Package row | Rules |
 | [Architecture Review](../../method/metamodel/evidence/architecture-review.md) | Content | Rules |
 
-## Documentation → Target `documentation`
+## Documentation → Target `documentation` ✅ done (0.3.18)
 
 | Concept | Stays | Moves |
 |---|---|---|
 | [Documentation](../../method/metamodel/documentation.md) | definition, Location, User guide / Operations guide / Admin guide (what each contains) | Rules, Checks |
 | [Release Notes](../../method/metamodel/work/release-notes.md) | Content | Guidance, Checks |
 
-## Work → Strategy core
+## Work → Strategy core ✅ done (0.3.18)
 
 | Concept | Stays | Moves |
 |---|---|---|

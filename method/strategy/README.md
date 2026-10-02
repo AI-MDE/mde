@@ -38,6 +38,21 @@ A step is a completed unit of work: requirements captured, a concept designed, a
 
 Fix a failure in the concept or code that owns it; never hide it with compensating metadata.
 
+## Findings and questions
+
+**Questions** (`work/current/questions.md`, [Questions](../metamodel/work/questions.md)) hold what the work needs from the user:
+
+- Add a question when work depends on information the user has not given. Never invent the missing business policy: ask, and state the default assumed meanwhile.
+- Keep open questions visible; never resolve or delete them silently.
+- When the user answers, or asks to proceed ([Go](../commands/go.md)), put the resulting knowledge in the owning Spec, then move the entry under `## Resolved` with the outcome. Carry unresolved questions forward when the current work is archived.
+- Whether open questions block further work is decided by the rigor: soft continues on the stated default; strong waits for an answer on anything that would otherwise become implementation behavior.
+
+**Findings** (`work/current/findings.md`, [Finding](../metamodel/work/finding.md)) hold what verification found:
+
+- Record every failure, gap, or violation the step loop or a review finds; never fix one silently and forget it happened.
+- A finding stays open until it is fixed and the evidence shows it, or the user accepts it. Only the user accepts a blocking finding, and the acceptance says why.
+- A release needs every blocking finding fixed or explicitly accepted. Completed current work moves to `work/history/` with its findings.
+
 ## Review
 
 A review needs a scope, reviewable artifacts or results, and the evidence for them; findings, feedback, and decisions go under `work/current/reviews/`. Notes made during the work go under `work/current/notes/` and may reference a review. If a review sends work back, make the changes, re-run the controls they affect, and review again.

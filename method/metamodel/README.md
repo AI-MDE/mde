@@ -17,7 +17,7 @@ MDE is an application of OKF, not a fork of it. A file is valid OKF when it has 
 | 3 | `extends` | A type definition may name one base type it specializes; a model may name one model it builds on. See [Extension](#extension). | Contract, informational: no tool resolves it yet. A test checks that each base exists and chains do not cycle. |
 | 4 | Directory semantics | `README.md` gives a directory its meaning; `index.md` is navigation only. | Contract; `index.md` rules enforced by the OKF profile. |
 | 5 | Profile conventions | Lowercase-kebab-case types, one modeled object per file, `title` required for Markdown DSL concepts. | Defined in the [OKF profile](okf.md). |
-| 6 | Structure only | A type definition says what a concept is and what shape it has: its definition, where instances live, their structure, and their relationships. What good looks like, how to write or maintain it, and how to check it belong to the [Targets](../targets/README.md) that govern it. See [Shape, not judgment](#shape-not-judgment). | Contract. To be enforced by test once the existing definitions are moved. |
+| 6 | Structure only | A type definition says what a concept is and what shape it has: its definition, where instances live, their structure, and their relationships. What good looks like, how to write or maintain it, and how to check it belong to the [Targets](../targets/README.md) that govern it. See [Shape, not judgment](#shape-not-judgment). | Enforced by test (no Guidance, Rules, Checks, or Maintain section in a type definition). |
 
 **Status** means: *enforced* is checked by a test or a tool, *informational* is defined and valid to write but nothing consumes it yet.
 

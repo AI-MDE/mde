@@ -22,8 +22,4 @@ Each section says what was found and where, with a link to the evidence that sho
 - **Severity**: blocking or non-blocking.
 - **Disposition**: Open, Fixed (with the commit), or Accepted. Only the user can accept a blocking finding, and the acceptance says why.
 
-## Rules
-
-- A finding stays open until it is fixed and the evidence shows it, or the user accepts it.
-- A release needs every blocking finding fixed or explicitly accepted.
-- Completed Current Work moves to `work/history/` with its findings.
+How findings are opened, kept, and closed is in the [Strategy](../../strategy/README.md#findings-and-questions).

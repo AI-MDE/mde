@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.16 — The Method contract test enforces "shape only".
+
+The Method contract test checks the Meta-model's rule 6: no type definition has a Guidance, Rules, Checks, Maintain, or similar judgment section; those belong to the Target that governs the concept.
+
 2026-10-02 — 0.3.15 — Architectures and stacks come from `method/architecture/` and `method/stacks/`.
 
 `mde init` and the setup wizard list the architectures from `method/architecture/` (the files whose frontmatter has a `name`) and the stacks from `method/stacks/`. A new application's `specs/architecture/overview.md` records the selected architecture and stack and lists the stack's Targets in scope. `mde update-app` recognizes whole folders the Method moved (`defaults/architecture/` to `architecture/`, `defaults/stacks/` to `stacks/`) by path, so their files are moved in the application rather than reported as removed and added, whatever their type or name.

@@ -2,6 +2,12 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.18 — Documentation and Work: the last concepts become shape only.
+
+The `documentation` Target is rewritten in the new shape and holds the guides' rules (as built, updated in the same step as the change, a mismatch is a Finding, real configuration, screenshots from the running application) and the release notes' (from the Git range, grouped, with reasons, limitations disclosed, the tag message, `CHANGELOG.md`), with their Checks. Its outdated outputs are dropped (per-capability docs; the diagrams belong to the requirements and UI design Targets) and its verification view is removed. The Strategy core gains **Findings and questions**: how questions are asked, kept, and resolved, and how findings are kept and closed, with rigor deciding whether open questions block. Documentation, Release Notes, Finding, and Questions keep only their structure. The requirements Target gains the review of material ambiguity before requirements are claimed complete.
+
+With this, every type definition in the Meta-model is shape only.
+
 2026-10-02 — 0.3.17 — Evidence: a Target of its own.
 
 A new `evidence` Target (`targets/app/evidence.md`) holds what good evidence looks like and how to check it: the Evidence Package (written by `mde verify`, never a missing check shown as passed, only linked details, provenance on the page alone, release needs it current), test reports (not-run and skipped shown as such, every scenario naming its spec ids, server logs kept), test coverage (rows from the Specs, gaps visible), code coverage (real instrumentation, instrumented runs named, matrix from Specs and Architecture, gaps as Findings, exclusions listed), and the architecture review. The Evidence concepts keep only their content and structure. The Strategy's Testing and Release stages, its stage table, and every stack's Targets in scope include it.

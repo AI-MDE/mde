@@ -27,11 +27,4 @@ Group questions under topic headings. Each question has the question, an answer 
 - A question is **answered** once content follows `**Answer:**`.
 - `**Default:**` states the assumption that will be used if the question stays open, so work can continue and the assumption stays visible.
 
-## Use
-
-- Add a question when work depends on information the user has not given. Do not invent the missing business policy; ask, and state the default.
-- Keep open questions visible. Do not silently resolve them or delete them.
-- When the user answers, or asks to proceed (see [Go](../../commands/go.md)), persist the resulting knowledge in the owning Spec, then move the entry under a `## Resolved` heading with the outcome.
-- Whether open questions block further work is decided by the selected Strategy, not by this definition.
-
-Before claiming requirements are complete, review material ambiguity in actors, entity boundaries, cardinality, quantities, lifecycle, exceptions, concurrency, and scope, and make sure no unresolved policy has silently become implementation behavior. Carry unresolved questions forward when current work is archived.
+How questions are asked, kept, and resolved is in the [Strategy](../../strategy/README.md#findings-and-questions).

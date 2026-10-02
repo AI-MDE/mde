@@ -28,7 +28,7 @@ The manual an end user reads to get their work done, written for a non-technical
    - what can go wrong: each alternate or rejected outcome (for example a business rule refusing the action), what the user sees, and what to do about it.
 3. **Reference** — terms from the [Glossary](requirements/glossary.md) the user meets on screen.
 
-Keep it in `<app>/docs/user-guide.md`; when it grows large, one page per use case in `<app>/docs/user-guide/<use-case>.md`, linked from the guide. Screenshots live beside it in `<app>/docs/screenshots/<use-case>/`, taken from the running application — preferably captured by the UI test that proves the use case, so they are refreshed whenever it runs.
+Keep it in `<app>/docs/user-guide.md`; when it grows large, one page per use case in `<app>/docs/user-guide/<use-case>.md`, linked from the guide. Screenshots live beside it in `<app>/docs/screenshots/<use-case>/`.
 
 ## Operations guide
 
@@ -40,22 +40,8 @@ The runbook for whoever installs, deploys, and runs the application (not develop
 - starting, stopping, and checking health;
 - troubleshooting common problems: a failed database connection, migrations or seed data, port conflicts, base-path or proxy issues.
 
-Every value and command comes from the application's actual configuration and start scripts, never invented.
-
 ## Admin guide
 
 How an administrator configures the application and manages users, roles, and reference data, when the application has administration functions.
 
-## Rules
-
-- Guides describe the application as built, matching its actual pages, commands, and configuration, not the intended design.
-- Update the documentation in the same step as the change it describes, and only what the change affects: the user guide sections of the use cases it changed (and their screenshots), the operations guide when configuration or deployment changed, and the API documentation when a contract changed.
-- A guide or screenshot that no longer matches is a [Finding](work/finding.md), never left as if current.
-
-## Checks
-
-- When there is a user interface, does the user guide explain how to perform every implemented use case, step by step with a screenshot per step, including its result and what can go wrong? A use case that is missing, a step without a screenshot, or a screenshot that no longer matches the interface fails.
-- Does the guide start with what the application is for, its roles, sign-in, and navigation?
-- When a deployment is in scope, does the operations guide cover configuration, install, deployment for the selected target, start, stop, health, and troubleshooting, using the application's real configuration and scripts? One missing install or deployment steps fails.
-- Did each change update the documentation it affected?
-- Does each guide match the application as built?
+Its rules and checks are in the [documentation](../targets/app/documentation.md) Target.

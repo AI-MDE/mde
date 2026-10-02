@@ -63,6 +63,17 @@ test("every type definition has a title, a description, and an emoji icon, and i
   }
 });
 
+// OKF contract rule 6 (metamodel/README.md, "Shape, not judgment"): a type definition holds a
+// concept's definition, location, structure, and relationships; rules, guidance, maintenance, and
+// checks belong to the Target that governs it.
+test("type definitions are shape only: no Guidance, Rules, Checks, or Maintain sections", () => {
+  const judgment = /^## (Guidance|Rules|Checks|Maintain|Maintenance|Audit|Use|Scope|Selection policy)\s*$/m;
+  for (const [id, fm] of Object.entries(typeDefs)) {
+    const heading = judgment.exec(fs.readFileSync(path.join(MODEL, fm.rel), "utf8"))?.[1];
+    assert.ok(!heading, `${fm.rel} has a "## ${heading}" section: that is judgment, and belongs to the Target that governs ${id}`);
+  }
+});
+
 test("every area folder has a README describing it", () => {
   for (const folder of subfolders) assert.ok(fs.existsSync(path.join(MODEL, folder, "README.md")), `${folder}/README.md`);
 });
