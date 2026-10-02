@@ -69,26 +69,44 @@ test("verify runs mde:build and mde:test and writes the Test Report and Evidence
 
   const report = fs.readFileSync(path.join(project, result.reportPath), "utf8");
   assert.equal(result.reportPath, "evidence/tests/mde-test.md");
-  assert.match(report, /^---\ntype: test-report\ncommit: \S+\nproduced-by: mde verify\nproduced-at: /, "the report carries its provenance");
+  assert.match(report, /^# Test report/, "a detail carries no provenance of its own");
   assert.match(report, /not passed/);
   assert.match(report, /\[test\.log\]\(logs\/test\.log\)/);
 
   const pkg = fs.readFileSync(path.join(project, result.summaryPath), "utf8");
   assert.equal(result.summaryPath, "evidence/README.md");
-  assert.match(pkg, /^---\ntype: evidence-package\n/);
-  assert.match(pkg, /\| Test report \| not passed \| \[tests\/mde-test\.md\]/);
-  assert.match(pkg, /\| Test coverage \| missing \|/, "evidence that does not exist is shown as missing");
+  assert.equal(result.verdict, "Failed");
+  assert.match(pkg, /^---\ntype: evidence-package\ncommit: \S+\nproduced-by: mde verify\nproduced-at: /, "only the package carries provenance");
+  assert.match(pkg, /\*\*Failed — not release-ready\.\*\*/);
+  assert.match(pkg, /\| Tests \| ❌ Failed \| exit 1, [\d.]+s \| \[report\]\(tests\/mde-test\.md\) · \[log\]\(tests\/logs\/test\.log\) \|/);
+  assert.match(pkg, /\| Test coverage \| ➖ Missing \|/, "a check that was not produced is missing, never passed");
 });
 
-test("the Evidence Package flags written evidence that describes another commit as stale", async () => {
+test("the Evidence Package links the details that exist, reads coverage, and lists open findings from Work", async () => {
   const project = app({ "mde:build": "node -e \"0\"", "mde:test": "node -e \"0\"" });
-  write(project, "evidence/docs/user-guide.md", "---\ntype: documentation\ncommit: abc1234\nproduced-by: agent\n---\n\n# User guide\n");
-  write(project, "evidence/docs/admin-guide.md", "---\ntype: documentation\nproduced-by: agent\n---\n\n# Admin guide\n");
+  write(project, "app/docs/user-guide.md", "# User guide\n");
+  write(project, "app/docs/operations-guide.md", "# Operations guide\n");
+  write(project, "evidence/coverage/code.md", "# Code coverage\n");
+  write(project, "evidence/coverage/v8/coverage-summary.json", JSON.stringify({ total: { lines: { pct: 30.94 } } }));
+  write(project, "evidence/architecture/review.md", "# Architecture review\n");
+  write(project, "work/current/findings.md", [
+    "# Findings", "",
+    "| ID | Topic | Severity | Disposition |", "|---|---|---|---|",
+    "| F-001 | Build | blocking | Resolved in current tree |",
+    "| F-002 | Coverage | nonblocking | Measured; low |",
+    "| F-003 | Title edit not shown | blocking | Open, undiagnosed |",
+    "| F-004 | Old guide | nonblocking | Accepted by the user |", "",
+  ].join("\n"));
   const result = await verify({ project });
   const pkg = fs.readFileSync(path.join(project, result.summaryPath), "utf8");
-  if (result.commit) assert.match(pkg, /\| User guide \| stale \(describes abc1234\) \|/);
-  assert.match(pkg, /\| Admin guide \| present \|/);
-  assert.match(pkg, /\| Operations guide \| missing \|/);
+  assert.equal(result.verdict, "Partial", "checks pass, but a blocking finding is open");
+  assert.match(pkg, /\*\*Partial — not release-ready\.\*\* All checks pass; 1 blocking finding is open\./);
+  assert.match(pkg, /\| Code coverage \| 📄 Present \| 30\.9% lines \| \[by file\]\(coverage\/code\.md\) \|/);
+  assert.match(pkg, /\| Architecture review \| 📄 Present \| Written review \| \[review\]\(architecture\/review\.md\) \|/);
+  assert.match(pkg, /\| Documentation \| 📄 Present \| operations-guide, user-guide \| \[operations-guide\]\(\.\.\/app\/docs\/operations-guide\.md\) · \[user-guide\]\(\.\.\/app\/docs\/user-guide\.md\) \|/, "the guides ship with the product, in the App area");
+  assert.match(pkg, /- \*\*Blocking\*\* \[F-003\]\(\.\.\/work\/current\/findings\.md#f-003\) — Title edit not shown \(Open, undiagnosed\)\n- \[F-002\]/, "open findings, blocking first, linked into Work");
+  assert.doesNotMatch(pkg, /F-001\]|F-004\]/, "resolved and accepted findings are not listed as open");
+  assert.match(pkg, /2 more resolved or accepted\. All findings: \[findings\]\(\.\.\/work\/current\/findings\.md\)\./);
 });
 
 test("verify skips tests when the build fails, and reports scripts that are not declared", async () => {

@@ -2,7 +2,9 @@
 // the tests pass" is a recorded result rather than a claim. It runs the app's `mde:build` and
 // `mde:test` scripts (the role contract in method/features/server/app-runtime-scripts.md), checks
 // that rendered diagrams are current, and writes the results into the Evidence area (evidence/):
-// the Test Report (tests/mde-test.md, logs beside it) and the Evidence Package (README.md).
+// the Evidence Package (README.md), the one page a reviewer reads, with a status table linking to
+// the details (this run's report and logs under tests/, coverage, the architecture review, the
+// guides in the App area's docs/) and the open findings from work/current/findings.md.
 // It starts nothing: if the tests need the running app, `mde:test` (or the user) handles that.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -93,16 +95,17 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
 
   const ok = checks.every((c) => c.status === 'passed');
   const commit = headCommit(project);
+  const dirty = commit ? hasUncommittedChanges(project) : false;
   const at = new Date().toISOString();
-  const provenance = (type) => ['---', `type: ${type}`, `commit: ${commit ?? 'none'}`, 'produced-by: mde verify', `produced-at: ${at}`, '---', '', ''].join(NL);
   const fromTests = (relPath) => path.relative(testsDir, path.join(project, relPath)).split(path.sep).join('/');
 
-  // Test Report: this run's checks, with their logs.
+  // Test report for this run's checks, with their logs. A detail of the Evidence Package, so it
+  // carries no provenance of its own.
   const reportPath = path.join(testsDir, 'mde-test.md');
-  fs.writeFileSync(reportPath, provenance('test-report') + [
+  fs.writeFileSync(reportPath, [
     '# Test report — mde:build and mde:test',
     '',
-    `Result: **${ok ? 'passed' : 'not passed'}**${commit ? ` on commit \`${commit}\` (plus any uncommitted changes)` : ''}.`,
+    `Result: **${ok ? 'passed' : 'not passed'}**.`,
     '',
     '| Check | Result | Detail | Log |',
     '|---|---|---|---|',
@@ -112,33 +115,106 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     '',
   ].join(NL), 'utf8');
 
-  // Evidence Package: one status line per kind of evidence, from what exists in evidence/.
-  const statusOf = (relPath) => {
-    const file = path.join(evidenceDir, ...relPath.split('/'));
-    if (!fs.existsSync(file)) return 'missing';
-    const recorded = /^commit:\s*(\S+)/m.exec(fs.readFileSync(file, 'utf8'))?.[1];
-    return recorded && commit && recorded !== commit ? `stale (describes ${recorded})` : 'present';
-  };
+  // The Evidence Package (metamodel/evidence/evidence-package.md): the one page a reviewer reads.
   const summaryPath = path.join(evidenceDir, 'README.md');
-  fs.writeFileSync(summaryPath, provenance('evidence-package') + [
+  const workDir = path.resolve(project, manifest.work || 'work');
+  const findings = readFindings(path.join(workDir, 'current', 'findings.md'));
+  const findingsLink = posixRelative(evidenceDir, path.join(workDir, 'current', 'findings.md'));
+  const blockingOpen = findings.open.filter((f) => f.blocking);
+  const verdict = !ok ? 'Failed' : blockingOpen.length ? 'Partial' : 'Passed';
+  const byCheck = Object.fromEntries(checks.map((c) => [c.check, c]));
+  const logLink = (c) => (c?.log ? `[log](${posixRelative(evidenceDir, path.join(project, c.log))})` : '');
+  const docsDir = path.resolve(project, manifest.app || 'app', 'docs'); // the guides ship with the product (metamodel/documentation.md)
+  const guides = isDir(docsDir) ? fs.readdirSync(docsDir).filter((n) => /guide.*\.md$/i.test(n)).sort() : [];
+  const present = (relPath) => fs.existsSync(path.join(evidenceDir, ...relPath.split('/')));
+  const lineCoverage = readLineCoverage(path.join(evidenceDir, 'coverage'));
+  const icon = { passed: '✅ Passed', failed: '❌ Failed', missing: '➖ Missing', skipped: '⏭️ Skipped', present: '📄 Present' };
+  const row = (name, status, result, details) => `| ${name} | ${icon[status] || status} | ${result} | ${details} |`;
+  const build = byCheck['mde:build'], tests = byCheck['mde:test'], diagramCheck = byCheck.diagrams;
+
+  fs.writeFileSync(summaryPath, [
+    '---', 'type: evidence-package', `commit: ${commit ?? 'none'}`, 'produced-by: mde verify', `produced-at: ${at}`, '---', '',
     '# Evidence',
     '',
-    `Evidence for commit \`${commit ?? 'none'}\` (plus any uncommitted changes), produced by \`mde verify\` at ${at}. Generated parts come from this run; the guides and the architecture review narrative are written.`,
+    `**${verdict}${verdict === 'Passed' ? '' : ' — not release-ready'}.** ${!ok ? 'A check failed or is missing.' : blockingOpen.length ? `All checks pass; ${blockingOpen.length} blocking finding${blockingOpen.length === 1 ? ' is' : 's are'} open.` : 'All checks pass and no blocking finding is open.'}`,
     '',
-    '| Evidence | Status | Where |',
-    '|---|---|---|',
-    `| Test report | ${ok ? 'passed' : 'not passed'} | [tests/mde-test.md](tests/mde-test.md) |`,
-    `| Test coverage | ${statusOf('coverage/tests.md')} | coverage/tests.md |`,
-    `| Code coverage | ${statusOf('coverage/code.md')} | coverage/code.md |`,
-    `| User guide | ${statusOf('docs/user-guide.md')} | docs/user-guide.md |`,
-    `| Admin guide | ${statusOf('docs/admin-guide.md')} | docs/admin-guide.md |`,
-    `| Operations guide | ${statusOf('docs/operations-guide.md')} | docs/operations-guide.md |`,
-    `| Architecture review | ${statusOf('architecture/review.md')} | architecture/review.md |`,
-    `| Findings | ${statusOf('findings.md')} | findings.md |`,
+    `Produced by \`mde verify\` at ${at}${commit ? `, commit \`${commit}\`${dirty ? ' plus uncommitted changes' : ''}` : ', not in a Git repository'}.`,
     '',
-    'Missing or stale evidence does not count. The kinds of evidence are defined in `method/metamodel/evidence/`.',
+    '| Check | Status | Result | Details |',
+    '|---|---|---|---|',
+    row('Build', build.status, build.detail, logLink(build)),
+    row('Tests', tests.status, tests.detail, [`[report](tests/mde-test.md)`, logLink(tests)].filter(Boolean).join(' · ')),
+    row('Diagrams', diagramCheck.status, diagramCheck.detail, ''),
+    row('Test coverage', present('coverage/tests.md') ? 'present' : 'missing', present('coverage/tests.md') ? 'Requirements proven by tests' : 'Not produced', present('coverage/tests.md') ? '[by requirement](coverage/tests.md)' : ''),
+    row('Code coverage', present('coverage/code.md') || lineCoverage != null ? 'present' : 'missing', lineCoverage != null ? `${lineCoverage}% lines` : present('coverage/code.md') ? 'Measured' : 'Not produced', present('coverage/code.md') ? '[by file](coverage/code.md)' : ''),
+    row('Architecture review', present('architecture/review.md') ? 'present' : 'missing', present('architecture/review.md') ? 'Written review' : 'Not written', present('architecture/review.md') ? '[review](architecture/review.md)' : ''),
+    row('Documentation', guides.length ? 'present' : 'missing', guides.length ? guides.map((g) => g.replace(/\.md$/, '')).join(', ') : `No guides in ${posixRelative(project, docsDir)}/`, guides.map((g) => `[${g.replace(/\.md$/, '')}](${posixRelative(evidenceDir, path.join(docsDir, g))})`).join(' · ')),
+    '',
+    '## Open findings',
+    '',
+    ...(findings.exists
+      ? [
+        findings.open.length
+          ? [...findings.open].sort((a, b) => Number(b.blocking) - Number(a.blocking)).map((f) => `- ${f.blocking ? '**Blocking** ' : ''}[${f.id}](${findingsLink}#${f.id.toLowerCase()}) — ${f.topic}${f.disposition ? ` (${f.disposition})` : ''}`).join(NL)
+          : 'None open.',
+        '',
+        `${findings.closed.length ? `${findings.closed.length} more resolved or accepted. ` : ''}All findings: [findings](${findingsLink}).`,
+      ]
+      : [`No findings recorded (\`${posixRelative(project, path.join(workDir, 'current', 'findings.md'))}\`).`]),
     '',
   ].join(NL), 'utf8');
 
-  return { ok, code: ok ? 0 : 1, checks, summaryPath: rel(summaryPath), reportPath: rel(reportPath), scriptsDir: found ? rel(found.dir) || '.' : null, commit };
+  return { ok, code: ok ? 0 : 1, verdict, checks, summaryPath: rel(summaryPath), reportPath: rel(reportPath), scriptsDir: found ? rel(found.dir) || '.' : null, commit };
+}
+
+const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
+const posixRelative = (from, to) => path.relative(from, to).split(path.sep).join('/');
+
+function hasUncommittedChanges(project) {
+  const r = spawnSync('git', ['-C', project, 'status', '--porcelain'], { encoding: 'utf8', timeout: 20_000 });
+  return r.status === 0 && r.stdout.trim().length > 0;
+}
+
+/**
+ * Findings from the summary table of work/current/findings.md (metamodel/work/finding.md): a table
+ * whose header has an ID column and a Disposition (or Status) column. A finding is closed when its
+ * disposition starts with fixed, resolved, accepted, or closed; anything else is open.
+ */
+export function readFindings(file) {
+  if (!isFile(file)) return { exists: false, open: [], closed: [] };
+  const lines = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, NL).split(NL);
+  const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+  const open = [], closed = [];
+  for (let i = 0; i < lines.length - 1; i++) {
+    if (!lines[i].trim().startsWith('|') || !/^\s*\|?\s*:?-{3,}/.test(lines[i + 1])) continue;
+    const header = cells(lines[i]).map((h) => h.toLowerCase());
+    const col = (...names) => header.findIndex((h) => names.includes(h));
+    const id = col('id'), disp = col('disposition', 'status'), topic = col('topic', 'title', 'finding', 'summary'), sev = col('severity');
+    if (id < 0 || disp < 0) continue;
+    for (let j = i + 2; j < lines.length && lines[j].trim().startsWith('|'); j++) {
+      const c = cells(lines[j]);
+      if (!c[id]) continue;
+      const f = { id: c[id], topic: topic >= 0 ? c[topic] : '', disposition: c[disp], blocking: sev >= 0 && /^blocking/i.test(c[sev]) };
+      (/^(fixed|resolved|accepted|closed)\b/i.test(f.disposition) ? closed : open).push(f);
+    }
+    break;
+  }
+  return { exists: true, open, closed };
+}
+
+/** Total line coverage from an Istanbul/V8 coverage-summary.json anywhere under evidence/coverage/. */
+function readLineCoverage(coverageDir) {
+  if (!isDir(coverageDir)) return null;
+  const stack = [coverageDir];
+  while (stack.length) {
+    const dir = stack.pop();
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) stack.push(p);
+      else if (e.name === 'coverage-summary.json') {
+        try { const pct = JSON.parse(fs.readFileSync(p, 'utf8')).total?.lines?.pct; if (typeof pct === 'number') return Math.round(pct * 10) / 10; } catch { /* unreadable: keep looking */ }
+      }
+    }
+  }
+  return null;
 }

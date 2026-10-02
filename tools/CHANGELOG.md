@@ -2,6 +2,32 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.13 — The Workbench no longer freezes when many files change.
+
+When a build, an install, or a checkout changed many files, the server sent the browser two messages per file, and the browser started a full tree and page reload for each, all running at once. Now the server sends one message per burst (300 ms after it goes quiet, or every 2 seconds during a long one), with every changed path, and ignores the folders the tree skips (`node_modules`, configured `exclude` names, git-ignored folders). The browser runs one refresh at a time, with a single follow-up if more changes arrived meanwhile. When Windows' file watcher overflows and reports a change without a file name, the Workbench now still refreshes instead of missing the change.
+
+2026-10-02 — 0.3.12 — The guides are found in the App area.
+
+`mde verify` reports the guides in the App area's `docs/` folder (`app/docs/`), and `mde update-app` moves guides from `evidence/docs/` there.
+
+2026-10-02 — 0.3.11 — `mde verify` writes one evidence page.
+
+`mde verify` writes `evidence/README.md` as the page a reviewer reads: a verdict (passed; partial when every check passes but a blocking finding is open; or failed), one provenance line (commit, whether there were uncommitted changes, time), a status table for build, tests, diagrams, test coverage, code coverage (with the total line coverage read from the coverage tool's summary), the architecture review, and the guides in `docs/`, each linking to its details, and the open findings read from the summary table in `work/current/findings.md`, blocking first. The test report for the run no longer carries its own provenance.
+
+`mde init` creates `work/current/findings.md`. `mde update-app` creates it for older applications, and moves `evidence/findings.md` there and the guides in `evidence/docs/` to `docs/`, rewriting their relative links, when the new place is free.
+
+2026-10-02 — 0.3.10 — The document header stays in view.
+
+The header above a document (its concept type and title, breadcrumb, and the Annotate, Edit, and contents buttons) stays at the top of the center pane while the document scrolls underneath it.
+
+2026-10-02 — 0.3.9 — The navigation tree starts collapsed.
+
+The Workbench opens with every folder collapsed, except folders the user expanded earlier in that project, which reopen as they were left. It now remembers expanded folders per project instead of collapsed ones, so folders it has not seen before (another project's, or newly added ones) no longer open expanded. The currently selected file's folders still open so it stays visible.
+
+2026-10-02 — 0.3.8 — Markdown quotes and inline HTML display correctly.
+
+The Workbench renders `> quoted` lines as a block quote, and an HTML block in a Markdown document (a README's centered logo, `<details>`, `<br>`) as HTML instead of showing the tags as text. HTML passes through an allow-list of tags and attributes and is rebuilt from it, so event handlers, styles, scripts, frames, and `javascript:` URLs never survive; a tag outside the list is shown as text, so a line like `<entity-name> is …` stays readable.
+
 2026-10-02 — 0.3.7 — Codex in AI Assist can change the application.
 
 AI Assist starts Codex with its `workspace-write` sandbox instead of `read-only`, so it can edit files and run commands inside the application folder, as Claude already could. A conversation keeps the sandbox it started with; start a new one to get the change.

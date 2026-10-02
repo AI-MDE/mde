@@ -291,9 +291,9 @@ async function cmdVerify(opts) {
   log(`Verifying ${project}${result.scriptsDir ? ` (scripts in ${result.scriptsDir})` : ''}`);
   for (const c of result.checks) log(`  ${c.status.padEnd(8)} ${c.check.padEnd(10)} ${c.detail}${c.log ? `  [${c.log}]` : ''}`);
   log('');
-  log(`${result.ok ? 'Passed' : 'Not passed'}. Evidence written to ${path.posix.dirname(result.summaryPath)}/:`);
-  log(`  ${result.summaryPath.padEnd(28)} Evidence Package (status of all evidence)`);
-  log(`  ${result.reportPath.padEnd(28)} Test Report`);
+  log(`${result.verdict}. Evidence written to ${path.posix.dirname(result.summaryPath)}/:`);
+  log(`  ${result.summaryPath.padEnd(28)} Evidence Package: verdict, status of every check, open findings`);
+  log(`  ${result.reportPath.padEnd(28)} test report for this run`);
   log(`  ${`${path.posix.dirname(result.reportPath)}/logs/`.padEnd(28)} build and test logs`);
   if (result.checks.some((c) => c.status === 'missing')) log('Declare the missing scripts in package.json — see method/features/server/app-runtime-scripts.md.');
   return result.code;
@@ -341,9 +341,9 @@ work/current/method-update/ with upstream's version alongside. Only the files it
 committed (git). It never calls the AI; it prints a prompt for you to give yours.
 --dry-run shows what would change without writing anything.
 verify runs the application's own mde:build and mde:test scripts, checks that rendered
-diagrams are current, and writes the results into the Evidence area (evidence/): the Test Report
-(tests/mde-test.md, logs in tests/logs/) and the Evidence Package (README.md), which lists each
-kind of evidence as present, stale, or missing.
+diagrams are current, and writes evidence/README.md: the verdict, a status table that links to
+the details (this run's report and logs in evidence/tests/, coverage, the architecture review, the
+guides in app/docs/), and the open findings from work/current/findings.md.
 render-diagrams renders every Graphviz .dot diagram to .svg beside it (native Graphviz if
 installed, otherwise the bundled WASM build); --check only reports missing or stale SVGs.
 workbench launches the initiative's UI; an uninitialized folder opens the setup wizard.

@@ -128,18 +128,12 @@ async function loadTree() {
     if (root) root.innerHTML = `<span class="tree-loading">Indexing…</span>`;
     return;
   }
-  // On first load collapse everything. On reloads, preserve only the user's
-  // existing collapsed choices for nodes that still exist; do not auto-collapse
-  // newly introduced nodes during refresh.
+  // Every folder starts collapsed unless the user opened it earlier (see EXPAND_KEY). Forget
+  // remembered folders that no longer exist.
   const allIds = collectNodeIds(tree, "");
-  const hasStoredState = (() => { try { return localStorage.getItem(collapseKey()) !== null; } catch(_){return false;} })();
-  if (!hasStoredState) {
-    saveCollapsedSet(new Set(allIds));
-  } else {
-    const current = loadCollapsedSet();
-    const updated = new Set([...current].filter((id) => allIds.has(id)));
-    saveCollapsedSet(updated);
-  }
+  const expanded = loadExpandedSet();
+  const kept = new Set([...expanded].filter((id) => allIds.has(id)));
+  if (kept.size !== expanded.size) saveExpandedSet(kept);
 
   if (root) root.innerHTML = "";
   for (const item of tree) root && root.appendChild(renderTreeNode(item, ""));
@@ -154,51 +148,54 @@ async function loadTree() {
   });
 }
 
-const COLLAPSE_KEY = "mde-workbench:tree-collapsed";
+// The tree remembers which folders the user EXPANDED, per project and menu. Anything not in that
+// set starts collapsed: every folder on a first visit, a folder that appears later, and another
+// project's folders. (It used to remember collapsed folders, so anything it had not seen yet, e.g.
+// after switching project, opened expanded.)
+const EXPAND_KEY = "mde-workbench:tree-expanded";
 
-function collapseKey() {
-  return `${COLLAPSE_KEY}:${getActiveMenu() || "default"}`;
+function expandKey() {
+  const project = (document.body && document.body.dataset.projectRoot) || "";
+  return `${EXPAND_KEY}:${project}:${getActiveMenu() || "default"}`;
 }
 
 function expandAll() {
-  saveCollapsedSet(new Set());
+  const set = new Set();
+  document.querySelectorAll(".folder-toggle[data-node-id]").forEach(el => set.add(el.dataset.nodeId));
+  saveExpandedSet(set);
   document.querySelectorAll(".folder-children").forEach(el => el.style.display = "");
   document.querySelectorAll(".chevron").forEach(el => el.textContent = "▾");
 }
 
 function collapseAll() {
-  const set = new Set();
-  document.querySelectorAll(".folder-toggle[data-node-id]").forEach(el => set.add(el.dataset.nodeId));
-  saveCollapsedSet(set);
+  saveExpandedSet(new Set());
   document.querySelectorAll(".folder-children").forEach(el => el.style.display = "none");
   document.querySelectorAll(".chevron").forEach(el => el.textContent = "▸");
 }
 
-function loadCollapsedSet() {
+function loadExpandedSet() {
   try {
-    const raw = localStorage.getItem(COLLAPSE_KEY);
-    const menuRaw = localStorage.getItem(collapseKey());
-    if (menuRaw) return new Set(JSON.parse(menuRaw));
-    if (!raw) return new Set();
-    return new Set(JSON.parse(raw));
+    const raw = localStorage.getItem(expandKey());
+    return new Set(raw ? JSON.parse(raw) : []);
   } catch (_) {
     return new Set();
   }
 }
 
-function saveCollapsedSet(set) {
+function saveExpandedSet(set) {
   try {
-    localStorage.setItem(collapseKey(), JSON.stringify([...set]));
+    localStorage.setItem(expandKey(), JSON.stringify([...set]));
   } catch (_) { /* ignore */ }
 }
 
-function collapseImmediateChildFolders(children, collapsedSet) {
+// Opening a folder opens just that level: its subfolders show collapsed.
+function collapseImmediateChildFolders(children, expandedSet) {
   if (!(children instanceof HTMLElement)) return;
   for (const item of Array.from(children.children)) {
     const header = item.firstElementChild;
     if (!(header instanceof HTMLElement) || !header.classList.contains("folder-toggle")) continue;
     const childNodeId = header.dataset.nodeId || "";
-    if (childNodeId) collapsedSet.add(childNodeId);
+    if (childNodeId) expandedSet.delete(childNodeId);
     const childChildren = header.nextElementSibling;
     if (childChildren instanceof HTMLElement) childChildren.style.display = "none";
     const childChevron = header.querySelector(".chevron");
@@ -210,7 +207,7 @@ function collapseImmediateChildFolders(children, collapsedSet) {
 // ancestor folders were left collapsed in stored state. Re-open those
 // ancestors so auto-refresh does not hide the user's current location.
 function revealSelectedTreePath() {
-  const collapsed = loadCollapsedSet();
+  const expanded = loadExpandedSet();
   let changed = false;
   document.querySelectorAll(".folder-toggle.selected[data-node-id]").forEach((header) => {
     const children = header.nextElementSibling;
@@ -219,12 +216,13 @@ function revealSelectedTreePath() {
     const chevron = header.querySelector(".chevron");
     if (chevron) chevron.textContent = "▾";
     const nodeId = header.dataset.nodeId || "";
-    if (nodeId && collapsed.delete(nodeId)) {
+    if (nodeId && !expanded.has(nodeId)) {
+      expanded.add(nodeId);
       changed = true;
     }
   });
   if (changed) {
-    saveCollapsedSet(collapsed);
+    saveExpandedSet(expanded);
   }
 }
 
@@ -312,8 +310,7 @@ function renderTreeNode(node, parentId) {
   }
 
   const nodeId = parentId ? `${parentId}/${node.name}` : node.name;
-  const collapsed = loadCollapsedSet();
-  const isCollapsed = collapsed.has(nodeId);
+  const isCollapsed = !loadExpandedSet().has(nodeId);
 
   // Prototype app folders: path === "plans/<plan>/prototypes/ui.<name>"
   const isProtoApp = node.path && node.path.includes("/prototypes/") && node.name.startsWith("ui.");
@@ -354,18 +351,18 @@ function renderTreeNode(node, parentId) {
   for (const folder of node.folders || []) children.appendChild(renderTreeNode(folder, nodeId));
 
   const toggleCollapse = () => {
-    const set = loadCollapsedSet();
+    const set = loadExpandedSet();
     if (set.has(nodeId)) {
       set.delete(nodeId);
+      children.style.display = "none";
+      chevron.textContent = "▸";
+    } else {
+      set.add(nodeId);
       children.style.display = "";
       collapseImmediateChildFolders(children, set);
       chevron.textContent = "▾";
-    } else {
-      set.add(nodeId);
-      children.style.display = "none";
-      chevron.textContent = "▸";
     }
-    saveCollapsedSet(set);
+    saveExpandedSet(set);
   };
 
   // Clicking a folder toggles collapse. A folder whose own project-relative PATH matches a

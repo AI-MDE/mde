@@ -48,6 +48,30 @@ test.describe("display", () => {
     }
   });
 
+  test("the document header (title, breadcrumb, actions) stays in view while a long document scrolls", async ({ page }) => {
+    const wb = await bootWorkbench({ withGit: false });
+    wb.app.write("specs/long.md", "# Long\n\n" + Array.from({ length: 120 }, (_, i) => `Paragraph ${i + 1}.`).join("\n\n") + "\n");
+    try {
+      const errors = collectPageErrors(page);
+      await page.goto(fileUrl(wb.server.baseUrl, "specs/long.md"));
+      await expect(page.locator("#doc")).toContainText("Paragraph 120", { timeout: 10_000 });
+      const center = page.locator("section.center");
+      const toolbar = page.locator(".doc-toolbar");
+      const before = await toolbar.boundingBox();
+      await center.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+      await expect.poll(() => center.evaluate((el) => el.scrollTop)).toBeGreaterThan(500);
+      const after = await toolbar.boundingBox();
+      const pane = await center.boundingBox();
+      expect(after.y, "the header is still at the top of the pane").toBeLessThanOrEqual(before.y);
+      expect(after.y).toBeGreaterThanOrEqual(pane.y - 1);
+      await expect(page.locator("#docTitle")).toBeInViewport();
+      expect(errors, `console/page errors:\n${errors.join("\n")}`).toEqual([]);
+    } finally {
+      await page.close();
+      await wb.close();
+    }
+  });
+
   test("a markdown file with fewer than 3 headings shows no table-of-contents toggle", async ({ page }) => {
     const wb = await bootWorkbench({ withGit: false });
     wb.app.write("specs/short.md", "# Short\n\nJust one section, no TOC needed.\n");

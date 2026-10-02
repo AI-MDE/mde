@@ -19,6 +19,39 @@ function inlineHtml(text) {
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
 }
 
+// Inline HTML blocks (a README's <p align="center"><img …></p>, <details>, <br>) — rendered, but
+// only through an allow-list: known tags with known attributes, re-emitted from scratch, so no
+// event handler, style, script, or iframe survives. A tag outside the list is shown as text,
+// never dropped (a spec line like "<entity-name> is …" must stay readable).
+const HTML_TAGS = new Set(["p", "div", "span", "img", "br", "hr", "a", "b", "i", "em", "strong", "center", "sub", "sup", "small", "kbd", "code", "pre", "details", "summary", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td"]);
+const HTML_ATTRS = ["src", "href", "alt", "title", "width", "height", "align", "colspan", "rowspan", "open"];
+const VOID_TAGS = new Set(["img", "br", "hr"]);
+const safeUrl = (v) => (/^\s*(?:javascript|vbscript|data):/i.test(v) && !/^\s*data:image\/(?:png|gif|jpe?g|webp);/i.test(v) ? "#" : v);
+const escText = (t) => t.replace(/&(?!(?:[a-z]+|#\d+|#x[0-9a-f]+);)/gi, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+export function sanitizeHtml(html) {
+  return String(html ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)([^<>]*)>|([^<]+)|</g, (whole, close, tag, rest, text) => {
+    if (text !== undefined) return escText(text);
+    if (!tag || !HTML_TAGS.has(tag.toLowerCase())) return esc(whole);
+    const name = tag.toLowerCase();
+    if (close) return VOID_TAGS.has(name) ? "" : `</${name}>`;
+    const found = {};
+    for (const m of rest.matchAll(/([a-zA-Z-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>/]+)))?/g)) {
+      const attr = m[1].toLowerCase();
+      if (HTML_ATTRS.includes(attr)) found[attr] = m[2] ?? m[3] ?? m[4] ?? "";
+    }
+    // src first: FileService.resolveDocImages recognizes <img src="…"> to resolve relative images.
+    const attrs = HTML_ATTRS.filter((a) => a in found)
+      .map((a) => ` ${a}="${esc(a === "src" || a === "href" ? safeUrl(found[a]) : found[a])}"`).join("");
+    return `<${name}${attrs}${name === "a" && /^\s*https?:/i.test(found.href || "") ? ' target="_blank" rel="noopener"' : ""}>`;
+  });
+}
+
+const startsHtmlBlock = (line) => {
+  const m = line.match(/^\s*<(?:!--|\/?([a-zA-Z][a-zA-Z0-9]*))/);
+  return Boolean(m) && (m[1] === undefined || HTML_TAGS.has(m[1].toLowerCase()));
+};
+
 // Normalizes CRLF/CR line endings to LF — every regex below is line-anchored ("$" without the
 // "s"/"m" flags matches end-of-string or just before a trailing "\n" specifically, never before
 // a bare "\r"), so a Windows-saved file's "\r\n" endings silently failed the frontmatter match,
@@ -257,6 +290,24 @@ export function markdownToHtml(markdown) {
       const tbody = `<tbody>${rows.map(row => `<tr>${header.map((_, c) => cell("td", row[c], c)).join("")}</tr>`).join("")}</tbody>`;
       blocks.push(`<table>${thead}${tbody}</table>`);
       i = j - 1;
+      continue;
+    }
+    // "> quoted" lines: one <blockquote>, its content rendered as Markdown.
+    if (/^\s*>/.test(line)) {
+      flushList();
+      const quoted = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) quoted.push(lines[i++].replace(/^\s*> ?/, ""));
+      i--;
+      blocks.push(`<blockquote>${markdownToHtml(quoted.join("\n"))}</blockquote>`);
+      continue;
+    }
+    // An HTML block, up to the next blank line — sanitized (see sanitizeHtml).
+    if (startsHtmlBlock(line)) {
+      flushList();
+      const html = [];
+      while (i < lines.length && lines[i].trim()) html.push(lines[i++]);
+      i--;
+      blocks.push(sanitizeHtml(html.join("\n")));
       continue;
     }
     const heading = line.match(/^(#{1,4}) (.*)$/);

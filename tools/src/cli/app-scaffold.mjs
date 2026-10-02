@@ -185,10 +185,16 @@ export function questionsMdContents() {
 
 // specs/README.md declares the Meta-model governing this application's Specs (the app's own
 // copy of the Method), per method/metamodel/README.md's model-discovery contract.
-// evidence/README.md is the Evidence Package (metamodel/evidence/evidence-package.md): the reviewer's
-// entry page. `mde verify` replaces this placeholder with the real package.
+// evidence/README.md is the Evidence Package (metamodel/evidence/evidence-package.md): the one page
+// a reviewer reads. `mde verify` replaces this placeholder with the real page.
 export function evidencePackageContents() {
-  return `---\ntype: evidence-package\nproduced-by: mde init\n---\n\n# Evidence\n\nNo evidence yet. After building the application, run \`mde verify\`: it writes the test reports to \`tests/\` and refreshes this page. Written evidence (the guides in \`docs/\` and the architecture review) is kept here too; see the Evidence concepts in \`method/metamodel/evidence/\`.\n`;
+  return `---\ntype: evidence-package\n---\n\n# Evidence\n\nNothing verified yet. After building the application, run \`mde verify\`: it replaces this page with the verdict, a status table that links to the details (test reports, coverage, the architecture review, the guides in \`app/docs/\`), and the open findings from \`work/current/findings.md\`.\n`;
+}
+
+// work/current/findings.md: what verification found (metamodel/work/finding.md). `mde verify` reads
+// its summary table to list the open findings on the Evidence Package.
+export function findingsMdContents() {
+  return `---\ntype: finding\n---\n\n# Findings\n\n| ID | Topic | Severity | Disposition |\n|---|---|---|---|\n\nNo findings yet. Add one row per finding, then a \`## F-NNN\` section for each with what was found and a link to the evidence.\n`;
 }
 
 export function specsReadmeContents(modelRel = '../method/metamodel') {
@@ -302,6 +308,7 @@ export function createApp(opts) {
   write('specs/README.md', specsReadmeContents());
   write('evidence/README.md', evidencePackageContents());
   write('work/current/status.md', statusMdContents());
+  write('work/current/findings.md', findingsMdContents());
   write('work/current/questions.md', questionsMdContents());
   fs.mkdirSync(path.join(project, 'work', 'current', 'notes'), { recursive: true });
   fs.mkdirSync(path.join(project, 'work', 'current', 'reviews'), { recursive: true });

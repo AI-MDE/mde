@@ -27,7 +27,7 @@ import { handleAnnotationRoutes } from "../routes/annotations.ts";
 import { send } from "./http.ts";
 import { Files } from "../services/Files.ts";
 import { FileService } from "../services/FileService.ts";
-import { NavigationService } from "../services/NavigationService.ts";
+import { NavigationService, gitIgnoredFolders } from "../services/NavigationService.ts";
 import { ConceptService } from "../services/ConceptService.ts";
 import { ProjectIndex } from "../services/ProjectIndex.ts";
 import { LiveReloadService } from "../services/LiveReloadService.ts";
@@ -87,6 +87,16 @@ export function createDesignRoutes(ctx: Ctx) {
       }
     },
     () => conceptScanner.invalidate(),
+    // The same folders the tree skips: configured "exclude" names (node_modules) and git-ignored ones.
+    (() => {
+      let ignored: string[] | null = null;
+      const names = new Set(ctx.exclude || []);
+      return (absPath: string) => {
+        if (path.relative(ctx.appConfigDir, absPath).split(path.sep).some((seg) => names.has(seg))) return true;
+        ignored ??= [...gitIgnoredFolders(ctx.appConfigDir)].map((dir) => dir + path.sep);
+        return ignored.some((dir) => absPath.startsWith(dir));
+      };
+    })(),
   );
 
   async function dispatchRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {

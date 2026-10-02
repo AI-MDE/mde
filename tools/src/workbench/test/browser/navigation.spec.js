@@ -170,6 +170,29 @@ test.describe("navigation", () => {
     }
   });
 
+  test("on a first visit every folder starts collapsed; a folder the user opened is still open after reload", async ({ page }) => {
+    const wb = await bootWorkbench({ withGit: false });
+    try {
+      const errors = collectPageErrors(page);
+      // A leaf outside "Specs", so revealing the selected file opens nothing under Specs.
+      await page.goto(fileUrl(wb.server.baseUrl, "roles:"));
+      const specsHeader = page.locator(".folder-toggle").filter({ has: page.locator(".folder-label", { hasText: "Specs" }) });
+      const requirementsHeader = page.locator(".folder-toggle").filter({ has: page.locator(".folder-label", { hasText: "requirements" }) });
+      await expect(specsHeader).toHaveCount(1, { timeout: 10_000 });
+      await expect(requirementsHeader).toBeHidden();
+
+      await specsHeader.click();
+      await expect(requirementsHeader).toBeVisible();
+      await page.reload();
+      await expect(requirementsHeader).toBeVisible({ timeout: 10_000 });
+      await expect(page.locator('a.file-link[data-path*="order" i]')).toBeHidden();
+      expect(errors, `console/page errors:\n${errors.join("\n")}`).toEqual([]);
+    } finally {
+      await page.close();
+      await wb.close();
+    }
+  });
+
   test("the Graph view renders without error for a multi-entity model", async ({ page }) => {
     const wb = await bootWorkbench({ withGit: false });
     try {

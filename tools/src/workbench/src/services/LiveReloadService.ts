@@ -11,6 +11,10 @@ import fs from "node:fs";
 import path from "node:path";
 import type { ServerResponse } from "node:http";
 
+const QUIET_MS = 300;
+const MAX_BURST_WAIT_MS = 2000;
+const MAX_PATHS_PER_MESSAGE = 200;
+
 export class LiveReloadService {
   private readonly clients = new Set<ServerResponse>();
   private heartbeats = new Map<ServerResponse, ReturnType<typeof setInterval>>();
@@ -42,32 +46,56 @@ export class LiveReloadService {
   // "changed" broadcast, which makes the client refetch, which writes the access log again.
   // onAppConfigChange fires synchronously (before the debounced broadcast) when app.json
   // itself changed, so the caller can re-read just its "navigation" key live.
-  startWatching(appConfigDir: string, ownWriteTargets: (string | undefined)[] = [], appConfigPath: string | null = null, onAppConfigChange: (() => void) | null = null, onKnowledgeChange: (() => void) | null = null) {
+  // skip(absPath): changes the browser never needs to hear about — the same folders the tree
+  // skips (node_modules, build output, git-ignored folders). An `npm install` or a test run writes
+  // tens of thousands of files there.
+  startWatching(appConfigDir: string, ownWriteTargets: (string | undefined)[] = [], appConfigPath: string | null = null, onAppConfigChange: (() => void) | null = null, onKnowledgeChange: (() => void) | null = null, skip: ((absPath: string) => boolean) | null = null) {
     if (this.watcherStarted) return;
     this.watcherStarted = true;
     const excluded = new Set(ownWriteTargets.filter(Boolean) as string[]);
-    // Debounced per-path: an editor's save can fire several fs events for one logical write —
-    // coalesce to one "changed" broadcast per path.
-    const pending = new Map<string, ReturnType<typeof setTimeout>>();
-    const onChange = (absPath: string) => {
-      if (!absPath || excluded.has(absPath)) return;
-      onKnowledgeChange?.();
-      if (absPath === appConfigPath) onAppConfigChange?.();
-      if (pending.has(absPath)) { const previous = pending.get(absPath)!; clearTimeout(previous); this.pendingTimers.delete(previous); }
-      const timer = setTimeout(() => {
-        pending.delete(absPath);
-        this.pendingTimers.delete(timer);
-        this.version++;
-        const relPath = path.relative(appConfigDir, absPath).split(path.sep).join("/");
-        this.broadcast({ type: "changed", path: relPath });
-        this.broadcast({ type: "rebuilt", version: this.version, initial: false });
-      }, 300);
-      pending.set(absPath, timer);
-      this.pendingTimers.add(timer);
+    // Batched: every path changed in a burst goes out as ONE "changed" message (with all the
+    // paths) and ONE "rebuilt", 300ms after the burst goes quiet — or every 2s during a long
+    // burst, so the browser still sees progress. One message per file used to send thousands of
+    // messages for a build or a git checkout, and each one made the browser reload the tree.
+    const changed = new Set<string>();
+    let unknownChange = false;
+    let quietTimer: ReturnType<typeof setTimeout> | null = null;
+    let burstStarted = 0;
+    const flush = () => {
+      if (quietTimer) { clearTimeout(quietTimer); this.pendingTimers.delete(quietTimer); quietTimer = null; }
+      burstStarted = 0;
+      if (!changed.size && !unknownChange) return;
+      const paths = [...changed];
+      changed.clear();
+      unknownChange = false;
+      this.version++;
+      this.broadcast({ type: "changed", paths: paths.slice(0, MAX_PATHS_PER_MESSAGE), total: paths.length });
+      this.broadcast({ type: "rebuilt", version: this.version, initial: false });
+    };
+    // absPath null: the OS reported a change without saying which file. On Windows the watcher
+    // does this when a burst outruns its buffer (an npm install, a build), and drops the rest of
+    // the burst's events — so it must still refresh the browser, or those changes are never seen.
+    const onChange = (absPath: string | null) => {
+      if (absPath === null) {
+        unknownChange = true;
+        onKnowledgeChange?.();
+      } else {
+        if (!absPath || excluded.has(absPath) || skip?.(absPath)) return;
+        onKnowledgeChange?.();
+        if (absPath === appConfigPath) onAppConfigChange?.();
+        changed.add(path.relative(appConfigDir, absPath).split(path.sep).join("/"));
+      }
+      const now = Date.now();
+      if (!burstStarted) burstStarted = now;
+      if (now - burstStarted >= MAX_BURST_WAIT_MS) { flush(); return; }
+      if (quietTimer) { clearTimeout(quietTimer); this.pendingTimers.delete(quietTimer); }
+      quietTimer = setTimeout(flush, QUIET_MS);
+      this.pendingTimers.add(quietTimer);
     };
     try {
       this.fsWatcher = fs.watch(appConfigDir, { recursive: true }, (_event, filename) => {
-        if (!filename || filename.split(/[\\/]/).some((seg) => seg.startsWith("."))) return;
+        if (!filename) { onChange(null); return; }
+        if (filename.split(/[\\/]/).some((seg) => seg.startsWith(".") || seg === "node_modules")) return;
         onChange(path.join(appConfigDir, filename));
       });
     } catch { /* recursive watch unsupported on this platform — SSE just won't fire, not fatal */ }

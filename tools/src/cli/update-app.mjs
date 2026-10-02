@@ -16,7 +16,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { resolveMdeDirectory } from '../paths.mjs';
 import {
-  frameworkVersion, haveGit, currentWorkMdContents, questionsMdContents, specsReadmeContents, statusMdContents, evidencePackageContents,
+  frameworkVersion, haveGit, currentWorkMdContents, questionsMdContents, specsReadmeContents, statusMdContents, evidencePackageContents, findingsMdContents,
 } from './app-scaffold.mjs';
 import { hashFile, listMethodFiles, readBaseline, writeBaseline, methodVersion } from './method-baseline.mjs';
 
@@ -100,6 +100,17 @@ function typeIdOf(rel) {
   return name.slice(0, -3);
 }
 
+// Moves a Markdown file and rewrites its relative links so they still reach the same targets.
+function moveRebasing(from, to) {
+  const fromDir = path.dirname(from), toDir = path.dirname(to);
+  const text = fs.readFileSync(from, 'utf8').replace(/\]\(([^)\s#]+)(#[^)\s]*)?\)/g, (whole, target, anchor = '') => {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('/')) return whole;
+    return `](${posix(path.relative(toDir, path.resolve(fromDir, target))) || '.'}${anchor})`;
+  });
+  write(to, text);
+  fs.rmSync(from);
+}
+
 // Files the current layout expects that this application lacks. Never overwrites anything.
 function planLayout(project, manifest) {
   const specsDir = path.resolve(project, manifest.specs);
@@ -144,8 +155,24 @@ function planLayout(project, manifest) {
       apply() { manifest.evidence = './evidence'; fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n'); },
     });
   }
-  const evidenceReadme = path.join(path.resolve(project, manifest.evidence || 'evidence'), 'README.md');
+  const evidenceDir = path.resolve(project, manifest.evidence || 'evidence');
+  const evidenceReadme = path.join(evidenceDir, 'README.md');
   if (!isFile(evidenceReadme)) actions.push({ kind: 'create', path: relOf(evidenceReadme), apply() { write(evidenceReadme, evidencePackageContents()); } });
+  // Findings belong to Work, and the guides to the App area's docs/; older applications kept both in evidence/.
+  // Moved only when the new place is free, with their relative links rewritten for it.
+  const findings = path.join(workDir, 'current', 'findings.md');
+  const oldFindings = path.join(evidenceDir, 'findings.md');
+  if (!isFile(findings)) {
+    if (isFile(oldFindings)) actions.push({ kind: 'migrate', path: relOf(findings), from: relOf(oldFindings), apply() { moveRebasing(oldFindings, findings); } });
+    else actions.push({ kind: 'create', path: relOf(findings), apply() { write(findings, findingsMdContents()); } });
+  }
+  const oldDocs = path.join(evidenceDir, 'docs');
+  if (fs.existsSync(oldDocs) && fs.statSync(oldDocs).isDirectory()) {
+    for (const name of fs.readdirSync(oldDocs).filter((n) => /guide.*\.md$/i.test(n))) {
+      const target = path.resolve(project, manifest.app || 'app', 'docs', name);
+      if (!isFile(target)) actions.push({ kind: 'migrate', path: relOf(target), from: relOf(path.join(oldDocs, name)), apply() { moveRebasing(path.join(oldDocs, name), target); } });
+    }
+  }
   // Workbench settings belong at the project root, beside mde.json, not in the App area. Their
   // paths are already relative to the root, so the file moves unchanged.
   const rootWorkbench = path.join(project, 'workbench.json');

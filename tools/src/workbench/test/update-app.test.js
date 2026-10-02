@@ -318,6 +318,30 @@ test("an application without the Evidence area gets it: declared in mde.json, wi
   assert.deepEqual(updateApp({ project, frameworkDir: install }).layout, [], "a second run adds nothing");
 });
 
+test("findings and guides kept in evidence/ by older applications move to Work and the App area's docs/, with their links rewritten", () => {
+  const { install, project } = setup();
+  fs.rmSync(path.join(project, "work", "current", "findings.md"), { force: true });
+  fs.mkdirSync(path.join(project, "evidence", "docs"), { recursive: true });
+  fs.writeFileSync(path.join(project, "evidence", "findings.md"), "# Findings\n\nSee [log](tests/logs/build.log), [spec](../specs/x.md#rule) and [web](https://example.com).\n");
+  fs.writeFileSync(path.join(project, "evidence", "docs", "user-guide.md"), "# User guide\n\nSee [findings](../findings.md).\n");
+
+  const result = updateApp({ project, frameworkDir: install });
+  const moved = Object.fromEntries(result.layout.filter((a) => a.kind === "migrate").map((a) => [a.path, a.from]));
+  assert.equal(moved["work/current/findings.md"], "evidence/findings.md");
+  assert.equal(moved["app/docs/user-guide.md"], "evidence/docs/user-guide.md");
+  assert.equal(read(project, "work", "current", "findings.md"), "# Findings\n\nSee [log](../../evidence/tests/logs/build.log), [spec](../../specs/x.md#rule) and [web](https://example.com).\n");
+  assert.equal(read(project, "app", "docs", "user-guide.md"), "# User guide\n\nSee [findings](../../evidence/findings.md).\n", "links still point where they pointed");
+  assert.ok(!exists(project, "evidence", "findings.md") && !exists(project, "evidence", "docs", "user-guide.md"));
+});
+
+test("an application without findings gets work/current/findings.md", () => {
+  const { install, project } = setup();
+  fs.rmSync(path.join(project, "work", "current", "findings.md"), { force: true });
+  const result = updateApp({ project, frameworkDir: install });
+  assert.equal(result.layout.find((a) => a.path === "work/current/findings.md").kind, "create");
+  assert.match(read(project, "work", "current", "findings.md"), /\| ID \| Topic \| Severity \| Disposition \|/);
+});
+
 test("workbench.json in the App area moves to the project root unchanged; one already at the root is left alone", () => {
   const { install, project } = setup();
   const settings = JSON.stringify({ navigation: { Specs: "specs/requirements" } }, null, 2);

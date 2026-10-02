@@ -2303,6 +2303,13 @@ input {
   display: flex;
   align-items: center;
   gap: 10px;
+  /* The concept header (title, breadcrumb, actions) stays in view while the document scrolls
+     under it. .center is the scroll container; -12px cancels its padding so the bar sits at its
+     very top edge, and the shadow (in the page background) hides content passing above it. */
+  position: sticky;
+  top: -12px;
+  z-index: 20;
+  box-shadow: 0 -12px 0 0 var(--bg), 0 2px 6px rgba(0, 0, 0, 0.06);
 }
 
 @media (max-width: 700px) {
@@ -6510,6 +6517,12 @@ a.spec-header-icon-type:hover .spec-header-type {
 .doc-image { margin: 0; }
 .doc-image img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; background: repeating-conic-gradient(#0000000d 0% 25%, transparent 0% 50%) 50% / 16px 16px; }
 .doc-image figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); }
+
+/* Markdown "> quote" blocks, and images inside documents (a README's logo and badges). */
+#doc blockquote { margin: 12px 0; padding: 4px 14px; border-left: 4px solid var(--border); color: var(--muted); }
+#doc blockquote > :first-child { margin-top: 0; }
+#doc blockquote > :last-child { margin-bottom: 0; }
+#doc p img { max-width: 100%; vertical-align: middle; }
 
 /* Command links in the Work view ("New Review", "Release Current"): plain markdown links styled as buttons. */
 #doc a[href="#new-review"],

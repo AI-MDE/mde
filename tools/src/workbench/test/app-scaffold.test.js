@@ -83,7 +83,7 @@ test("createApp: a minimal call (no stack/strategy/architecture/requirements/goa
   const result = createApp({ project: dir, frameworkDir: FRAMEWORK_DIR, gitOptions: { mode: "none" } });
   assert.equal(result.ok, true);
   assert.equal(result.name, path.basename(dir), "defaults the name to the folder's own name");
-  for (const relPath of ["mde.json", "bootstrap.md", "AGENTS.md", ".gitignore", "work/goal.md", "work/current/README.md", "work/current/status.md", "work/current/questions.md", "specs/README.md", "evidence/README.md"]) {
+  for (const relPath of ["mde.json", "bootstrap.md", "AGENTS.md", ".gitignore", "work/goal.md", "work/current/README.md", "work/current/status.md", "work/current/questions.md", "work/current/findings.md", "specs/README.md", "evidence/README.md"]) {
     assert.ok(fs.existsSync(path.join(dir, relPath)), `expected ${relPath} to exist`);
   }
   for (const sub of ["work/current/notes", "work/current/reviews", "work/current/logs"]) {

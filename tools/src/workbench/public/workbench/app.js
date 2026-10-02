@@ -293,6 +293,27 @@ function _clearChanges() {
   if (section) section.hidden = true;
 }
 
+// One refresh at a time. A rebuild that arrives while a refresh is running doesn't start a second
+// one alongside it; it asks for exactly one more refresh when the current one ends, however many
+// rebuilds arrived meanwhile. (Overlapping refreshes, each reloading the tree and the open view,
+// were what froze the page while many files changed.)
+let _refreshRunning = false, _refreshAgain = false;
+async function refreshAfterRebuild() {
+  if (_refreshRunning) { _refreshAgain = true; return; }
+  _refreshRunning = true;
+  try {
+    do {
+      _refreshAgain = false;
+      const onDashboard = !normalizeNavPath(router.getCurrentPath());
+      const reloadDashboard = onDashboard && _dashboardReloadPending;
+      _dashboardReloadPending = false;
+      await refreshWorkbenchView({ reloadDashboard });
+    } while (_refreshAgain);
+  } finally {
+    _refreshRunning = false;
+  }
+}
+
 function connectSSE() {
   const es = new EventSource(projectApiUrl("/api/events"));
   es.onmessage = async (e) => {
@@ -301,27 +322,29 @@ function connectSSE() {
     catch (err) { console.error("[workbench] SSE: bad json", e.data, err); return; }
     if (d.type === "changed") {
       setIndexStatus({ indexing: true });
-      // Re-adding an existing Set entry doesn't move it — delete first so a
-      // file changed again is bumped back to "most recent" instead of
-      // staying pinned at its original position.
-      _changedFiles.delete(d.path);
-      _changedFiles.add(d.path);
+      // One message carries every path changed in a burst (LiveReloadService batches them).
+      const paths = (Array.isArray(d.paths) ? d.paths : [d.path]).map((p) => String(p || "")).filter(Boolean);
+      for (const p of paths) {
+        // Re-adding an existing Set entry doesn't move it — delete first so a
+        // file changed again is bumped back to "most recent" instead of
+        // staying pinned at its original position.
+        _changedFiles.delete(p);
+        _changedFiles.add(p);
+      }
       _showChanges();
       refreshPrPackageSummary();
       // The dashboard reflects plan state, which only changes when a plan's
       // status.md is (re)written — so only a status.md change warrants a
       // dashboard reload. Other file saves (specs, source, docs) rebuild the
       // index but must NOT reload the dashboard on every keystroke-save.
-      if (/(^|\/)plans\/[^/]+\/status\.md$/.test(String(d.path || ""))) {
+      if (paths.some((p) => /(^|\/)plans\/[^/]+\/status\.md$/.test(p))) {
         _dashboardReloadPending = true;
       }
       // Re-render the OPEN guide panel when it's the onboarding or STATUS view (their
       // plan/next may change) whenever goal.md, the live run-status file, or any plan
       // status.md changes. The SETUP and RUN panels manage their own state — never
       // clobber them (that yanked the user off the form / the live monitor).
-      const p = String(d.path || "");
-      if (/(^|\/)plans\/(goal\.md|goal-run-status\.json)$/.test(p)
-          || /(^|\/)plans\/[^/]+\/status\.md$/.test(p)) {
+      if (paths.some((p) => /(^|\/)plans\/(goal\.md|goal-run-status\.json)$/.test(p) || /(^|\/)plans\/[^/]+\/status\.md$/.test(p))) {
         if (_guidePanelOpen && (_guideView === "onboarding" || _guideView === "status")) openGuidePanel();
       }
     } else if (d.type === "rebuilt") {
@@ -340,10 +363,7 @@ function connectSSE() {
       // rebuild AND the dashboard is the current view. Every other rebuild
       // keeps the dashboard DOM stable (reloadDashboard:false) — no flashing
       // "Loading dashboard" on ordinary saves.
-      const onDashboard = !normalizeNavPath(router.getCurrentPath());
-      const reloadDashboard = onDashboard && _dashboardReloadPending;
-      _dashboardReloadPending = false;
-      await refreshWorkbenchView({ reloadDashboard });
+      await refreshAfterRebuild();
     } else if (d.type === "tree-ready") {
       setIndexStatus({ version: d.version, indexing: true });
     } else if (d.type === "rebuild-error") {
