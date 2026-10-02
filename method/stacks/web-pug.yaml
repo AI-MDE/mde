@@ -26,6 +26,7 @@ targets:
   - server
   - web-ui
   - testing
+  - evidence
   - documentation
   - deployment
   - dev-setup

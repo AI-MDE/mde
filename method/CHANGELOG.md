@@ -2,6 +2,10 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.17 — Evidence: a Target of its own.
+
+A new `evidence` Target (`targets/app/evidence.md`) holds what good evidence looks like and how to check it: the Evidence Package (written by `mde verify`, never a missing check shown as passed, only linked details, provenance on the page alone, release needs it current), test reports (not-run and skipped shown as such, every scenario naming its spec ids, server logs kept), test coverage (rows from the Specs, gaps visible), code coverage (real instrumentation, instrumented runs named, matrix from Specs and Architecture, gaps as Findings, exclusions listed), and the architecture review. The Evidence concepts keep only their content and structure. The Strategy's Testing and Release stages, its stage table, and every stack's Targets in scope include it.
+
 2026-10-02 — 0.3.16 — Design: shape in the Meta-model, judgment in the Targets.
 
 The four design Targets are rewritten in the new shape and hold all design judgment:

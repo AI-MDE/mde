@@ -15,7 +15,4 @@ The architecture review map: `evidence/architecture/review.md`. It lets an archi
 - A diagram of the code's actual dependencies (Graphviz DOT rendered to SVG with `mde render-diagrams`), next to the intended [Architecture Diagram](../architecture/architecture-diagram.md), when the stack can produce one.
 - A short narrative for decisions no tool can check.
 
-## Rules
-
-- A decision marked "not checked" is shown as such, never as conforming.
-- Each violation is also recorded as a [Finding](../work/finding.md).
+Its rules and checks are in the [evidence](../../targets/app/evidence.md) Target.

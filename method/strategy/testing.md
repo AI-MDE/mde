@@ -2,7 +2,7 @@
 
 Proving that the application behaves as the Specs say, and keeping the proof as evidence. Part of the [Strategy](README.md).
 
-**Targets:** [testing](../targets/app/testing.md).
+**Targets:** [testing](../targets/app/testing.md), [evidence](../targets/app/evidence.md).
 
 ## Always
 

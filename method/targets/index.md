@@ -3,6 +3,7 @@
 - [api](app/api.md) — [verification](verification/api.md)
 - [deployment](app/deployment.md) — [verification](verification/deployment.md)
 - [dev-setup](app/dev-setup.md) — [verification](verification/dev-setup.md)
+- [evidence](app/evidence.md)
 - [documentation](app/documentation.md) — [verification](verification/documentation.md)
 - [integration](app/integration.md) — [verification](verification/integration.md)
 - [persistence](app/persistence.md) — [verification](verification/persistence.md)

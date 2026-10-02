@@ -41,7 +41,7 @@
 | Interaction, navigation diagrams | Owner and location, Content, Representation | Maintain | application-design, ui-design |
 | Physical data model diagram | Owner and location, Content, Representation | Maintain | persistence-design |
 
-## Evidence → new Target `evidence`
+## Evidence → new Target `evidence` ✅ done (0.3.17)
 
 | Concept | Stays | Moves |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 Readying and shipping a release: documentation, deployment, review, and the release itself. Part of the [Strategy](README.md).
 
-**Targets:** [documentation](../targets/app/documentation.md), [deployment](../targets/app/deployment.md).
+**Targets:** [documentation](../targets/app/documentation.md), [deployment](../targets/app/deployment.md), [evidence](../targets/app/evidence.md).
 
 ## Control
 

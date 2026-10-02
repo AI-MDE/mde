@@ -22,8 +22,8 @@ Stages are not a fixed linear workflow: work may iterate, revisit earlier knowle
 | [Design](design.md) | How the requirements are realized | application design, API design, UI design, persistence design |
 | [Build: backend](build-backend.md) | Server, API, persistence, integrations | API, persistence, server, integration, dev setup, run app |
 | [Build: frontend](build-frontend.md) | User interface | web UI, prototyping |
-| [Testing](testing.md) | Proving the behavior | testing |
-| [Release](release.md) | Review, documentation, deployment, release | documentation, deployment |
+| [Testing](testing.md) | Proving the behavior | testing, evidence |
+| [Release](release.md) | Review, documentation, deployment, release | documentation, deployment, evidence |
 
 ## Step loop
 

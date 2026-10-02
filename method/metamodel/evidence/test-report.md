@@ -16,8 +16,4 @@ The result of running one test suite (for example API, business rules, or UI): `
 - For UI scenarios, a screenshot at the end of the scenario and at the point of failure.
 - The build log, when the suite needed a build first.
 
-## Rules
-
-- A scenario that did not run is shown as not run, not as passed. A skipped scenario says why.
-- Every scenario names the spec ids it proves, so [Test Coverage](test-coverage.md) can be derived from reports.
-- A suite that drives the running application also keeps the application's own log for the run, so the report shows the server-side path executed, not only the test runner's view.
+Its rules and checks are in the [evidence](../../targets/app/evidence.md) Target.

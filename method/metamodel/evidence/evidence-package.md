@@ -24,16 +24,7 @@ icon: 🗂️
    | Architecture review | [Architecture Review](architecture-review.md) (`evidence/architecture/review.md`) |
    | Documentation | the guides in the App area's `docs/` folder ([Documentation](../documentation.md)) |
 
-   Status is one of passed, partial, failed, present (exists, but not judged by a tool), or missing. Leave out a row that does not apply (no UI, no deployment), rather than showing it as missing.
+   Status is one of passed, partial, failed, present (exists, but not judged by a tool), or missing.
 4. **Open findings** — the open [Findings](../work/finding.md), blocking first, each linked to its entry in `work/current/findings.md`, and a line naming the resolved ones awaiting the user's acceptance.
 
-## Rules
-
-- A check that did not run is missing, not passed. A failed or missing check is never presented as passed.
-- Details are tool output (test runner reports, logs, screenshots, coverage reports) or tables derived from it. Do not add files the table does not link to.
-- When the code changes, the page is out of date until it is produced again; its provenance line shows which commit it describes.
-- A release needs a current page with no blocking finding open, unless the user explicitly accepted it.
-
-## Maintain
-
-`mde verify` writes this page and the details it generates each time it runs, replacing the previous ones. Releases keep the page through the Git tag.
+Its rules and checks are in the [evidence](../../targets/app/evidence.md) Target.

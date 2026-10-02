@@ -22,8 +22,4 @@ One row per requirement, with rows derived from the Specs (not from the tests th
 
 For each row: the scenarios that cover it, the latest result, and a link to the report.
 
-## Rules
-
-- A requirement with no scenario is a visible gap, not an omission.
-- A row counts as covered only when a scenario that names it passed in the current report.
-- Totals state covered, failing, and uncovered requirements separately.
+Its rules and checks are in the [evidence](../../targets/app/evidence.md) Target.
