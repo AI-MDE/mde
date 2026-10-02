@@ -19,4 +19,6 @@ A preset identifier alone is a starting selection. Resolved Specs govern subsequ
 
 Each preset ends with `targets:`, the [Targets](../targets/README.md) in scope for an application on that stack. The application records them with its resolved stack and may drop what it does not use (for example `web-ui` for a service with no interface); the Strategy's step loop chooses from them.
 
+A stack may come with a UI profile, a short page the UI Targets defer to for component behavior and visual tokens: [Carbon](carbon-ui.md) for `ui: carbon`.
+
 Keep this catalog small. Add a preset only when it represents a recurring project starting point.

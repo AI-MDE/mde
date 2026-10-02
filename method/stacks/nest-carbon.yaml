@@ -8,7 +8,7 @@ backend: nestjs
 api: rest-json
 database: postgres
 frontend: react
-ui: carbon
+ui: carbon            # UI profile: carbon-ui.md
 build: vite
 
 testing:

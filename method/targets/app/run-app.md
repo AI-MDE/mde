@@ -1,47 +1,38 @@
 ---
 type: target
-id: TARGET-RUN-APP
-title: run-app
-applies_when:
-  - a work produces runnable code (source, migrations, config, or tests) that must build and pass its tests before it is accepted
-requires:
-  - dev-setup
-inputs:
-  - tech-stack
-  - derived: from dev-setup — a proven-runnable environment (env resolved, database reached, app starts)
+id: run-app
+title: Run the application
 ---
 
-# run-app
+# Run the application
 
-## Purpose
+What it takes to show that generated code works: it builds, the **full** test suite still passes, and the application still runs. "The code I generated builds and the application still works" is an evidenced output, never a claim. It runs the scripts the [server](server.md) and [testing](testing.md) Targets author; running is not authoring. It is not [deployment](deployment.md), which authors remote deployment but never runs it here.
 
-Named **run-app**, not "build": it does more than compile — it *runs the app* end to
-end and proves it works. When a work produces runnable code, this target builds it,
-runs the **full** test suite (regression — the whole app, not just the work's new
-tests), and confirms it still runs — each step captured as a real log. Its reason to
-exist is that "the code I generated actually builds and the app still works" becomes a
-**required, evidenced output**, never a claim.
+## Applies when
 
-It `requires: dev-setup` — so the environment is proven ready (env resolved, database
-reached, app starts) **before** run-app builds on it. The AI never has to remember to
-load dev-setup: declaring run-app pulls it via the dependency cascade, and the
-inclusion gate enforces it. run-app is the anchor an author reaches for — *"I made
-code, run it"* — and everything the run needs follows from that one declaration.
+- the work produces or changes runnable code.
 
-Boundary: run-app **runs** the scripts (`mde:build`, `mde:test`) that
-`server`/`testing` **authored** — running is not authoring. And it is not
-`deployment`, which authors *remote* deploy scripts (Dockerfile, IaC) but never runs
-them here.
+It needs the environment proven first ([dev setup](dev-setup.md)): configuration resolved, database reached, the application starting.
 
-## Path resolution
+## Governs
 
-Output paths above are suggested locations, not a replacement for the initiative manifest, current Meta-model structure, resolved Architecture, or existing project conventions. Resolve each applicable output to its actual owning artifact in Work. Evidence belongs in work/current/verification/ or the project’s configured reports location.
+The build and regression run, and their logs.
 
-## Contributing Features
+## Outputs
 
-- [build-and-regression](../../features/run-app/build-and-regression.md)
+| Output | Where | When |
+|---|---|---|
+| `build.log` | `evidence/tests/logs/` | always |
+| `test.log` | `evidence/tests/logs/` | always |
 
-## Verification contract
+`mde verify` runs `mde:build` and `mde:test` and writes both, with the [Evidence Package](../../metamodel/evidence/evidence-package.md).
 
-Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+## Rules
 
+- Build the generated code (`mde:build`), then run the **whole** test suite (`mde:test`), not just the work's new tests. Running everything is what proves the change broke nothing elsewhere.
+- Both logs are real captured output ([testing](testing.md#captured-output)): missing means it did not run, non-zero means it failed.
+
+## Checks
+
+- Is `build.log` present, showing `mde:build` exit 0?
+- Is `test.log` present, showing the whole `mde:test` suite ran and exited 0, not a subset and not a stale run?

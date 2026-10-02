@@ -1,82 +1,116 @@
 ---
 type: target
-id: TARGET-WEB-UI
-title: Web UI Target Profile
-applies_when:
-  - a work creates or modifies UI, prototypes, or frontend source
-requires:
-  - testing
-  - documentation
+id: web-ui
+title: Web UI
 ---
 
-# Web UI Target Profile
+# Web UI
 
-## Purpose
+What a good built user interface looks like, and how to check it: a **functional, usable, consistent** application that implements its page designs, not generic screens. Its design is governed by the [UI design](../design/ui-design.md) Target; this Target governs the built pages.
 
-**You are the builder.** What follows names what a good UI must achieve — **functional, usable,
-consistent** — and fences off the ways it breaks. Guidance ("follow good practice, avoiding …")
-is yours to reason from; only **"must / is a defect"** statements are hard guardrails. Build the
-design well within these fences — the rules constrain, they do not dictate. (MDE strategy: the AI
-drives design; the method fences it.)
+**You are the builder.** Build the design well within these rules; statements that something *must* hold, or *is a defect*, are hard guardrails, the rest is guidance to reason from.
 
-UI must implement page specs and UI catalog entries, not generic screens.
+There is one UI artifact, the **live page**. MDE has no separate hand-built mock-up tier: a prototype is the same live page rendered against a substitute data source when one is explicitly chosen ([data sources](#data-sources)).
 
-There is **one** UI artifact — the **live page** (React/Vite source under
-`src/web/src/pages/<page>.tsx`). MDE does **not** use a separate hand-built HTML mock-up
-tier; a prototype is the *same live page* rendered against a fake JSON API (see the
-[Prototyping target](prototyping.md)). The behavioural and operational expectations below
-apply to that live page.
+## Applies when
+
+- the work builds or changes pages, the application shell, navigation, or the login.
+
+## Governs
+
+The built pages, the application shell (header, navigation, login), and their behavior.
 
 ## Outputs
 
-The artifacts a work loading this target must produce. `perEach` is the **Scope Type** — the upstream
-concept each output is produced for (here: `web-page` = a page spec; `entity-operation` = a
-CRUD/lifecycle op). The verifier checks the work's manifest produced each mandated output, one per
-scope instance.
+| Output | Where | When |
+|---|---|---|
+| Page | the web source, one module per page (for example `src/web/src/pages/<page>`) | per page |
+| Operation surface | the page part that renders each entity operation | per role-permitted operation |
+| Page screenshot | `evidence/tests/screenshots/` | per page |
+| Login page and route guard | the application shell | when the application has roles or users |
 
-| output | resolves | path | perEach | when |
-| --- | --- | --- | --- | --- |
-| page | ui-page-implementation | src/web/src/pages/{page}.{webExt} | web-page | always |
-| page-screenshot | ui-visual-evidence | reports/evidence/screenshots/{page}.png | web-page | always |
-| operation-panel | ui-operation-surface | src/web/src/pages/{page}.{webExt} (part rendering {entity}.{op}) | entity-operation | always |
+## Rules
 
-## Path resolution
+### Controls act, on the right object
 
-Output paths above are suggested locations, not a replacement for the initiative manifest, current Meta-model structure, resolved Architecture, or existing project conventions. Resolve each applicable output to its actual owning artifact in Work. Evidence belongs in work/current/verification/ or the project’s configured reports location.
+- Every visible control does something: actionable, disabled with an explanation, or replaced by a clear placeholder message. Filters and search visibly update the data; tabs, dialogs, confirmations, toasts, and inline validation respond; rule-bearing UI shows its warnings and errors.
+- A persisting control (Save, Create, Submit, approve, a use-case operation) performs a real, data-backed operation: a concrete API method and route, the payload it sends, a route, service, and repository path behind it, and optimistic version handling where the entity is versioned. A button that only changes component state, or posts to nothing, is a placeholder even though the screen changes; only the in-progress edit before Save is local state. Before the real API exists, a prototype still goes through the data path to its substitute.
+- Each modifying control acts on the object its owning panel declares (inline row, selected record, route record, draft, checked set), is disabled when its required selection is absent, never falls back to a first or default record, and ends only its declared panel context. Bulk controls surface partial successes and failures.
+- Filter, sort, and paging operate on the actual result set: a matching query returns fewer but non-zero rows containing the term, a non-matching one returns zero. A canned row or a sentence describing the result is a fake.
 
-## Contributing Features
+### Lifecycle changes
 
-- [actionable-controls](../../features/web-ui/actionable-controls.md)
-- [annotations](../../features/prototyping/annotations.md)
-- [app-start-contract](../../features/server/app-start-contract.md)
-- [Architecture: domain and access](../../architecture/domain-and-access.md)
-- [base-path-routing](../../features/web-ui/base-path-routing.md)
-- [carbon-ui-profile](../../features/web-ui/carbon-ui-profile.md)
-- [data-source-switch](../../features/prototyping/data-source-switch.md)
-- [date-display-format](../../features/web-ui/date-display-format.md)
-- [design-system-styling](../../features/web-ui/design-system-styling.md)
-- [dev-login-page](../../features/web-ui/dev-login-page.md)
-- [env-contract](../../features/server/env-contract.md)
-- [governed-values-from-specs](../../features/web-ui/governed-values-from-specs.md)
-- [guided-workflows](../../features/prototyping/guided-workflows.md)
-- [lifecycle-transition-control](../../features/web-ui/lifecycle-transition-control.md)
-- [live-page-navigation](../../features/web-ui/live-page-navigation.md)
-- [model-derived-data-pipeline](../../features/prototyping/model-derived-data-pipeline.md)
-- [object-info-metadata](../../features/web-ui/object-info-metadata.md)
-- [ui-design](../design/ui-design.md)
-- [operations-against-data](../../features/web-ui/operations-against-data.md)
-- [Page (Meta-model)](../../metamodel/design/page.md)
-- [real-dataset](../../features/web-ui/real-dataset.md)
-- [reference-display](../../features/web-ui/reference-display.md)
-- [role-switcher](../../features/prototyping/role-switcher.md)
-- [row-selection-affordance](../../features/web-ui/row-selection-affordance.md)
-- [single-tier-live-page](../../features/web-ui/single-tier-live-page.md)
-- [stable-selectors](../../features/web-ui/stable-selectors.md)
-- [ui-screenshots](../../features/testing/ui-screenshots.md)
-- [ui-states](../../features/web-ui/ui-states.md)
-- [user-profile-header](../../features/web-ui/user-profile-header.md)
+A lifecycle change (an operation of kind `lifecycle`) appears through a `StateTransition` subpanel owned by the action that proposes or commits it, showing the current state, only the valid reachable new states or decisions, the impact, and the rules (guards, permissions, validation, blocking conditions), drawn from the entity's lifecycle and operations.
 
-## Verification contract
+- **Edit with state**: when state is one field of a broader record edit, the panel's Save commits it with the other edits.
+- **Terminal decision**: Submit, Approve, Reject, Cancel, Acknowledge, Reopen, and similar decisions may commit as a named action after the required review or confirmation, ending only their panel context.
 
-Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+The page spec declares which model applies; never both. Abandoning the context discards the proposed change. Use-case operations that are not lifecycle changes stay ordinary `Operate` actions.
 
+### Data and labels
+
+- Pages read records through the selected data source and render the actual dataset with meaningful labels and relationships; a substitute data source is used only by explicit choice, with its limits visible, and never proves the real backend works.
+- Every categorical value a page shows or seeds (roles, statuses, enumerations, departments) resolves to a value defined in the requirements; free text, names, and dates may be fictional.
+- A related entity is shown by its **display label** (the property with role `display-label`, possibly derived, such as first and last name), never its technical id; a unique property appears only when it is the display label or to disambiguate. A form field that sets a reference is a selection control listing the related entity by display label, labelled by the entity (`Employee`, not `Employee ID`), submitting the id behind the scenes; never a text field for a raw id.
+- So the page never needs a second lookup, every API response that returns a referencing resource (list, read, create, and update) carries the display label: the repository joins the referenced table and aliases its display label, and a create or update that already fetched the related entity returns it. A `row.employeeName ?? row.employeeId` fallback in the UI is the tell.
+- Business dates (hire, due, start, end, review, effective) are shown human-readable (for example `Jan 15, 2025`), formatted by one shared helper, never as raw ISO; storage and transport stay ISO. System timestamps (`createdAt`, `updatedAt`, audit times) are not business dates and may be shown as date-time or relative time.
+- Object metadata (identity, audit, provenance) is shown where the users' tasks need it, accurately and access-controlled; technical identifiers stay stable for navigation and tests but distinct from business labels; secrets and internal paths are never exposed.
+
+### States, styling, and selectors
+
+- Empty, loading, error, success, and access-denied states are represented where relevant, each reachable and rendered.
+- Pages compose the design system's shared components and tokens (`specs/design/ui-design-system.md`) rather than re-declaring styling inline. The UI profile comes from the selected stack (for example [Carbon](../../stacks/carbon-ui.md)); project visual references in `specs/design/` specialize it without replacing it or the page spec.
+- Important elements carry stable selectors or accessible labels (`id` or `data-testid` first), which UI tests and annotations both rely on.
+- Advice, not a rule: where clicking a row selects it, with a visible hover and selected state, a per-row Select button is redundant chrome; add one only when selecting and opening are genuinely different, and keep the distinction keyboard-accessible.
+
+### Navigation and the shell
+
+- Each page has real client-routing links to the catalog's primary pages, with the current page active and every target existing; a decorative menu with dead links does not count. Navigation agrees with the UI catalog and the navigation diagram.
+- When the UI renders a workflow (a guide, rail, wizard, or stepper), it has one step per stage of the capability's workflow, in order and with matching labels; a stage with no page yet is reported as a gap, never dropped, merged, or renamed.
+- The shell shows who is acting: a user-profile control at the top right of the header on every page (in the shell, not per page), with an avatar (image, or initials as fallback) and the user's display label, and a menu with sign out and, where the role switcher applies, switch user. It shows the current identity; it is not authentication.
+- A page works the same in the prototype and the application; prototype status describes maturity, not a separate screen to replace later.
+
+### Login and route guard
+
+When the application has roles or users, it has a `/login` page and one shared route guard, generated (never a shipped authentication library). Both follow the mode the server reports, never the page's own build flags:
+
+| Server-reported mode | Front door | The guard checks |
+|---|---|---|
+| **no-auth** (no mechanism) | a picker of the seeded people | that an acting user is selected (a UX gate) |
+| **bypassed** (real mechanism, development flag on) | the same picker, with a persistent visible bypass indicator | a server-validated session |
+| **real** | a username and password form | a server-validated session |
+
+- The picker lists the seeded people (from the roles and seed data) by display label and role. In no-auth it sets client identity state; in bypassed mode the selection is sent to the server, which issues a real session. Never collapse the two: a bypassed application setting browser-only identity is a defect.
+- In real mode, a failed attempt shows the server's generic failure and sets no identity, and the picker is absent from the production bundle.
+- Any route other than `/login` redirects there without an acting identity, then continues to the requested page. Once a real mechanism is on, a `401` from any call returns to `/login`, and sign out invalidates the session on the server before clearing client state.
+- Turning authentication on is additive: the picker, the seeded people, and the guard survive; only where identity comes from changes.
+- Tests log in through the page (or a documented shortcut establishing the same identity), using stable selectors for the chooser, the fields, and submit.
+
+### Data sources
+
+Pages use the resolved data-access boundary and configured endpoints, so changing a supported environment needs configuration, never page rewrites, and operation and error contracts stay the same across environments. A real backend is the normal source, prototype included; never infer that a backend is available from a file name, or substitute a fake data source silently. A substitute, when explicitly chosen, is visible and records what it cannot verify. The same coherent [sample data](../design/application-design.md#sample-data) loads through the selected source, repeatably, apart from operational data.
+
+### Development affordances
+
+Built whenever there is a user interface (no one has to ask for a "prototype"), and mounted only behind a development flag in configuration (for example `MDE_DEV_TOOLS`), absent from a production build. None of them is authentication or access control.
+
+- **Role and user switcher**: a header control (inside the user-profile menu) to act as a role and, for roles scoped to their own or their team's data, as a specific seeded person; generated from the roles in the requirements and a role-to-navigation map. Navigation filtering by role is a soft view filter: every route stays reachable. Omitted when the project has no roles.
+- **Annotations**: reviewers attach notes to live page elements, persisted and shown again on reload. The mechanism is domain-agnostic, so it ships as a library copied into the application once (never regenerated per project): its bridge script is copied to the served web public folder and loaded by the shell, and its router is mounted on the real application server, called at a relative `/api/annotations`, never through a substitute data source, and stored in one file. Notes find their element by `id`, then `data-testid`, then DOM path, which is why stable selectors matter. An end-to-end test proves it: the embedded application completes the Workbench handshake (`mde-wb-hello`, then `mde-app-ready`), enters annotate mode, clicks an element, and a note is posted and found again on reload. Without the bridge, the router, or a passing test, annotations are not delivered.
+- **Guided workflows**: for each capability whose workflow defines stages, a guided tour stepping the user through the existing live pages in order, with instructions and progress, deriving from the workflow and its use cases and routing into the live pages, never re-implementing them. Built from a workflow catalog, with a `/workflows` library and an active-step rail on the live pages.
+
+### Proving it is real
+
+Drive the running application in a browser, and for each mutating control click it, then read the result back after a reload, and look for the matching request in the server log. A change that vanishes on reload, or leaves no server activity, is a placeholder; a control that always affects the same record whatever is selected is mis-wired. Exercise each page's full set of operations: a page that renders its list and detail but silently omits create, edit, or a declared action is partial. Log in as users of different roles and confirm requests carry the identity, the server attributes them, and role-scoped behavior differs; with a real mechanism, confirm protected endpoints refuse without a session and a request replayed after sign-out is rejected.
+
+## Checks
+
+- Is every visible control wired, does every persisting control call a real route with a payload backed by the data path, and does every modifying control act on its panel's declared object, disabled without its selection, never on a default record?
+- Do filter, sort, and paging operate on the real result set?
+- Does every lifecycle change go through a `StateTransition` subpanel showing current state, valid outcomes, impact, and rules, committed by the one declared model?
+- Do categorical values come from the requirements, are references shown and chosen by display label (with API responses carrying it, through a repository join), and are business dates human-formatted by one helper?
+- Are empty, loading, error, success, and access-denied states represented, styling composed from the design system and the stack's UI profile, and important elements given stable selectors?
+- Does each page link to the primary pages with real routing, does any rendered workflow match its stages, and does the shell show the acting user top right with sign out?
+- With roles or users: is there a `/login` page and one shared guard following the server-reported mode, with a server-validated session once a mechanism is on, a visible bypass indicator, no picker in a real production bundle, and server-side sign out?
+- Do pages use the configured data source, with any substitute explicit and its limits recorded?
+- Are the role switcher, annotations, and guided workflows present when they apply and only behind the development flag? Is annotations' bridge copied and loaded, its router on the real server, and an end-to-end test passing? Do guided workflows follow the workflow's stages and route into the live pages?
+- Driven in a browser: does every mutating control persist across reload with a matching server request, does each page offer all its intended operations, and does identity reach the server and change role-scoped behavior?

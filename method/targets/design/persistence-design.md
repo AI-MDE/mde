@@ -33,6 +33,8 @@ What a good physical data design looks like, and how to check it: how the busine
 - Foreign keys and constraints are deliberate and agree with the design; audit and history fields are explicit when needed. Document behavior specific to the database technology when you rely on it.
 - Migrations create and change the schema and follow the Storage Views. Account for every scoped concept that needs persistence, including changes made only in design.
 - Raw database details stay behind the repository or service boundary; APIs do not leak them.
+- **Audit history** is opt-in per entity, driven by a business rule or use case that asks for it. The design names which entities are audited and to what depth: audit fields only (`created_at`, `created_by`, `updated_at`, `updated_by` at least), or full change history (an `<entity>_history` table or an append-only change log), recorded in the Storage View.
+- **Optimistic locking** is opt-in per entity: a concurrently editable entity declares a version token in its Storage View (an integer `version`, or a row version or timestamp used as a concurrency token). The design records which entities need it and which token they use; an editable entity that omits it says why.
 - Create the physical data model diagram with the first Data Model, and update it whenever the Data Model or the persistence technology changes. Keep it traceable to the logical data model: every business entity accounted for, and the diagram agreeing with the schema it depicts.
 
 ## Checks
@@ -43,10 +45,4 @@ What a good physical data design looks like, and how to check it: how the busine
 - Does the actual database agree with the mapping (a schema dump read against the Storage Views)?
 - Do APIs and services avoid leaking raw database details?
 - Does the physical data model diagram account for every business entity and agree with the schema?
-
-## Features still to fold
-
-Until they are folded into the persistence area, these Features still apply, with their Checks:
-
-- [audit-history](../../features/persistence/audit-history.md)
-- [optimistic-locking](../../features/persistence/optimistic-locking.md)
+- Does the design name each audited entity and its depth, and each concurrently editable entity and its version token (or say why it has none)?

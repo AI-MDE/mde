@@ -1,64 +1,64 @@
 ---
 type: target
-id: TARGET-DEV-SETUP
-title: dev-setup
-applies_when:
-  - a work prepares or verifies the development environment (operation setup)
-  - a work needs the runtime proven (database reachable, app starts) before building on it
-inputs:
-  - tech-stack
-  - derived: from tech-stack — runtimes, services, and tools its axes require; ask for values and for permission to install or create them
+id: dev-setup
+title: Development setup
 ---
 
-# dev-setup
+# Development setup
 
-## Purpose
+What a good development environment setup looks like, and how to prove it: before anything is built on it, the environment is shown to be real and runnable, never assumed. "The environment works" is an evidenced output, so it can never be quietly deferred as "requires an environment".
 
-Before any features are built on it, the development environment must be proven
-real and runnable — not assumed. This target owns the readiness proof: the
-environment is brought up (`install-dev`), the database is reached, the app
-starts and identifies, and a minimal smoke test passes — each step captured as
-a real log. Its whole reason to exist is that "the environment works" becomes a
-**required, evidenced output** a work must produce, so it can never be quietly
-deferred as "requires environment."
+## Applies when
+
+- the work sets up or changes the development environment, its dependencies, or its required services;
+- the work is the first to run the application on a machine.
+
+## Governs
+
+The `install-dev` script and its readiness logs.
 
 ## Outputs
 
-The artifacts a work loading this target must produce. `perEach` is the **Scope Type** — the upstream concept each output is produced for (`—` = one per app). The verifier reads this to check the work's manifest produced each mandated output. Each log is the real captured output of that smokescreen step, written live — a missing log means the step did not run; a log present but showing a non-zero exit / connection error is a blocker, not a satisfied output.
+| Output | Where | When |
+|---|---|---|
+| `install-dev` script | committed, or the `mde:install-dev` script role | always |
+| `env-check.log` | `evidence/tests/logs/` | always |
+| `db-connect.log` | `evidence/tests/logs/` | when the application has a database |
+| `migrate.log` | `evidence/tests/logs/` | when the application has migrations |
+| `health.log`, `smoke.log`, `teardown.log` | `evidence/tests/logs/` | always |
 
-| output | resolves | path | perEach | when |
-| --- | --- | --- | --- | --- |
-| env-check-log | _(target-native)_ | work/current/work/current/verification/logs/env-check.log | — | always |
-| db-connect-log | _(target-native)_ | work/current/work/current/verification/logs/db-connect.log | — | db-in-scope |
-| migrate-log | migration-evidence | work/current/work/current/verification/logs/migrate.log | — | migrations-exist |
-| health-log | _(target-native)_ | work/current/work/current/verification/logs/health.log | — | always |
-| smoke-log | _(target-native)_ | work/current/work/current/verification/logs/smoke.log | — | always |
-| teardown-log | _(target-native)_ | work/current/work/current/verification/logs/teardown.log | — | always |
+## Rules
 
-**`db-connect.log` is the proof the database is reachable** — a real connection to the live
-`DATABASE_URL` plus a trivial round-trip (`SELECT 1` or equivalent). When the app has a
-database (`db-in-scope`), a dev-setup work's manifest **must** contain it and the verifier's
-mandated-output gate fails when it is missing: a work cannot claim it prepared the environment
-while having no evidence the database was ever reached. Once `db-connect.log` shows a live
-connection, the runtime is **proven capable**, so any later `requires-environment` check in the
-same work may **not** be deferred for "no environment" — that is a defect (see the evaluate
-deferral audit). The connection detail logged is host/port/db only, **never the password**.
+### The install-dev script
 
-This is distinct from `db-report.json` (mandated by `TARGET-PERSISTENCE`): `db-connect.log`
-proves the database is **reachable** (an environment fact any dev-setup work owes when a DB is
-in scope); `db-report.json` proves the **schema the migrations declared exists** (a
-schema-building fact only a work that actually creates schema owes). A pure environment-prep
-work that defers schema owes the former, not the latter.
+One documented script brings the development environment up from nothing, so a new machine or a verification run goes from clone to a working, testable application without undocumented steps:
 
-## Path resolution
+- **Configuration**: create `.env` from the committed `.env.example` if absent, never overwriting an existing one, and fill machine-specific values.
+- **Dependencies**: run `mde:install`, and make sure the stack's required tools are present, or report exactly what is missing and how to get it. Every import in the source resolves to a dependency declared in the project manifest (`package.json`, `pyproject.toml`, …); an undeclared package is a failure, never deferred.
+- **Database**: check the database from the configuration is installed and reachable, and that migrations apply to it.
+- **Smoke test**: start the application (`mde:start`), call its health check and confirm its identity, run a small smoke test, and stop what it started.
 
-Output paths above are suggested locations, not a replacement for the initiative manifest, current Meta-model structure, resolved Architecture, or existing project conventions. Resolve each applicable output to its actual owning artifact in Work. Evidence belongs in work/current/verification/ or the project’s configured reports location.
+The script is idempotent and reports blockers clearly (a missing tool, an unreachable database, a busy port) rather than failing opaquely or carrying on with a broken environment. On a connection or authentication failure it reports the exact connection it tried (host, port, database, never the password), directs the user to fix the configuration, and stops; it never skips or defers.
 
-## Contributing Features
+### Readiness logs
 
-- [install-dev](../../features/server/install-dev.md)
+Each step writes the real captured output of what it ran, timestamped, while it runs; never a summary typed afterwards. A missing log means the step did not run; a log showing a non-zero exit or an error means it failed. Either is a blocker, never a pass.
 
-## Verification contract
+| Log | Proves | Passes when it shows |
+|---|---|---|
+| `env-check.log` | configuration resolved | the resolved connection target (host, port, database; never the password) |
+| `db-connect.log` | the database is reachable | a real connection and a trivial round trip (`SELECT 1` or equivalent) |
+| `migrate.log` | migrations apply | the migrate operation ran to completion, exit 0 |
+| `health.log` | the application started and identifies itself | the health check passed, with the expected application name |
+| `smoke.log` | the smoke test passed | exit 0 |
+| `teardown.log` | what was started was stopped | the application's ports were freed |
 
-Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+`db-connect.log` proves the database is reachable; it is distinct from the schema report the [persistence](persistence.md) Target requires. Once it shows a live connection the environment is proven capable, and any later check in the same work that needs the environment must run; deferring it for "no environment" is a defect.
 
+## Checks
+
+- Does the application ship an `install-dev` script that sets up configuration without overwriting it, installs dependencies and tools, checks the database, and runs a smoke test, reporting blockers clearly?
+- Does every import resolve to a declared dependency?
+- Are all the required readiness logs present, and does each show success (a live connection and round trip, a passing health check with the right name, exit 0), with none showing an error?
+- When the database could not be reached, was the exact connection reported and the user directed to fix it, rather than the step skipped or deferred?
+- Once `db-connect.log` showed a live connection, did every later environment-dependent check actually run?

@@ -114,10 +114,6 @@ MDE installation.
 There is no separate universal Workflow or Rules layer. Project behavior is controlled by the selected Method-owned Strategy.
 
 
-## Features and Targets
+## Targets
 
-Method [Features](features/README.md) contribute reusable output obligations and checks. [Targets](targets/README.md) define contracts for kinds of results produced or changed by an Activity. They apply directly to current Work. Meta-model definitions remain authoritative for concept meaning and structure; resolved Architecture remains authoritative for realization constraints.
-
-Contracts define required content, coverage, and evidence. The selected Strategy controls readiness, verification gates, acceptance, and explicit waivers. Contract definitions must not introduce a second workflow authority.
-
-The independent verification trigger and guarded completion/release mechanism are specified in the Target documentation; they still require executable implementation.
+[Targets](targets/README.md) say what good looks like for each kind of output (requirements, design, API, persistence, UI, tests, evidence, documentation, deployment) and how to check it: when each applies, what it governs, its outputs, rules, and checks. The [Meta-model](metamodel/README.md#shape-not-judgment) gives each concept's shape; its Target gives the judgment. The Strategy decides when Targets apply and how strictly; Targets never add a second workflow authority.

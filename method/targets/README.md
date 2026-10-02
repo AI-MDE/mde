@@ -31,5 +31,3 @@ The application records its **Targets in scope** in `specs/architecture/`, from 
 ## Catalog
 
 The [index](index.md) lists the Targets. When a Target changes, update the index with it.
-
-**Transition:** Targets are being moved to the shape above, with the rules and checks from the Meta-model's type definitions and from the Features folded in, and `verification/` replaced by each Target's own Checks. Until a Target is moved, its contributing Features and its verification view still apply.

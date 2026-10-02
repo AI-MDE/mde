@@ -1,21 +1,33 @@
 # Targets
 
-- [api](app/api.md) — [verification](verification/api.md)
-- [deployment](app/deployment.md) — [verification](verification/deployment.md)
-- [dev-setup](app/dev-setup.md) — [verification](verification/dev-setup.md)
-- [evidence](app/evidence.md)
-- [documentation](app/documentation.md)
-- [integration](app/integration.md) — [verification](verification/integration.md)
-- [persistence](app/persistence.md) — [verification](verification/persistence.md)
-- [prototyping](app/prototyping.md) — [verification](verification/prototyping.md)
-- [run-app](app/run-app.md) — [verification](verification/run-app.md)
-- [server](app/server.md) — [verification](verification/server.md)
-- [testing](app/testing.md) — [verification](verification/testing.md)
-- [web-ui](app/web-ui.md) — [verification](verification/web-ui.md)
-- [api-design](design/api-design.md)
-- [application-design](design/application-design.md)
-- [architecture](design/architecture.md)
-- [persistence-design](design/persistence-design.md)
-- [ui-design](design/ui-design.md)
-- [method-change](method-change.md) — [verification](verification/method-change.md)
-- [business-requirements](requirements/business-requirements.md)
+What good looks like for each kind of output, and how to check it. See the [README](README.md) for the shape of a Target and how the Strategy uses them.
+
+## Requirements and design
+
+- [business-requirements](requirements/business-requirements.md) — requirements concepts and diagrams
+- [architecture](design/architecture.md) — the architecture specification and code conformance
+- [application-design](design/application-design.md) — design semantics, decisions, sample data, verifying requirements and design
+- [ui-design](design/ui-design.md) — pages, patterns, the UI catalog, navigation
+- [api-design](design/api-design.md) — operations and access, API contracts
+- [persistence-design](design/persistence-design.md) — the data model, storage views, audit and locking design
+
+## Building
+
+- [api](app/api.md) — endpoints, contracts, the OpenAPI document
+- [server](app/server.md) — source layout, runtime scripts, configuration, logging, base path
+- [persistence](app/persistence.md) — migrations, seeds, repositories, proof against a real database
+- [integration](app/integration.md) — external systems and data conversion
+- [web-ui](app/web-ui.md) — built pages, the shell, login, development affordances
+- [dev-setup](app/dev-setup.md) — the development environment and its readiness proof
+- [run-app](app/run-app.md) — build and full regression run
+
+## Proving and shipping
+
+- [testing](app/testing.md) — scenarios, UI tests, captured output, reports, coverage
+- [evidence](app/evidence.md) — the Evidence Package and its details
+- [documentation](app/documentation.md) — guides and release notes
+- [deployment](app/deployment.md) — deployment mechanisms and the production runtime
+
+## The Method itself
+
+- [method-change](method-change.md) — changing MDE's Method

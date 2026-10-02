@@ -2,7 +2,7 @@
 
 Building the user interface: pages, navigation, and interactions, following the UI design, the resolved Architecture, and the stack's UI profile. Part of the [Strategy](README.md).
 
-**Targets:** [web UI](../targets/app/web-ui.md), [prototyping](../targets/app/prototyping.md).
+**Targets:** [web UI](../targets/app/web-ui.md).
 
 ## Control
 

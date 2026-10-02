@@ -304,21 +304,23 @@ test("when two old files share a moved file's id, the move is matched to the one
   assert.deepEqual(result.plan.removedUpstream, ["architecture.md"], "the unrelated file is reported, not treated as the move");
 });
 
-test("features/ and targets/ are not synced for now: not added, updated, or removed, and their baseline is kept", () => {
-  const { install, project } = setup({ extra: { "features/api/x.md": "# X\nv1\n", "targets/app/y.md": "# Y\nv1\n" } });
-  writeInstall(install, "1.1.0", {
-    "features/api/x.md": "# X\nv2\n",          // changed upstream
-    "features/api/new.md": "# New\n",          // added upstream
-    "targets/app/y.md": null,                  // removed upstream
-  });
+test("Targets are synced again: changed, added, and removed like any Method file", () => {
+  const { install, project } = setup({ extra: { "targets/app/y.md": "# Y\nv1\n" } });
+  writeInstall(install, "1.1.0", { "targets/app/y.md": "# Y\nv2\n", "targets/app/z.md": "# Z\n" });
   const result = updateApp({ project, frameworkDir: install });
-  const touched = [...result.plan.added, ...result.plan.updated, ...result.plan.removedUpstream, ...result.plan.unchanged];
-  assert.equal(touched.some((rel) => rel.startsWith("features/") || rel.startsWith("targets/")), false, "excluded folders are not in the plan");
-  assert.equal(read(project, "method", "features", "api", "x.md"), "# X\nv1\n", "not updated");
-  assert.equal(exists(project, "method", "features", "api", "new.md"), false, "not added");
-  assert.equal(exists(project, "method", "targets", "app", "y.md"), true, "not removed");
-  const baseline = readBaseline(path.join(project, "method"));
-  assert.ok(baseline.files["features/api/x.md"] && baseline.files["targets/app/y.md"], "their baseline entries are kept");
+  assert.ok(result.plan.updated.includes("targets/app/y.md") && result.plan.added.includes("targets/app/z.md"));
+  assert.equal(read(project, "method", "targets", "app", "y.md"), "# Y\nv2\n");
+});
+
+test("retired Method folders (features/, targets/verification/) are removed when unchanged, kept and reported when changed", () => {
+  const { install, project } = setup({ extra: { "features/api/x.md": "# X\n", "features/api/mine.md": "# Mine\n", "targets/verification/api.md": "# V\n" } });
+  fs.writeFileSync(path.join(project, "method", "features", "api", "mine.md"), "# Mine, edited here\n");
+  writeInstall(install, "1.1.0", { "features/api/x.md": null, "features/api/mine.md": null, "targets/verification/api.md": null });
+  const result = updateApp({ project, frameworkDir: install });
+  assert.deepEqual(result.plan.retired.sort(), ["features/api/x.md", "targets/verification/api.md"]);
+  assert.ok(result.plan.removedUpstream.includes("features/api/mine.md"), "a changed file is kept and reported");
+  assert.ok(!exists(project, "method", "features", "api", "x.md") && !exists(project, "method", "targets", "verification"), "unchanged retired files and their emptied folders are gone");
+  assert.equal(read(project, "method", "features", "api", "mine.md"), "# Mine, edited here\n");
 });
 
 test("an application without the Evidence area gets it: declared in mde.json, with its entry page", () => {

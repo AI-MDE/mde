@@ -1,46 +1,73 @@
 ---
 type: target
-id: TARGET-INTEGRATION
-title: Integration Target Profile
-applies_when:
-  - a work connects the application to an external, existing, legacy, or third-party system
-  - a work creates or changes an outbound or inbound API client, event consumer or publisher, file exchange, synchronization process, webhook, or shared-data boundary
-  - a work imports external contracts for implementation rather than analysis only
+id: integration
+title: Integration
 ---
 
-# Integration Target Profile
+# Integration
 
-## Purpose
+What a good integration with an external system looks like, and how to check it. Integrations are explicit application boundaries: the application owns its domain model, and an adapter translates between that model and the external system's contract. Their shape is defined by the [Integration](../../metamodel/design/integration.md) concept.
 
-Integrations are explicit application boundaries. The application owns its domain model;
-an adapter translates between that model and the external system's contract. External
-transport details and vendor types must not leak into capability domain or service logic.
+## Applies when
+
+- the work connects the application to an external system, or changes an existing connection;
+- the work converts an existing or external dataset into the application.
+
+## Governs
+
+[Integration](../../metamodel/design/integration.md) specifications, their adapters and tests, and data conversion jobs.
 
 ## Outputs
 
-The artifacts a work loading this target must produce. `perEach` is the **Scope Type** — the upstream concept each output is produced for (a business capability, entity, use case, business rule, role, page, integration; `—` = one per app). The verifier reads this to check the work's manifest produced each mandated output, one per scope instance.
+| Output | Where | When |
+|---|---|---|
+| Integration specification | `specs/design/integrations/<system>.md` | per in-scope external system |
+| Adapter | the integrating capability's slice | per external system |
+| Contract and failure-path tests | the test suite | per external system |
 
-| output | resolves | path | perEach | when |
-| --- | --- | --- | --- | --- |
-| integration-spec | integration-definition | specs/design/integrations/{system}.md | integration | integration-in-scope |
+## Rules
 
-## Path resolution
+### Specification
 
-Output paths above are suggested locations, not a replacement for the initiative manifest, current Meta-model structure, resolved Architecture, or existing project conventions. Resolve each applicable output to its actual owning artifact in Work. Evidence belongs in work/current/verification/ or the project’s configured reports location.
+Every in-scope external system has a non-placeholder specification recording ownership, mapping, authentication and secrets, timeout, retry, and idempotency, compatibility, failure recovery, observability, and the test environment.
 
-## Contributing Features
+### Adapter isolation
 
-- [adapter-isolation](../../features/integration/adapter-isolation.md)
-- [compatibility-versioning](../../features/integration/compatibility-versioning.md)
-- [contract-and-failure-tests](../../features/integration/contract-and-failure-tests.md)
-- [data-conversion](../../features/integration/data-conversion.md)
-- [idempotency-and-retries](../../features/integration/idempotency-and-retries.md)
-- [integration-spec](../../features/integration/integration-spec.md)
-- [ownership-and-mapping](../../features/integration/ownership-and-mapping.md)
-- [reconciliation-path](../../features/integration/reconciliation-path.md)
-- [secrets-and-timeouts](../../features/integration/secrets-and-timeouts.md)
+Capability domain and services depend on an application-owned interface; a dedicated adapter owns the vendor and transport types, the mapping, authentication, retries, and the translation of external errors. Vendor types in domain code are a failure. The adapter is the integration boundary in the architecture and interaction diagrams.
 
-## Verification contract
+### Ownership and mapping
 
-Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
+For every exchanged entity and field, data and decision ownership is explicit (the source of truth, and the direction). The mapping between the external contract and the internal model is defined, and owned by the adapter.
 
+### Reliability
+
+- External calls have explicit timeouts and never block forever. Committed source contains no secrets; they are externalized, and sensitive data handling is explicit.
+- Retries and replays are safe, through idempotency or explicit duplicate detection and reconciliation. Timeout, duplicate handling, consistency, and recovery are defined.
+- Contract versioning and compatibility are defined: how a version change is detected and handled, so an external change never breaks the integration silently.
+- Asynchronous or synchronized data has an operational reconciliation path: observability and a defined way to detect and correct drift. Unresolved destructive synchronization, conflict, or ownership decisions stay open in `work/current/questions.md`.
+
+### Tests
+
+Contract tests and the applicable failure-path tests exist and run, with output captured in `evidence/tests/`. The environment is recorded accurately and each piece of evidence is labeled as fixture or mock, emulator, sandbox, or production-like: a mock-only test proves local behavior, not live compatibility.
+
+### Data conversion
+
+Moving a bounded existing or external dataset into the application's governed model is a conversion, not a schema migration, seed data, interactive import, or continuous ETL. Every source record is explainable and every production load is controlled.
+
+- **Contract**: a versioned specification, the source schemas, and an explicit mapping covering identifiers, relationships, enumerations, units, timestamps and time zones, nullability, defaults, normalization, ownership, and incompatible values.
+- **One pipeline** for `dry-run` and `load`: dry-run runs the complete parse, map, validate, dependency, and reconciliation path but opens no write transaction on the target.
+- **Outcomes**: dependency groups are processed in declared order, references resolved through stable source keys, and each input record gets exactly one outcome: `accepted`, `rejected`, or `unchanged`. A rejection carries a stable reason code, source location, non-secret identifying context, and remediation guidance.
+- **Loads** are transactional at a declared batch boundary, idempotent by a stable source-system, entity, and source-key identity, restartable from durable checkpoints, and safe to replay. Reports reconcile source totals to outcomes, with contract and mapping versions, checksums, timestamps, mode, run id, and target identity, never credentials.
+- **Architecture**: conversion is an offline administrative job in the operations map, using the application's schema and configuration but unreachable through normal request handling. It never calls UI routes or takes domain shortcuts; its target writes are parameterized and its transaction boundaries explicit. Reports and rejects are operational evidence, not business tables.
+- **Production cutover** requires a clean preflight report, a verified backup, explicit confirmation, a named rollback strategy, a maintenance or write-control decision, post-load reconciliation, and an operator's sign-off. Evaluation runs only against an isolated target.
+- **Tests** cover contract version rejection, mapping and normalization, missing and invalid fields, duplicates, broken references, dependency order, dry-run non-mutation, load, replay idempotence, forced rollback, restart from a checkpoint, reject redaction, and exact source-to-outcome reconciliation, with at least one integration test against the real database and schema.
+- **Operations guide**: source preparation, dry run, reject remediation, backup, confirmation, load, reconciliation, resume, rollback, evidence retention, and extending source adapters.
+
+## Checks
+
+- Does every in-scope external system have a complete, non-placeholder specification?
+- Does capability code depend on an application-owned interface, with a dedicated adapter owning transport, mapping, authentication, retries, and error translation?
+- Is ownership explicit for every exchanged entity and field, with the mapping defined?
+- Do external calls have explicit timeouts, with no committed secrets? Are retries safe, and versioning, compatibility, and reconciliation defined?
+- Do contract and failure-path tests exist and run, with captured output and accurately labeled evidence?
+- For a conversion: are source and mapping versions declared; do dry-run and load share one path, with dry-run proven not to mutate; is every record reconciled exactly once; are loads transactional, idempotent, ordered, and restartable, with a forced failure proving rollback; and does production require preflight, backup, confirmation, rollback strategy, reconciliation, and sign-off?

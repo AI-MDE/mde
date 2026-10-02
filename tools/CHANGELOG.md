@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.17 — `mde update-app` syncs Targets and retires Features.
+
+`mde update-app` syncs `method/targets/` again; nothing is excluded any more. Folders the Method retired as a whole (`features/`, `targets/verification/`) are cleaned up in an application: files it never changed are removed, along with emptied folders, and changed ones (or ones with no baseline to tell) are kept and reported. The CLI lists the removed files per folder. `mde verify` points to the server Target for the runtime script roles.
+
 2026-10-02 — 0.3.16 — The Method contract test enforces "shape only".
 
 The Method contract test checks the Meta-model's rule 6: no type definition has a Guidance, Rules, Checks, Maintain, or similar judgment section; those belong to the Target that governs the concept.

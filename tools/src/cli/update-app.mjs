@@ -32,11 +32,17 @@ const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return f
 const toFsPath = (base, rel) => path.join(base, ...rel.split('/'));
 const write = (file, contents) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, contents); };
 
-// Method folders update-app does not sync for now: whether Features and Targets stay part of the
-// Method is still undecided. They are neither added, updated nor removed in an application, and
-// their baseline entries are kept, so including them again later loses nothing.
-export const EXCLUDED_FROM_UPDATE = ['features/', 'targets/'];
+// Method folders update-app does not sync (none at the moment; features/ and targets/ were held
+// back while their future was undecided). An excluded folder is neither added, updated nor removed
+// in an application, and its baseline entries are kept, so including it again later loses nothing.
+export const EXCLUDED_FROM_UPDATE = [];
 const isExcluded = (rel) => EXCLUDED_FROM_UPDATE.some((prefix) => rel.startsWith(prefix));
+
+// Folders the Method retired as a whole: Features were folded into the Targets, and each Target
+// carries its own checks instead of a verification view. A file there that the application never
+// changed is removed; a changed one, or one with no baseline to tell, is kept and reported.
+export const RETIRED_FOLDERS = ['features/', 'targets/verification/'];
+const isRetired = (rel) => RETIRED_FOLDERS.some((prefix) => rel.startsWith(prefix));
 
 /**
  * Classifies every Method file. `baseline` is readBaseline() of the application's copy (or null).
@@ -63,6 +69,17 @@ export function planMethodUpdate(localDir, canonicalDir, baseline) {
     else plan.conflicts.push(rel);
   }
   for (const rel of local) if (!upstream.has(rel) && base && rel in base) plan.removedUpstream.push(rel);
+  // A retired folder's files: removed when unchanged since the baseline, otherwise reported.
+  plan.retired = [];
+  for (const rel of local) {
+    if (upstream.has(rel) || !isRetired(rel)) continue;
+    const unchanged = base?.[rel] !== undefined && hashFile(toFsPath(localDir, rel)) === base[rel];
+    if (unchanged) {
+      plan.retired.push(rel);
+      const r = plan.removedUpstream.indexOf(rel);
+      if (r >= 0) plan.removedUpstream.splice(r, 1);
+    } else if (!plan.removedUpstream.includes(rel)) plan.removedUpstream.push(rel);
+  }
 
   // Moves: a definition gone from one path that reappears at exactly one new upstream path with the
   // same type id (e.g. metamodel/entity.md -> metamodel/requirements/entity.md). Without this, the
@@ -112,6 +129,12 @@ const FOLDER_MOVES = [
   ['defaults/architecture/', 'architecture/'],
   ['defaults/stacks/', 'stacks/'],
 ];
+
+function removeEmptyDirs(dir) {
+  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) return;
+  for (const entry of fs.readdirSync(dir)) removeEmptyDirs(path.join(dir, entry));
+  if (!fs.readdirSync(dir).length) fs.rmdirSync(dir);
+}
 
 function typeIdOf(rel) {
   if (!rel.endsWith('.md')) return null;
@@ -313,7 +336,7 @@ export function updateApp({ project, frameworkDir, dryRun = false, commit = true
     layout: layout.map(({ kind, path: p, from: f, note }) => ({ kind, path: p, ...(f ? { from: f } : {}), ...(note ? { note } : {}) })),
     versionChanged: from !== to, reportPath: null, committed: false, commitNote: null,
   };
-  result.changed = plan.added.length + plan.updated.length + plan.moved.length + plan.movedChanged.length + layout.length > 0 || result.versionChanged;
+  result.changed = plan.added.length + plan.updated.length + plan.moved.length + plan.movedChanged.length + plan.retired.length + layout.length > 0 || result.versionChanged;
   if (dryRun) return result;
 
   const touched = new Set();
@@ -332,6 +355,8 @@ export function updateApp({ project, frameworkDir, dryRun = false, commit = true
     touch(`${methodRel}/${to}`);
   }
   for (const { from } of plan.moved) { fs.rmSync(toFsPath(methodDir, from)); touch(`${methodRel}/${from}`); }
+  for (const rel of plan.retired) { fs.rmSync(toFsPath(methodDir, rel)); touch(`${methodRel}/${rel}`); }
+  for (const folder of RETIRED_FOLDERS) removeEmptyDirs(toFsPath(methodDir, folder));
 
   // The baseline records, per file, what the application's copy was last known to match.
   const upstreamFiles = new Set(listMethodFiles(canonicalDir).filter((rel) => !isExcluded(rel)));

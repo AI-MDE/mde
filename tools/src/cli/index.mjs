@@ -229,13 +229,18 @@ function cmdUpdateApp(opts) {
   const say = (past, would) => (result.dryRun ? `Would ${would}` : past);
   log(`${result.dryRun ? 'Checking' : 'Updating'} MDE in: ${project}`);
   log(`  MDE method: ${result.from} -> ${result.to}${result.versionChanged ? '' : ' (same version)'}`);
-  log(`  not synced for now: ${result.excluded.map((p) => `${result.methodRel}/${p}`).join(', ')} (left as they are in this application)`);
+  if (result.excluded?.length) log(`  not synced for now: ${result.excluded.map((p) => `${result.methodRel}/${p}`).join(', ')} (left as they are in this application)`);
   if (!result.baselineKnown) log('  note: this application has no Method baseline (it predates update-app), so changed files cannot be attributed; they are kept and listed for review.');
   log('');
 
   const listed = (items, label) => { if (items.length) { log(`  ${label} (${items.length})`); for (const f of items.slice(0, 12)) log(`    ${result.methodRel}/${f}`); if (items.length > 12) log(`    … and ${items.length - 12} more`); } };
   listed(plan.updated, say('updated from upstream', 'update from upstream'));
   listed(plan.added, say('added', 'add'));
+  if (plan.retired?.length) {
+    log(`  ${say('removed', 'remove')}, retired by MDE (${plan.retired.length})`);
+    const folders = [...new Set(plan.retired.map((rel) => rel.split('/').slice(0, rel.startsWith('targets/') ? 2 : 1).join('/') + '/'))];
+    for (const folder of folders) log(`    ${result.methodRel}/${folder} (${plan.retired.filter((rel) => rel.startsWith(folder)).length} files)`);
+  }
   if (plan.moved.length) {
     log(`  ${say('moved', 'move')} (${plan.moved.length})`);
     for (const m of plan.moved.slice(0, 12)) log(`    ${result.methodRel}/${m.from} -> ${m.to}`);
@@ -295,7 +300,7 @@ async function cmdVerify(opts) {
   log(`  ${result.summaryPath.padEnd(28)} Evidence Package: verdict, status of every check, open findings`);
   log(`  ${result.reportPath.padEnd(28)} test report for this run`);
   log(`  ${`${path.posix.dirname(result.reportPath)}/logs/`.padEnd(28)} build and test logs`);
-  if (result.checks.some((c) => c.status === 'missing')) log('Declare the missing scripts in package.json — see method/features/server/app-runtime-scripts.md.');
+  if (result.checks.some((c) => c.status === 'missing')) log('Declare the missing scripts in package.json — see method/targets/app/server.md (Runtime scripts and operations).');
   return result.code;
 }
 
