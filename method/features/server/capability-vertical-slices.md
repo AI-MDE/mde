@@ -55,7 +55,7 @@ is not declared where the marker convention says it should be.
 
 The Service/Repository `// MDE: <entity>.<op>` markers, together with the Route marker
 (`capability-api-boundary`) and the UI panel's `operations:` list (`operation-coverage`), are the
-source the **code-coverage matrix** (`code-coverage-matrix`) is derived from — the Entity ×
+source the **Code Coverage matrix** ([Code Coverage](../../metamodel/evidence/code-coverage.md)) is derived from — the Entity ×
 Operation × Layer grid that shows which layers implement each operation.
 
 ## Impact on architecture

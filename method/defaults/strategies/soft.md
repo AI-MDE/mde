@@ -98,7 +98,7 @@ If verification finds a problem, fix it or record it before committing. A commit
 
 Verify at the end of every step, and verify what matters for the current risk, not everything. A quick manual check or a smoke test is enough for low-stakes, easily-reversible work; add real tests where a mistake would be expensive or hard to notice. No mandated tool, coverage threshold, or report format — the project may adopt one (Cucumber, a unit runner, or nothing formal yet) whenever it's worth the overhead.
 
-Record a verification finding somewhere visible (even just `work/current/status.md`) rather than fixing it silently and forgetting it happened.
+Record a verification finding in `work/current/findings.md` (see [Finding](../../metamodel/work/finding.md)) rather than fixing it silently and forgetting it happened.
 
 ## Testing instructions
 
@@ -122,7 +122,7 @@ Git is authoritative for release/version history. Do not duplicate Git release h
 To release (`/release`):
 
 1. Make sure every step is committed and the working tree is clean.
-2. Run `mde verify` and check the evidence package (`evidence/README.md`): tests pass, the evidence is current, and any finding is fixed or accepted.
+2. Run `mde verify` and check the evidence package (`evidence/README.md`): tests pass, it is current, and every open finding is fixed or accepted.
 3. Show the user what is shipping, meaning what changed since the last release and anything known to be broken, and get an explicit go.
 4. Tag the released commit in Git with the version, adding [Release Notes](../../metamodel/work/release-notes.md) as its message when they help. The tag is the record; do not repeat it elsewhere.
 5. Tell the user what was released and under which tag.

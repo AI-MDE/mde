@@ -23,7 +23,7 @@ The artifacts a work loading this target must produce. `perEach` is the **Scope 
 | output | resolves | path | perEach | when |
 | --- | --- | --- | --- | --- |
 | deploy-config | _(target-native)_ | deploy/ | — | always |
-| operator-guide | operator-instructions | docs/operator-guide.md | — | always |
+| operations-guide | operator-instructions | app/docs/operations-guide.md | — | always |
 
 ## Path resolution
 

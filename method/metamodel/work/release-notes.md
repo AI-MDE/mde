@@ -20,7 +20,9 @@ Release Notes tell the people who use or run the application what a release chan
 
 - Derive the notes from the Git range since the previous release, the actual outputs, and the verification results; never from intentions or plans.
 - Do not repeat Git history commit by commit. Group and explain what matters to a user.
+- Give the reason behind each change, not only what changed, so a reviewer understands why.
 - At release, the notes become the release tag's message, which is the lasting record (see the Strategy's release instructions). Completed Current Work, the notes with it, may then move to `work/history/`.
+- A project that keeps a `CHANGELOG.md` adds each release's notes to it, newest first. Git stays authoritative for versions; the changelog is not a separate record of every work session.
 
 ## Checks
 

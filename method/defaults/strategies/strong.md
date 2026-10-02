@@ -129,7 +129,7 @@ Before verification:
 - expected behavior or acceptance evidence is known; and
 - an artifact or running result exists to verify where applicable.
 
-Record material verification findings and resolve failures in the concept or implementation that owns the issue rather than hiding the failure with compensating metadata.
+Record material verification findings in `work/current/findings.md` (see [Finding](../../metamodel/work/finding.md)) and resolve failures in the concept or implementation that owns the issue rather than hiding the failure with compensating metadata.
 
 ### Testing instructions
 
@@ -141,9 +141,9 @@ Record material verification findings and resolve failures in the concept or imp
 
 Write use-case, business-rule, and acceptance scenarios as Gherkin `.feature` files executed by Cucumber. Use semantic traceability tags (for example `@assign-employee-to-project` or `@allocation-cap`) mapped to specification paths. Keep internal unit tests in the selected unit runner; avoid duplicating the same behavioral scenarios in both.
 
-Produce a Cucumber HTML report for each applicable category, under `evidence/tests/` (see the Test Report concept). Provide documented commands for each category and the complete suite; npm scripts are one option for Node.js projects.
+Produce a Cucumber HTML report for each applicable category, under `evidence/tests/`, linked from the [Evidence Package](../../metamodel/evidence/evidence-package.md). Provide documented commands for each category and the complete suite; npm scripts are one option for Node.js projects.
 
-When coverage is required by this Strategy or the project, preserve machine-readable and human-readable coverage reports under `evidence/coverage/` (see the Code Coverage concept).
+When coverage is required by this Strategy or the project, preserve machine-readable and human-readable coverage reports under `evidence/coverage/`.
 
 Capture a screenshot at the end of each UI scenario, pass or fail, and at the point of failure when available. Store screenshots under `evidence/tests/screenshots/` with scenario-identifying filenames. Report failures to capture required evidence.
 
@@ -179,7 +179,7 @@ To release (`/release`):
 
 1. Make sure every step is committed and the working tree is clean.
 2. Check the release controls above against the applicable Specs and the verification evidence, and make any gap visible to the user.
-3. Run `mde verify` and confirm the evidence package (`evidence/README.md`) is complete and current: test reports, test and code coverage, the guides, and the architecture review.
+3. Run `mde verify` and confirm the evidence package (`evidence/README.md`) is current and every check passed: tests, test and code coverage, the architecture review, and the guides in the App area's `docs/`.
 4. Confirm the required review is complete and that blocking findings are resolved or explicitly accepted by the user.
 5. Get the user's explicit go for the release scope. Never infer it.
 6. Tag the released commit in Git with the version. The [Release Notes](../../metamodel/work/release-notes.md) prepared in `work/current/release-notes.md` become the tag's message. The tag is the record; do not repeat it elsewhere.

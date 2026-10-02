@@ -11,16 +11,12 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 
 ## Feature checks
 
-- [capability-docs — Checks](../../features/documentation/capability-docs.md#checks)
+- [Documentation — Checks (Meta-model)](../../metamodel/documentation.md#checks)
 - [capability-vertical-slices — Checks](../../features/server/capability-vertical-slices.md#checks)
-- [changelog — Checks](../../features/documentation/changelog.md#checks)
-- [code-coverage-matrix — Checks](../../features/documentation/code-coverage-matrix.md#checks)
+- [Release Notes — Checks (Meta-model)](../../metamodel/work/release-notes.md#checks)
+- [Code Coverage — Checks (Meta-model)](../../metamodel/evidence/code-coverage.md#checks)
 - [data-conversion — Checks](../../features/integration/data-conversion.md#checks)
 - [Logical Data Model Diagram — Checks (Meta-model)](../../metamodel/requirements/logical-data-model-diagram.md)
-- [evidence-attachment — Checks](../../features/documentation/evidence-attachment.md#checks)
+- [Evidence Package — Rules (Meta-model)](../../metamodel/evidence/evidence-package.md#rules)
 - [Navigation Diagram — Checks (Meta-model)](../../metamodel/design/navigation-diagram.md)
-- [operator-guide — Checks](../../features/documentation/operator-guide.md#checks)
 - [production-runtime — Checks](../../features/deployment/production-runtime.md#checks)
-- [Release Notes (Meta-model)](../../metamodel/work/release-notes.md#checks)
-- [stale-doc-detection — Checks](../../features/documentation/stale-doc-detection.md#checks)
-- [user-guide — Checks](../../features/documentation/user-guide.md#checks)

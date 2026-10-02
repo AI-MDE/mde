@@ -3,14 +3,13 @@ type: concept-type
 title: Test Coverage
 description: Which requirements are proven by tests, and which are not.
 icon: 🧾
-extends: evidence
 ---
 
 # Test Coverage
 
 Requirements coverage: for every requirement in scope, which test scenarios prove it and what the latest result was. `evidence/coverage/tests.md`. Generated from the Specs and the [Test Reports](test-report.md), not written.
 
-This is coverage of behavior, not of code; see [Code Coverage](code-coverage.md) for that.
+This is coverage of behavior, not of code; see [Code Coverage](code-coverage.md) for that. The [Evidence Package](evidence-package.md) summarizes it in one row (covered, failing, and uncovered requirements) and links here.
 
 ## Content
 

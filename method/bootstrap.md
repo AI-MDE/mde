@@ -21,8 +21,9 @@ This is the entry point for an AI agent working with an MDE initiative.
    - **After:** check results, evidence, unresolved issues, and completion conditions.
 7. Identify applicable Target contracts and Feature contributions for requested or changed outputs. Apply their output and verification obligations under the selected Strategy; consult `method/targets/README.md` through the manifest’s Method path.
 8. Update the owning area: durable application knowledge in Specs, executable realization and instance data in App, execution context/history in Work, and proof of the built application in Evidence.
-   - Evidence (`evidence/`, defined by `metamodel/evidence/`) is what a reviewer reads instead of the code: test reports with screenshots, test and code coverage, the user, administrator, and operations guides, the architecture review, and findings.
-   - After building or changing the application, run `mde verify` to produce the generated evidence, and keep the written evidence (guides, the architecture review narrative) current. Never present missing or stale evidence as passed.
+   - Evidence (`evidence/`, defined by `metamodel/evidence/`) is what a reviewer reads instead of the code. Its one page, `evidence/README.md`, gives the verdict, a status table linking to the details (test reports and screenshots, test and code coverage, the architecture review, the guides), and the open findings.
+   - After building or changing the application, run `mde verify`; it writes `evidence/README.md` and the details it generates. Do not add other files to `evidence/`. Never present a missing or failed check as passed.
+   - Record what verification finds in `work/current/findings.md` ([Finding](metamodel/work/finding.md)), and keep the user, administrator, and operations guides in the App area's `docs/` folder ([Documentation](metamodel/documentation.md)) current with the behavior they describe.
 9. Reassess the Goal and determine whether another Activity is appropriate or the current Work is complete.
 
 ## Authority and boundaries

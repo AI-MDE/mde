@@ -28,7 +28,7 @@ Current status, notes, reviews, and logs also live under `work/current/`; comple
 
 ## Evidence — proof of the built application
 
-`evidence/` holds the proof of what the application is at a given commit, so a reviewer can judge it without reading the code: test reports with screenshots, test and code coverage, the user, administrator, and operations guides, the architecture review, and findings. `mde verify` produces the generated parts; the guides and the review narrative are written. The concepts are defined in `metamodel/evidence/`.
+`evidence/` shows what the application is, so a reviewer can judge it without reading the code. One page, `evidence/README.md`, gives the verdict and a status table that links to the details: test reports with screenshots, test and code coverage, and the architecture review. `mde verify` writes it. Findings live in Work (`work/current/findings.md`) and the guides in the App area (`app/docs/`); the page links to both. The concepts are defined in `metamodel/evidence/`.
 
 Work records how the job was done; Evidence shows the result.
 

@@ -52,17 +52,19 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 - [🔨 Current Work](work/current-work.md) — The bounded work currently being performed toward a Goal.
 - [❓ Questions](work/questions.md) — Open questions about the work, with the user's answers and the defaults assumed until they answer.
 - [📍 Status](work/status.md) — The current state of the work: what has been done and what comes next.
+- [🚩 Finding](work/finding.md) — A failure, gap, or violation found by verification, and what was decided about it.
 - [📣 Release Notes](work/release-notes.md) — What a release changes for its users, how to move to it, and what it knowingly leaves out.
 - [🧭 Strategy](work/strategy.md) — Reusable guidance describing how a goal or declared behavior should be approached.
+- [✅ Verification](work/verification.md) — Determines whether requirements and design are complete, consistent, and executable.
 
 ## [Evidence](evidence/README.md)
 
-- [🔎 Evidence](evidence/evidence.md) — Proof of what the application is at a given commit, with where it came from.
-- [🗂️ Evidence Package](evidence/evidence-package.md) — The reviewer's entry page to all evidence for one commit.
+- [🗂️ Evidence Package](evidence/evidence-package.md) — The one page a reviewer reads to judge the application: what was checked, the result, and where the details are.
 - [🧪 Test Report](evidence/test-report.md) — The result of one test suite run, scenario by scenario, with logs and screenshots.
 - [🧾 Test Coverage](evidence/test-coverage.md) — Which requirements are proven by tests, and which are not.
-- [📊 Code Coverage](evidence/code-coverage.md) — How much of the source code the tests executed.
-- [📚 Documentation](evidence/documentation.md) — The guides that ship with the application, for its users, administrators, and operators.
+- [📊 Code Coverage](evidence/code-coverage.md) — For each required operation, whether each layer is implemented and how much of it the tests executed.
 - [🔬 Architecture Review](evidence/architecture-review.md) — A map from each architecture decision to where it is realized, how it is checked, and whether the code conforms.
-- [🚩 Finding](evidence/finding.md) — A failure, gap, or violation found in the evidence, and what was decided about it.
-- [✅ Verification](evidence/verification.md) — Determines whether requirements and design are complete, consistent, and executable.
+
+## Docs
+
+- [📚 Documentation](documentation.md) — The guides that ship with the application, for its users, administrators, and operators.

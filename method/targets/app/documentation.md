@@ -3,7 +3,7 @@ type: target
 id: TARGET-DOCUMENTATION
 title: Documentation and Evidence Target Profile
 applies_when:
-  - a work creates or modifies docs, walkthroughs, screenshots, API docs, diagrams, or release notes
+  - a work creates or modifies docs, user guide sections, screenshots, API docs, diagrams, or release notes
   - a work implements or changes a capability or feature (document the implemented scope)
 ---
 
@@ -23,9 +23,9 @@ applicability.
 | output | resolves | path | perEach | when |
 | --- | --- | --- | --- | --- |
 | capability-doc | capability-documentation | docs/capabilities/{cap}.md | business-capability | always |
-| use-case-walkthrough | capability-documentation | docs/walkthroughs/{slug}.md | use-case | web-ui |
-| user-guide | user-instructions | docs/user-guide.md | — | web-ui |
-| operator-guide | operator-instructions | docs/operator-guide.md | — | deployment |
+| use-case-user-guide | capability-documentation | app/docs/user-guide.md (section per use case) | use-case | web-ui |
+| user-guide | user-instructions | app/docs/user-guide.md | — | web-ui |
+| operations-guide | operator-instructions | app/docs/operations-guide.md | — | deployment |
 | erd | data-model-diagram | docs/diagrams/erd.md | — | data-model-in-scope |
 | nav-diagram | navigation-diagram | docs/diagrams/navigation.md | — | web-ui |
 
@@ -35,19 +35,15 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 ## Contributing Features
 
-- [capability-docs](../../features/documentation/capability-docs.md)
+- [Documentation (Meta-model)](../../metamodel/documentation.md)
 - [capability-vertical-slices](../../features/server/capability-vertical-slices.md)
-- [changelog](../../features/documentation/changelog.md)
-- [code-coverage-matrix](../../features/documentation/code-coverage-matrix.md)
+- [Release Notes (Meta-model)](../../metamodel/work/release-notes.md)
+- [Code Coverage (Meta-model)](../../metamodel/evidence/code-coverage.md)
 - [data-conversion](../../features/integration/data-conversion.md)
 - [Logical Data Model Diagram (Meta-model)](../../metamodel/requirements/logical-data-model-diagram.md)
-- [evidence-attachment](../../features/documentation/evidence-attachment.md)
+- [Evidence Package (Meta-model)](../../metamodel/evidence/evidence-package.md)
 - [Navigation Diagram (Meta-model)](../../metamodel/design/navigation-diagram.md)
-- [operator-guide](../../features/documentation/operator-guide.md)
 - [production-runtime](../../features/deployment/production-runtime.md)
-- [Release Notes (Meta-model)](../../metamodel/work/release-notes.md)
-- [stale-doc-detection](../../features/documentation/stale-doc-detection.md)
-- [user-guide](../../features/documentation/user-guide.md)
 
 ## Verification contract
 

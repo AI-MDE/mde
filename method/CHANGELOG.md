@@ -2,6 +2,47 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.9 — The documentation Features are part of the Meta-model.
+
+The six remaining Features in `features/documentation/` are removed; the folder is gone.
+
+- Code coverage matrix → Code Coverage: one row per required operation (from the Specs), one column per Architecture layer, and each cell says whether that layer is not implemented, not tested, partly tested, tested, or not applicable. A missing layer is a Finding against the requirement; an untested one against the tests. The page also says which test runs were instrumented. The Evidence Package row gives line coverage and the gap counts.
+- Operator guide → Documentation, as its Operations guide section (configuration, install, deployment, start, stop, health, troubleshooting, from the real configuration). It is `<app>/docs/operations-guide.md`, the name the concept already used.
+- Capability docs → Documentation's rules: update, in the same step, the documentation a change affects (user guide sections of changed use cases, the operations guide, API documentation).
+- Stale-doc detection → Documentation's rules: a guide or screenshot that no longer matches is a Finding.
+- Changelog → Release Notes: give the reason for each change, and a project that keeps a `CHANGELOG.md` adds each release's notes to it.
+- Evidence attachment → already covered by the Evidence Package.
+
+The documentation and deployment Targets and their verification view link to these concepts.
+
+2026-10-02 — 0.3.8 — The user guide explains how to perform each use case.
+
+The user guide is organized around the use cases: getting started (purpose, roles, sign-in, navigation), then one section per use case, grouped by role, with its goal, preconditions, the steps as the user does them with a screenshot at every step, the result, and what can go wrong; then the glossary terms the user meets. This takes over the per-use-case walkthroughs (`docs/walkthroughs/`) the capability-docs Feature used to require, so the steps are written once. Screenshots live beside the guide in `<app>/docs/screenshots/<use-case>/`, preferably captured by the UI test that proves the use case. A large guide may use one page per use case under `<app>/docs/user-guide/`.
+
+2026-10-02 — 0.3.7 — The User guide Feature is part of the Documentation concept.
+
+The Documentation concept now defines the user guide itself: one whole-application manual for a non-technical user (purpose, sign-in, main screens, every primary task), linking to the per-use-case walkthroughs instead of repeating them, with screenshots of the running interface, plus its Checks. The Feature is removed; the documentation Target and its verification view link to the concept.
+
+2026-10-02 — 0.3.6 — Test Report, Test Coverage, and Code Coverage are back.
+
+They remain concepts of their own, defining the details in `evidence/tests/` and `evidence/coverage/`; the Evidence Package summarizes each in one row and links to it. They no longer carry per-file provenance: only the Evidence Package records when it was produced and from which commit.
+
+2026-10-02 — 0.3.5 — The guides live in the App area.
+
+The user, administrator, and operations guides ship with the product, so they live in the App area's `docs/` folder (`app/docs/`), not in the project's `docs/`, which keeps the diagrams. Documentation, the Evidence Package, bootstrap, the Method README, and the strong Strategy say so.
+
+2026-10-02 — 0.3.4 — Evidence is one page.
+
+`evidence/README.md`, the Evidence Package, is the page a reviewer reads: a verdict, one provenance line, a status table with a row per check (build, tests, test coverage, code coverage, architecture review, documentation) linking to the details, and the open findings. Everything else in `evidence/` is the tool output it links to; nothing else is added there.
+
+- The Evidence area keeps two concepts: Evidence Package and Architecture Review. Test Report, Test Coverage, and Code Coverage are now rows of the package and the details they link to.
+- The Evidence base concept and its per-file provenance and freshness rules are removed: only the package says when it was produced and at which commit.
+- Findings move to Work (`work/current/findings.md`, [Finding](metamodel/work/finding.md)), with a summary table the package reads.
+- The guides move to `docs/` ([Documentation](metamodel/documentation.md)), beside the diagrams; they are part of the product, not proof of it.
+- Verification moves to Work, as guidance both Strategies use.
+
+Bootstrap, the Method README, and both Strategies describe the new layout.
+
 2026-10-02 — 0.3.3 — Seven Features folded into the Strategy and the Meta-model.
 
 - Design decisions log and Traceability to business specs → both Strategies, in a new "Design decisions and traceability" part of Design control: record significant choices in `specs/design/design-decisions.md`, trace every design artifact to the requirement it realizes, trace use cases by step id, and treat a nominal "traces to" line as drift.
