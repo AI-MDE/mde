@@ -389,7 +389,7 @@ test("a link to an old per-rigor Strategy file becomes a link to that Strategy's
   fs.writeFileSync(readme, "---\ntype: current-work\n---\n\n# Current Work\n\n## Strategy\n\n[Strong Strategy](../../method/defaults/strategies/strong.md)\n\nMore notes.\n");
   const result = updateApp({ project, frameworkDir: install });
   assert.equal(result.layout.find((a) => a.path === "work/current/README.md")?.kind, "update");
-  assert.equal(read(project, "work", "current", "README.md"), "---\ntype: current-work\n---\n\n# Current Work\n\n## Strategy\n\n[Controlled Strategy](../../method/strategy/controlled.md).\n\nMore notes.\n", "only the link changes; strong became Controlled");
+  assert.equal(read(project, "work", "current", "README.md"), "---\ntype: current-work\n---\n\n# Current Work\n\n## Strategy\n\n[Controlled Strategy](../../method/strategy/controlled.md)\n\nMore notes.\n", "only the link changes; strong became Controlled");
   assert.ok(!updateApp({ project, frameworkDir: install }).layout.some((a) => a.path === "work/current/README.md"), "a second run changes nothing");
 });
 
