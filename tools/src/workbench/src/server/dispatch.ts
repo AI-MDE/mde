@@ -34,6 +34,7 @@ import { LiveReloadService } from "../services/LiveReloadService.ts";
 import { sendError } from "./http.ts";
 import { handleFileRoutes } from "../routes/files.ts";
 import { handleNavigationRoutes } from "../routes/navigation.ts";
+import { servePageView } from "../routes/page-view.ts";
 
 export function createDesignRoutes(ctx: Ctx) {
   const packageDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -90,6 +91,7 @@ export function createDesignRoutes(ctx: Ctx) {
 
   async function dispatchRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     const url = new URL(req.url!, "http://localhost");
+    if (servePageView(req, res, url)) return true;
     if (files.serveAsset(req, res, url)) return true;
 
     if (req.method === "GET" && url.pathname === "/api/events") {

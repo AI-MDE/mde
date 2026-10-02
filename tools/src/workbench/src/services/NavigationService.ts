@@ -7,6 +7,7 @@
 // (entity:Employee, use-case:X, page:<id>, roles:<name>) that have no file on disk.
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { isArtifactJson } from "../../public/workbench/markdown.js";
 
 interface Entity { tags?: string[]; }
@@ -21,6 +22,8 @@ export interface NavigationServiceContext {
   pages?: { pages: Page[] };
   roles?: RolesArtifact;
   navigation: Record<string, unknown>;
+  // Folder names never descended into (workbench.json "exclude", e.g. node_modules).
+  exclude?: string[];
   views: Record<string, string>;
   featureCatalog?: unknown;
 }
@@ -34,9 +37,26 @@ const MAX_SEARCH_RESULTS = 50;
 function isDynamicLeaf(v: unknown): v is { source: string } { return Boolean(v) && typeof v === "object" && typeof (v as any).source === "string"; }
 function isToolLeaf(v: unknown): boolean { return Boolean(v) && typeof v === "object" && typeof (v as any).tool === "string"; }
 
+// Folders the project's git ignores (build output, dependencies, logs), as absolute paths. Asked
+// once per loaded project: git takes about a second on a large tree, too slow for every request.
+// Not a git repository (or no git): nothing, and only the configured "exclude" names apply.
+export function gitIgnoredFolders(projectDir: string): Set<string> {
+  try {
+    const out = execFileSync("git", ["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"], { cwd: projectDir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 15_000, maxBuffer: 16 * 1024 * 1024 });
+    return new Set(out.split("\0").filter((p) => p.endsWith("/")).map((p) => path.resolve(projectDir, p.slice(0, -1))));
+  } catch { return new Set(); }
+}
+
 export class NavigationService {
   private readonly context: NavigationServiceContext;
+  private ignored?: Set<string>;
   constructor(context: NavigationServiceContext) { this.context = context; }
+
+  private skipsFolder(name: string, absPath: string): boolean {
+    if (name.startsWith(".") || (this.context.exclude || []).includes(name)) return true;
+    this.ignored ??= gitIgnoredFolders(this.context.appConfigDir);
+    return this.ignored.has(path.resolve(absPath));
+  }
 
   features() { return this.context.featureCatalog; }
   navigation() { return { navigation: this.context.navigation }; }
@@ -66,6 +86,7 @@ export class NavigationService {
       if (entry.name.startsWith(".")) continue;
       const childRel = relPath ? relPath + "/" + entry.name : entry.name;
       const childAbs = path.join(absPath, entry.name);
+      if (entry.isDirectory() && this.skipsFolder(entry.name, childAbs)) continue;
       if (entry.isDirectory()) folders.push(this.walkDirectory(entry.name, entry.name, childAbs, childRel, depth + 1));
       else files.push({ path: childRel, label: this.treeFileLabel(childAbs, entry.name) });
     }
@@ -117,6 +138,7 @@ export class NavigationService {
     for (const entry of entries) {
       if (entry.name.startsWith(".") || results.length >= MAX_SEARCH_RESULTS) continue;
       const childRel = relPath ? relPath + "/" + entry.name : entry.name;
+      if (entry.isDirectory() && this.skipsFolder(entry.name, path.join(absPath, entry.name))) continue;
       if (entry.isDirectory()) this.walkForSearch(path.join(absPath, entry.name), childRel, depth + 1, q, results);
       else if (entry.name.toLowerCase().includes(q)) results.push({ type: "file", file: childRel, label: entry.name });
     }

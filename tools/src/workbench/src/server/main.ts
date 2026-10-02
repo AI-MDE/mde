@@ -10,6 +10,7 @@ import { registerProject, resolveRegisteredProject } from "./registry.ts";
 import { resolveProjectForRequest, setProjectCookie } from "./request-project.ts";
 import { createWizardRoutes } from "../routes/wizard.ts";
 import { createPickerRoutes } from "../routes/picker.ts";
+import { servePageView } from "../routes/page-view.ts";
 
 export async function startWorkbench(cliArgs: CliArgs = {}) {
   const root = repositoryRoot;
@@ -49,6 +50,8 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
     const url = new URL(req.url || "/", `http://${req.headers.host}`);
 
     (async () => {
+      // Rendered project pages name their project in the path, not the cookie (see page-view.ts).
+      if (servePageView(req, res, url)) return;
       if (["/wizard.js", "/wizard.css"].includes(url.pathname)) {
         if (await createWizardRoutes({ root, frameworkDir: packageRoot, project: root })(req, res, url)) return;
       }

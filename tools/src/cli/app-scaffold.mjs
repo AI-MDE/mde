@@ -158,8 +158,8 @@ function baselineCommit(project, message) {
 
 // --- file contents -----------------------------------------------------------------------
 
-// No app/workbench.json is written: the Workbench derives its defaults (navigation, spec folders,
-// built-in views) from mde.json, and an application may add app/workbench.json later to override them.
+// No workbench.json is written: the Workbench derives its defaults (navigation, spec folders,
+// built-in views) from mde.json, and a project may add workbench.json at its root later to override them.
 
 function goalMdContents(name, requirements, goalText) {
   const lines = [

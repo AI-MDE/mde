@@ -317,3 +317,19 @@ test("an application without the Evidence area gets it: declared in mde.json, wi
   assert.match(read(project, "evidence", "README.md"), /type: evidence-package/);
   assert.deepEqual(updateApp({ project, frameworkDir: install }).layout, [], "a second run adds nothing");
 });
+
+test("workbench.json in the App area moves to the project root unchanged; one already at the root is left alone", () => {
+  const { install, project } = setup();
+  const settings = JSON.stringify({ navigation: { Specs: "specs/requirements" } }, null, 2);
+  fs.writeFileSync(path.join(project, "app", "workbench.json"), settings);
+
+  const result = updateApp({ project, frameworkDir: install });
+  const move = result.layout.find((a) => a.path === "workbench.json");
+  assert.deepEqual([move.kind, move.from], ["migrate", "app/workbench.json"]);
+  assert.equal(read(project, "workbench.json"), settings, "its paths are already root-relative, so the content is unchanged");
+  assert.ok(!exists(project, "app", "workbench.json"));
+
+  fs.writeFileSync(path.join(project, "app", "workbench.json"), "{}");
+  assert.ok(!updateApp({ project, frameworkDir: install }).layout.some((a) => a.path === "workbench.json"), "never overwrites the root file");
+  assert.equal(read(project, "workbench.json"), settings);
+});

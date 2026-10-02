@@ -18,6 +18,7 @@ import { DocumentStore, contentVersion } from "./DocumentStore.ts";
 import type { ConceptIndex } from "./ProjectIndex.ts";
 import { ConceptScanner } from "./ConceptScanner.ts";
 import { renderReviewDocument } from "./review-document.ts";
+import { isPageFile, pageViewUrl } from "../routes/page-view.ts";
 
 export interface FileServiceContext {
   root: string;
@@ -597,6 +598,13 @@ export class FileService {
         ? `<table class="jsonl-table"><thead><tr>${columns.map((c) => `<th>${escHtml(c)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${columns.map((c) => `<td>${escHtml(cellText(row[c]))}</td>`).join("")}</tr>`).join("")}</tbody></table>`
         : `<p class="empty-state">No records.</p>`;
       mode = "jsonl";
+    } else if (isPageFile(resolved) && !path.relative(appConfigDir, resolved).startsWith("..")) {
+      // An HTML page in the project is shown rendered, in a sandboxed frame (see page-view.ts);
+      // the link opens it on its own. One outside the project folder still shows as source.
+      const src = pageViewUrl(appConfigDir, path.relative(appConfigDir, resolved));
+      bodyHtml = `<div class="doc-page"><p class="doc-page-bar"><a href="${escAttr(src)}" target="_blank" rel="noopener">Open in a new tab</a></p>`
+        + `<iframe class="doc-page-frame" src="${escAttr(src)}" title="${escAttr(path.basename(resolved))}" sandbox="allow-scripts allow-forms allow-popups" style="width:100%;height:75vh;border:1px solid var(--border, #ddd);border-radius:6px;background:#fff"></iframe></div>`;
+      mode = "html";
     } else {
       bodyHtml = `<pre>${escHtml(raw)}</pre>`;
       mode = "text";

@@ -98,7 +98,13 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   const hasManifest = fs.existsSync(manifestPath);
   const manifest = hasManifest ? JSON.parse(fs.readFileSync(manifestPath, "utf8")) : { type: "mde", specs: ".", app: ".", work: ".", method: "." };
   if (hasManifest && (manifest.type !== "mde" || ["specs", "app", "work", "method"].some(key => typeof manifest[key] !== "string" || !manifest[key].trim()))) throw new Error("Expected an mde.json manifest with Specs, App, Work, and Method paths");
-  const appConfigPath = path.resolve(appConfigDir, manifest.app, "workbench.json");
+  // The project's Workbench settings live at the project root, beside mde.json: they configure
+  // the Workbench for the whole project, not the App area. Its paths are relative to the root.
+  // An older app may still keep it in the App area (`mde update-app` moves it); that is read too.
+  const rootConfigPath = path.join(appConfigDir, "workbench.json");
+  const legacyConfigPath = path.resolve(appConfigDir, manifest.app, "workbench.json");
+  const appConfigPath = !fs.existsSync(rootConfigPath) && fs.existsSync(legacyConfigPath) ? legacyConfigPath : rootConfigPath;
+  if (appConfigPath !== rootConfigPath) console.warn(`[workbench] workbench.json is in the App area (${path.relative(appConfigDir, legacyConfigPath)}); move it to the project root, beside mde.json (mde update-app does this)`);
   const configured = fs.existsSync(appConfigPath) ? JSON.parse(fs.readFileSync(appConfigPath, "utf8")) : {};
 
   // The Workbench's own built-in workbench.json (views/*.md next to it) — generic, shared derived
@@ -250,6 +256,9 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
     notesFile, entityViewsFile, pageAnnotationsFile, architectureFile, rolesFile, diagramFile, layoutFile, accessLogFile, dataFile, seedFile,
     pageAnnotations, savePageAnnotations, annotationScreenshotsDir,
     navigation: appConfig.navigation || {},
+    // Folder names the navigation tree and search never descend into, in addition to what the
+    // project's git ignores: the built-in workbench.json's "exclude" plus the project's own.
+    exclude: [...new Set([...(builtIn.exclude || []), ...(configured.exclude || [])].filter((name: unknown) => typeof name === "string" && name.trim()))] as string[],
     // {folder path (e.g. "specs/requirements"): project-relative markdown path} — clicking a
     // tree folder whose own path matches opens this file instead of (well, in addition to)
     // toggling collapse. Keyed by path, not by whatever label navigation.json happens to display

@@ -146,6 +146,16 @@ function planLayout(project, manifest) {
   }
   const evidenceReadme = path.join(path.resolve(project, manifest.evidence || 'evidence'), 'README.md');
   if (!isFile(evidenceReadme)) actions.push({ kind: 'create', path: relOf(evidenceReadme), apply() { write(evidenceReadme, evidencePackageContents()); } });
+  // Workbench settings belong at the project root, beside mde.json, not in the App area. Their
+  // paths are already relative to the root, so the file moves unchanged.
+  const rootWorkbench = path.join(project, 'workbench.json');
+  const appWorkbench = path.resolve(project, manifest.app, 'workbench.json');
+  if (appWorkbench !== rootWorkbench && isFile(appWorkbench) && !isFile(rootWorkbench)) {
+    actions.push({
+      kind: 'migrate', path: 'workbench.json', from: relOf(appWorkbench),
+      apply() { fs.renameSync(appWorkbench, rootWorkbench); },
+    });
+  }
   return actions;
 }
 

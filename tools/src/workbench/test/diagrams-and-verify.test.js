@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { renderDiagrams } from "../../cli/render-diagrams.mjs";
 import { verify, findScriptsDir } from "../../cli/verify.mjs";
 import { createApp } from "../../cli/app-scaffold.mjs";
@@ -133,6 +134,70 @@ test("the Workbench resolves a diagram page's images beside it and shows Docs in
     const tree = JSON.stringify(await (await fetch(`${server.baseUrl}/api/tree`)).json());
     assert.match(tree, /"Docs"/, "a project with docs/ gets a Docs section");
     assert.match(tree, /"Evidence"/, "the Evidence area declared in mde.json gets an Evidence section");
+  } finally { await server.close(); }
+});
+
+test("the Workbench reads workbench.json from the project root, and still reads an older one in the App area", async () => {
+  const project = path.join(scratch("mde-settings-"), "app");
+  assert.equal(createApp({ project, frameworkDir: packageRoot, name: "Settings", gitOptions: { mode: "none" } }).ok, true);
+  const sections = async () => {
+    const server = await startTestServer(project);
+    try { return (await (await fetch(`${server.baseUrl}/api/tree`)).json()).tree.map((n) => n.label || n.name); }
+    finally { await server.close(); }
+  };
+  write(project, "app/workbench.json", JSON.stringify({ navigation: { Legacy: "specs" } }));
+  assert.deepEqual(await sections(), ["Legacy"]);
+  write(project, "workbench.json", JSON.stringify({ navigation: { Root: "specs" } }));
+  assert.deepEqual(await sections(), ["Root"], "the root file wins");
+});
+
+test("the navigation tree and search skip node_modules, configured exclude folders, and what the project's git ignores", async () => {
+  const project = path.join(scratch("mde-exclude-"), "app");
+  assert.equal(createApp({ project, frameworkDir: packageRoot, name: "Exclude", gitOptions: { mode: "none" } }).ok, true);
+  write(project, "app/src/main.js", "");
+  write(project, "app/node_modules/pkg/needle.js", "");
+  write(project, "app/vendor/needle.js", "");
+  write(project, "app/dist/needle.js", "");
+  write(project, ".gitignore", "app/dist/\n");
+  write(project, "workbench.json", JSON.stringify({ navigation: { App: "app" }, exclude: ["vendor"] }));
+  execFileSync("git", ["init", "-q"], { cwd: project });
+  const server = await startTestServer(project);
+  try {
+    const tree = await (await fetch(`${server.baseUrl}/api/tree`)).json();
+    assert.deepEqual(tree.tree[0].folders.map((f) => f.name), ["src"], "node_modules (built-in), vendor (configured), dist (git-ignored) are skipped");
+    const found = await (await fetch(`${server.baseUrl}/api/search?q=needle`)).json();
+    assert.deepEqual(found.results || found, [], "search skips them too");
+  } finally { await server.close(); }
+});
+
+test("an HTML page is shown rendered in a sandboxed frame, and its relative assets load beside it", async () => {
+  const project = path.join(scratch("mde-html-"), "app");
+  assert.equal(createApp({ project, frameworkDir: packageRoot, name: "Html", gitOptions: { mode: "none" } }).ok, true);
+  write(project, "evidence/coverage/index.html", '<html><head><link rel="stylesheet" href="style.css"></head><body><h1>Coverage</h1></body></html>');
+  write(project, "evidence/coverage/style.css", "h1 { color: green }");
+  write(project, ".env", "SECRET=1");
+  const server = await startTestServer(project);
+  try {
+    const page = await (await fetch(`${server.baseUrl}/api/file?path=${encodeURIComponent("evidence/coverage/index.html")}`)).json();
+    assert.equal(page.mode, "html");
+    assert.doesNotMatch(page.html, /&lt;h1&gt;/, "not shown as source");
+    const src = /<iframe [^>]*src="([^"]+)"/.exec(page.html)?.[1]?.replace(/&amp;/g, "&");
+    assert.match(page.html, /<iframe [^>]*sandbox="allow-scripts allow-forms allow-popups"/);
+    assert.ok(src?.startsWith("/view/") && src.endsWith("/evidence/coverage/index.html"), `frame src is a path-based view URL, got ${src}`);
+
+    const html = await fetch(server.baseUrl + src);
+    assert.equal(html.status, 200);
+    assert.match(html.headers.get("content-type"), /^text\/html/);
+    assert.match(html.headers.get("content-security-policy"), /^sandbox allow-scripts/, "the page never runs with the Workbench's origin");
+    assert.match(await html.text(), /<h1>Coverage<\/h1>/);
+    const css = await fetch(server.baseUrl + new URL("style.css", "http://x" + src).pathname);
+    assert.equal(css.status, 200, "a relative asset resolves beside the page");
+    assert.match(css.headers.get("content-type"), /^text\/css/);
+
+    const token = src.split("/")[2];
+    assert.equal((await fetch(`${server.baseUrl}/view/${token}/.env`)).status, 404, "dot-files are never served");
+    assert.equal((await fetch(`${server.baseUrl}/view/${token}/mde.json`)).status, 200, "web types only — JSON is one");
+    assert.equal((await fetch(`${server.baseUrl}/view/${token}/%2E%2E/x.html`)).status, 404, "no escaping the project");
   } finally { await server.close(); }
 });
 

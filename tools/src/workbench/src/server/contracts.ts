@@ -1,7 +1,7 @@
 export const CORE_CONTRACT = {
   name: "core",
   description: "Static UI shell, live-reload, file browsing/navigation, concept listing, app metadata — present in every edition.",
-  requires: ["appConfigDir", "root", "navigation", "views", "rolesFile", "toolFiles", "accessLogFile", "dataFile", "notesFile", "pageAnnotationsFile", "architectureFile", "diagramFile", "layoutFile", "entityViewsFile", "appConfigPath", "packageInfo", "startupNumber", "instanceId", "uiModes", "hasManifest"] as const,
+  requires: ["appConfigDir", "root", "navigation", "exclude", "views", "rolesFile", "toolFiles", "accessLogFile", "dataFile", "notesFile", "pageAnnotationsFile", "architectureFile", "diagramFile", "layoutFile", "entityViewsFile", "appConfigPath", "packageInfo", "startupNumber", "instanceId", "uiModes", "hasManifest"] as const,
 } as const;
 
 
