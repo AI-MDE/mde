@@ -1,24 +1,101 @@
 # Prototyping Strategy
 
-Use this Strategy when the current Goal is to discover and demonstrate a working prototype. The Goal names the desired result; this Strategy controls how much Method structure is useful while reaching it.
+Use this Strategy when the current Goal is to discover, demonstrate, or refine a working prototype. The Goal names the desired result; this Strategy keeps Method overhead low while still using the application's selected Architecture and stack.
 
-## Outcome
+## Phase 1 behavior — current implementation
 
-Produce a running result the user can try, with enough explanation to understand what works and what remains tentative. The user decides when the Prototype Goal has been achieved and what, if anything, becomes the next Goal.
+Phase 1 is intentionally simple:
 
-## Work
+- No Targets are selected or enforced by default.
+- Give the AI minimal procedural guidance.
+- Start requirements at a high conceptual level. Capture the major concepts, relationships, use cases, and only the business rules that are necessary to understand the prototype.
+- Do not interrupt early conceptualization with detailed rule, validation, exception, permission, or implementation questions merely because they will eventually be needed.
+- Once the shape is understood, elaborate only as far as the current prototype needs.
+- Build the whole application normally using the selected Architecture and technology stack.
+- Do not introduce a simulated backend in Phase 1. If the selected stack uses an API, services, repository, and database, build those normal components.
+- Formal design artifacts, verification activities, Evidence, and release controls are optional unless the user requests them.
 
-- Start from the user's goal and the business meaning already known. Keep a short requirements statement and material business rules where they help the AI and user agree on behavior. Ask about business policy that cannot safely be inferred.
-- Build and revise directly. UI design, API design, diagrams, formal contracts, and other Meta-model artifacts may be omitted. The Meta-model describes available concepts; this Strategy does not require an instance of each.
-- Existing Specs and chosen architecture still constrain the work. State consequential assumptions and choices to the user; do not present a prototype's implementation choice as an accepted requirement.
-- Show the running prototype and describe the flows the user can try, the provisional choices, and known limitations. Record the user's feedback and decision in Current Work.
+The prototype is therefore a lighter way of working, not a separate implementation architecture.
+
+## Progressive elaboration
+
+Prototyping follows the general MDE principle of starting high and moving lower only when useful:
+
+```text
+Conceptual
+   ↓
+Structural
+   ↓
+Behavioral
+   ↓
+Detailed
+   ↓
+Implementation
+```
+
+For Prototype work, the AI normally stays light at Requirements and avoids premature detail. Missing lower-level information is not automatically a problem when the work has not reached that level.
+
+Prefer:
+
+```text
+infer → propose → visualize → let the user correct
+```
+
+over repeated detailed questioning. Ask a detailed question only when its answer is needed to advance the current prototype or when the policy cannot safely be inferred.
+
+## Requirements visualization
+
+Requirements visualization is an MDE capability, not something owned exclusively by this Strategy. When available, after Requirements are sufficiently defined for the current Goal, the user may choose to inspect the model before building further.
+
+Requirements visualization may show:
+
+- entities and their relationships;
+- representative seed/sample data;
+- navigation through related instances;
+- major use cases exercised against representative data.
+
+Its purpose is to answer:
+
+> **Is this the right business/application model?**
+
+It is not the same as a UI prototype.
+
+## UI visualization
+
+A later visualization may let the user experience generated application pages and interactions.
+
+Its purpose is to answer:
+
+> **Is this the right user interaction?**
+
+Backend execution is a separate implementation choice. The phased roadmap below keeps that choice explicit.
+
+## Phased roadmap
+
+### Phase 1 — lightweight Strategy, normal stack
+
+**Status: current.**
+
+Use the Prototyping Strategy with no Targets by default, light Requirements, minimal Method guidance, and normal full-application generation against the selected stack. There is no prototype-specific simulated backend.
+
+### Phase 2 — prototype stack with simulated backend
+
+**Status: planned.**
+
+Add a prototype-oriented stack whose backend is simulated using the existing Runtime and replaceable persistence, such as JSON/seed data or an in-memory repository. The UI should bind to the same application-facing semantics so that the simulated persistence can later be replaced by the normal backend without redesigning the UI.
+
+Phase 2 is an implementation option, not a change to the meaning of the Prototype Goal.
+
+### Phase 3 — to be defined
+
+Reserve the third phase until its scope is explicitly agreed. Do not silently infer or implement Phase 3 from this document.
 
 ## Targets and verification
 
 No Targets are selected or enforced by default, even if a stack lists candidate Targets. Consult a Target only when the user requests it or when it helps the immediate work; consulting one does not silently activate all its Outputs or Checks.
 
-No verification step, `mde verify` run, Evidence Package, coverage report, or release gate is required for this Goal. Useful informal checks are welcome. State what was actually tried, and never label the prototype or an unrun check as verified. An explicit request to verify a particular scope may be carried out, but does not silently convert the whole Goal to guided work.
+No verification step, `mde verify` run, Evidence Package, coverage report, or release gate is required for this Goal. Useful informal checks are welcome. State what was actually tried, and never label the prototype or an unrun check as verified.
 
 ## Completing the Goal
 
-Demonstrate the result and ask the user to judge whether it meets the Prototype Goal. Record that decision and the limitations in Work; do not manufacture an Evidence Package to close the Goal. If the next Goal is to build from the prototype, choose the Guided Strategy explicitly. Treat the prototype as a starting point: confirm which behavior is required, select the useful Targets, and decide the verification scope for the new Goal. Prototype code and decisions are not automatically approved Specs.
+Demonstrate the result and ask the user to judge whether it meets the Prototype Goal. Record that decision and material limitations in Work. If the next Goal is to build or harden the result, select the appropriate Guided Strategy explicitly; prototype code and decisions are not automatically approved Specs or verified Evidence.
