@@ -18,11 +18,15 @@ The Strategy belongs to Method ([`method/strategy/`](../method/strategy/README.m
 
 The selected Strategy guides Activities: prerequisites before an Activity, guidance during it, and checks or evidence afterward. The user controls the Goal and Strategy selection. Existing user authorization remains relevant when deciding what can proceed.
 
+The [Prototyping Strategy](../method/strategy/prototype.md) is intentionally lightweight: no Targets are selected by default, Requirements stay light and conceptual-first, and Phase 1 builds the application normally against the selected stack. The phased prototyping and visualization approach is documented in [Prototyping and Progressive Visualization](prototyping.md).
+
 ## Activities
 
-The AI determines the appropriate Activity from the Goal, current state, and selected Strategy. Activities can include requirements analysis, architecture, design, implementation, verification, and review. Their presence here does not impose a fixed sequence.
+The AI determines the appropriate Activity from the Goal, current state, and selected Strategy. Activities can include requirements analysis, architecture, design, implementation, verification, review, and visualization. Their presence here does not impose a fixed sequence.
 
-Requirements define required features and behavior. Design determines how to realize them, including interactions, operations, rules, and representative sample data for viewing and prototyping. Verification compares the result with the relevant Specs and records evidence in Work.
+Requirements define required features and behavior. Requirements work starts high and progressively elaborates rather than asking for every eventual detail at the beginning. Design determines how to realize the Requirements, including interactions, operations, rules, and representative sample data for viewing and prototyping. Verification compares the result with the relevant Specs and records evidence in Work.
+
+Requirements and UI visualization are optional capabilities that may be used with Prototyping or Guided work. They do not, by themselves, create a new Strategy or mandatory stage.
 
 ## Authority
 
