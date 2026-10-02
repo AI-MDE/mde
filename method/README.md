@@ -63,20 +63,11 @@ Strategies do not need to prescribe a linear workflow. They may control events o
 
 Architecture is the complementary structural realization: it records durable structural decisions and constraints. **Architecture constrains behavior; Strategy guides behavior.** A Strategy may discover or refine Architecture, but must not silently override an established architectural decision.
 
-Reusable Strategy choices live under `defaults/strategies/`. During project initialization, a user may select or confirm one of those defaults. Work records a reference to the selected definition in `work/current/README.md`; the definition remains in Method.
+There is one Strategy, in [`strategy/`](strategy/README.md): a core page read in full (rigor, control principle, stages, step loop, review, user authority) and one file per stage (Requirements, Architecture, Design, Build: backend, Build: frontend, Testing, Release), each with its control at both rigors and the [Targets](targets/README.md) it uses. A project chooses the rigor, `soft` or `strong`, in `work/current/README.md`; the definition remains in Method.
 
-## Defaults — selection catalogs only
+## Architecture and stacks — choices to resolve
 
-`defaults/` contains reusable choices that may be consulted during project initialization, when an unresolved selection must be made, or when the user explicitly requests a change.
-
-Architecture and stack defaults must not compete with resolved project decisions. A selected Strategy remains active guidance for the Activities it governs.
-
-Typical catalogs include:
-
-- `defaults/strategies/`
-- `defaults/architecture/`
-- `defaults/stacks/`
-- other selectable defaults where useful
+[`architecture/`](architecture/README.md) holds technology-independent architecture guidance, whose overview is the architecture a project chooses. [`stacks/`](stacks/README.md) holds technology-stack presets, each with the Targets in scope for it. They are consulted when a project starts, when an unresolved choice must be made, or when the user asks for a change; once resolved into the application's Specs, the Specs govern, and later edits here do not change them.
 
 ## Meta-model
 
@@ -114,7 +105,10 @@ MDE installation.
 - `bootstrap.md` — minimal AI entry point that directs the AI to the project Strategy.
 - `commands/` — optional named user intents.
 - `metamodel/` — definitions and structure of knowledge concepts.
-- `defaults/` — selectable catalogs, including Strategies, Architecture choices, and Technology Stacks.
+- `strategy/` — the Strategy: a core page and one file per stage.
+- `targets/` — what each kind of output must produce and pass.
+- `architecture/` — architecture guidance, and the architecture a project chooses.
+- `stacks/` — technology-stack presets, with their Targets in scope.
 - `markdown-dsl.md` — representation rules for Markdown specification concepts.
 
 There is no separate universal Workflow or Rules layer. Project behavior is controlled by the selected Method-owned Strategy.

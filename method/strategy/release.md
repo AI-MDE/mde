@@ -1,0 +1,23 @@
+# Release
+
+Readying and shipping a release: documentation, deployment, review, and the release itself. Part of the [Strategy](README.md).
+
+**Targets:** [documentation](../targets/app/documentation.md), [deployment](../targets/app/deployment.md).
+
+## Control
+
+Git is authoritative for release and version history; do not keep a separate record of it.
+
+- **soft** — The user has seen what is shipping and said go, and nothing known to be broken is left unmentioned. This is the one gate soft never relaxes: moving fast elsewhere never means releasing something the user has not seen.
+- **strong** — Before release: every applicable check of the Targets in scope has passed, as shown by a current [Evidence Package](../metamodel/evidence/evidence-package.md); the required review is complete; blocking findings are fixed or explicitly accepted by the user; and the work is consistent with the Goal and the Specs.
+
+## Release instructions
+
+To release (`/release`):
+
+1. Make sure every step is committed and the working tree is clean.
+2. Run `mde verify` and read the Evidence Package (`evidence/README.md`): it is current, and every open finding is fixed or accepted. Strong: every check passed, and the required review is complete; make any gap visible.
+3. Prepare the [Release Notes](../metamodel/work/release-notes.md) in `work/current/release-notes.md`, and make sure the guides in the App area's `docs/` match what ships ([Documentation](../metamodel/documentation.md)).
+4. Show the user what is shipping, what changed since the last release and anything known to be broken, and get their explicit go. Never infer it.
+5. Tag the released commit in Git with the version, with the release notes as its message. The tag is the record.
+6. Tell the user what was released and under which tag. Completed Current Work worth keeping may then move to `work/history/`.

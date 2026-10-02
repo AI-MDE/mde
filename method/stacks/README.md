@@ -1,12 +1,12 @@
-# Stack Defaults
+# Stacks
 
 This folder contains reusable technology-stack presets that initiatives may select and resolve into Specs.
 
-Stacks are implementation defaults, not architecture rules. Architecture remains technology-independent under `mde/method/defaults/architecture/`.
+Stacks are implementation defaults, not architecture rules. Architecture remains technology-independent under [`architecture/`](../architecture/README.md).
 
 ## Selection
 
-Record the selected preset and its concrete choices in the application's Specs, following [Architecture](../../metamodel/architecture/README.md#resolve-selections-into-specs). For example, a selection of `web-default` resolves to its language, runtime, backend, API style, database, frontend, and build tools, with any application-specific overrides made explicit.
+Record the selected preset, its concrete choices, and its Targets in scope in the application's Specs, following [Architecture](../metamodel/architecture/README.md#resolve-selections-into-specs). For example, a selection of `web-default` resolves to its language, runtime, backend, API style, database, frontend, and build tools, with any application-specific overrides made explicit.
 
 A preset identifier alone is a starting selection. Resolved Specs govern subsequent work; runtime configuration belongs in App. The root `mde.json` remains a locator. Later edits to this catalog do not automatically change an application's selected stack.
 
@@ -16,5 +16,7 @@ A preset identifier alone is a starting selection. Resolved Specs govern subsequ
 - `web-pug.yaml` — TypeScript, Node.js, Express, REST/JSON, PostgreSQL, Pug.
 - `cloudflare.yaml` — TypeScript-oriented Cloudflare deployment using Workers-compatible services.
 - `nest-carbon.yaml` — TypeScript, Node.js, NestJS, REST/JSON, PostgreSQL, React with IBM Carbon Design System.
+
+Each preset ends with `targets:`, the [Targets](../targets/README.md) in scope for an application on that stack. The application records them with its resolved stack and may drop what it does not use (for example `web-ui` for a service with no interface); the Strategy's step loop chooses from them.
 
 Keep this catalog small. Add a preset only when it represents a recurring project starting point.

@@ -2,6 +2,25 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.11 — No more `defaults/`: `architecture/` and `stacks/`.
+
+- `defaults/architecture/` moves to `architecture/`: the technology-independent guidance. Its `overview.md` now carries in its frontmatter the name, description, and layers of the architecture a project chooses (`mdex-application`), and `architecture/README.md` explains the folder.
+- `defaults/architectures/`, which held only that one preset, is removed.
+- `defaults/stacks/` moves to `stacks/`. Each stack preset now ends with `targets:`, the Targets in scope for an application on that stack, which the application records with its resolved stack and the Strategy's step loop chooses from.
+
+The Method README, the Architecture concept, and the Strategy's Architecture stage point to the new folders.
+
+2026-10-02 — 0.3.10 — One Strategy, by stage.
+
+The Strategy moves from `defaults/strategies/soft.md` and `strong.md` to `strategy/`: one Strategy whose rigor, `soft` or `strong`, a project records in `work/current/README.md`.
+
+- `strategy/README.md` is read in full: the two rigors, the control principle, the stages, the step loop, review, Work and Specs, and user authority.
+- One file per stage, in order: Requirements, Architecture, Design, Build: backend, Build: frontend, Testing, Release. Each states its control at both rigors side by side and links the Targets it uses.
+- The step loop uses Targets: before a step, take the Targets in scope (recorded in `specs/architecture/` when the stack is resolved) whose *applies when* matches the step; follow them; at the end, check their checks, run `mde verify`, record findings, commit. The old "Target contracts and verification gate" section is replaced by it.
+- Testing instructions and Cucumber move to the Testing stage; release instructions to Release; design guidance to Design.
+
+Bootstrap, the Method README, the Strategy concept, the start command, and the documentation point to `strategy/`.
+
 2026-10-02 — 0.3.9 — The documentation Features are part of the Meta-model.
 
 The six remaining Features in `features/documentation/` are removed; the folder is gone.

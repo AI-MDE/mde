@@ -14,7 +14,7 @@ Keep evidence status, including inferred and confirmed knowledge, in Work with a
 
 ## Strategy
 
-Strategies belong to Method. Work selects a definition from the [Strategy catalog](../method/defaults/strategies) and references it rather than maintaining an authoritative copy.
+The Strategy belongs to Method ([`method/strategy/`](../method/strategy/README.md)): a core page and one file per stage. Work records only its rigor, `soft` or `strong`, rather than maintaining a copy.
 
 The selected Strategy guides Activities: prerequisites before an Activity, guidance during it, and checks or evidence afterward. The user controls the Goal and Strategy selection. Existing user authorization remains relevant when deciding what can proceed.
 

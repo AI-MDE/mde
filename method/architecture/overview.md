@@ -1,5 +1,15 @@
 ---
 type: architecture
+name: mdex-application
+title: MDEX application
+description: Default MDEX layering — technology-independent, capability-oriented, with a clear dependency direction from presentation through domain to persistence.
+default: true
+layers:
+  - Application layer
+  - Repository layer
+  - Services
+  - API
+  - UI
 ---
 
 # Application Architecture
