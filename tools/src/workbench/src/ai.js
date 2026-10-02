@@ -221,7 +221,7 @@ export function codexPrint(promptText, sessionId, requestId = randomUUID(), cwd,
   const outFile = join(tmpdir(), `mdex-codex-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`);
   const args = sessionId
     ? ["exec", "resume", sessionId, ...codexSandboxArgs(), "--json", "--output-last-message", outFile]
-    : ["exec", "-s", "read-only", ...codexSandboxArgs(), "--json", "--output-last-message", outFile];
+    : ["exec", "-s", "workspace-write", ...codexSandboxArgs(), "--json", "--output-last-message", outFile];
   if (model) args.push("-m", model);
   args.push("-");
   return runCli({ requestId, bin, args, promptText, label: "codex", cwd }, (code, out, err, resolve, reject) => {
@@ -349,7 +349,7 @@ export function codexPrintStream(promptText, sessionId, requestId = randomUUID()
   if (!bin) throw serviceUnavailable("The codex CLI was not found on PATH.");
   const args = sessionId
     ? ["exec", "resume", sessionId, ...codexSandboxArgs(), "--json"]
-    : ["exec", "-s", "read-only", ...codexSandboxArgs(), "--json"];
+    : ["exec", "-s", "workspace-write", ...codexSandboxArgs(), "--json"];
   if (model) args.push("-m", model);
   args.push("-");
   let threadId = sessionId || null;

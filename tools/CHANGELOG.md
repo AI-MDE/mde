@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.7 — Codex in AI Assist can change the application.
+
+AI Assist starts Codex with its `workspace-write` sandbox instead of `read-only`, so it can edit files and run commands inside the application folder, as Claude already could. A conversation keeps the sandbox it started with; start a new one to get the change.
+
 2026-10-01 — 0.3.6 — The Workbench shows HTML pages rendered, not as source.
 
 Opening an `.html` file in the project (a prototype, a coverage report, the Meta-model view) shows the page itself in a frame, with a link to open it in its own tab. Its relative links — stylesheets, scripts, images, other pages beside it — load from the same folder. The page runs sandboxed: its scripts work, but never with the Workbench's origin, so it cannot read the Workbench, its API, or its cookies. Only web file types are served this way, never dot-files such as `.env`, and never anything outside the project. HTML outside the project folder still shows as source.
