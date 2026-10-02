@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.21 — Choose Prototype, Guided, or Controlled.
+
+`mde init --strategy` and the setup wizard list the Strategy files in `method/strategy/` (`prototype`, `guided`, `controlled`), with the title, description, and order from their frontmatter, instead of Guided's rigor levels. `--strategy soft` and `--strategy strong` still work, as `guided` and `controlled`. A new application's `work/current/README.md` links the chosen Strategy file. `mde update-app` rewrites an older link to that file: `strategy/README.md` with rigor soft (or the older `defaults/strategies/soft.md`) becomes `strategy/guided.md`, strong becomes `strategy/controlled.md`, and "no Strategy selected yet" lists the three.
+
 2026-10-02 — 0.3.20 — `mde update-app` keeps only its latest report.
 
 Each run used to add a report and a full set of MDE's versions of files to merge under `work/current/method-update/`, so an application updated often accumulated many (13 sets, 850 KB, in one case). Each run already saves MDE's version of every file still needing a merge, so the earlier sets are superseded: an update now replaces the folder's contents with its own report, and the commit records the removal (Git keeps the history).

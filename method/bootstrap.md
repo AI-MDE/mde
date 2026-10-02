@@ -10,15 +10,15 @@ This is the entry point for an AI agent working with an MDE initiative.
    - Resolve Method and its Meta-model through the `method` path rather than declaring the Meta-model separately in `mde.json`.
    - **If `mde.json` does not exist**, treat the initiative as new or not yet migrated and help establish the MDE context before normal work proceeds.
 2. Resolve the Method from the manifest and use its Meta-model to interpret Specs.
-3. Inspect the current Goal (`work/goal.md`) and Current Work (`work/current/README.md`) for the selected Strategy and any Guided rigor. If no Strategy is selected, propose one consistent with the Goal and record the user's choice.
-4. Read the selected [Prototyping](strategy/prototype.md) or [Guided](strategy/README.md) Strategy. For Guided, read the relevant stage pages. Read only the Specs and App context needed for the request.
+3. Inspect the current Goal (`work/goal.md`) and Current Work (`work/current/README.md`) for the selected Strategy. If no Strategy is selected, propose one consistent with the Goal and record the user's choice.
+4. Read the selected Strategy: [Prototype](strategy/prototype.md), [Guided](strategy/guided.md), or [Controlled](strategy/controlled.md) (which builds on Guided). For Guided and Controlled, read the relevant stage pages. Read only the Specs and App context needed for the request.
 5. Work according to that Strategy. Prototyping may omit Targets, formal design artifacts, verification, and Evidence. Guided work selects applicable Targets and verifies at the activity its Strategy requires; do not turn every work step into a verification gate.
 6. Update the owning area: durable knowledge in Specs, executable realization in App, and execution context in Work. Produce Evidence only when the selected Strategy calls for it. Never present an unrun or missing check as passed.
 7. Reassess the Goal and, when it changes, select and record the Strategy appropriate to the new Goal.
 
 ## Authority and boundaries
 
-The user remains in control of the Initiative and may select a new Strategy for a new Goal, change Guided rigor, or waive a control.
+The user remains in control of the Initiative and may select a new Strategy for a new Goal or waive a control.
 
 Strategy guides Activities; it does not impose a universal engineering workflow. Do not infer mandatory sequencing merely from framework documentation, commands, Meta-model definitions, defaults, or architecture guidance.
 

@@ -16,7 +16,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { resolveMdeDirectory } from '../paths.mjs';
 import {
-  frameworkVersion, haveGit, currentWorkMdContents, questionsMdContents, specsReadmeContents, statusMdContents, evidencePackageContents, findingsMdContents, strategyLine,
+  frameworkVersion, haveGit, currentWorkMdContents, questionsMdContents, specsReadmeContents, statusMdContents, evidencePackageContents, findingsMdContents, strategyLine, STRATEGY_FOR_RIGOR,
 } from './app-scaffold.mjs';
 import { hashFile, listMethodFiles, readBaseline, writeBaseline, methodVersion } from './method-baseline.mjs';
 
@@ -24,10 +24,19 @@ export const UPDATE_AI_PROMPT = 'MDE method has been updated; read method/CHANGE
 const GIT_TIMEOUT_MS = 10_000;
 
 const posix = (p) => p.split(path.sep).join('/');
-// The Method used to ship one Strategy file per rigor; Work linked one of them. Now there is one
-// Strategy (strategy/) and Work records the rigor.
-const OLD_STRATEGY_LINK = /\[[^\]]*\]\(([^)]*?)defaults\/strategies\/([a-z][a-z0-9-]*)\.md\)/;
-const newStrategyLink = (_match, prefix, rigor) => `[Strategy](${prefix}strategy/README.md), rigor: **${rigor}**`;
+// Work used to link a Strategy by rigor: first one file per rigor (defaults/strategies/soft.md),
+// then the one Guided Strategy with its rigor (strategy/README.md, rigor: **soft**). Now each
+// Strategy is its own file: soft became Guided, strong became Controlled.
+const OLD_STRATEGY_LINKS = [
+  /\[[^\]]*\]\(([^)]*?)defaults\/strategies\/([a-z][a-z0-9-]*)\.md\)\.?/,
+  /\[[^\]]*\]\(([^)]*?)strategy\/README\.md\),\s*rigor:\s*\*\*([a-z][a-z0-9-]*)\*\*\.?/,
+  /No Strategy selected yet; see the \[Strategy catalog\]\(([^)]*?)strategy\/README\.md\)\.()/,
+];
+const rewriteStrategyLinks = (text) => OLD_STRATEGY_LINKS.reduce(
+  (t, re) => t.replace(re, (match, prefix, rigor) => {
+    const line = strategyLine(rigor && (STRATEGY_FOR_RIGOR[rigor] || 'guided'), prefix.replace(/\/$/, '') || '.');
+    return match.endsWith('.') ? line : line.replace(/\.$/, ''); // keep the sentence's own punctuation
+  }), text);
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
 const toFsPath = (base, rel) => path.join(base, ...rel.split('/'));
 const write = (file, contents) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, contents); };
@@ -179,7 +188,7 @@ function planLayout(project, manifest) {
         apply() {
           let text = fs.readFileSync(legacy, 'utf8');
           text = text.replace(/\]\(\.\.\//g, '](../../'); // one directory deeper now
-          text = text.replace(OLD_STRATEGY_LINK, newStrategyLink);
+          text = rewriteStrategyLinks(text);
           if (!/^---\s*\r?\n/.test(text)) text = `---\ntype: current-work\n---\n\n${text}`;
           write(readme, text);
           fs.rmSync(legacy);
@@ -190,13 +199,12 @@ function planLayout(project, manifest) {
       actions.push({ kind: 'create', path: relOf(readme), apply() { write(readme, currentWorkMdContents(link)); } });
     }
   }
-  // The Method used to ship one Strategy file per rigor (defaults/strategies/soft.md, strong.md);
-  // now there is one Strategy (strategy/) and Work records the rigor. Rewrite the old link.
-  // (An older work/current.md gets the same rewrite as it is moved, above.)
-  if (isFile(readme) && OLD_STRATEGY_LINK.test(fs.readFileSync(readme, 'utf8'))) {
+  // Rewrite an older Strategy link to the Strategy's own file. (An older work/current.md gets
+  // the same rewrite as it is moved, above.)
+  if (isFile(readme) && OLD_STRATEGY_LINKS.some((re) => re.test(fs.readFileSync(readme, 'utf8')))) {
     actions.push({
-      kind: 'update', path: relOf(readme), note: 'links the Strategy and records its rigor',
-      apply() { write(readme, fs.readFileSync(readme, 'utf8').replace(OLD_STRATEGY_LINK, newStrategyLink)); },
+      kind: 'update', path: relOf(readme), note: 'links the Strategy file',
+      apply() { write(readme, rewriteStrategyLinks(fs.readFileSync(readme, 'utf8'))); },
     });
   }
   const status = path.join(workDir, 'current', 'status.md');

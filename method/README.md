@@ -63,7 +63,7 @@ Strategies do not need to prescribe a linear workflow. They may control events o
 
 Architecture is the complementary structural realization: it records durable structural decisions and constraints. **Architecture constrains behavior; Strategy guides behavior.** A Strategy may discover or refine Architecture, but must not silently override an established architectural decision.
 
-[`strategy/`](strategy/README.md) offers Prototyping and Guided Strategies. Prototyping permits direct creation without required Targets, formal design artifacts, or Evidence. Guided work uses stage pages and a chosen rigor (`soft` or `strong`); verification is a dedicated activity, not an automatic end-of-step gate. Current Work records the selected Strategy and rigor where relevant.
+`strategy/` offers three Strategies, one file each. [Prototype](strategy/prototype.md) permits direct creation without required Targets, formal design artifacts, or Evidence. [Guided](strategy/guided.md) works through stage pages (`strategy/stages/`) with advisory controls; verification is a dedicated activity, not an automatic end-of-step gate. [Controlled](strategy/controlled.md) is Guided with blocking controls, confirmed choices, review, and verified releases. Current Work links the selected Strategy.
 
 ## Architecture and stacks — choices to resolve
 

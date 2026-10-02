@@ -7,7 +7,7 @@ icon: 🔍
 
 # Review
 
-A review session the user conducts in the Workbench: a scope of pages, compared between a baseline and a target commit, with each page's review status and the user's comments. How the agent responds to one is in the [Strategy](../../strategy/README.md#review).
+A review session the user conducts in the Workbench: a scope of pages, compared between a baseline and a target commit, with each page's review status and the user's comments. How the agent responds to one is in the [Guided Strategy](../../strategy/guided.md#review).
 
 ## Location
 

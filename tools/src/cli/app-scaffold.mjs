@@ -56,14 +56,6 @@ function listPresets(dir, { withLayers = false } = {}) {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-// The Guided Strategy's rigor levels, from "## Guided Strategy: rigor" in method/strategy/README.md:
-// "- **soft** — description". There is one Strategy; a project chooses only its rigor.
-function parseRigorLevels(text) {
-  const section = text.match(/^## (?:Guided Strategy: rigor|Rigor)\s*\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] || '';
-  return [...section.matchAll(/^- \*\*([a-z][a-z0-9-]*)\*\*\s*[—-]\s*(.+)$/gm)]
-    .map(([, id, description]) => ({ id, title: `${id[0].toUpperCase()}${id.slice(1)}`, description: description.trim() }));
-}
-
 // method/stacks/*.yaml; each also lists the Targets in scope for an application on that stack.
 export function listStackPresets(frameworkDir) {
   const dir = path.join(resolveMdeDirectory(frameworkDir), 'method', 'stacks');
@@ -88,24 +80,32 @@ export function listArchitecturePresets(frameworkDir) {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-// Choose Prototyping or Guided at soft/strong rigor.
+// A Strategy is one method/strategy/*.md file (prototype, guided, controlled); its frontmatter
+// gives the title, description, and order shown. The stage pages are in strategy/stages/.
 export function listStrategyPresets(frameworkDir) {
   const dir = path.join(resolveMdeDirectory(frameworkDir), 'method', 'strategy');
-  const guided = path.join(dir, 'README.md');
-  const prototype = path.join(dir, 'prototype.md');
-  const choices = exists(guided)
-    ? parseRigorLevels(fs.readFileSync(guided, 'utf8'))
-      .map((level) => ({ ...level, file: guided, description: `Guided — ${level.description}` }))
-    : [];
-  if (exists(prototype)) choices.push({ id: 'prototype', title: 'Prototype', description: 'Explore and build directly; Targets and Evidence are optional.', file: prototype });
-  return choices.sort((a, b) => a.id.localeCompare(b.id));
+  if (!exists(dir)) return [];
+  return fs.readdirSync(dir)
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => {
+      const frontmatter = fs.readFileSync(path.join(dir, f), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] || '';
+      const parsed = parseFlatYaml(frontmatter);
+      const id = f.replace(/\.md$/, '');
+      return { id, title: parsed.title || id, description: parsed.description || '', order: Number(parsed.order) || 99, default: parsed.default === 'true', file: path.join(dir, f) };
+    })
+    .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
+
+// The Strategy files an older application's Work may still name by Guided's former rigor.
+export const STRATEGY_FOR_RIGOR = { soft: 'guided', strong: 'controlled' };
 
 // work/current/README.md links to the chosen Method-owned Strategy.
 export function strategyLine(selection, prefix = '../../method') {
-  if (selection === 'prototype') return `[Prototyping Strategy](${prefix}/strategy/prototype.md).`;
-  if (selection === 'soft' || selection === 'strong') return `[Guided Strategy](${prefix}/strategy/README.md), rigor: **${selection}**.`;
-  return `No Strategy selected yet; see the [Strategy catalog](${prefix}/strategy/README.md).`;
+  const id = STRATEGY_FOR_RIGOR[selection] || selection;
+  if (id === 'prototype') return `[Prototyping Strategy](${prefix}/strategy/prototype.md).`;
+  if (id === 'guided') return `[Guided Strategy](${prefix}/strategy/guided.md).`;
+  if (id === 'controlled') return `[Controlled Strategy](${prefix}/strategy/controlled.md).`;
+  return `No Strategy selected yet; choose [Prototype](${prefix}/strategy/prototype.md), [Guided](${prefix}/strategy/guided.md), or [Controlled](${prefix}/strategy/controlled.md).`;
 }
 
 // Suggested Goal phrasings for the wizard's radio list (mockup's "Suggested goals") — plain

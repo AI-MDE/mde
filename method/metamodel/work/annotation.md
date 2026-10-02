@@ -7,7 +7,7 @@ icon: 📌
 
 # Annotation
 
-A note the user attaches in the Workbench: to a document, a section of it, or an element of the running application's page. Annotations are how the user asks for a change in context. How the agent responds to one is in the [Strategy](../../strategy/README.md#review).
+A note the user attaches in the Workbench: to a document, a section of it, or an element of the running application's page. Annotations are how the user asks for a change in context. How the agent responds to one is in the [Guided Strategy](../../strategy/guided.md#review).
 
 ## Location
 

@@ -27,4 +27,4 @@ Group questions under topic headings. Each question has the question, an answer 
 - A question is **answered** once content follows `**Answer:**`.
 - `**Default:**` states the assumption that will be used if the question stays open, so work can continue and the assumption stays visible.
 
-How questions are asked, kept, and resolved is in the [Strategy](../../strategy/README.md#findings-and-questions).
+How questions are asked, kept, and resolved is in the [Guided Strategy](../../strategy/guided.md#questions).

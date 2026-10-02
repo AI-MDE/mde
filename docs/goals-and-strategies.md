@@ -14,7 +14,7 @@ Keep evidence status, including inferred and confirmed knowledge, in Work with a
 
 ## Strategy
 
-The Strategy belongs to Method ([`method/strategy/`](../method/strategy/README.md)): a core page and one file per stage. Work records only its rigor, `soft` or `strong`, rather than maintaining a copy.
+The Strategy belongs to Method (`method/strategy/`): one file per Strategy ([Prototype](../method/strategy/prototype.md), [Guided](../method/strategy/guided.md), [Controlled](../method/strategy/controlled.md)), and the stage pages Guided and Controlled share in `stages/`. Work links the chosen Strategy rather than maintaining a copy.
 
 The selected Strategy guides Activities: prerequisites before an Activity, guidance during it, and checks or evidence afterward. The user controls the Goal and Strategy selection. Existing user authorization remains relevant when deciding what can proceed.
 

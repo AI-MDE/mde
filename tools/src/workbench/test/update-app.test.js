@@ -20,7 +20,8 @@ const BASE_FILES = {
   "commands/go.md": "# Go\nv1\n",
   "metamodel/index.md": "# Index\nv1\n",
   "defaults/strategies/soft.md": "# Soft Strategy\n\n## Purpose\n\nLightweight.\n",
-  "strategy/README.md": "# Strategy\n\n## Rigor\n\n- **soft** — Light.\n- **strong** — Strict.\n",
+  "strategy/guided.md": "---\ntitle: Guided\n---\n\n# Guided Strategy\n",
+  "strategy/controlled.md": "---\ntitle: Controlled\n---\n\n# Controlled Strategy\n",
 };
 
 // An "installed MDE": package.json (version) + method/. Passing null for a file deletes it.
@@ -163,8 +164,8 @@ test("missing layout files are created, and the older work/current.md is migrate
   assert.equal(exists(project, "work", "current.md"), false, "the old file is moved, not duplicated");
   const readme = read(project, "work", "current", "README.md");
   assert.match(readme, /^---\ntype: current-work\n---/);
-  assert.match(readme, /\[Strategy\]\(\.\.\/\.\.\/method\/strategy\/README\.md\), rigor: \*\*soft\*\*/, "the link is rewritten for its new depth, to the one Strategy, keeping the rigor");
-  assert.ok(fs.existsSync(path.resolve(project, "work", "current", "../../method/strategy/README.md")), "and it resolves");
+  assert.match(readme, /\[Guided Strategy\]\(\.\.\/\.\.\/method\/strategy\/guided\.md\)/, "the link is rewritten for its new depth, soft becoming Guided");
+  assert.ok(fs.existsSync(path.resolve(project, "work", "current", "../../method/strategy/guided.md")), "and it resolves");
   assert.match(read(project, "specs", "README.md"), /model: \.\.\/method\/metamodel/);
 
   // Existing files are never touched, and a second run changes nothing.
@@ -382,14 +383,30 @@ test("findings and guides kept in evidence/ by older applications move to Work a
   assert.ok(!exists(project, "evidence", "findings.md") && !exists(project, "evidence", "docs", "user-guide.md"));
 });
 
-test("a link to an old per-rigor Strategy file becomes a link to the one Strategy with its rigor", () => {
+test("a link to an old per-rigor Strategy file becomes a link to that Strategy's own file", () => {
   const { install, project } = setup();
   const readme = path.join(project, "work", "current", "README.md");
   fs.writeFileSync(readme, "---\ntype: current-work\n---\n\n# Current Work\n\n## Strategy\n\n[Strong Strategy](../../method/defaults/strategies/strong.md)\n\nMore notes.\n");
   const result = updateApp({ project, frameworkDir: install });
   assert.equal(result.layout.find((a) => a.path === "work/current/README.md")?.kind, "update");
-  assert.equal(read(project, "work", "current", "README.md"), "---\ntype: current-work\n---\n\n# Current Work\n\n## Strategy\n\n[Strategy](../../method/strategy/README.md), rigor: **strong**\n\nMore notes.\n", "only the link changes");
+  assert.equal(read(project, "work", "current", "README.md"), "---\ntype: current-work\n---\n\n# Current Work\n\n## Strategy\n\n[Controlled Strategy](../../method/strategy/controlled.md).\n\nMore notes.\n", "only the link changes; strong became Controlled");
   assert.ok(!updateApp({ project, frameworkDir: install }).layout.some((a) => a.path === "work/current/README.md"), "a second run changes nothing");
+});
+
+test("a link to the one Guided Strategy with a rigor becomes a link to that Strategy's own file", () => {
+  const { install, project } = setup();
+  const readme = path.join(project, "work", "current", "README.md");
+  const before = (link) => `---\ntype: current-work\n---\n\n# Current Work\n\n## Strategy\n\n${link}\n\nMore notes.\n`;
+  for (const [link, expected] of [
+    ["[Guided Strategy](../../method/strategy/README.md), rigor: **soft**.", "[Guided Strategy](../../method/strategy/guided.md)."],
+    ["[Guided Strategy](../../method/strategy/README.md), rigor: **strong**.", "[Controlled Strategy](../../method/strategy/controlled.md)."],
+    ["[Strategy](../../method/strategy/README.md), rigor: **strong**, selected by the user.", "[Controlled Strategy](../../method/strategy/controlled.md), selected by the user."],
+    ["No Strategy selected yet; see the [Strategy catalog](../../method/strategy/README.md).", "No Strategy selected yet; choose [Prototype](../../method/strategy/prototype.md), [Guided](../../method/strategy/guided.md), or [Controlled](../../method/strategy/controlled.md)."],
+  ]) {
+    fs.writeFileSync(readme, before(link));
+    updateApp({ project, frameworkDir: install });
+    assert.equal(read(project, "work", "current", "README.md"), before(expected));
+  }
 });
 
 test("an application without findings gets work/current/findings.md", () => {

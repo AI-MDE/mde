@@ -64,7 +64,7 @@ Use the unit runner for isolated internal behavior; executable behavioral scenar
 
 ### Classifying checks
 
-Classify each check by the evidence it needs: inspecting an artifact, running something, needing an environment, or semantic review. Repair routine setup within scope. A check that cannot run is recorded as blocked or unexecuted, with its cause and the next action; inspecting the code is no substitute for running it. Unexecuted checks are always distinguished from passed ones; the rigor decides whether they block.
+Classify each check by the evidence it needs: inspecting an artifact, running something, needing an environment, or semantic review. Repair routine setup within scope. A check that cannot run is recorded as blocked or unexecuted, with its cause and the next action; inspecting the code is no substitute for running it. Unexecuted checks are always distinguished from passed ones; the Strategy decides whether they block.
 
 ### Reports and coverage
 

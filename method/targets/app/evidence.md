@@ -36,7 +36,7 @@ What good evidence looks like, and how to check it: proof of what the applicatio
 - A check that did not run is missing, not passed; a failed or missing check is never presented as passed. Leave out a row that does not apply (no UI, no deployment) rather than showing it as missing.
 - Details are tool output (test runner reports, logs, screenshots, coverage reports) or tables derived from it. Do not add files the page does not link to.
 - When the verified scope changes, an existing verdict no longer covers it. The page identifies the Goal and revision or working-tree state it assessed; only this page carries provenance.
-- A guided release needs a current page at its Strategy's verification rigor, with blocking findings fixed or explicitly accepted by the user.
+- A release under the Controlled Strategy needs a current page showing every applicable check passed or waived, with blocking findings fixed or explicitly accepted by the user.
 
 ### Test reports
 

@@ -22,4 +22,4 @@ Each section says what was found and where, with a link to the evidence that sho
 - **Severity**: blocking or non-blocking.
 - **Disposition**: Open, Fixed (with the commit), or Accepted. Only the user can accept a blocking finding, and the acceptance says why.
 
-How findings are opened, kept, and closed is in the [Strategy](../../strategy/README.md#findings-and-questions).
+How findings are opened, kept, and closed is in the [Guided Strategy](../../strategy/guided.md#findings).

@@ -2,6 +2,16 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.23 — Three Strategies, one file each.
+
+`strategy/` mixed whole Strategies with the parts of one: its README was at once the folder's introduction, the Guided Strategy with its soft and strong rigor, and rules meant for every Strategy, beside a complete Prototyping Strategy and seven stage pages that only Guided used. Now each file in `strategy/` is a Strategy, and an agent reads just the one Current Work links:
+
+- **[Prototype](strategy/prototype.md)**: discover and demonstrate; no Targets or Evidence required. Unchanged.
+- **[Guided](strategy/guided.md)** (formerly Guided at soft rigor): the stages, the step loop, questions, findings, review, and user authority, with advisory controls. The Architecture choice and the release still block.
+- **[Controlled](strategy/controlled.md)** (formerly Guided at strong rigor): Guided plus what changes. Controls block until satisfied or waived, open questions wait for an answer, proposed defaults need confirming, consequential work is reviewed, and a release is verified.
+
+The stage pages moved to `strategy/stages/`. Each states Guided's behavior, with a **Controlled** line where Controlled differs, instead of soft and strong pairs. The README is gone. What `work/` may hold, which applies whatever the Strategy, moved to [Current Work](metamodel/work/current-work.md#location), including the list of what never goes there. Current Work links the Strategy file and no longer records a rigor.
+
 2026-10-02 — 0.3.22 — What belongs in `work/`.
 
 An agent used `work/current/` as a scratch area: one-off repair scripts, test screenshots and traces under `logs/`, its own impact analyses under `reviews/`, and design decisions and elicitation notes under `notes/`. The Method had said that notes, reviews, and logs live in `work/current/` without saying what they are, and the Workbench actually keeps the user's reviews and annotations in `work/reviews/` and `work/notes/`.

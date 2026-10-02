@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import readline from 'node:readline';
 import {
-  createApp, listStackPresets, listStrategyPresets, listArchitecturePresets, detectGit, suggestedGoals,
+  createApp, listStackPresets, listStrategyPresets, listArchitecturePresets, detectGit, suggestedGoals, STRATEGY_FOR_RIGOR,
 } from './app-scaffold.mjs';
 import { updateApp, UPDATE_AI_PROMPT } from './update-app.mjs';
 import { methodVersion } from './method-baseline.mjs';
@@ -176,7 +176,7 @@ async function cmdInitApp(opts) {
     requirements = await promptRequirements(opts.nonInteractive);
     goal = await promptGoal(name, opts.nonInteractive);
 
-    const strategyResult = await pickFromCatalog('strategy', 'mde/method/strategy/', strategies, opts.strategy, opts.nonInteractive, 'Decide later (no Strategy chosen yet)', /^prototype\b/i.test(goal) ? 'prototype' : null);
+    const strategyResult = await pickFromCatalog('strategy', 'mde/method/strategy/', strategies, STRATEGY_FOR_RIGOR[opts.strategy] || opts.strategy, opts.nonInteractive, 'Decide later (no Strategy chosen yet)', /^prototype\b/i.test(goal) ? 'prototype' : null);
     if (!strategyResult.ok) return 1;
     strategy = strategyResult.value;
 
@@ -359,8 +359,8 @@ workbench launches the initiative's UI; an uninitialized folder opens the setup 
 --stack selects one of:
 ${stacks.length ? stacks.map((s) => `  ${s.id}${s.default ? ' (recommended)' : ''}${s.description ? ` — ${s.description}` : ''}`).join('\n') : '  (no presets found under mde/method/stacks/)'}
 
---strategy chooses the Strategy's rigor (method/strategy/):
-${strategies.length ? strategies.map((s) => `  ${s.id}${s.description ? ` — ${s.description}` : ''}`).join('\n') : '  (no rigor levels found in mde/method/strategy/README.md)'}
+--strategy selects one of (method/strategy/):
+${strategies.length ? strategies.map((s) => `  ${s.id}${s.description ? ` — ${s.description}` : ''}`).join('\n') : '  (no Strategies found under mde/method/strategy/)'}
 
 --architecture selects one of:
 ${architectures.length ? architectures.map((a) => `  ${a.id}${a.default ? ' (recommended)' : ''}${a.description ? ` — ${a.description}` : ''}`).join('\n') : '  (no architectures found under mde/method/architecture/)'}
