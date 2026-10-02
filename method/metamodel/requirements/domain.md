@@ -19,3 +19,4 @@ One per application: `specs/requirements/domain.md`.
 - Scope / Boundaries
 - Capability Map
 - Glossary, when useful
+- Aspects (application-level, from the [catalog](../aspects.json))

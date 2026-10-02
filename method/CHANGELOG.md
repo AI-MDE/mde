@@ -2,6 +2,10 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.20 — The AI explores the aspect catalog for every concept.
+
+The business-requirements Target gains an **Aspects** rule and checks: for the application, each entity, its attributes and relationships, its operations, and each use case, go through the catalog entries (`metamodel/aspects.json`) whose `appliesTo` matches and decide from the business need whether to declare one (with its options), leave it out, or ask with a default; never declare one to fill a checklist. The Aspect concept is rewritten as shape only: Location (the catalog; declarations in the owning concept), the structure of a catalog entry and of a declaration, and relationships; its stale mention of Method Features is gone. Domain and Use Case gain an Aspects section, as Entity already had.
+
 2026-10-02 — 0.3.19 — Every Target in the new shape; the Features are gone.
 
 All Targets now have one shape (Applies when, Governs, Outputs, Rules, Checks) and the remaining 79 Features are folded into them; `features/` is removed. Each Feature has one home:

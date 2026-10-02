@@ -29,6 +29,7 @@ One file per use case: `specs/requirements/use-cases/<use-case>.md`, or under it
 - Related Use Cases
 - Invoked Entity Operations
 - Related Pages
+- Aspects
 - Design Semantics
 
 ## Relationships

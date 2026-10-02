@@ -16,7 +16,7 @@ What good requirements look like, and how to check them. Requirements describe w
 
 ## Governs
 
-[Domain](../../metamodel/requirements/domain.md), [Capability](../../metamodel/requirements/capability.md), [Entity](../../metamodel/requirements/entity.md), [Use Case](../../metamodel/requirements/use-case.md), [Business Rule](../../metamodel/requirements/business-rule.md), [Role](../../metamodel/requirements/role.md), [Workflow](../../metamodel/requirements/workflow.md), [Business Event](../../metamodel/requirements/business-event.md), [Glossary](../../metamodel/requirements/glossary.md), and the requirements diagrams: [Use-Case Diagram](../../metamodel/requirements/use-case-diagram.md), [Use-Case Behavior Diagram](../../metamodel/requirements/use-case-behavior-diagram.md), [Logical Data Model Diagram](../../metamodel/requirements/logical-data-model-diagram.md), [State-Transition Diagram](../../metamodel/requirements/state-transition-diagram.md).
+[Domain](../../metamodel/requirements/domain.md), [Capability](../../metamodel/requirements/capability.md), [Entity](../../metamodel/requirements/entity.md), [Use Case](../../metamodel/requirements/use-case.md), [Business Rule](../../metamodel/requirements/business-rule.md), [Role](../../metamodel/requirements/role.md), [Workflow](../../metamodel/requirements/workflow.md), [Business Event](../../metamodel/requirements/business-event.md), [Glossary](../../metamodel/requirements/glossary.md), the [Aspects](../../metamodel/aspect.md) declared on them, and the requirements diagrams: [Use-Case Diagram](../../metamodel/requirements/use-case-diagram.md), [Use-Case Behavior Diagram](../../metamodel/requirements/use-case-behavior-diagram.md), [Logical Data Model Diagram](../../metamodel/requirements/logical-data-model-diagram.md), [State-Transition Diagram](../../metamodel/requirements/state-transition-diagram.md).
 
 ## Outputs
 
@@ -112,6 +112,16 @@ Create a workflow only when a meaningful process spans several use cases, actors
 
 Cover domain nouns, roles, statuses, and key processes; leave out generic English and technical jargon. When a term is renamed in Specs, rename it in the glossary too.
 
+### Aspects
+
+Explore the [aspect catalog](../../metamodel/aspects.json) for every concept in scope; never wait to be asked. For the application, each entity, its attributes and relationships, its operations, and each use case, go through the catalog entries whose `appliesTo` includes that kind of object and decide, from the business need:
+
+- **Declare it** when the business needs it, with the options chosen, in the concept's `## Aspects` section (or the attribute table's `Aspects` column): an entity edited concurrently needs `versioning`; one whose changes need accountability needs `audit` (with `createdBy`, `updatedBy`, `history` as required); one that must not be physically deleted needs `softDelete`; a lifecycle needs `stateMachine`; a large collection needs `pagination` and `search`; an attribute that identifies a record to people is `display`; a business key is `unique`.
+- **Leave it out** when the business does not need it. Never declare an aspect to fill a checklist, or because the catalog has it.
+- **Ask** when the need is genuinely unclear (should approvals notify the requester; may employees be deleted, or only deactivated): add a question with the default assumed meanwhile ([Questions](../../metamodel/work/questions.md)).
+
+The catalog is vocabulary, not a promise of support: declaring an aspect states a requirement, and its realization is designed and checked separately ([aspect realization](../design/application-design.md#aspect-realization)).
+
 ### Governed values
 
 Every categorical value (roles, statuses, enumerations, departments) is defined once in the requirements (entity attributes and states, roles, rules) and used from there by design, pages, and sample data; none is invented downstream.
@@ -146,5 +156,6 @@ Diagrams are views; they never hold meaning the concepts lack. DOT is the source
 - **Role:** Does each define responsibility, goals, capabilities used, business-level permissions and constraints, and material approvals or decisions? Are roles shared at the top level and not duplicated inside capabilities?
 - **Business Event:** Does each event meet one of the selection criteria, rather than mirroring a state change?
 - **Glossary:** Is every domain term used in the Specs defined, with renames applied?
+- **Aspects:** Was every in-scope concept considered against the catalog entries that apply to it? Does each declared aspect name a catalog entry valid for that kind of object, with its options chosen? Is each declaration grounded in a business need, and is each unclear need an open question with a default?
 - **Governed values:** Does every categorical value used downstream resolve to one defined in the requirements?
 - **Diagrams:** Does every element in a diagram exist as a concept, and does every concept in scope appear? Is each SVG rendered from its current DOT source (`mde render-diagrams --check`)?
