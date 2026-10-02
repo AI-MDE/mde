@@ -11,7 +11,7 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 
 ## Feature checks
 
-- [Architecture — Checks (Meta-model)](../../metamodel/architecture/README.md#checks)
+- [architecture — Checks](../design/architecture.md#checks)
 - [Design — Checks (Meta-model)](../../metamodel/design/README.md#checks)
 - [data-conversion — Checks](../../features/integration/data-conversion.md#checks)
 - [data-source-switch — Checks](../../features/prototyping/data-source-switch.md#checks)

@@ -1,37 +1,71 @@
 ---
 type: target
-id: TARGET-ARCHITECTURE
-title: Architecture Target Profile
-applies_when:
-  - a work selects or changes the implementation architecture (design-time — diagrams, layering, decisions; source realization is checked under the server/api/persistence targets)
+id: architecture
+title: Architecture
 ---
 
-# Architecture Target Profile
+# Architecture
 
-## Purpose
+What a good application architecture specification looks like, and how to check that it, and the code, hold to it. Its shape is defined by the [Architecture](../../metamodel/architecture/README.md) concept; the architecture a project chooses, and its technology-independent rules, are in the Method's [`architecture/`](../../architecture/README.md); technology choices are in the [stacks](../../stacks/README.md).
 
-Architecture should preserve capability isolation and prevent AI-generated source from becoming tangled.
+## Applies when
+
+- the work selects, resolves, or changes the application's architecture or technology stack;
+- the work adds a component, layer, boundary, or cross-cutting mechanism;
+- the work changes code in a way that could cross a boundary the architecture sets (checked here; the code itself is checked under the api, server, and persistence Targets).
+
+## Governs
+
+[Architecture](../../metamodel/architecture/README.md) specifications and the [Architecture Diagram](../../metamodel/architecture/architecture-diagram.md).
 
 ## Outputs
 
-The artifacts a work loading this target must produce. `perEach` is the **Scope Type** — the upstream concept each output is produced for (a business capability, entity, use case, business rule, role, page, integration; `—` = one per app). The verifier reads this to check the work's manifest produced each mandated output, one per scope instance.
+| Output | Where | When |
+|---|---|---|
+| Architecture overview | `specs/architecture/overview.md` | always |
+| Topic specifications | `specs/architecture/<topic>.md` | when a topic outgrows the overview |
+| Targets in scope | in the overview | always |
+| Architecture diagram | `docs/diagrams/architecture.md` | always |
 
-| output | resolves | path | perEach | when |
-| --- | --- | --- | --- | --- |
-| architecture-doc | architecture-definition | specs/architecture/overview.md | — | always |
-| architecture-diagram | architecture-diagram | docs/diagrams/architecture.md | — | always |
-| interaction-diagram | interaction-diagram | docs/diagrams/interactions.md | — | always |
-| shared-infra-source | shared-source-boundary | src/server/shared/ | — | server |
+## Rules
 
-## Path resolution
+### Resolve selections into Specs
 
-Output paths above are suggested locations, not a replacement for the initiative manifest, current Meta-model structure, resolved Architecture, or existing project conventions. Resolve each applicable output to its actual owning artifact in Work. Evidence belongs in work/current/verification/ or the project’s configured reports location.
+A preset name records a selection, not a complete architecture. During architecture work, read the selected architecture (`architecture/overview.md` and its relevant topic documents) and the selected stack preset, through the manifest's Method path. Record in the application's Specs the applicable layers, dependency direction, constraints, concrete technology choices, the Targets in scope, and intentional exceptions, with enough meaning to design, build, and verify the affected scope without reopening the preset. Recording a default does not imply the user confirmed it; the Strategy's rigor decides when confirmation is needed.
 
-## Contributing Features
+- Entries `mde init` writes, such as `Selected architecture: mdex-application` and `Selected stack: nest-carbon`, are inputs to this resolution. Expand them before treating the decisions as resolved. For a small scope, extend the existing overview; do not create documents just to record a selection.
+- Record the adopted meaning once, in its owning topic, adapted to the application rather than copying the catalog. A source reference says where a decision came from; it does not import unstated rules. Approval, alternatives, and open questions stay in Work.
+- During ordinary work, use the resolved Specs. Later changes to the Method's architecture or stacks do not change the application's decisions; consult them again only to resolve a missing decision or a requested change.
+- Language, runtime, frameworks, database products, UI frameworks, build tools, hosting, and protocols are application decisions, recorded with the architecture or in a technology topic. `mde.json` only locates areas; it never holds these decisions.
+
+### Content
+
+- The overview records layers, boundaries, request flow, and integration points, references the selected stack, and keeps UI, API, service or domain, persistence, and integration concerns separate.
+- Each decision states its rationale, constraints, and consequences, and traces to the business needs it serves. It does not restate business requirements or low-level code structure.
+- A small application may keep all decisions in the overview plus diagrams; split a topic into its own file only when it becomes substantial.
+
+### Conformance
+
+The code follows the resolved architecture: its layers, dependency direction, boundaries, and cross-cutting mechanisms. A deviation is either fixed or recorded as an explicit exception in the Specs.
+
+### Diagrams
+
+- Create the architecture diagram with the first specification that introduces a component or layer, and the other diagrams the architecture relies on (use-case, logical and physical data model, interaction, state-transition) with the first specifications they depict. Update each whenever a change alters what it shows.
+- When a diagram disagrees with the specifications or the code, resolve it in the owning concept rather than only editing the diagram.
+
+## Checks
+
+- Does the architecture reference the selected stack and keep its concerns separate?
+- Is each decision traceable to business needs, and is each technology choice resolved, supported, and consistent with it?
+- Are the selections from `mde init` resolved into decisions, and are the Targets in scope recorded?
+- Does the code conform to the layers, dependency direction, and boundaries, with every deviation recorded as an exception?
+- Does the architecture diagram show the components and dependencies the specifications decide, and agree with them?
+
+## Features still to fold
+
+Until they are folded into this Target or the architecture they belong to, these Features still apply, with their Checks:
 
 - [adapter-isolation](../../features/integration/adapter-isolation.md)
-- [Architecture (Meta-model)](../../metamodel/architecture/README.md)
-- [Architecture Diagram (Meta-model)](../../metamodel/architecture/architecture-diagram.md)
 - [authentication](../../features/architecture/authentication.md)
 - [business-event-recording](../../features/architecture/business-event-recording.md)
 - [capability-api-boundary](../../features/api/capability-api-boundary.md)
@@ -40,8 +74,6 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [context-propagation](../../features/architecture/context-propagation.md)
 - [cross-cutting-concerns](../../features/architecture/cross-cutting-concerns.md)
 - [data-conversion](../../features/integration/data-conversion.md)
-- [Entity (Meta-model)](../../metamodel/requirements/entity.md)
-- [Interaction Diagram (Meta-model)](../../metamodel/design/interaction-diagram.md)
 - [layering-boundaries](../../features/architecture/layering-boundaries.md)
 - [logging](../../features/server/logging.md)
 - [production-runtime](../../features/deployment/production-runtime.md)
@@ -49,8 +81,3 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [shared-access-enforcer](../../features/architecture/shared-access-enforcer.md)
 - [transaction-boundaries](../../features/architecture/transaction-boundaries.md)
 - [user-identity](../../features/architecture/user-identity.md)
-
-## Verification contract
-
-Apply the Checks sections of the contributing Features to applicable outputs. Account for each required output and check in the scoped verification inventory. Missing outputs, failed checks, missing evidence, and unsupported checks remain visible. The selected Strategy governs readiness, rigor, blocking decisions, and explicit waivers.
-

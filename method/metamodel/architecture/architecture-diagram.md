@@ -20,10 +20,8 @@ Architecture owns it. Place it in `docs/diagrams/architecture.md`, under `## Arc
 - Dependency direction between them, and the boundaries to external systems.
 - Only what the architecture specifications decide; leave implementation detail to Design.
 
-## Maintain
-
-Create it with the first architecture specification that introduces a component or layer. Update it whenever a change alters the components or dependencies it shows. When it disagrees with the specifications or the code, resolve the disagreement in the owning concept rather than only editing the diagram.
-
 ## Representation
 
 A Mermaid `flowchart` in a Markdown fence, per the [Markdown DSL](../../markdown-dsl.md).
+
+When to create and update it, and its checks, are in the [architecture](../../targets/design/architecture.md) Target.

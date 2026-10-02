@@ -2,6 +2,10 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.14 — Architecture: shape in the Meta-model, judgment in the Target.
+
+The `architecture` Target is rewritten in the new shape. Its Rules hold how to resolve the chosen architecture and stack into Specs (moved from the Architecture concept), what the overview contains, conformance of the code, and when to create and update the diagrams the architecture relies on; its Checks cover them. The Architecture concept keeps its definition, Location, the structure of a decision, and its relationships (the chosen architecture, the stack, the diagrams); the Architecture Diagram concept loses its Maintain section. The Target lists the 16 Features it still relies on until they are folded, and its verification view is removed. Links to "Resolve selections into Specs" point at the Target.
+
 2026-10-02 — 0.3.13 — Requirements: shape in the Meta-model, judgment in the Target.
 
 The `business-requirements` Target is rewritten in the new shape (Applies when, Governs, Outputs, Rules, Checks). Its Rules and Checks now hold everything the requirements concepts used to say about doing them well: each concept's guidance and checks, Entity behavior, the Use Case business-transaction analysis, which occurrences qualify as business events, glossary scope, when to create a workflow, when to create and update each requirements diagram, and governed values (from the `governed-values-from-specs` Feature). The requirements concepts keep only their definition, Location (now explicit for every concept), Structure, and Relationships, and link to the Target. Its verification view is removed; the views that pointed at Entity and Use Case checks point at the Target's Checks.

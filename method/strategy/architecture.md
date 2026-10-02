@@ -10,7 +10,7 @@ A Goal exists before work begins (`work/goal.md`). The Strategy's rigor, the Arc
 
 ## Resolve the choices into Specs
 
-Once the Architecture and Technology Stack are chosen, resolve the preset guidance and the concrete technology choices into project Specs as described in [Architecture](../metamodel/architecture/README.md#resolve-selections-into-specs). A preset name alone is not a resolved specification. Use the resolved Specs during ordinary work; revisit them only for a missing decision or a requested change, and do not ask again for a choice the user already confirmed.
+Once the Architecture and Technology Stack are chosen, resolve the preset guidance and the concrete technology choices into project Specs as described in the [architecture Target](../targets/design/architecture.md#resolve-selections-into-specs). A preset name alone is not a resolved specification. Use the resolved Specs during ordinary work; revisit them only for a missing decision or a requested change, and do not ask again for a choice the user already confirmed.
 
 Record the **Targets in scope** with them in `specs/architecture/`: the kinds of output this application produces (for example requirements, design, API, persistence, web UI, testing, documentation, deployment). The chosen stack lists them (`targets:` in its preset); drop what does not apply (no web UI for a service with no interface). The [step loop](README.md#step-loop) chooses from this list.
 

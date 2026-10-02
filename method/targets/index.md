@@ -13,7 +13,7 @@
 - [web-ui](app/web-ui.md) — [verification](verification/web-ui.md)
 - [api-design](design/api-design.md) — [verification](verification/api-design.md)
 - [application-design](design/application-design.md) — [verification](verification/application-design.md)
-- [architecture](design/architecture.md) — [verification](verification/architecture.md)
+- [architecture](design/architecture.md)
 - [persistence-design](design/persistence-design.md) — [verification](verification/persistence-design.md)
 - [ui-design](design/ui-design.md) — [verification](verification/ui-design.md)
 - [method-change](method-change.md) — [verification](verification/method-change.md)

@@ -22,7 +22,7 @@
 | Use-case, use-case behavior, logical data model, state-transition diagrams | Owner and location, Content, Representation | Maintain |
 | [Requirements README](../../method/metamodel/requirements/README.md) | all (area description) | — |
 
-## Architecture → Target `architecture`
+## Architecture → Target `architecture` ✅ concepts done (0.3.14); its Features still to fold
 
 | Concept | Stays | Moves |
 |---|---|---|
