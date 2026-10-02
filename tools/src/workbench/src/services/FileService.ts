@@ -73,6 +73,10 @@ const LIST_BLOCK_MAX_DEPTH = 8;
 // ported — this Workbench's in-panel AI Assist drawer (components/ai-assist.js) already covers
 // that need without spawning an external process.
 const WORKSTATUS_BLOCK_RE = /\{\{workstatus:([^}]*)\}\}/gi;
+// {{appstatus}} — the App view's status and Build/Test/Start buttons. Live state (a run in
+// progress, its output), so the server emits only the container; views/app-run-view.js fills it
+// from /api/app-run and keeps it current.
+const APPSTATUS_BLOCK_RE = /\{\{appstatus\}\}/gi;
 
 // specs/<folder> -> the concept type its .md/.json files are expected to declare, per
 // mde/method/metamodel/folder-catalog.json. Loaded once, relative to this file, since
@@ -198,6 +202,7 @@ export class FileService {
     const workstatus: string[] = [];
     let tokenized = markdown.replace(LIST_BLOCK_RE, (_, type) => { const token = `\u0000LISTBLOCK${list.length}\u0000`; list.push(type); return token; });
     tokenized = tokenized.replace(WORKSTATUS_BLOCK_RE, (_, folder) => { const token = `\u0000WORKSTATUSBLOCK${workstatus.length}\u0000`; workstatus.push(folder); return token; });
+    tokenized = tokenized.replace(APPSTATUS_BLOCK_RE, "\u0000APPSTATUSBLOCK\u0000");
     return { tokenized, pending: { list, workstatus } };
   }
 
@@ -221,6 +226,7 @@ export class FileService {
       return warning + `<div class="list-block" data-list-type="${escAttr(type)}"><div class="list-block-head">${icon ? `<span class="list-block-icon" aria-hidden="true">${escAttr(icon)}</span> ` : ""}<span class="list-block-count">${items.length}</span></div><ul class="list-block-items">${rows}</ul></div>`;
     });
     rendered = rendered.replace(/\u0000WORKSTATUSBLOCK(\d+)\u0000/g, (_, index) => this.renderWorkstatusBlock(pending.workstatus[Number(index)]));
+    rendered = rendered.replace(/(<p>)?\u0000APPSTATUSBLOCK\u0000(<\/p>)?/g, '<div class="appstatus-block" data-app-run><p class="appstatus-loading">Loading the application status…</p></div>');
     return rendered;
   }
 

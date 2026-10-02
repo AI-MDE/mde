@@ -15,15 +15,15 @@ export const ROLES = ['mde:build', 'mde:test'];
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
 const NL = '\n';
 
-/** The folder whose package.json declares the mde: scripts: the project root first, then the App area. */
-export function findScriptsDir(project, manifest) {
+/** The folder whose package.json declares the mde: scripts (any of `roles`): the project root first, then the App area. */
+export function findScriptsDir(project, manifest, roles = ROLES) {
   const candidates = [project, path.resolve(project, manifest.app || 'app')];
   for (const dir of candidates) {
     const pkg = path.join(dir, 'package.json');
     if (!isFile(pkg)) continue;
     try {
       const scripts = JSON.parse(fs.readFileSync(pkg, 'utf8')).scripts || {};
-      if (ROLES.some((role) => scripts[role])) return { dir, scripts };
+      if (roles.some((role) => scripts[role])) return { dir, scripts };
     } catch { /* unreadable package.json: keep looking */ }
   }
   return null;

@@ -2,7 +2,8 @@
     "specs/requirements": "./views/requirements.md",
     "specs/architecture": "./views/architecture.md",
     "specs/design": "./views/design.md",
-    "work":  "./views/work.md"
+    "work":  "./views/work.md",
+    "app":   "./views/app.md"
   },
   "exclude": ["node_modules"]
 }

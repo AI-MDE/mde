@@ -125,10 +125,17 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   // a project's own workbench.json can write either "specs/requirements" or "./specs/requirements"
   // for the same effect, and so the built-in catalog's own keys (below) compare correctly too.
   const normalizeViewKey = (key: string) => key.replace(/\\/g, "/").replace(/\/+$/, "").replace(/^\.\//, "");
+  // The built-in keys name the areas by their default folders (specs/…, app, work); a project's
+  // mde.json may put an area elsewhere, so the key's first segment follows the manifest.
+  const areaKey = (key: string) => {
+    const [first, ...rest] = normalizeViewKey(key).split("/");
+    const area = hasManifest && ["specs", "app", "work"].includes(first) ? normalizeViewKey(manifest[first]) : first;
+    return [area, ...rest].filter(Boolean).join("/");
+  };
   const builtInViews = Object.fromEntries(
     Object.entries(builtIn.views || {})
       .filter(([, rel]) => typeof rel === "string" && rel.trim())
-      .map(([label, rel]) => [normalizeViewKey(label), path.resolve(workbenchRoot, rel as string)]),
+      .map(([label, rel]) => [areaKey(label), path.resolve(workbenchRoot, rel as string)]),
   );
   const configuredViews = Object.fromEntries(
     Object.entries(configured.views || {})

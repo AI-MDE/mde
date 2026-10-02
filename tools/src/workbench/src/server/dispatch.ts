@@ -22,6 +22,8 @@ import { VcsService } from "../services/VcsService.ts";
 import { PageAnnotationsService } from "../services/PageAnnotationsService.ts";
 import { handleAiRoutes } from "../routes/ai.ts";
 import { handleReviewsRoutes } from "../routes/reviews.ts";
+import { handleAppRunRoutes } from "../routes/app-run.ts";
+import { AppRunService } from "../services/AppRunService.ts";
 import { handleVcsRoutes } from "../routes/vcs.ts";
 import { handleAnnotationRoutes } from "../routes/annotations.ts";
 import { send } from "./http.ts";
@@ -66,6 +68,7 @@ export function createDesignRoutes(ctx: Ctx) {
   // Independent knowledge tools; none imports the runtime plugin.
   const ai = new AIService(ctx);
   const reviews = new ReviewsService(ctx);
+  const appRun = new AppRunService(ctx);
   const vcs = new VcsService(ctx);
   const annotations = new PageAnnotationsService(ctx);
 
@@ -121,6 +124,7 @@ export function createDesignRoutes(ctx: Ctx) {
     if (url.pathname === "/api/app/view") { send(res, 200, { available: ctx.workbenchMode === "execution", url: `${url.protocol}//${req.headers.host}/` }); return true; }
     if (await handleAiRoutes(req, res, url, ai)) return true;
     if (await handleReviewsRoutes(req, res, url, reviews)) return true;
+    if (await handleAppRunRoutes(req, res, url, appRun)) return true;
     if (await handleVcsRoutes(req, res, url, vcs)) return true;
     if (url.pathname.startsWith("/api/annotation") && await handleAnnotationRoutes(req, res, url, annotations, null)) return true;
 
@@ -139,5 +143,6 @@ export function createDesignRoutes(ctx: Ctx) {
     catch (error) { sendError(res, error); return true; }
   }
   handleDesignRequest.liveReload = liveReload;
+  handleDesignRequest.appRun = appRun;
   return handleDesignRequest;
 }

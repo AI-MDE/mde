@@ -1,0 +1,146 @@
+// The App view's runner: builds, tests, and starts the application with its own `mde:` scripts
+// (the role contract in method/targets/app/server.md), found where `mde verify` finds them (the
+// project root's package.json first, then the App area's). Each action keeps its latest run in
+// memory, with its output, for the Workbench session; nothing is written to the project. A
+// recorded result is `mde verify`'s job: status() also reports its last Evidence Package.
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { findScriptsDir } from "../../../cli/verify.mjs";
+
+export const APP_ACTIONS = { build: "mde:build", test: "mde:test", start: "mde:start" } as const;
+export type AppAction = keyof typeof APP_ACTIONS;
+type RunStatus = "running" | "passed" | "failed" | "stopped";
+interface Run { action: AppAction; script: string; status: RunStatus; startedAt: string; endedAt?: string; exitCode?: number | null; output: string; stopRequested?: boolean }
+
+const OUTPUT_LIMIT = 200_000; // characters of output kept per run (the tail)
+const ANSI_ESCAPE = /\x1b\[[0-9;?]*[A-Za-z]/g;
+const posix = (p: string) => p.split(path.sep).join("/");
+const statusError = (status: number, message: string) => Object.assign(new Error(message), { status });
+
+export class AppRunService {
+  private readonly runs = new Map<AppAction, Run>();
+  private readonly children = new Map<AppAction, ChildProcess>();
+  private readonly project: string;
+
+  constructor(ctx: { appConfigDir: string }) {
+    this.project = ctx.appConfigDir;
+    // A started application must not outlive the Workbench that started it.
+    process.once("exit", () => this.stopAll());
+  }
+
+  private manifest(): { app?: string; evidence?: string } {
+    try { return JSON.parse(fs.readFileSync(path.join(this.project, "mde.json"), "utf8")); } catch { return {}; }
+  }
+
+  private scripts() {
+    return findScriptsDir(this.project, this.manifest(), Object.values(APP_ACTIONS)) as { dir: string; scripts: Record<string, string> } | null;
+  }
+
+  status() {
+    const found = this.scripts();
+    return {
+      scriptsDir: found ? posix(path.relative(this.project, found.dir)) || "." : null,
+      actions: (Object.keys(APP_ACTIONS) as AppAction[]).map((action) => {
+        const run = this.runs.get(action);
+        return {
+          action, script: APP_ACTIONS[action], available: Boolean(found?.scripts[APP_ACTIONS[action]]),
+          run: run ? { status: run.status, startedAt: run.startedAt, endedAt: run.endedAt, exitCode: run.exitCode } : null,
+        };
+      }),
+      evidence: this.evidence(),
+    };
+  }
+
+  output(action: string) {
+    const run = this.runs.get(this.checkAction(action));
+    return { action, output: run?.output ?? "" };
+  }
+
+  run(action: string) {
+    const name = this.checkAction(action);
+    const found = this.scripts();
+    const script = APP_ACTIONS[name];
+    if (!found?.scripts[script]) throw statusError(404, `No "${script}" script in package.json (project root or App area)`);
+    if (this.children.has(name)) throw statusError(409, `${script} is already running`);
+    // Build and test share the build output, so they never run at the same time.
+    const exclusive = name === "build" ? "test" : name === "test" ? "build" : null;
+    if (exclusive && this.children.has(exclusive)) throw statusError(409, `${APP_ACTIONS[exclusive]} is running; wait for it to finish`);
+
+    const run: Run = { action: name, script, status: "running", startedAt: new Date().toISOString(), output: `> npm run ${script}  (in ${posix(path.relative(this.project, found.dir)) || "."})\n\n` };
+    this.runs.set(name, run);
+    // npm is a .cmd shim on Windows, so it needs a shell there; the script is one of the fixed roles.
+    // Elsewhere the child leads its own process group, so stop() can end the whole tree.
+    const child = process.platform === "win32"
+      ? spawn(`npm run ${script}`, { cwd: found.dir, shell: true, windowsHide: true })
+      : spawn("npm", ["run", script], { cwd: found.dir, detached: true });
+    this.children.set(name, child);
+    const append = (chunk: Buffer) => {
+      run.output += chunk.toString("utf8").replace(ANSI_ESCAPE, ""); // terminal colors mean nothing in the page
+      if (run.output.length > OUTPUT_LIMIT) run.output = run.output.slice(-OUTPUT_LIMIT);
+    };
+    child.stdout?.on("data", append);
+    child.stderr?.on("data", append);
+    child.on("error", (error) => { append(Buffer.from(`\n${error.message}\n`)); });
+    child.on("close", (code) => {
+      this.children.delete(name);
+      run.exitCode = code;
+      run.endedAt = new Date().toISOString();
+      // A started application that ends on request, or by itself without an error, is stopped.
+      run.status = run.stopRequested || (name === "start" && code === 0) ? "stopped" : code === 0 ? "passed" : "failed";
+    });
+    return this.status();
+  }
+
+  stop(action: string = "start") {
+    const name = this.checkAction(action);
+    const child = this.children.get(name);
+    const run = this.runs.get(name);
+    if (!child || !run) return this.status();
+    run.stopRequested = true;
+    killTree(child);
+    return this.status();
+  }
+
+  stopAll() {
+    for (const [name, child] of this.children) {
+      const run = this.runs.get(name);
+      if (run) run.stopRequested = true;
+      killTree(child);
+    }
+  }
+
+  private checkAction(action: string): AppAction {
+    if (!Object.hasOwn(APP_ACTIONS, action)) throw statusError(400, `Unknown action "${action}"; expected one of ${Object.keys(APP_ACTIONS).join(", ")}`);
+    return action as AppAction;
+  }
+
+  // The last `mde verify` result, from the Evidence Package (evidence/README.md): its verdict, the
+  // commit and time it describes, and its Build and Tests rows.
+  private evidence() {
+    const manifest = this.manifest();
+    const rel = posix(path.join(typeof manifest.evidence === "string" && manifest.evidence.trim() ? manifest.evidence : "evidence", "README.md")).replace(/^\.\//, "");
+    let text: string;
+    try { text = fs.readFileSync(path.join(this.project, rel), "utf8"); } catch { return null; }
+    const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] || "";
+    const field = (key: string) => frontmatter.match(new RegExp(`^${key}:\\s*(.+)$`, "m"))?.[1].trim() || null;
+    const row = (check: string) => {
+      const cells = text.match(new RegExp(`^\\|\\s*${check}\\s*\\|([^|]*)\\|([^|]*)\\|`, "m"));
+      return cells ? { status: cells[1].trim(), result: cells[2].trim() } : null;
+    };
+    return {
+      path: rel,
+      verdict: text.replace(/^---[\s\S]*?\r?\n---/, "").match(/^\*\*(.+?)\*\*/m)?.[1] || null,
+      commit: field("commit"), producedAt: field("produced-at"),
+      build: row("Build"), tests: row("Tests"),
+    };
+  }
+}
+
+function killTree(child: ChildProcess) {
+  if (!child.pid) return;
+  try {
+    if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true });
+    else process.kill(-child.pid, "SIGTERM");
+  } catch { /* already gone */ }
+}

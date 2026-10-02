@@ -2,6 +2,16 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.22 — The App view builds, tests, and starts the application.
+
+Selecting the App area in the navigation opens an App view, as Work does. It shows the application's state and has three buttons, which run its own `mde:build`, `mde:test`, and `mde:start` scripts, found where `mde verify` finds them (the project root's `package.json`, then the App area's).
+
+- **Build, Test, Start/Stop.** Each run's status (running, passed, failed, stopped), time, and full output are kept for the Workbench session; the output streams in while a run is in progress. Build and Test never run at the same time. Start keeps the application running until Stop, and stopping or closing the Workbench ends its whole process tree.
+- **Last verified.** Beside each action, the Build and Tests results of the last `mde verify`, with its verdict, commit, and time, and a link to the Evidence Package. A button run is not evidence and writes nothing to the project.
+- **Missing scripts.** A button for a script the project does not declare is disabled, and a project with no `mde:` scripts is told how to declare them.
+
+The built-in views follow `mde.json`, so a project whose App or Work area lives in another folder gets them too.
+
 2026-10-02 — 0.3.21 — Choose Prototype, Guided, or Controlled.
 
 `mde init --strategy` and the setup wizard list the Strategy files in `method/strategy/` (`prototype`, `guided`, `controlled`), with the title, description, and order from their frontmatter, instead of Guided's rigor levels. `--strategy soft` and `--strategy strong` still work, as `guided` and `controlled`. A new application's `work/current/README.md` links the chosen Strategy file. `mde update-app` rewrites an older link to that file: `strategy/README.md` with rigor soft (or the older `defaults/strategies/soft.md`) becomes `strategy/guided.md`, strong becomes `strategy/controlled.md`, and "no Strategy selected yet" lists the three.

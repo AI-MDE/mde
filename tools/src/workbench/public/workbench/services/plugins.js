@@ -395,6 +395,15 @@ export const VIEW_PLUGINS = [
       shell._workTreeOnReviewsChanged = mod.onReviewsChanged;
     },
   },
+  {
+    // The App view's status block and Build/Test/Start buttons (views/app.md's {{appstatus}}).
+    name: "app-run-view",
+    path: "../views/app-run-view.js",
+    deps: (shell) => ({ bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks }),
+    apply(mod, shell) {
+      mod.init(this.deps(shell));
+    },
+  },
 ];
 
 // Loads every component plugin in COMPONENT_PLUGINS order, applying each one's deps/bindings
@@ -418,7 +427,7 @@ export async function loadViewPlugins(shell) {
   const byName = Object.fromEntries(VIEW_PLUGINS.map((p) => [p.name, p]));
   for (const name of [
     "page-spec-view", "doc-viewer", "app-host", "prototype-view", "timeline-view", "current-releases-view", "product-dashboard",
-    "entity-data-view", "use-case-run-view", "roles-notes-view", "concepts-view", "annotations",
+    "entity-data-view", "use-case-run-view", "roles-notes-view", "concepts-view", "annotations", "app-run-view",
   ]) {
     const plugin = byName[name];
     const mod = await import(plugin.path);

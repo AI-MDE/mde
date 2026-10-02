@@ -3017,6 +3017,103 @@ a.spec-header-icon-type:hover .spec-header-type {
   border-radius: 10px;
 }
 
+.appstatus-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.appstatus-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.appstatus-button {
+  padding: 5px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.appstatus-button:hover:not(:disabled) { border-color: var(--accent); }
+.appstatus-button:disabled { opacity: 0.5; cursor: default; }
+.appstatus-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.appstatus-stop { background: var(--error-bg); border-color: var(--error-border); color: var(--error-strong); }
+.appstatus-where { margin-left: auto; }
+
+.appstatus-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.appstatus-table th,
+.appstatus-table td {
+  padding: 6px 8px 6px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.appstatus-table thead th {
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-weight: 600;
+}
+
+.appstatus-table tbody th { font-weight: 600; white-space: nowrap; }
+.appstatus-selected { background: var(--bg); }
+.appstatus-muted { color: var(--text-muted); font-weight: normal; }
+.appstatus-passed { color: var(--success-strong); }
+.appstatus-failed { color: var(--error); }
+.appstatus-running { color: var(--accent); }
+.appstatus-evidence { margin: 0; }
+.appstatus-error { color: var(--error); margin: 0; }
+.appstatus-empty, .appstatus-loading { margin: 0; color: var(--text-muted); }
+
+.appstatus-link {
+  border: none;
+  background: none;
+  padding: 0 0 0 6px;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.appstatus-output-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.appstatus-output-head .appstatus-link { margin-left: auto; }
+
+.appstatus-output pre {
+  max-height: 360px;
+  overflow: auto;
+  margin: 0;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .workstatus-goal summary {
   cursor: pointer;
   font-size: 13px;
