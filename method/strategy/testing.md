@@ -6,7 +6,7 @@ Proving that the application behaves as the Specs say, and keeping the proof as 
 
 ## Control
 
-Before committing a step, run the tests that cover what it changed; before a release, run the complete suite. Never delete, skip, or weaken a test to get a pass.
+Test while building when useful; a commit may precede formal verification. At the dedicated verification activity, run checks appropriate to the Goal and selected Targets. Before a guided release, run the complete required suite. Never delete, skip, or weaken a test to get a pass.
 
 - **soft** — Test what matters for the current risk. A manual check or smoke test is enough for low-stakes, easily reversible work; record what was checked. Add real tests where a mistake would be expensive or hard to notice. No tool, threshold, or report format is mandated until the project adopts one.
 - **strong** — Every use case, business rule, and acceptance condition in scope is proven by an executed behavioral scenario, every role-permitted UI operation by a UI test, as the testing Target defines. Coverage is measured when the project requires it.

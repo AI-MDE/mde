@@ -1,13 +1,13 @@
 # Strategy
 
-How the work on an application is run: in which stages, under which controls, and how strictly. There is one Strategy; a project chooses its **rigor**, `soft` or `strong`, in `work/current/README.md`. Read this page in full, then the stage file for the work at hand. What each kind of output must contain and pass is defined by its [Targets](../targets/README.md), not here.
+How the work on an application is run. The current Goal identifies the intended result; Current Work records the selected Method-owned Strategy. Choose [Prototyping](prototype.md) for a Prototype Goal or this **Guided Strategy** for a Build Goal. A different Goal may select a different Strategy without rewriting the Meta-model. The user confirms the choice; a suggested Goal does not silently change it. Read only the selected Strategy. Targets define output standards when that Strategy selects them.
 
-## Rigor
+## Guided Strategy: rigor
 
-- **soft** — Momentum first, for solo work, prototypes, and exploration. Controls are advisory: note a gap when it is noticed, keep working, and let the user decide when to close it. Only the Architecture choice and the release block.
+- **soft** — Momentum first for guided work. Controls are advisory: note a gap when noticed and keep working. The Architecture choice and release still block.
 - **strong** — Specification-driven, for teams that want explicit control, review, traceability, and verification before consequential work proceeds. Controls block until satisfied or explicitly waived by the user.
 
-Both rigors keep every gap visible. Soft relaxes *when* a control is satisfied, never whether a gap is shown.
+Both rigors keep known gaps visible. The Guided Strategy selects applicable Targets; the stack lists candidates, not obligations independent of Strategy. Soft relaxes *when* a control is satisfied, never whether a known gap is shown. The Prototyping Strategy selects no Targets by default.
 
 ## Control principle
 
@@ -29,12 +29,10 @@ Stages are not a fixed linear workflow: work may iterate, revisit earlier knowle
 
 A step is a completed unit of work: requirements captured, a concept designed, a feature built, a defect fixed.
 
-1. **Before** — from the Targets in scope (recorded in `specs/architecture/`, see [Architecture](architecture.md)), take those whose *applies when* matches what this step produces. A step that adds an endpoint and its table takes API and persistence.
-2. **While building** — follow those Targets and the control of the stage the step belongs to.
-3. **At the end** — check the Targets' checks, run `mde verify` when the step changed the application, and record each failure as a [Finding](../metamodel/work/finding.md) in `work/current/findings.md`.
-   - soft: check what matters for the step's risk; a failure is fixed or recorded, and work continues.
-   - strong: check every applicable check; do not treat the step as complete while one fails or is missing, unless the user waives it.
-4. **Commit** — one commit per step, saying what it did and which Specs it touched. A commit that knowingly includes a recorded gap or waiver says so.
+1. **Before** — from the selected Targets in scope (recorded in `specs/architecture/`, see [Architecture](architecture.md)), take those whose *Applies when* matches what this step produces. A step that adds an endpoint and its table may take API and persistence.
+2. **While building** — use those Targets and the control of the stage the step belongs to. Make known gaps visible, but a work step need not complete Target Checks or run `mde verify` before it can be committed.
+3. **At the end** — record work done and known gaps in Current Work. A commit may contain work awaiting verification; say so rather than calling it passed. Checks and Evidence are produced in a dedicated verification activity requested by the user or required before a guided release.
+4. **Commit** — commit coherent work with its Specs references. A commit containing a known gap or waiver says so.
 
 Fix a failure in the concept or code that owns it; never hide it with compensating metadata.
 
@@ -49,8 +47,8 @@ Fix a failure in the concept or code that owns it; never hide it with compensati
 
 **Findings** (`work/current/findings.md`, [Finding](../metamodel/work/finding.md)) hold what verification found:
 
-- Record every failure, gap, or violation the step loop or a review finds; never fix one silently and forget it happened.
-- A finding stays open until it is fixed and the evidence shows it, or the user accepts it. Only the user accepts a blocking finding, and the acceptance says why.
+- Record failures, gaps, or violations found during verification or review; keep known unresolved gaps visible during work.
+- A finding stays open until it is fixed and verified, or the user accepts it. Only the user accepts a blocking finding, and the acceptance says why.
 - A release needs every blocking finding fixed or explicitly accepted. Completed current work moves to `work/history/` with its findings.
 
 ## Review
@@ -67,4 +65,4 @@ A review needs a scope, reviewable artifacts or results, and the evidence for th
 
 ## User authority
 
-The user controls the project: they may waive a control, change the rigor, or change this Strategy. Never infer a waiver from silence, urgency, or the ability to continue technically; make the missing control visible and get explicit direction.
+The user controls the project: they may waive a control, change the rigor, or select another Strategy as the Goal changes. Never infer a waiver from silence, urgency, or the ability to continue technically; make the missing control visible and get explicit direction.

@@ -28,7 +28,7 @@ Current status, notes, reviews, and logs also live under `work/current/`; comple
 
 ## Evidence — proof of the built application
 
-`evidence/` shows what the application is, so a reviewer can judge it without reading the code. One page, `evidence/README.md`, gives the verdict and a status table that links to the details: test reports with screenshots, test and code coverage, and the architecture review. `mde verify` writes it. Findings live in Work (`work/current/findings.md`) and the guides in the App area (`app/docs/`); the page links to both. The concepts are defined in `metamodel/evidence/`.
+Evidence is optional: the active Strategy decides whether verification and an Evidence Package serve the current Goal. Prototyping requires neither. When Guided work verifies a Goal, `evidence/README.md` reports the verdict and links to the relevant test reports, coverage, architecture review, and findings as required by the selected Targets. `mde verify` generates the checks it supports; it does not itself prove every Target Check. The concepts are defined in `metamodel/evidence/`.
 
 Work records how the job was done; Evidence shows the result.
 
@@ -63,11 +63,11 @@ Strategies do not need to prescribe a linear workflow. They may control events o
 
 Architecture is the complementary structural realization: it records durable structural decisions and constraints. **Architecture constrains behavior; Strategy guides behavior.** A Strategy may discover or refine Architecture, but must not silently override an established architectural decision.
 
-There is one Strategy, in [`strategy/`](strategy/README.md): a core page read in full (rigor, control principle, stages, step loop, review, user authority) and one file per stage (Requirements, Architecture, Design, Build: backend, Build: frontend, Testing, Release), each with its control at both rigors and the [Targets](targets/README.md) it uses. A project chooses the rigor, `soft` or `strong`, in `work/current/README.md`; the definition remains in Method.
+[`strategy/`](strategy/README.md) offers Prototyping and Guided Strategies. Prototyping permits direct creation without required Targets, formal design artifacts, or Evidence. Guided work uses stage pages and a chosen rigor (`soft` or `strong`); verification is a dedicated activity, not an automatic end-of-step gate. Current Work records the selected Strategy and rigor where relevant.
 
 ## Architecture and stacks — choices to resolve
 
-[`architecture/`](architecture/README.md) holds technology-independent architecture guidance, whose overview is the architecture a project chooses. [`stacks/`](stacks/README.md) holds technology-stack presets, each with the Targets in scope for it. They are consulted when a project starts, when an unresolved choice must be made, or when the user asks for a change; once resolved into the application's Specs, the Specs govern, and later edits here do not change them.
+[`architecture/`](architecture/README.md) holds technology-independent architecture guidance. [`stacks/`](stacks/README.md) holds technology-stack presets with candidate Targets; the active Strategy decides which, if any, are selected. They are consulted when a project starts, when an unresolved choice must be made, or when the user asks for a change; once resolved into the application's Specs, the Specs govern, and later edits here do not change them.
 
 ## Meta-model
 
@@ -105,7 +105,7 @@ MDE installation.
 - `bootstrap.md` — minimal AI entry point that directs the AI to the project Strategy.
 - `commands/` — optional named user intents.
 - `metamodel/` — definitions and structure of knowledge concepts.
-- `strategy/` — the Strategy: a core page and one file per stage.
+- `strategy/` — Prototyping and Guided Strategies; Guided has a core page and stage pages.
 - `targets/` — what each kind of output must produce and pass.
 - `architecture/` — architecture guidance, and the architecture a project chooses.
 - `stacks/` — technology-stack presets, with their Targets in scope.
@@ -116,4 +116,4 @@ There is no separate universal Workflow or Rules layer. Project behavior is cont
 
 ## Targets
 
-[Targets](targets/README.md) say what good looks like for each kind of output (requirements, design, API, persistence, UI, tests, evidence, documentation, deployment) and how to check it: when each applies, what it governs, its outputs, rules, and checks. The [Meta-model](metamodel/README.md#shape-not-judgment) gives each concept's shape; its Target gives the judgment. The Strategy decides when Targets apply and how strictly; Targets never add a second workflow authority.
+[Targets](targets/README.md) say what good looks like for each kind of output (requirements, design, API, persistence, UI, tests, evidence, documentation, deployment) and how to check it: when each applies, what it governs, its outputs, rules, and checks. The [Meta-model](metamodel/README.md#shape-not-judgment) gives each concept's shape; its Target gives the judgment. The Strategy decides whether Targets are consulted, which are selected, and the timing and rigor of verification; Targets never add a second workflow authority.

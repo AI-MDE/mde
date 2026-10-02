@@ -33,7 +33,7 @@ The test suites, their scenarios and adapters, and their captured output.
 ### Running the tests
 
 - Record the command for each test category and for the complete suite, with any setup such as a database, in the technology Specs, so a person or an AI can run them without asking. Declare `mde:test` so `mde verify` runs them.
-- Before committing a step, run the tests that cover what it changed; before a release, run the complete suite.
+- Run focused tests while building where useful; at the dedicated verification activity run tests for the selected scope, and before a guided release run the complete required suite. A commit may remain unverified.
 - A failing, skipped, or missing required test is a [Finding](../../metamodel/work/finding.md): fix it or record it. Never delete, skip, or weaken a test to get a pass.
 
 ### Choosing the technique
@@ -74,7 +74,7 @@ Classify each check by the evidence it needs: inspecting an artifact, running so
 
 ## Checks
 
-- Are the test commands recorded and `mde:test` declared, with tests run before each commit and the full suite before release?
+- Are test commands recorded and `mde:test` declared, with scoped tests run for the verification activity and the full required suite before guided release?
 - Do all required behavioral obligations have readable, traced scenarios with executed evidence, and are rule cases discriminating (asserting the rule id), not generic?
 - Does every step drive real operations or UI and assert effects, with missing adapters reported as unexecuted?
 - Does every role-permitted operation a page renders have a UI scenario that performs it in a real browser and asserts an observable outcome, with a screenshot from the run?

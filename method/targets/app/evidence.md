@@ -10,7 +10,7 @@ What good evidence looks like, and how to check it: proof of what the applicatio
 
 ## Applies when
 
-- the work changes the application, so its evidence must be produced again (`mde verify`);
+- the selected Strategy calls for verification or an Evidence Package for the current Goal;
 - the work produces test reports, coverage, or the architecture review;
 - the work prepares a release.
 
@@ -22,7 +22,7 @@ What good evidence looks like, and how to check it: proof of what the applicatio
 
 | Output | Where | When |
 |---|---|---|
-| Evidence Package | `evidence/README.md` | after every change to the application |
+| Evidence Package | `evidence/README.md` | when the active Strategy requires it |
 | Test reports, logs, screenshots | `evidence/tests/` | per test suite run |
 | Test coverage | `evidence/coverage/tests.md` | when behavioral tests exist |
 | Code coverage | `evidence/coverage/code.md`, with the tool's report | when coverage is measured |
@@ -32,11 +32,11 @@ What good evidence looks like, and how to check it: proof of what the applicatio
 
 ### The Evidence Package
 
-- `mde verify` writes the page and the details it generates each time it runs, replacing the previous ones; releases keep the page through the Git tag.
+- When invoked, `mde verify` writes the executable checks and details it supports. The Strategy determines whether an Evidence Package is required; do not claim it proves Target Checks the tool did not assess.
 - A check that did not run is missing, not passed; a failed or missing check is never presented as passed. Leave out a row that does not apply (no UI, no deployment) rather than showing it as missing.
 - Details are tool output (test runner reports, logs, screenshots, coverage reports) or tables derived from it. Do not add files the page does not link to.
-- When the code changes, the page is out of date until it is produced again; its provenance line shows which commit it describes. Only this page carries provenance.
-- A release needs a current page with no blocking finding open, unless the user explicitly accepted it.
+- When the verified scope changes, an existing verdict no longer covers it. The page identifies the Goal and revision or working-tree state it assessed; only this page carries provenance.
+- A guided release needs a current page at its Strategy's verification rigor, with blocking findings fixed or explicitly accepted by the user.
 
 ### Test reports
 
@@ -65,7 +65,7 @@ What good evidence looks like, and how to check it: proof of what the applicatio
 
 ## Checks
 
-- Is `evidence/README.md` current for the commit under review, with every applicable check present and no failed or missing check shown as passed?
+- If the Strategy requires Evidence, does `evidence/README.md` identify the Goal and assessed revision, with every selected check's status explicit and no failed, missing, or unexecuted check shown as passed?
 - Does `evidence/` hold only the page and the details it links to?
 - Does every test report show not-run and skipped scenarios as such, and does every scenario name the spec ids it proves?
 - Does test coverage list every requirement in scope, with uncovered ones visible and covered ones backed by a passing scenario?

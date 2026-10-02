@@ -26,7 +26,7 @@ A Target is technology-neutral. Stack-specific detail (a framework's conventions
 
 ## How the Strategy uses Targets
 
-The application records its **Targets in scope** in `specs/architecture/`, from the selected stack's list. In each step of the [step loop](../strategy/README.md#step-loop), the Targets in scope whose *Applies when* matches the step are followed while building, and their Checks are checked at the end; `mde verify` records the evidence, and failures become Findings. The rigor decides whether a failed check blocks.
+The stack lists candidate Targets. The active Strategy decides whether to select any, which apply to the Goal, and the verification level. Guided work records the selected Targets in `specs/architecture/` and consults those whose *Applies when* matches the work. A work step may remain unverified; a dedicated verification activity checks the selected Targets and records findings and Evidence as the Strategy requires. [Prototyping](../strategy/prototype.md) selects none by default and does not require an Evidence Package. A Target's Outputs and Checks do not create a gate on their own.
 
 ## Catalog
 

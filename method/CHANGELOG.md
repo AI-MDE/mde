@@ -2,6 +2,10 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.21 — Prototyping Strategy and deferred verification.
+
+The active Goal selects a Method-owned Strategy: Prototyping allows direct iteration without required Targets, formal design artifacts, verification, or Evidence; Guided retains its soft/strong rigor and stage controls. Targets are optional until selected by Strategy. Guided work can commit steps pending verification and verify at a dedicated activity. Bootstrap and Method descriptions now honor Strategy authority over Target selection and Evidence.
+
 2026-10-02 — 0.3.20 — The AI explores the aspect catalog for every concept.
 
 The business-requirements Target gains an **Aspects** rule and checks: for the application, each entity, its attributes and relationships, its operations, and each use case, go through the catalog entries (`metamodel/aspects.json`) whose `appliesTo` matches and decide from the business need whether to declare one (with its options), leave it out, or ask with a default; never declare one to fill a checklist. The Aspect concept is rewritten as shape only: Location (the catalog; declarations in the owning concept), the structure of a catalog entry and of a declaration, and relationships; its stale mention of Method Features is gone. Domain and Use Case gain an Aspects section, as Entity already had.

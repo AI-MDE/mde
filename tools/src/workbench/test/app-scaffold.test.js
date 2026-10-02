@@ -34,7 +34,7 @@ test("listStackPresets / listStrategyPresets / listArchitecturePresets read the 
   assert.ok(stacks.every((s) => typeof s.description === "string"));
 
   const strategies = listStrategyPresets(FRAMEWORK_DIR);
-  assert.deepEqual(strategies.map((s) => s.id).sort(), ["soft", "strong"]);
+  assert.deepEqual(strategies.map((s) => s.id).sort(), ["prototype", "soft", "strong"]);
   assert.ok(strategies.every((s) => isAbsolutePathToRealFile(s.file)));
 
   const architectures = listArchitecturePresets(FRAMEWORK_DIR);
@@ -141,7 +141,7 @@ test("createApp: a full call (requirements, goal, strategy, architecture, stack,
   assert.match(domainMd, /Manage employees and their skills\./);
 
   const strategyMd = fs.readFileSync(path.join(dir, "work", "current", "README.md"), "utf8");
-  assert.match(strategyMd, /\[Strategy\]\(.+strategy\/README\.md\), rigor: \*\*strong\*\*/, "links the one Strategy and records the chosen rigor");
+  assert.match(strategyMd, /\[Guided Strategy\]\(.+strategy\/README\.md\), rigor: \*\*strong\*\*/, "links Guided and records its rigor");
   // The link must actually resolve from where it is written (work/current/ -> ../../method/...).
   const linkTarget = /\]\((.+strategy\/README\.md)\)/.exec(strategyMd)[1];
   assert.ok(fs.existsSync(path.resolve(dir, "work", "current", linkTarget)), `Strategy link ${linkTarget} resolves`);
@@ -154,6 +154,23 @@ test("createApp: a full call (requirements, goal, strategy, architecture, stack,
   assert.equal(log.length, 1, "exactly one baseline commit");
   const status = execFileSync("git", ["status", "--porcelain"], { cwd: dir, encoding: "utf8" }).trim();
   assert.equal(status, "", "everything created was committed, nothing left uncommitted");
+});
+
+test("createApp: Prototype selects its own Strategy and omits Targets and Evidence", () => {
+  const dir = makeScratchDir("prototype-");
+  const strategy = listStrategyPresets(FRAMEWORK_DIR).find((s) => s.id === "prototype");
+  const stack = listStackPresets(FRAMEWORK_DIR).find((s) => s.id === "nest-carbon");
+  const result = createApp({
+    project: dir, frameworkDir: FRAMEWORK_DIR,
+    goal: "Prototype the application.", strategy, stack,
+    gitOptions: { mode: "none" },
+  });
+  assert.equal(result.ok, true);
+  const current = fs.readFileSync(path.join(dir, "work/current/README.md"), "utf8");
+  assert.match(current, /\[Prototyping Strategy\]\(.+strategy\/prototype\.md\)/);
+  assert.ok(!fs.existsSync(path.join(dir, "evidence/README.md")));
+  const architecture = fs.readFileSync(path.join(dir, "specs/architecture/overview.md"), "utf8");
+  assert.doesNotMatch(architecture, /Targets in scope/);
 });
 
 test("createApp: git mode 'init' never double-inits or commits into a repo that already exists", () => {

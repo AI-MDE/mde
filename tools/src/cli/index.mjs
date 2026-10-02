@@ -95,7 +95,7 @@ async function promptAsync(question) {
 }
 function closePrompts() { if (_rl) { _rl.close(); _rl = null; } }
 
-async function pickFromCatalog(kind, dirLabel, presets, requested, nonInteractive, decideLaterLabel) {
+async function pickFromCatalog(kind, dirLabel, presets, requested, nonInteractive, decideLaterLabel, suggestedId = null) {
   if (requested) {
     const found = presets.find((p) => p.id === requested);
     if (!found) {
@@ -108,7 +108,8 @@ async function pickFromCatalog(kind, dirLabel, presets, requested, nonInteractiv
   process.stdout.write(`\nSelect a ${kind} (per ${dirLabel}):\n`);
   presets.forEach((p, i) => process.stdout.write(`  ${i + 1}. ${p.id}${p.default ? ' (recommended)' : ''}${p.description ? ` — ${p.description}` : ''}\n`));
   process.stdout.write(`  0. ${decideLaterLabel}\n`);
-  const defaultChoice = presets.length === 1 ? 1 : (presets.findIndex((p) => p.default) + 1 || 0);
+  const suggestedIndex = suggestedId ? presets.findIndex((p) => p.id === suggestedId) : -1;
+  const defaultChoice = suggestedIndex >= 0 ? suggestedIndex + 1 : presets.length === 1 ? 1 : (presets.findIndex((p) => p.default) + 1 || 0);
   const answer = await promptAsync(`\nSelection [${defaultChoice}]: `);
   // An empty answer confirms this catalog's default preset when one exists (a single-preset
   // catalog's only entry, or a preset explicitly marked default: true) rather than "decide
@@ -175,7 +176,7 @@ async function cmdInitApp(opts) {
     requirements = await promptRequirements(opts.nonInteractive);
     goal = await promptGoal(name, opts.nonInteractive);
 
-    const strategyResult = await pickFromCatalog('strategy', 'mde/method/strategy/README.md, rigor', strategies, opts.strategy, opts.nonInteractive, 'Decide later (no rigor chosen yet)');
+    const strategyResult = await pickFromCatalog('strategy', 'mde/method/strategy/', strategies, opts.strategy, opts.nonInteractive, 'Decide later (no Strategy chosen yet)', /^prototype\b/i.test(goal) ? 'prototype' : null);
     if (!strategyResult.ok) return 1;
     strategy = strategyResult.value;
 
@@ -202,7 +203,7 @@ async function cmdInitApp(opts) {
   if (stack) log(`Stack: ${stack.id}${stack.description ? ` — ${stack.description}` : ''}`);
   if (architecture) log(`Architecture: ${architecture.id}${architecture.description ? ` — ${architecture.description}` : ''}`);
   if (strategy) log(`Strategy: ${strategy.id} — referenced from work/current/README.md`);
-  else log('Strategy: none selected — no Strategy reference recorded (see mde/method/bootstrap.md for the fallback).');
+  else log('Strategy: none selected — choose a Strategy for the Goal in work/current/README.md.');
   if (result.freshRepo) log(`git init (new repository, branch: ${result.branchCreated})`);
   else if (result.branchCreated) log(`git checkout -b ${result.branchCreated}`);
   if (result.committed) log('git commit (baseline: mde init)');

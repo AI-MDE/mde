@@ -16,7 +16,7 @@ Git is authoritative for release and version history; do not keep a separate rec
 To release (`/release`):
 
 1. Make sure every step is committed and the working tree is clean.
-2. Run `mde verify` and read the Evidence Package (`evidence/README.md`): it is current, and every open finding is fixed or accepted. Strong: every check passed, and the required review is complete; make any gap visible.
+2. Invoke the dedicated verification activity for the release scope; run `mde verify` for executable checks and assess every selected Target Check at the required rigor. Read the resulting Evidence Package (`evidence/README.md`), including unexecuted checks and open findings. Strong: every applicable check passed or was explicitly waived, and the required review is complete. An earlier run does not verify later changes.
 3. Prepare the [Release Notes](../metamodel/work/release-notes.md) in `work/current/release-notes.md`, and make sure the guides in the App area's `docs/` match what ships ([Documentation](../metamodel/documentation.md)).
 4. Show the user what is shipping, what changed since the last release and anything known to be broken, and get their explicit go. Never infer it.
 5. Tag the released commit in Git with the version, with the release notes as its message. The tag is the record.

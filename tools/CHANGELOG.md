@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.19 — Select Prototyping independently of Guided rigor.
+
+The CLI offers a Prototype Strategy and recommends it for a Prototype Goal. New prototype applications reference that Strategy, omit the initial Evidence Package, and do not populate Targets in scope from the stack. Guided initialization retains its existing soft/strong options.
+
 2026-10-02 — 0.3.18 — `mde update-app` restores deleted files MDE has changed since.
 
 A Method file the application deleted stays deleted only while MDE ships the same content that was deleted. When MDE has changed it since, the new version is restored and listed ("deleted here but changed by MDE since"), with a Restored section in the report. This matters for Targets: applications that had deleted the old Target files while Targets were not synced were left with none after the Targets were rewritten. Moves recognized by type id are now limited to Meta-model type definitions, so a Target such as `targets/app/integration.md` is no longer mistaken for a moved `metamodel/integration.md`.

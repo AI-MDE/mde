@@ -56,10 +56,10 @@ function listPresets(dir, { withLayers = false } = {}) {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-// The Strategy's rigor levels, from the "## Rigor" list in method/strategy/README.md:
+// The Guided Strategy's rigor levels, from "## Guided Strategy: rigor" in method/strategy/README.md:
 // "- **soft** — description". There is one Strategy; a project chooses only its rigor.
 function parseRigorLevels(text) {
-  const section = text.match(/^## Rigor\s*\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] || '';
+  const section = text.match(/^## (?:Guided Strategy: rigor|Rigor)\s*\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] || '';
   return [...section.matchAll(/^- \*\*([a-z][a-z0-9-]*)\*\*\s*[—-]\s*(.+)$/gm)]
     .map(([, id, description]) => ({ id, title: `${id[0].toUpperCase()}${id.slice(1)}`, description: description.trim() }));
 }
@@ -88,18 +88,24 @@ export function listArchitecturePresets(frameworkDir) {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-// The choices offered for "strategy" are the one Strategy's rigor levels (soft, strong).
+// Choose Prototyping or Guided at soft/strong rigor.
 export function listStrategyPresets(frameworkDir) {
-  const file = path.join(resolveMdeDirectory(frameworkDir), 'method', 'strategy', 'README.md');
-  if (!exists(file)) return [];
-  return parseRigorLevels(fs.readFileSync(file, 'utf8'))
-    .map((level) => ({ ...level, file }))
-    .sort((a, b) => a.id.localeCompare(b.id));
+  const dir = path.join(resolveMdeDirectory(frameworkDir), 'method', 'strategy');
+  const guided = path.join(dir, 'README.md');
+  const prototype = path.join(dir, 'prototype.md');
+  const choices = exists(guided)
+    ? parseRigorLevels(fs.readFileSync(guided, 'utf8'))
+      .map((level) => ({ ...level, file: guided, description: `Guided — ${level.description}` }))
+    : [];
+  if (exists(prototype)) choices.push({ id: 'prototype', title: 'Prototype', description: 'Explore and build directly; Targets and Evidence are optional.', file: prototype });
+  return choices.sort((a, b) => a.id.localeCompare(b.id));
 }
 
-// work/current/README.md's Strategy section: a link to the Method's Strategy and the chosen rigor.
-export function strategyLine(rigor, prefix = '../../method') {
-  return rigor ? `[Strategy](${prefix}/strategy/README.md), rigor: **${rigor}**` : 'No rigor chosen yet; see the [Strategy](../../method/strategy/README.md).';
+// work/current/README.md links to the chosen Method-owned Strategy.
+export function strategyLine(selection, prefix = '../../method') {
+  if (selection === 'prototype') return `[Prototyping Strategy](${prefix}/strategy/prototype.md).`;
+  if (selection === 'soft' || selection === 'strong') return `[Guided Strategy](${prefix}/strategy/README.md), rigor: **${selection}**.`;
+  return `No Strategy selected yet; see the [Strategy catalog](${prefix}/strategy/README.md).`;
 }
 
 // Suggested Goal phrasings for the wizard's radio list (mockup's "Suggested goals") — plain
@@ -231,8 +237,8 @@ function domainMdContents(name, requirements) {
 // specs/architecture/overview.md for a new application: the selected architecture and stack (inputs
 // for resolving them, see method/metamodel/architecture/README.md) and the stack's Targets in
 // scope, which the Strategy's step loop chooses from.
-export function architectureOverviewContents(architecture, stack) {
-  const targets = stack?.targets?.length
+export function architectureOverviewContents(architecture, stack, strategy = null) {
+  const targets = strategy !== 'prototype' && stack?.targets?.length
     ? ['## Targets in scope', '', `From the \`${stack.id}\` stack; drop any this application does not use. See \`method/targets/\`.`, '', ...stack.targets.map((t) => `- ${t}`), '']
     : [];
   return [
@@ -342,7 +348,7 @@ export function createApp(opts) {
   const strategyLink = strategyLine(opts.strategy?.id);
   write('work/current/README.md', currentWorkMdContents(strategyLink));
   write('specs/README.md', specsReadmeContents());
-  write('evidence/README.md', evidencePackageContents());
+  if (opts.strategy?.id !== 'prototype') write('evidence/README.md', evidencePackageContents());
   write('work/current/status.md', statusMdContents());
   write('work/current/findings.md', findingsMdContents());
   write('work/current/questions.md', questionsMdContents());
@@ -350,7 +356,7 @@ export function createApp(opts) {
   fs.mkdirSync(path.join(project, 'work', 'current', 'reviews'), { recursive: true });
   fs.mkdirSync(path.join(project, 'work', 'current', 'logs'), { recursive: true });
   write('specs/requirements/domain.md', domainMdContents(name, opts.requirements));
-  if (opts.architecture || opts.stack) write('specs/architecture/overview.md', architectureOverviewContents(opts.architecture, opts.stack));
+  if (opts.architecture || opts.stack) write('specs/architecture/overview.md', architectureOverviewContents(opts.architecture, opts.stack, opts.strategy?.id));
   const gitignorePath = path.join(project, '.gitignore');
   if (!isFile(gitignorePath)) write('.gitignore', gitignoreContents());
 
