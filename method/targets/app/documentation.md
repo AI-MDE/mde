@@ -37,7 +37,6 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 - [capability-docs](../../features/documentation/capability-docs.md)
 - [capability-vertical-slices](../../features/server/capability-vertical-slices.md)
-- [change-rationale](../../features/documentation/change-rationale.md)
 - [changelog](../../features/documentation/changelog.md)
 - [code-coverage-matrix](../../features/documentation/code-coverage-matrix.md)
 - [data-conversion](../../features/integration/data-conversion.md)
@@ -46,7 +45,7 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [Navigation Diagram (Meta-model)](../../metamodel/design/navigation-diagram.md)
 - [operator-guide](../../features/documentation/operator-guide.md)
 - [production-runtime](../../features/deployment/production-runtime.md)
-- [release-notes](../../features/documentation/release-notes.md)
+- [Release Notes (Meta-model)](../../metamodel/work/release-notes.md)
 - [stale-doc-detection](../../features/documentation/stale-doc-detection.md)
 - [user-guide](../../features/documentation/user-guide.md)
 

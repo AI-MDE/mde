@@ -64,6 +64,16 @@ constraints. Surface missing business policy rather than inventing it as a desig
 choice. Keep provenance and unresolved alternatives in Work, and open questions in `work/current/questions.md`, with no
 back-references from concept Notes.
 
+### Design decisions and traceability
+
+Design is the bridge from requirements to code, not a new source of truth.
+
+- When a choice is significant enough that someone would later ask why, record it in `specs/design/design-decisions.md`: what was chosen, why, and the alternatives considered.
+- Every design artifact traces to the requirement it realizes: a capability, entity, use case, or business rule. Business logic stays in the domain; it is not hidden in the UI or persistence.
+- A use case's trace runs out of its `usecase` DSL block: attach to a step by its step id, never its sequence number, and resolve each step's `operation.target` to a declared entity operation or page. A step never references a business rule; rules govern the operation it invokes.
+- Design never silently changes a use case's actor, intent, steps, or a condition's expected result. If the behavior must change, change the use case first.
+- A "traces to" line is not traceability: the artifact has to actually mirror what it cites.
+
 ## Architecture and technology control
 
 Architecture and Technology Stack may be chosen implicitly by moving forward with a working prototype. The first time a choice becomes consequential to change later (a persistence technology, a public API shape, a framework the rest of the app will depend on), make it explicit and record it in Specs before continuing — this is the one place "decide as you go" stops being safe.
@@ -114,7 +124,7 @@ To release (`/release`):
 1. Make sure every step is committed and the working tree is clean.
 2. Run `mde verify` and check the evidence package (`evidence/README.md`): tests pass, the evidence is current, and any finding is fixed or accepted.
 3. Show the user what is shipping, meaning what changed since the last release and anything known to be broken, and get an explicit go.
-4. Tag the released commit in Git with the version, adding release notes when they help. The tag is the record; do not repeat it elsewhere.
+4. Tag the released commit in Git with the version, adding [Release Notes](../../metamodel/work/release-notes.md) as its message when they help. The tag is the record; do not repeat it elsewhere.
 5. Tell the user what was released and under which tag.
 
 ## Work and durable knowledge

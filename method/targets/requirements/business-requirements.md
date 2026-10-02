@@ -45,9 +45,8 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [Business Event (Meta-model)](../../metamodel/requirements/business-event.md)
 - [Business Rule (Meta-model)](../../metamodel/requirements/business-rule.md)
 - [Domain (Meta-model)](../../metamodel/requirements/domain.md)
-- [business-transaction-analysis](../../features/business-requirements/business-transaction-analysis.md)
+- [Use Case (Meta-model)](../../metamodel/requirements/use-case.md)
 - [Capability (Meta-model)](../../metamodel/requirements/capability.md)
-- [Entity (Meta-model)](../../metamodel/requirements/entity.md)
 - [Entity (Meta-model)](../../metamodel/requirements/entity.md)
 - [Logical Data Model Diagram (Meta-model)](../../metamodel/requirements/logical-data-model-diagram.md)
 - [Glossary (Meta-model)](../../metamodel/requirements/glossary.md)
@@ -55,7 +54,6 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [Questions (Meta-model)](../../metamodel/work/questions.md)
 - [State-Transition Diagram (Meta-model)](../../metamodel/requirements/state-transition-diagram.md)
 - [Use-Case Behavior Diagram (Meta-model)](../../metamodel/requirements/use-case-behavior-diagram.md)
-- [Use Case (Meta-model)](../../metamodel/requirements/use-case.md)
 - [Use-Case Diagram (Meta-model)](../../metamodel/requirements/use-case-diagram.md)
 
 ## Verification contract

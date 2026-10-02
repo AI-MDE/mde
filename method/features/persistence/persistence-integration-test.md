@@ -64,7 +64,7 @@ is fine.
   produces a real, structural schema dump; this method names no database engine) and **read it
   against every touched entity's `## Storage View`**: does each declared
   table exist, with every declared column — i.e. the migration's changes really took place, not
-  merely that the SQL ran without error. The static `schema-from-entities` check proves the
+  merely that the SQL ran without error. The Data Model concept's static check proves the
   migration *declares* the table; this proves the database *has* it. Save the dump as evidence
   and record the comparison result (table-by-table, column-by-column) in `work/current/verification.md`.
   - evidence: the `db:schema-dump` output saved under `work/current/verification/logs/schema-dump.*`, compared

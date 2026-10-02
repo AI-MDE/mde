@@ -21,7 +21,6 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 - [persistence-integration-test — Checks](../../features/persistence/persistence-integration-test.md#checks)
 - [repository-pattern — Checks](../../features/architecture/repository-pattern.md#checks)
 - [runnable-migrate-seed — Checks](../../features/persistence/runnable-migrate-seed.md#checks)
-- [schema-from-entities — Checks](../../features/persistence/schema-from-entities.md#checks)
-- [storage-view-model — Checks](../../features/persistence/storage-view-model.md#checks)
+- [Data Model (Meta-model)](../../metamodel/design/data-model.md#checks)
 - [transaction-boundaries — Checks](../../features/architecture/transaction-boundaries.md#checks)
 - [versioned-migrations — Checks](../../features/persistence/versioned-migrations.md#checks)

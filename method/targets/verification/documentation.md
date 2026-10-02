@@ -13,7 +13,6 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 
 - [capability-docs — Checks](../../features/documentation/capability-docs.md#checks)
 - [capability-vertical-slices — Checks](../../features/server/capability-vertical-slices.md#checks)
-- [change-rationale — Checks](../../features/documentation/change-rationale.md#checks)
 - [changelog — Checks](../../features/documentation/changelog.md#checks)
 - [code-coverage-matrix — Checks](../../features/documentation/code-coverage-matrix.md#checks)
 - [data-conversion — Checks](../../features/integration/data-conversion.md#checks)
@@ -22,6 +21,6 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 - [Navigation Diagram — Checks (Meta-model)](../../metamodel/design/navigation-diagram.md)
 - [operator-guide — Checks](../../features/documentation/operator-guide.md#checks)
 - [production-runtime — Checks](../../features/deployment/production-runtime.md#checks)
-- [release-notes — Checks](../../features/documentation/release-notes.md#checks)
+- [Release Notes (Meta-model)](../../metamodel/work/release-notes.md#checks)
 - [stale-doc-detection — Checks](../../features/documentation/stale-doc-detection.md#checks)
 - [user-guide — Checks](../../features/documentation/user-guide.md#checks)

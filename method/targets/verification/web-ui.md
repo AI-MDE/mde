@@ -31,7 +31,6 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 - [operation-coverage — Checks](../../features/ui-shared/operation-coverage.md#checks)
 - [operations-against-data — Checks](../../features/web-ui/operations-against-data.md#checks)
 - [Page — Checks (Meta-model)](../../metamodel/design/page.md#checks)
-- [Page — Checks (Meta-model)](../../metamodel/design/page.md#checks)
 - [real-dataset — Checks](../../features/web-ui/real-dataset.md#checks)
 - [reference-display — Checks](../../features/web-ui/reference-display.md#checks)
 - [role-switcher — Checks](../../features/prototyping/role-switcher.md#checks)

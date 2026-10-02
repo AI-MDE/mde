@@ -11,5 +11,5 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 
 ## Feature checks
 
-- [business-transaction-analysis — Checks](../../features/business-requirements/business-transaction-analysis.md#checks)
+- [Use Case (Meta-model)](../../metamodel/requirements/use-case.md#checks)
 - [Entity — Checks (Meta-model)](../../metamodel/requirements/entity.md#checks)

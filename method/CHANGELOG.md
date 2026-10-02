@@ -2,6 +2,16 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.3 — Seven Features folded into the Strategy and the Meta-model.
+
+- Design decisions log and Traceability to business specs → both Strategies, in a new "Design decisions and traceability" part of Design control: record significant choices in `specs/design/design-decisions.md`, trace every design artifact to the requirement it realizes, trace use cases by step id, and treat a nominal "traces to" line as drift.
+- Business transaction analysis → the Use Case concept, as its "Business transaction" section and Checks: business condition, objects by role (driving, result, supporting, impacted), business-result goals, one trigger per use case, quantified fulfilment, and situations stated as test conditions.
+- Change rationale → the Changelog Feature: entries give the reasoning, not only the change.
+- Release notes → a new Work concept, Release Notes (`work/current/release-notes.md`), which becomes the release tag's message; both Strategies' release instructions point to it.
+- Schema from entities and Physical data realization → the Data Model design concept, with Guidance and Checks: storage follows the entities and their Storage Views, migrations create every declared column, and APIs do not leak database details.
+
+Targets and verification views now link to these homes. The Feature files are removed.
+
 2026-10-01 — 0.3.2 — Agents are told about the Evidence area.
 
 `mde.json` now locates five areas, adding Evidence (`evidence/`). Bootstrap tells the agent that Evidence is what a reviewer reads instead of the code, to run `mde verify` after changing the application, and to keep the written evidence (guides, architecture review) current. The Method README describes the area. Both Strategies run `mde verify` at the end of a step that changed the application and check the evidence package before release; `strong` stores test reports, screenshots, and coverage under `evidence/` instead of `reports/`. The Test Report concept names the report `mde verify` writes.

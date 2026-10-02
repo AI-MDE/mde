@@ -34,14 +34,13 @@ Output paths above are suggested locations, not a replacement for the initiative
 
 ## Contributing Features
 
-- [business-transaction-analysis](../../features/business-requirements/business-transaction-analysis.md)
+- [Use Case (Meta-model)](../../metamodel/requirements/use-case.md)
 - [carbon-ui-profile](../../features/web-ui/carbon-ui-profile.md)
 - [live-page-navigation](../../features/web-ui/live-page-navigation.md)
 - [object-info-metadata](../../features/web-ui/object-info-metadata.md)
 - [operation-coverage](../../features/ui-shared/operation-coverage.md)
 - [Page (Meta-model)](../../metamodel/design/page.md)
 - [page-defaulting](../../features/ui-design/page-defaulting.md)
-- [Page (Meta-model)](../../metamodel/design/page.md)
 - [required-operation-ui-coverage](../../features/testing/required-operation-ui-coverage.md)
 - [single-tier-live-page](../../features/web-ui/single-tier-live-page.md)
 - [ui-catalog](../../features/ui-design/ui-catalog.md)

@@ -52,6 +52,7 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 - [🔨 Current Work](work/current-work.md) — The bounded work currently being performed toward a Goal.
 - [❓ Questions](work/questions.md) — Open questions about the work, with the user's answers and the defaults assumed until they answer.
 - [📍 Status](work/status.md) — The current state of the work: what has been done and what comes next.
+- [📣 Release Notes](work/release-notes.md) — What a release changes for its users, how to move to it, and what it knowingly leaves out.
 - [🧭 Strategy](work/strategy.md) — Reusable guidance describing how a goal or declared behavior should be approached.
 
 ## [Evidence](evidence/README.md)

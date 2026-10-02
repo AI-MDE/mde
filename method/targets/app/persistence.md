@@ -54,8 +54,7 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [persistence-integration-test](../../features/persistence/persistence-integration-test.md)
 - [repository-pattern](../../features/architecture/repository-pattern.md)
 - [runnable-migrate-seed](../../features/persistence/runnable-migrate-seed.md)
-- [schema-from-entities](../../features/persistence/schema-from-entities.md)
-- [storage-view-model](../../features/persistence/storage-view-model.md)
+- [Data Model (Meta-model)](../../metamodel/design/data-model.md)
 - [transaction-boundaries](../../features/architecture/transaction-boundaries.md)
 - [versioned-migrations](../../features/persistence/versioned-migrations.md)
 

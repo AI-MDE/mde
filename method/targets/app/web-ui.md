@@ -66,7 +66,6 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [operation-coverage](../../features/ui-shared/operation-coverage.md)
 - [operations-against-data](../../features/web-ui/operations-against-data.md)
 - [Page (Meta-model)](../../metamodel/design/page.md)
-- [Page (Meta-model)](../../metamodel/design/page.md)
 - [real-dataset](../../features/web-ui/real-dataset.md)
 - [reference-display](../../features/web-ui/reference-display.md)
 - [role-switcher](../../features/prototyping/role-switcher.md)

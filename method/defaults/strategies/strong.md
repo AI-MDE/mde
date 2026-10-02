@@ -78,6 +78,16 @@ Before implementation of a concept:
 
 Design does not require a separate document when the design belongs naturally to an existing concept.
 
+### Design decisions and traceability
+
+Design is the bridge from requirements to code, not a new source of truth.
+
+- Record each significant design choice in `specs/design/design-decisions.md`: what was chosen, why, and the alternatives considered. A pattern in the code traces back to a decision there; it does not appear unexplained.
+- Every design artifact (page, API contract, data model, integration, decision) traces to the requirement it realizes: a capability, entity, use case, or business rule. Design entities match the business entities they implement. Business logic stays in the domain; it is not hidden in the UI or persistence.
+- A use case's trace runs out of its `usecase` DSL block. Attach to a step by its **step id**, never its sequence number, which shifts when a step is inserted. Resolve each step's `operation.target` to a declared entity operation or page. A step never references a business rule; rules govern the operation it invokes, and rule coverage comes from execution evidence.
+- Design may resolve references and add each condition's test layers, but never silently changes a use case's actor, intent, steps, or a condition's situation or expected result. If the behavior must change, change the use case first.
+- A "traces to" line is not traceability. When design is reviewed, check that each artifact actually mirrors what it cites (names, fields, operations, behavior), that every in-scope requirement has a design counterpart, and that logic is in the right layer. Report the design as grounded, or name the drift.
+
 ## Architecture and technology control
 
 Before application setup or implementation:
@@ -172,7 +182,7 @@ To release (`/release`):
 3. Run `mde verify` and confirm the evidence package (`evidence/README.md`) is complete and current: test reports, test and code coverage, the guides, and the architecture review.
 4. Confirm the required review is complete and that blocking findings are resolved or explicitly accepted by the user.
 5. Get the user's explicit go for the release scope. Never infer it.
-6. Tag the released commit in Git with the version and release notes. The tag is the record; do not repeat it elsewhere.
+6. Tag the released commit in Git with the version. The [Release Notes](../../metamodel/work/release-notes.md) prepared in `work/current/release-notes.md` become the tag's message. The tag is the record; do not repeat it elsewhere.
 7. Tell the user what was released and under which tag. Completed Current Work that is worth keeping may then be preserved under `work/history/`.
 
 ## Work and durable knowledge
