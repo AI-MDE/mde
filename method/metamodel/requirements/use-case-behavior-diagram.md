@@ -22,10 +22,8 @@ Requirements owns it. Place it in `docs/diagrams/use-cases/<use-case>.dot`, rend
 
 Split a use case whose diagram becomes tangled into several diagrams rather than letting it grow unreadable.
 
-## Maintain
-
-Update it whenever the use case's steps, branches, or outcomes change, and render the SVG again from the DOT source (`mde render-diagrams`). The DOT file is the source; never edit the SVG by hand.
-
 ## Representation
 
 Graphviz DOT source, rendered to SVG.
+
+When to create and update it, and its checks, are in the [business-requirements](../../targets/requirements/business-requirements.md) Target.

@@ -7,9 +7,11 @@ icon: 🌐
 
 # Domain
 
-Domain represents the overall business domain served by the application: its purpose, scope and boundaries, and areas of responsibility.
+Domain represents the overall business domain served by the application: its purpose, scope and boundaries, and areas of responsibility. Its rules and checks are in the [business-requirements](../../targets/requirements/business-requirements.md) Target.
 
-An application normally has one Domain overview.
+## Location
+
+One per application: `specs/requirements/domain.md`.
 
 ## Structure
 
@@ -17,11 +19,3 @@ An application normally has one Domain overview.
 - Scope / Boundaries
 - Capability Map
 - Glossary, when useful
-
-## Guidance
-
-The Domain overview (`specs/requirements/domain.md`) identifies the business problem or opportunity, the business goals, what is in and out of scope, assumptions, constraints, and stakeholders. Missing or deferred items are marked explicitly rather than presented as complete; open questions go to [Questions](../work/questions.md).
-
-## Checks
-
-- Are the problem, goals, scope boundaries, assumptions, constraints, and stakeholders identified, with gaps marked as such?

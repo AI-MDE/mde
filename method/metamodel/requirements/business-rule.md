@@ -7,7 +7,11 @@ icon: ⚖️
 
 # Business Rule
 
-A Business Rule is a durable business constraint, derivation, authorization, eligibility condition, or policy.
+A Business Rule is a durable business constraint, derivation, authorization, eligibility condition, or policy. It is Requirements knowledge: its business meaning, not how it is enforced. Its rules and checks are in the [business-requirements](../../targets/requirements/business-requirements.md) Target.
+
+## Location
+
+One file per rule: `specs/requirements/rules/<rule>.md`, or under its capability (`specs/requirements/capabilities/<capability>/business-rules/`) when the application is organized by capability.
 
 ## Structure
 
@@ -27,20 +31,8 @@ A Business Rule is a durable business constraint, derivation, authorization, eli
 - Standalone Prototype
 - Verification Intent
 
-Rules are Requirements knowledge. Define business meaning precisely enough to implement and test without prescribing an implementation algorithm. Implementation and enforcement mechanisms belong in Design.
+## Relationships
 
-## Guidance
-
-- Identify rules governing operations, events, lifecycle transitions, relationships, and derived values. A rule is valid even without a user-facing use case.
-- Associate each rule with its owning concepts and the contexts where it is enforced. Use cases invoke governed operations; they do not repeat rule logic.
-- For quantified policies, state amounts, periods, aggregation, thresholds, cardinality, and remaining or fulfilled quantities precisely. Examples clarify a policy but do not settle an open business decision.
-- Provide satisfying, violating, and boundary scenarios where applicable, including who may grant an exception.
-- Rule algorithms, execution context, and enforcement technique belong in Design Semantics.
-
-## Checks
-
-- Is the policy specific and non-circular, with a real business basis?
-- Are inputs, conditions, results, violations, and exceptions explicit?
-- Is each rule connected to its owning concepts and its actual enforcement context?
-- Do success, failure, and boundary scenarios demonstrate its meaning?
-- Are unresolved policy and unsupported realization visible?
+- It governs operations, events, lifecycle transitions, relationships, or derived values of the [Entities](entity.md) it applies to.
+- Use cases invoke the operations it governs; they do not repeat it.
+- Its algorithm, execution context, and enforcement technique are its Design Semantics.

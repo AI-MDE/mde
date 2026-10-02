@@ -11,7 +11,7 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 
 ## Feature checks
 
-- [Use Case (Meta-model)](../../metamodel/requirements/use-case.md#checks)
+- [business-requirements — Checks](../requirements/business-requirements.md#checks)
 - [carbon-ui-profile — Checks](../../features/web-ui/carbon-ui-profile.md#checks)
 - [live-page-navigation — Checks](../../features/web-ui/live-page-navigation.md#checks)
 - [object-info-metadata — Checks](../../features/web-ui/object-info-metadata.md#checks)

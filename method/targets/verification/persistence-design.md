@@ -12,6 +12,6 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 ## Feature checks
 
 - [audit-history — Checks](../../features/persistence/audit-history.md#checks)
-- [Entity — Checks (Meta-model)](../../metamodel/requirements/entity.md#checks)
+- [business-requirements — Checks](../requirements/business-requirements.md#checks)
 - [optimistic-locking — Checks](../../features/persistence/optimistic-locking.md#checks)
 - [Data Model (Meta-model)](../../metamodel/design/data-model.md#checks)

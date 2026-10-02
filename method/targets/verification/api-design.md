@@ -11,5 +11,4 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 
 ## Feature checks
 
-- [Use Case (Meta-model)](../../metamodel/requirements/use-case.md#checks)
-- [Entity — Checks (Meta-model)](../../metamodel/requirements/entity.md#checks)
+- [business-requirements — Checks](../requirements/business-requirements.md#checks)

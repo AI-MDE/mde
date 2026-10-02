@@ -7,9 +7,11 @@ icon: 🔁
 
 # Workflow
 
-A Workflow is a durable end-to-end business process or lifecycle that sequences multiple Use Cases, actors, and states over time.
+A Workflow is a durable end-to-end business process or lifecycle that sequences several Use Cases, actors, and states over time. It is business knowledge, not an MDE process controller. Its rules and checks are in the [business-requirements](../../targets/requirements/business-requirements.md) Target.
 
-This is a **business knowledge concept**, not a universal MDE process controller.
+## Location
+
+One file per workflow: `specs/requirements/workflows/<workflow>.md`.
 
 ## Structure
 
@@ -21,5 +23,3 @@ This is a **business knowledge concept**, not a universal MDE process controller
 - Exceptions / Alternate Paths
 - Related Use Cases
 - Related Rules
-
-Do not create a Workflow when no meaningful cross-use-case process exists.

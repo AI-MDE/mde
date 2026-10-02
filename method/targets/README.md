@@ -1,26 +1,35 @@
 # Targets
 
-A Target is a contract for a kind of output. It identifies applicable inputs, required results, contributing Features, acceptance checks, and evidence. A Goal or Activity that produces or changes that kind of output applies the contract directly in current Work.
+A Target says what good looks like for one kind of output, and how to check it. It covers both knowledge (requirements, design) and the built application (API, persistence, UI, tests, evidence, documentation, deployment).
 
-## Apply a contract
+Targets and the Meta-model split one job: the [Meta-model](../metamodel/README.md#shape-not-judgment) gives each concept's shape (definition, location, structure, relationships); the Target that governs it gives the judgment (rules, guidance, checks). The [Strategy](../strategy/README.md) decides when Targets apply and how strictly; Architecture and stacks choose the technology.
 
-1. Determine requested and affected output kinds from the Goal, Specs, Architecture, current changes, and user intent.
-2. Select relevant Targets and Features. Follow dependencies as output obligations, not mandatory activity sequencing. Record exclusions with reasons.
-3. Resolve each applicable output to its actual owning artifact through the manifest and current Meta-model. Suggested imported paths do not prescribe a second project structure.
-4. Record a scoped output and check inventory in Work. Include each relevant source instance; do not derive the denominator only from artifacts that already exist.
-5. Produce results and obtain evidence for the applicable feature checks.
-6. Reconcile results with the inventory at the Strategy's verification gate. Record pass, failure, missing/unsupported evidence, exclusions, and explicit user waivers.
+## Shape of a Target
 
-## Verification trigger and enforcement
+```markdown
+---
+type: target
+id: api
+title: API
+---
 
-The user must be able to request verification explicitly from MDE or the Workbench. Completion and release actions must trigger the same verification gate automatically. The trigger belongs to executable MDE control, independent of whether AI remembers to verify. The selected Strategy defines rigor and waiver policy; applicable contracts define what is checked.
+# API
 
-A verification result is valid only for the inspected artifact state. Relevant changes invalidate affected checks. Missing checks and stale evidence cannot count as passed. Record the gate decision and findings in Work; Git owns release history.
+## Applies when      the work this Target is for (for example: a step adds or changes endpoints)
+## Governs           the concept types and outputs it covers (for example: api-contract, entity operations)
+## Outputs           what must exist, and where
+## Rules             what good looks like: quality criteria, guidance, how to write and maintain it
+## Checks            how to verify each rule; a failed check is a Finding
+```
 
-**Implementation status:** this branch restores and adapts contract definitions. It does not implement a CLI verification runner, Workbench trigger, collector, or protected release action. The proposed `mde verify` command is not advertised as an available command. Until those controls are implemented, a documented gate remains an instruction rather than independent executable enforcement.
+A Target is technology-neutral. Stack-specific detail (a framework's conventions, a UI library's profile) belongs to the [stacks](../stacks/README.md), which a Target may point to as "the selected stack's".
 
-## Catalog maintenance
+## How the Strategy uses Targets
 
-The [index](index.md) and catalogue.json list output contracts; verification/ contains views that link to owning Feature checks. They are not additional output Targets. The earlier compiler and audit model are not imported. When Features or Targets change, update their indexes and verification references together.
+The application records its **Targets in scope** in `specs/architecture/`, from the selected stack's list. In each step of the [step loop](../strategy/README.md#step-loop), the Targets in scope whose *Applies when* matches the step are followed while building, and their Checks are checked at the end; `mde verify` records the evidence, and failures become Findings. The rigor decides whether a failed check blocks.
 
-Contract predicates are retained as plain-text specifications. A new verifier must define and collect their scope fields, distinguish automatic checks from review, and reject unsupported checks rather than assuming the earlier engine exists.
+## Catalog
+
+The [index](index.md) lists the Targets. When a Target changes, update the index with it.
+
+**Transition:** Targets are being moved to the shape above, with the rules and checks from the Meta-model's type definitions and from the Features folded in, and `verification/` replaced by each Target's own Checks. Until a Target is moved, its contributing Features and its verification view still apply.

@@ -17,8 +17,23 @@ MDE is an application of OKF, not a fork of it. A file is valid OKF when it has 
 | 3 | `extends` | A type definition may name one base type it specializes; a model may name one model it builds on. See [Extension](#extension). | Contract, informational: no tool resolves it yet. A test checks that each base exists and chains do not cycle. |
 | 4 | Directory semantics | `README.md` gives a directory its meaning; `index.md` is navigation only. | Contract; `index.md` rules enforced by the OKF profile. |
 | 5 | Profile conventions | Lowercase-kebab-case types, one modeled object per file, `title` required for Markdown DSL concepts. | Defined in the [OKF profile](okf.md). |
+| 6 | Structure only | A type definition says what a concept is and what shape it has: its definition, where instances live, their structure, and their relationships. What good looks like, how to write or maintain it, and how to check it belong to the [Targets](../targets/README.md) that govern it. See [Shape, not judgment](#shape-not-judgment). | Contract. To be enforced by test once the existing definitions are moved. |
 
 **Status** means: *enforced* is checked by a test or a tool, *informational* is defined and valid to write but nothing consumes it yet.
+
+### Shape, not judgment
+
+The Meta-model and the Targets split one job between them, and each sentence has exactly one home. Ask of it: *is this the shape of the thing, or a judgment about doing it well?*
+
+| A type definition holds (shape) | Its Target holds (judgment) |
+|---|---|
+| Frontmatter: `type`, `title`, `description`, `icon`, `extends` | **Applies when**: which work uses it |
+| A short definition of the concept | **Governs**: the concept types and outputs it covers |
+| **Location**: where instances live | **Outputs**: what must exist |
+| **Structure**: sections, fields, and their meaning | **Rules**: quality criteria, guidance, how to write and maintain it |
+| **Relationships**: to other concepts | **Checks**: how to verify it |
+
+A section such as *Guidance*, *Rules*, *Maintain*, or *Checks* is judgment and belongs to the Target. The Strategy decides when Targets apply and how strictly; it holds neither shape nor judgment of its own.
 
 These rules govern knowledge under `/specs` and the model itself. Other Method files, such as commands, defaults, Strategies, Features, Targets, verification views, and catalogs like `aspects.json`, are Method assets. They may use `type:` and other frontmatter as defined by the README of their own folder; that vocabulary does not extend the model, and they need no type definition here. If Specs begin to reference such an asset as a typed concept, define its concept type in this model first.
 

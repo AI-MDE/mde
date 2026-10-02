@@ -20,10 +20,8 @@ Requirements owns it. Place it in `docs/diagrams/use-cases.md`.
 - Use cases, named exactly as their Use Case concepts.
 - Which actor performs which use case. Group by [Capability](capability.md) when that keeps a large diagram readable.
 
-## Maintain
-
-Create it once the first use case exists. Update it whenever a use case or role is added, renamed, removed, or changes actor. Every use case and every actor shown must exist as a concept, and every use case should appear.
-
 ## Representation
 
 Mermaid has no native use-case diagram. Use a `flowchart` with actors as one node shape and use cases as another, and keep that convention consistent across the application.
+
+When to create and update it, and its checks, are in the [business-requirements](../../targets/requirements/business-requirements.md) Target.

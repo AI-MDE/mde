@@ -7,16 +7,14 @@ icon: ⚡
 
 # Business Event
 
-A Business Event is a fact that has occurred, named in the past tense, that something in the business must recognize independently of the operation that caused it. It is owned by the entity it is about, or by the capability when no entity naturally owns it:
+A Business Event is a fact that has occurred, named in the past tense, that something in the business must recognize independently of the operation that caused it. It is owned by the entity it is about, or by the capability when no entity naturally owns it. Its rules and checks, including which occurrences qualify as events, are in the [business-requirements](../../targets/requirements/business-requirements.md) Target.
+
+## Location
 
 ```text
 specs/requirements/entities/<entity>/events/<event>.md
 specs/requirements/capabilities/<capability>/events/<event>.md
 ```
-
-## A state change is not an event
-
-A state change may produce a business event; it is not an event by itself. Select events deliberately. An occurrence qualifies only when it hands work to another actor or transaction, creates an obligation or authorization, materially affects another entity, must reach an external party, carries contractual, regulatory, or reporting weight, marks a business milestone, or flags an exception needing separate handling. Do not derive events mechanically from entity transitions, saves, or endpoint calls.
 
 ## Structure
 

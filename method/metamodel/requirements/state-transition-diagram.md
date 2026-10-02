@@ -20,10 +20,8 @@ Requirements owns the business lifecycle. Place it in `docs/diagrams/state-<enti
 - Transitions labelled with the event or operation, and the guard where one applies.
 - Initial and terminal states.
 
-## Maintain
-
-Create it when the owning concept defines its states. Update it whenever the states, transitions, or guards change. It must agree with the [Business Rules](business-rule.md) that enforce the guards.
-
 ## Representation
 
 A Mermaid `stateDiagram-v2` in a Markdown fence.
+
+When to create and update it, and its checks, are in the [business-requirements](../../targets/requirements/business-requirements.md) Target.

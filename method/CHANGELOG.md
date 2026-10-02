@@ -2,6 +2,14 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.13 — Requirements: shape in the Meta-model, judgment in the Target.
+
+The `business-requirements` Target is rewritten in the new shape (Applies when, Governs, Outputs, Rules, Checks). Its Rules and Checks now hold everything the requirements concepts used to say about doing them well: each concept's guidance and checks, Entity behavior, the Use Case business-transaction analysis, which occurrences qualify as business events, glossary scope, when to create a workflow, when to create and update each requirements diagram, and governed values (from the `governed-values-from-specs` Feature). The requirements concepts keep only their definition, Location (now explicit for every concept), Structure, and Relationships, and link to the Target. Its verification view is removed; the views that pointed at Entity and Use Case checks point at the Target's Checks.
+
+2026-10-02 — 0.3.12 — The Meta-model is shape; Targets are judgment.
+
+The OKF contract (`metamodel/README.md`) gains rule 6, *Structure only*, and a "Shape, not judgment" section: a type definition holds a concept's definition, location, structure, and relationships; what good looks like, how to write and maintain it, and how to check it belong to the Target that governs it. The Targets README is rewritten around the Target shape (Applies when, Governs, Outputs, Rules, Checks) and how the Strategy's step loop uses Targets in scope. The existing definitions have not moved yet; that follows area by area.
+
 2026-10-02 — 0.3.11 — No more `defaults/`: `architecture/` and `stacks/`.
 
 - `defaults/architecture/` moves to `architecture/`: the technology-independent guidance. Its `overview.md` now carries in its frontmatter the name, description, and layers of the architecture a project chooses (`mdex-application`), and `architecture/README.md` explains the folder.

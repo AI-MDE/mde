@@ -17,4 +17,4 @@
 - [persistence-design](design/persistence-design.md) — [verification](verification/persistence-design.md)
 - [ui-design](design/ui-design.md) — [verification](verification/ui-design.md)
 - [method-change](method-change.md) — [verification](verification/method-change.md)
-- [business-requirements](requirements/business-requirements.md) — [verification](verification/business-requirements.md)
+- [business-requirements](requirements/business-requirements.md)
