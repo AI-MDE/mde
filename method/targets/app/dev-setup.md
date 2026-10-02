@@ -27,18 +27,13 @@ The `install-dev` script and its readiness logs.
 | `migrate.log` | `evidence/tests/logs/` | when the application has migrations |
 | `health.log`, `smoke.log`, `teardown.log` | `evidence/tests/logs/` | always |
 
+## Features
+
+Compiled from the Features that impact this Target (`impacts: [dev-setup]`). Apply each one's *Impact on dev-setup* section and its Checks to the outputs in scope.
+
+- [Dev environment setup (install-dev)](../../features/server/install-dev.md): A generated app can bring its **development environment** up from nothing by a single documented script — so a new machine (or a verification run) goes from clone to a working, testable app without undocumented manual steps.
+
 ## Rules
-
-### The install-dev script
-
-One documented script brings the development environment up from nothing, so a new machine or a verification run goes from clone to a working, testable application without undocumented steps:
-
-- **Configuration**: create `.env` from the committed `.env.example` if absent, never overwriting an existing one, and fill machine-specific values.
-- **Dependencies**: run `mde:install`, and make sure the stack's required tools are present, or report exactly what is missing and how to get it. Every import in the source resolves to a dependency declared in the project manifest (`package.json`, `pyproject.toml`, …); an undeclared package is a failure, never deferred.
-- **Database**: check the database from the configuration is installed and reachable, and that migrations apply to it.
-- **Smoke test**: start the application (`mde:start`), call its health check and confirm its identity, run a small smoke test, and stop what it started.
-
-The script is idempotent and reports blockers clearly (a missing tool, an unreachable database, a busy port) rather than failing opaquely or carrying on with a broken environment. On a connection or authentication failure it reports the exact connection it tried (host, port, database, never the password), directs the user to fix the configuration, and stops; it never skips or defers.
 
 ### Readiness logs
 
@@ -57,8 +52,7 @@ Each step writes the real captured output of what it ran, timestamped, while it 
 
 ## Checks
 
-- Does the application ship an `install-dev` script that sets up configuration without overwriting it, installs dependencies and tools, checks the database, and runs a smoke test, reporting blockers clearly?
-- Does every import resolve to a declared dependency?
 - Are all the required readiness logs present, and does each show success (a live connection and round trip, a passing health check with the right name, exit 0), with none showing an error?
 - When the database could not be reached, was the exact connection reported and the user directed to fix it, rather than the step skipped or deferred?
 - Once `db-connect.log` showed a live connection, did every later environment-dependent check actually run?
+- Do the outputs pass the Checks of each Feature above that applies to them?

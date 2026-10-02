@@ -302,7 +302,7 @@ async function cmdVerify(opts) {
   log(`  ${result.summaryPath.padEnd(28)} Evidence Package: verdict, status of every check, open findings`);
   log(`  ${result.reportPath.padEnd(28)} test report for this run`);
   log(`  ${`${path.posix.dirname(result.reportPath)}/logs/`.padEnd(28)} build and test logs`);
-  if (result.checks.some((c) => c.status === 'missing')) log('Declare the missing scripts in package.json — see method/targets/app/server.md (Runtime scripts and operations).');
+  if (result.checks.some((c) => c.status === 'missing')) log('Declare the missing scripts in package.json — see method/features/server/app-runtime-scripts.md.');
   return result.code;
 }
 

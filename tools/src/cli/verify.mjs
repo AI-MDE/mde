@@ -1,6 +1,6 @@
 // `mde verify`: run an application's own build and tests and keep the evidence, so "it builds and
 // the tests pass" is a recorded result rather than a claim. It runs the app's `mde:build` and
-// `mde:test` scripts (the role contract in method/targets/app/server.md), checks
+// `mde:test` scripts (the role contract in method/features/server/app-runtime-scripts.md), checks
 // that rendered diagrams are current, and writes the results into the Evidence area (evidence/):
 // the Evidence Package (README.md), the one page a reviewer reads, with a status table linking to
 // the details (this run's report and logs under tests/, coverage, the architecture review, the

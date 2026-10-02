@@ -29,6 +29,20 @@ What a good design looks like, and how to check it. Design turns the requirement
 | Interaction diagram | `docs/diagrams/` | for each key scenario crossing system boundaries |
 | Sample data | the project's sample or seed location | for the scope being designed |
 
+## Features
+
+Compiled from the Features that impact this Target (`impacts: [application-design]`). Apply each one's *Impact on application-design* section and its Checks to the outputs in scope.
+
+- [Configured data sources](../../features/prototyping/data-source-switch.md): Allow an explicitly selected environment or data source to be changed without rewriting page behavior.
+- [Design decisions log](../../features/application-design/design-decisions-log.md): Record every significant design choice with its rationale and alternatives, so source patterns trace back to a decision rather than appearing unexplained.
+- [Discoverable application operations](../../features/server/standard-root-operations.md): Let users and automation invoke relevant build, execution and verification functions through a documented operations map.
+- [Governed data conversion](../../features/integration/data-conversion.md): Move bounded existing/external datasets into an application's governed production model without confusing conversion with schema migration, seed data, interactive import, or continuous ETL.
+- [Integration specification](../../features/integration/integration-spec.md): Every in-scope external system has a non-placeholder contract+adapter design recording how the app integrates with it.
+- [Meaningful sample and seed data](../../features/persistence/meaningful-seed-data.md): Provide coherent fictional records that make design, prototyping and verification useful.
+- [Model-aligned sample data](../../features/prototyping/model-derived-data-pipeline.md): Provide connected fictional records that explain the model and support usable previews and tests.
+- [Production runtime baseline](../../features/deployment/production-runtime.md): Define the operational qualities every selected deployment mechanism must realize: one verified artifact, external configuration/secrets, least privilege, persistence, health, observability, safe database lifecycle, backup/restore, upgrade, rollback, and repeatable evidence.
+- [Traceability to business specs](../../features/application-design/traceability-to-business-specs.md): Every design artifact must trace back to business specs (capability, entity, use case, or rule) — design is the bridge, not a new source of truth.
+
 ## Rules
 
 ### What design does
@@ -40,16 +54,6 @@ What a good design looks like, and how to check it. Design turns the requirement
 ### Policy stays in Requirements
 
 Business policy is requirements: the allocation limit and the meaning of overlapping dates are requirements; the calculation algorithm, the atomic validate-and-write mechanism, and how a conflict is presented are design. A missing permission, deletion policy, or business exception is a requirements gap, never a technical choice for design to invent. Selected realizations go in Specs; alternatives still under consideration, open questions, evidence status, and decision history go in Work, linked to the Specs, and concepts never refer back to that tracking.
-
-### Decisions and traceability
-
-Design is the bridge from requirements to code, not a new source of truth.
-
-- Record each significant choice in `specs/design/design-decisions.md`: what was chosen, why, and the alternatives considered. A pattern in the code traces back to a decision there.
-- Every design artifact traces to the requirement it realizes: a capability, entity, use case, or business rule. Design entities match the business entities they implement; business logic stays in the domain, not in the UI or persistence.
-- A use case's trace runs out of its `usecase` block: attach to a step by its step id, never its sequence number, and resolve each step's `operation.target` to a declared entity operation or page. A step never references a business rule; rules govern the operation it invokes, and rule coverage comes from execution evidence.
-- Design may resolve references and add each condition's test layers, but never silently changes a use case's actor, intent, steps, or a condition's situation or expected result. If behavior must change, change the use case first.
-- A "traces to" line is not traceability: the artifact must actually mirror what it cites (names, fields, operations, behavior).
 
 ### Use-case realization
 
@@ -66,18 +70,6 @@ Requirements may declare a required aspect, its scope, and its business options;
 - scenarios that demonstrate the behavior, using sample data where useful.
 
 Reference an existing shared design rather than duplicating it per entity. Check actual support in the selected runtime or stack: a catalog entry, a declared hook, or a checkbox is not support. Where support is missing, specify the reusable capability or application implementation needed. Known gaps and evidence of support are tracked in Work. A design for future implementation is not evidence that the aspect works. (For example, auditing needs the actor context, audit fields or history store, write hooks, and transaction behavior; versioning needs the version token, an atomic compare-and-update, and a conflict response, chosen for the project's stack.)
-
-### Sample data
-
-Sample data is a concrete design output, not a plan: a small, coherent set of fictional records that makes the application understandable and usable in a preview or prototype. It is instance data, not new entity definitions or business policy.
-
-- Meaningful business labels and realistic values, not placeholder ids as display names.
-- Valid relationships and enough connected records to demonstrate the scoped entities, related collections, and use cases.
-- Representative lifecycle states and normal and boundary cases the model supports, without inventing states or permissions to fill a screen.
-- Inputs for rejection and error scenarios kept apart, so the normal dataset stays consistent with the model.
-- A documented way to view it and, with a prototype, to load or reset it repeatably in the development environment, without replacing unrelated records.
-
-Use the project's sample or seed location and its existing loader; when none exists, a small readable data file is enough; a database or UI is not a prerequisite. Identify fictional data as such and keep it apart from operational data. Keep the samples in step with entity, relationship, rule, and design changes, and reuse them in prototypes and verification rather than keeping divergent copies. Assumptions the examples expose stay in Work; the examples do not settle them.
 
 ### Capability design index
 
@@ -100,10 +92,8 @@ Create an interaction diagram with the design of the scenario it depicts, and up
 - Does the design cover the scoped normal, alternate, and failure behavior?
 - Do operation, API, UI, storage, and integration contracts agree?
 - Are actor context, rule enforcement, transaction boundaries, and waits resolved where relevant?
-- Does each design artifact actually mirror the requirement it cites, does every in-scope requirement have a design counterpart, and is logic in the right layer? Report the design as grounded, or name the drift.
-- Are significant decisions recorded with their rationale and alternatives?
 - For each required aspect: is the mechanism specified, and is its support in the stack checked rather than assumed?
-- Does sample data exist for the scope, connected, realistic, consistent with the model, with rejection inputs kept apart, and loadable as documented?
 - Is each capability design index a thin set of references rather than a copy of the detail?
 - Can each in-scope rule be evaluated from business objects through the model, and each in-scope use case be performed end to end from the specifications?
 - Does each interaction diagram agree with the use case and the contracts it crosses?
+- Do the outputs pass the Checks of each Feature above that applies to them?

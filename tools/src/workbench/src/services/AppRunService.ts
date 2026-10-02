@@ -1,5 +1,5 @@
 // The App view's runner: builds, tests, and starts the application with its own `mde:` scripts
-// (the role contract in method/targets/app/server.md), found where `mde verify` finds them (the
+// (the role contract in method/features/server/app-runtime-scripts.md), found where `mde verify` finds them (the
 // project root's package.json first, then the App area's). Each action keeps its latest run in
 // memory, with its output, for the Workbench session; nothing is written to the project. A
 // recorded result is `mde verify`'s job: status() also reports its last Evidence Package.

@@ -56,7 +56,7 @@ is fine.
 - **Required - real integration test:** the suite resets the one `DATABASE_URL` (real
   migrations and seeds applied there), points tests at it, and runs a real repository query
   (insert->read round-trip per table-owning capability). A stale, unreset database is a failure.
-  - evidence: integration run output (`work/current/verification/logs/`) + `migrate.log`/`seed.log`
+  - evidence: integration run output (`evidence/tests/logs/`) + `migrate.log`/`seed.log`
   - when: requires-environment
 - **Required - the change actually landed in the DB:** after applying the up migration to the
   isolated target, **generate a real schema dump** via the stack's own `db:schema-dump` operation
@@ -66,12 +66,12 @@ is fine.
   table exist, with every declared column — i.e. the migration's changes really took place, not
   merely that the SQL ran without error. The Data Model concept's static check proves the
   migration *declares* the table; this proves the database *has* it. Save the dump as evidence
-  and record the comparison result (table-by-table, column-by-column) in `work/current/verification.md`.
-  - evidence: the `db:schema-dump` output saved under `work/current/verification/logs/schema-dump.*`, compared
-    against entity Storage Views, with the comparison result recorded in `work/current/verification.md`
+  and record the comparison result (table-by-table, column-by-column) in the Evidence Package (`evidence/README.md`).
+  - evidence: the `db:schema-dump` output saved under `evidence/tests/logs/schema-dump.*`, compared
+    against entity Storage Views, with the comparison result recorded in the Evidence Package (`evidence/README.md`)
   - when: requires-environment
 - **Reversibility (down) applies cleanly:** applying the paired **down** migration to the target
   rolls the change back without error (and, where non-destructive, restores the prior state) — the
   down is exercised, not just present.
-  - evidence: down-apply output in `work/current/verification/logs/`
+  - evidence: down-apply output in `evidence/tests/logs/`
   - when: requires-environment

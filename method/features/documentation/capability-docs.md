@@ -31,7 +31,7 @@ docs/output do not become authoritative unless explicitly confirmed and reconcil
 docs include a **full step-by-step walkthrough** — an ordered narrative of the actor's path
 through the use case, with a **screenshot at every step** showing the screen at that point.
 Reuse the screenshots already captured from the running UI for the Testing target
-(`reports/evidence/screenshots/`, see the `ui-screenshots` capability) rather than re-capturing or
+(`evidence/tests/screenshots/`, see the `ui-screenshots` capability) rather than re-capturing or
 hand-supplying images; where a step's screen was not captured there, capture it from the
 running UI during the same run. Each walkthrough lives at `docs/walkthroughs/<use-case-slug>.md`,
 traces to its use case, and references the screenshot for each step inline. A use case whose
@@ -45,7 +45,7 @@ current UI is incomplete — flag it, do not keep a stale walkthrough as if curr
   · evidence: `docs/` for the implemented scope
   · when: static
 - For each in-scope use case, does `docs/walkthroughs/<use-case-slug>.md` exist with an ordered
-  step-by-step narrative and a screenshot per step (reusing `reports/evidence/screenshots/`), traced to
+  step-by-step narrative and a screenshot per step (reusing `evidence/tests/screenshots/`), traced to
   the use case, with stale/missing screenshots flagged rather than kept?
   · evidence: `docs/walkthroughs/` + the use case's screenshots
   · when: requires-environment

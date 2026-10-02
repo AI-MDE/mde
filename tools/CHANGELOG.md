@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.24 — Targets and Features are checked against each other.
+
+A new contract test checks that every Feature's `impacts` names existing Targets, with an *Impact on* section for each, and that every Target's Features section lists exactly the Features that impact it, with links that resolve. `mde verify`, its missing-script hint, and the App view now point to the `app-runtime-scripts` Feature for the `mde:` script roles.
+
 2026-10-02 — 0.3.23 — `mde update-app` keeps Features.
 
 `features/` is no longer a retired folder: Features are the source the Targets are compiled from, and they sync to applications like any other Method folder. Only `targets/verification/` is still retired.

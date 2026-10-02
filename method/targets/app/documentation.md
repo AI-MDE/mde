@@ -27,26 +27,24 @@ What good documentation looks like, and how to check it: the guides that ship wi
 | Operations guide | `<app>/docs/operations-guide.md` | when a deployment is in scope |
 | Release notes | `work/current/release-notes.md` | when a release is prepared |
 
-## Rules
+## Features
 
-### Guides
+Compiled from the Features that impact this Target (`impacts: [documentation]`). Apply each one's *Impact on documentation* section and its Checks to the outputs in scope.
 
-- Guides describe the application as built, matching its actual pages, commands, and configuration, not the intended design. Every value and command in the operations guide comes from the application's real configuration and start scripts, never invented.
-- Update the documentation in the same step as the change it describes, and only what the change affects: the user guide sections of the use cases it changed (and their screenshots), the operations guide when configuration or deployment changed, and the API documentation when a contract changed.
-- A guide or screenshot that no longer matches is a [Finding](../../metamodel/work/finding.md), never left as if current.
-- User guide screenshots are taken from the running application, preferably captured by the UI test that proves the use case, so they are refreshed whenever it runs.
-
-### Release notes
-
-- Derive the notes from the Git range since the previous release, the actual outputs, and the verification results; never from intentions or plans.
-- Do not repeat Git history commit by commit: group and explain what matters to a user, and give the reason behind each change.
-- Disclose every known limitation the release ships with, each one accepted by the user.
-- At release, the notes become the release tag's message, the lasting record. A project that keeps a `CHANGELOG.md` adds each release's notes to it, newest first; Git stays authoritative for versions.
+- [Capability docs (scope-specific)](../../features/documentation/capability-docs.md): Work that implements or changes a capability also produces **its** docs — scoped to what it built, not the whole application.
+- [Capability vertical slices (source)](../../features/server/capability-vertical-slices.md): When the app is capability-based, source is organized by capability/vertical slice — matching the architecture's slices.
+- [Change rationale](../../features/documentation/change-rationale.md): A reviewer can understand **what changed and why** — the documentation explains the change, not just the end state.
+- [Changelog](../../features/documentation/changelog.md): Provide a human-readable account of meaningful application changes when requested by the project, so a reviewer can understand **what changed and why**, not just the end state.
+- [Evidence attachment](../../features/documentation/evidence-attachment.md): Verification evidence is attached to the relevant work, with the kinds of evidence distinguished — so a reviewer can find proof, not just claims.
+- [Governed data conversion](../../features/integration/data-conversion.md): Move bounded existing/external datasets into an application's governed production model without confusing conversion with schema migration, seed data, interactive import, or continuous ETL.
+- [Implementation coverage matrix](../../features/documentation/code-coverage-matrix.md): Show which required operations are realized at applicable application surfaces, separately from execution/test coverage.
+- [Operator guide (install / deploy / run)](../../features/documentation/operator-guide.md): A deployable app ships a runbook for whoever installs, deploys, and operates it — covering setup, deployment for the in-scope target, and troubleshooting of common operational issues.
+- [Production runtime baseline](../../features/deployment/production-runtime.md): Define the operational qualities every selected deployment mechanism must realize: one verified artifact, external configuration/secrets, least privilege, persistence, health, observability, safe database lifecycle, backup/restore, upgrade, rollback, and repeatable evidence.
+- [Release notes](../../features/documentation/release-notes.md): Explain user-visible changes, migration implications, and known limitations in a release.
+- [Stale-doc detection](../../features/documentation/stale-doc-detection.md): Stale screenshots/docs are **flagged**, not silently kept — outdated documentation is surfaced rather than left to mislead.
+- [User guide (whole-system, end-user)](../../features/documentation/user-guide.md): A UI-bearing app ships one consolidated, whole-system manual an end user reads to operate the application — distinct from the per-use-case walkthroughs, which each trace a single actor path.
 
 ## Checks
 
-- When there is a user interface, does the user guide explain how to perform every implemented use case, step by step with a screenshot per step, including its result and what can go wrong? A missing use case, a step without a screenshot, or a screenshot that no longer matches the interface fails.
-- Does the user guide start with what the application is for, its roles, sign-in, and navigation?
-- When a deployment is in scope, does the operations guide cover configuration, install, deployment for the selected target, start, stop, health, and troubleshooting, using the real configuration and scripts? Missing install or deployment steps fail.
-- Did each change update the documentation it affected, and does each guide match the application as built?
-- Do the release notes describe the actual release scope, matching the Git range, with every known limitation disclosed and accepted?
+- Does each Output above exist where the table says, for everything in scope?
+- Do the outputs pass the Checks of each Feature above that applies to them?

@@ -27,6 +27,27 @@ What a good application architecture specification looks like, and how to check 
 | Targets in scope | in the overview | always |
 | Architecture diagram | `docs/diagrams/architecture.md` | always |
 
+## Features
+
+Compiled from the Features that impact this Target (`impacts: [architecture]`). Apply each one's *Impact on architecture* section and its Checks to the outputs in scope.
+
+- [Adapter isolation](../../features/integration/adapter-isolation.md): Capability code depends on an application-owned interface; a dedicated adapter owns the vendor contract — so vendor types never leak into domain code.
+- [Authentication](../../features/architecture/authentication.md): Establish and maintain the identity of the acting user when authentication is required.
+- [Business event recording](../../features/architecture/business-event-recording.md): One **canonical recorder** writes every accepted business event to one append-only **journal**, so a declared fact is recorded the same way wherever it is produced — and so there is one place evidence, audit, and the viewer can read it from.
+- [Capability API boundary](../../features/api/capability-api-boundary.md): Each capability exposes its own API boundary when implemented; endpoints map to capability use cases, not random database operations.
+- [Capability slices](../../features/architecture/capability-slices.md): Organize source by capability/vertical slice — each capability owns its layers, with shared modules factored out.
+- [Capability vertical slices (source)](../../features/server/capability-vertical-slices.md): When the app is capability-based, source is organized by capability/vertical slice — matching the architecture's slices.
+- [Consistent access enforcement](../../features/architecture/shared-access-enforcer.md): Enforce declared permissions consistently across application entry points.
+- [Cross-cutting concerns](../../features/architecture/cross-cutting-concerns.md): Make validation, auth, logging, errors, and transactions **explicit** in the architecture rather than scattered ad hoc.
+- [Governed data conversion](../../features/integration/data-conversion.md): Move bounded existing/external datasets into an application's governed production model without confusing conversion with schema migration, seed data, interactive import, or continuous ETL.
+- [Layering and boundaries](../../features/architecture/layering-boundaries.md): Keep capability internals private and concerns layered, so cross-capability coupling only happens through APIs/interfaces.
+- [Logging](../../features/server/logging.md): Logging is an **explicit, consistent** cross-cutting concern — a single structured mechanism used the same way everywhere — not `console.log` scattered ad hoc or invented per module.
+- [Production runtime baseline](../../features/deployment/production-runtime.md): Define the operational qualities every selected deployment mechanism must realize: one verified artifact, external configuration/secrets, least privilege, persistence, health, observability, safe database lifecycle, backup/restore, upgrade, rollback, and repeatable evidence.
+- [Repository pattern](../../features/architecture/repository-pattern.md): Persistence is reached through **repositories** — a per-capability data-access boundary — so domain/service code never issues raw queries or depends on the driver.
+- [Request context propagation](../../features/architecture/context-propagation.md): A request carries a **single request context** — established once at the boundary and **threaded down** through service and repository layers — so every layer serving that request sees the same identity, correlation, and transaction.
+- [Transaction boundaries](../../features/architecture/transaction-boundaries.md): A use case that performs multiple writes either commits **all** of them or **none** — the transaction boundary is explicit and owned by one layer, not scattered across repositories.
+- [User identity context](../../features/architecture/user-identity.md): The acting user's identity — id, roles, and tenant — is a **single context object** built once at the request boundary and **passed down through the layers**, so every layer reads the same principal rather than re-deriving it or pulling it from globals.
+
 ## Rules
 
 ### Resolve selections into Specs

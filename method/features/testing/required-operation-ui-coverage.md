@@ -61,8 +61,8 @@ configurable (`LOG_PATH` in `.env`, per [logging](../server/logging.md) / [env-c
 For a test run, the suite **sets `LOG_PATH`** to a known file so the captured log is findable and
 recorded in the scoped output/evidence inventory — conventionally next to that suite's HTML report:
 
-- Cucumber UI (`test:ui`): `LOG_PATH=./reports/evidence/tests-ui/run.log`
-- Cucumber API (`test:api`): `LOG_PATH=./reports/evidence/tests-api/run.log`
+- Cucumber UI (`test:ui`): `LOG_PATH=./evidence/tests/ui/run.log`
+- Cucumber API (`test:api`): `LOG_PATH=./evidence/tests/api/run.log`
 
 The app writes wherever `LOG_PATH` points (the app never hardcodes it); the **test harness
 provides** the value so the run's log lands at a known, evidence-referenced location. The
@@ -72,7 +72,7 @@ requirement.
 
 ## Impact on ui-design
 
-The denominator is the rendered, role-permitted operations from operation coverage ([ui-design](../../targets/design/ui-design.md#operation-coverage)).
+The denominator is the rendered, role-permitted operations from [operation coverage](../ui-shared/operation-coverage.md).
 
 ## Checks
 
@@ -91,10 +91,10 @@ The denominator is the rendered, role-permitted operations from operation covera
   · evidence: `.feature` scenario Then-steps assert behaviour, not presence
   · when: static (assertion shape) + requires-environment (outcome reached)
 - Does each suite set **`LOG_PATH`** (`.env`) so the app's run log is captured to a known,
-  evidence-referenced file (conventionally `reports/evidence/tests-{ui,api}/run.log`), and does each
+  evidence-referenced file (conventionally `evidence/tests/{ui,api}/run.log`), and does each
   mutating/search scenario's captured log show the **real request path it claims** (a boundary
   request for the operation; a write's transaction) — a silent log for a claimed operation being
   a defect?
-  · evidence: the suite's `LOG_PATH` + the captured log referenced from `work/current/verification.md` +
+  · evidence: the suite's `LOG_PATH` + the captured log referenced from the Evidence Package (`evidence/README.md`) +
     per-scenario operation trace in the log
   · when: requires-environment

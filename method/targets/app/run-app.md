@@ -27,12 +27,13 @@ The build and regression run, and their logs.
 
 `mde verify` runs `mde:build` and `mde:test` and writes both, with the [Evidence Package](../../metamodel/evidence/evidence-package.md).
 
-## Rules
+## Features
 
-- Build the generated code (`mde:build`), then run the **whole** test suite (`mde:test`), not just the work's new tests. Running everything is what proves the change broke nothing elsewhere.
-- Both logs are real captured output ([testing](testing.md#captured-output)): missing means it did not run, non-zero means it failed.
+Compiled from the Features that impact this Target (`impacts: [run-app]`). Apply each one's *Impact on run-app* section and its Checks to the outputs in scope.
+
+- [Build and regression run (run-app)](../../features/run-app/build-and-regression.md): When a work generates runnable code, the app must actually **build** and its **full** test suite must still **pass** — proving the change compiles and did not break the rest of the app.
 
 ## Checks
 
-- Is `build.log` present, showing `mde:build` exit 0?
-- Is `test.log` present, showing the whole `mde:test` suite ran and exited 0, not a subset and not a stale run?
+- Does each Output above exist where the table says, for everything in scope?
+- Do the outputs pass the Checks of each Feature above that applies to them?

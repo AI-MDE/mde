@@ -22,7 +22,7 @@ Applies to documentation and evidence relevant to the requested scope. Durable a
 ## Impact on documentation
 
 When a deployment target is in scope, the app ships an **operator guide** at
-`docs/operator-guide.md` — the runbook for someone installing, deploying, and operating the
+`app/docs/operations-guide.md` — the runbook for someone installing, deploying, and operating the
 app (not developing it). It covers: prerequisites and environment/config (env vars, database
 connection, ports), **install** and build steps, **deployment** (per the loaded deployment
 target — e.g. folder-proxy/Apache, container, cloud), starting/stopping and health checks,
@@ -33,10 +33,10 @@ the install or deployment steps for the in-scope deployment target is incomplete
 
 ## Checks
 
-- When a deployment target is in scope, does `docs/operator-guide.md` exist covering
+- When a deployment target is in scope, does `app/docs/operations-guide.md` exist covering
   prerequisites/config (env, database, ports), install/build, deployment for the in-scope
   deployment target, start/stop/health, and troubleshooting of common operational issues,
   traced to the app's real config and start scripts (not invented)? A guide missing the
   install or deployment steps for the in-scope target fails.
-  · evidence: `docs/operator-guide.md`
+  · evidence: `app/docs/operations-guide.md`
   · when: static

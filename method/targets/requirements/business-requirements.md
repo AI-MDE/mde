@@ -39,6 +39,13 @@ Each where its concept's *Location* says.
 
 Open questions go to `work/current/questions.md`, not into the requirements. Before claiming requirements are complete, review material ambiguity in actors, entity boundaries, cardinality, quantities, lifecycle, exceptions, concurrency, and scope, and make sure no unresolved policy has silently become implementation behavior.
 
+## Features
+
+Compiled from the Features that impact this Target (`impacts: [business-requirements]`). Apply each one's *Impact on business-requirements* section and its Checks to the outputs in scope.
+
+- [Business transaction analysis](../../features/business-requirements/business-transaction-analysis.md): Confirm that a use case expresses a real business objective and a coherent business interaction rather than a generic record operation.
+- [Governed values from specs](../../features/web-ui/governed-values-from-specs.md): Any categorical/governed value a page shows or seeds — roles, statuses, enums, departments — uses the vocabularies defined in business specs, not invented alternatives.
+
 ## Rules
 
 ### Domain
@@ -64,29 +71,6 @@ The Domain overview identifies the business problem or opportunity, the business
 - Invoke declared entity operations and preserve their authorization, rule, and lifecycle meaning. Do not duplicate business rules or invent permissions.
 - Connect successive interactions through compatible postconditions and preconditions. State acceptance conditions as business situations with expected results.
 - Every actor named participates explicitly: the primary actor initiates and has authority to pursue the goal; a supporting actor supplies information, decides, approves, confirms, receives, or is notified. When the outcome needs another actor's approval, state the handoff and the resulting intermediate state; do not call the outcome complete before that actor acts.
-
-**Business transaction.** A use case expresses a real business objective, not a generic record operation. A structurally complete use case is still defective when its trigger disappears from the flow, or its outcome only says a record was created. For every non-trivial use case, work out:
-
-- **Business condition** — the real situation that causes the transaction.
-- **Objects involved, by role** — not a flat noun list:
-
-  | Role | Meaning |
-  |---|---|
-  | Driving | Carries the business need and anchors the transaction |
-  | Result | Created or changed to achieve the goal |
-  | Supporting | Selected, consulted, or validated |
-  | Impacted | Materially changed as a consequence (records, balances, totals, availability, lifecycle states) |
-
-- **State change** — before, change, and after, for the driving, result, and impacted objects.
-- **Outcome reconciliation** — how the business condition ends: resolved, partially resolved, deferred, rejected, or still open.
-
-Trigger, preconditions, flow, alternatives, objects, and outcome tell one causally connected story.
-
-- **Goal states a business result.** "Fulfil all or part of an approved staffing demand", not "Create a project assignment". Record creation and status changes belong in the result.
-- **Find the missing driving object.** When a trigger, rule, step, quantity, or outcome refers to something with identity, state, history, quantities, or lifecycle (a demand, request, application, case, order, claim, reservation), check whether the entity model is missing it. Do not force it into a result entity because that one is convenient to persist.
-- **One trigger per use case.** Different triggers needing a different driving object, decision, goal, or outcome are separate use cases. Alternate flows vary the same transaction; they do not add a later lifecycle goal.
-- **Quantified fulfilment.** Where a need is measured (staffing, orders, payments, capacity, inventory, budget, quotas), define the requested amount and unit, fulfilled and remaining amounts, whether fulfilment is partial or additive, whether several results may fulfil one need or one result several needs, the over-fulfilment policy, and reconciliation after cancellation or reversal.
-- **Situations become test conditions.** State the important situations (completion, partial fulfilment, exceptions, cancellation, insufficient capacity, unauthorized participation) as conditions with one expected business result each: "the candidate has only 40% available against a 60% demand" → "a 40% assignment is created and the demand stays open for 20%". Concrete values, state tables, and API or UI mechanics belong to the use-case realization in Design.
 
 ### Business Rule
 
@@ -122,10 +106,6 @@ Explore the [aspect catalog](../../metamodel/aspects.json) for every concept in 
 
 The catalog is vocabulary, not a promise of support: declaring an aspect states a requirement, and its realization is designed and checked separately ([aspect realization](../design/application-design.md#aspect-realization)).
 
-### Governed values
-
-Every categorical value (roles, statuses, enumerations, departments) is defined once in the requirements (entity attributes and states, roles, rules) and used from there by design, pages, and sample data; none is invented downstream.
-
 ### Diagrams
 
 Diagrams are views; they never hold meaning the concepts lack. DOT is the source, rendered to SVG with `mde render-diagrams`; never edit an SVG by hand.
@@ -146,16 +126,10 @@ Diagrams are views; they never hold meaning the concepts lack. DOT is the source
   - Do invoked operations exist and preserve rule, authorization, and state meaning?
   - Does every named actor participate, and is the primary actor's authority (or the required handoff) explicit?
   - Are acceptance situations and expected outcomes precise enough to verify?
-  - Does the flow carry the triggering business condition through, and does the outcome resolve, reduce, defer, reject, or record it?
-  - Is the goal a business outcome rather than a record create, update, or status change?
-  - Is the driving object identified and carried through (or its absence justified), and are result, supporting, and impacted objects identified with their resulting states?
-  - Do durable concepts implied by needs, quantities, history, or lifecycle resolve to entities, or have a recorded reason not to?
-  - Where fulfilment is quantified, are requested, fulfilled, remaining, multiplicity, and reversal defined?
-  - Does each complex or quantified transaction state its important situations as test conditions that agree with the entities, lifecycle, and rules?
 - **Business Rule:** Is the policy specific and non-circular, with a real business basis? Are inputs, conditions, results, violations, and exceptions explicit? Is each rule connected to its owning concepts and enforcement context? Do success, failure, and boundary scenarios demonstrate its meaning? Are unresolved policy and unsupported realization visible?
 - **Role:** Does each define responsibility, goals, capabilities used, business-level permissions and constraints, and material approvals or decisions? Are roles shared at the top level and not duplicated inside capabilities?
 - **Business Event:** Does each event meet one of the selection criteria, rather than mirroring a state change?
 - **Glossary:** Is every domain term used in the Specs defined, with renames applied?
 - **Aspects:** Was every in-scope concept considered against the catalog entries that apply to it? Does each declared aspect name a catalog entry valid for that kind of object, with its options chosen? Is each declaration grounded in a business need, and is each unclear need an open question with a default?
-- **Governed values:** Does every categorical value used downstream resolve to one defined in the requirements?
 - **Diagrams:** Does every element in a diagram exist as a concept, and does every concept in scope appear? Is each SVG rendered from its current DOT source (`mde render-diagrams --check`)?
+- **Features:** Do the requirements pass the Checks of each Feature above that applies to them?

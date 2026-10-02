@@ -21,13 +21,10 @@ Applies to documentation and evidence relevant to the requested scope. Durable a
 
 ## Impact on documentation
 
-Screenshots/walkthroughs are updated when UI behavior materially changes; API docs when
-contracts change; diagrams under `docs/diagrams/` when architecture/entities/flows/navigation
-change. Where a doc/screenshot is now stale, it is flagged rather than kept as if current.
+Guides describe the application as built, matching its actual pages, commands, and configuration, not the intended design. Update the documentation in the same step as the change it describes, and only what the change affects: the user guide sections of the use cases it changed (and their screenshots), the operations guide when configuration or deployment changed, the API documentation when a contract changed, and the diagrams under `docs/diagrams/` when architecture, entities, flows, or navigation changed. A guide or screenshot that no longer matches is a Finding, never left as if current.
 
 ## Checks
 
-- Are stale screenshots/docs flagged (and updated where behavior changed) rather than silently
-  kept?
-  · evidence: doc/diagram updates vs. the change; stale flags
+- Did each change update the documentation it affected, and does each guide match the application as built? Are stale screenshots or docs recorded as Findings rather than kept as if current?
+  · evidence: doc and diagram updates against the change; open Findings
   · when: static

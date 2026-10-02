@@ -43,7 +43,7 @@ function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
 function render(block, status, output) {
   const byAction = Object.fromEntries(status.actions.map((a) => [a.action, a]));
   if (!status.scriptsDir) {
-    block.innerHTML = `<p class="appstatus-empty">No <code>mde:</code> scripts found. Declare <code>mde:build</code>, <code>mde:test</code>, and <code>mde:start</code> in the project's <code>package.json</code> (or the App area's), as the server Target describes.</p>`;
+    block.innerHTML = `<p class="appstatus-empty">No <code>mde:</code> scripts found. Declare <code>mde:build</code>, <code>mde:test</code>, and <code>mde:start</code> in the project's <code>package.json</code> (or the App area's), as the <code>app-runtime-scripts</code> Feature describes.</p>`;
     return;
   }
   const busy = (name) => byAction[name]?.run?.status === "running";

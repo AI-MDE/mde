@@ -85,5 +85,5 @@ files are present.
   (`mde-wb-hello` → `mde-app-ready`), enter annotate mode, click an element, and assert an
   `mde-annotation` message is posted / a note round-trips `/api/annotations` and re-resolves on
   reload. Absent or failing ⇒ the facet is not delivered.
-  · evidence: the annotation E2E spec + its run output under `work/current/verification/logs/`
+  · evidence: the annotation E2E spec + its run output under `evidence/tests/logs/`
   · when: static (test present) + requires-environment (E2E proof)

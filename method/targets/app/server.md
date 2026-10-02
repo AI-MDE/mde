@@ -26,76 +26,34 @@ Server-side source and its runtime contract: scripts, configuration, start and h
 | Configuration contract | the technology Specs, plus `.env.example` (or equivalent) | always |
 | Operations map | the technology Specs | always |
 
-## Rules
+## Features
 
-### Layout
+Compiled from the Features that impact this Target (`impacts: [server]`). Apply each one's *Impact on server* section and its Checks to the outputs in scope.
 
-- When the application is organized by capability, source is organized by capability slice, each slice's UI, route, service, and repository code together, with cross-cutting code (database pool, configuration, identity, access, errors) in a shared module, never duplicated per slice.
-- Within a server slice, each layer is its own module: types and contracts, repository (all data access; queries live there and nowhere else), service (business behavior, no queries), routes (thin wiring that delegates to the service). A slice with routes or a service but no repository, or several layers in one module, is drift.
-- Routes and controllers stay thin. Business logic lives in services, use cases, or the domain, never in route bodies or UI handlers; data access lives in repositories or adapters, never in pages or route bodies.
-- Source follows the declared stack and project conventions, with one consistent error and logging pattern. Placeholder code is allowed only when clearly marked and confirmed or deferred, never silently.
-
-### Source trace
-
-Each entity operation (create, read, update, delete, and lifecycle) a slice implements is marked with the inline `// MDE: <entity>.<op>` marker at its route handler, its service method, and its repository method, and other important enforcement points reference the specification they realize. The markers are what the [Code Coverage](../../metamodel/evidence/code-coverage.md) matrix is derived from; an operation with a marked route but an unmarked or missing service or repository method is a layering gap. A marker helps discovery but is not proof that the behavior works.
-
-### Boundary validation
-
-Validation happens where inputs cross into the system, at the API and UI boundaries and at important business-rule boundaries: explicit, consistent, deterministic, and testable, never scattered or skipped.
-
-### Runtime scripts and operations
-
-The application declares its operations as scripts named by role, which callers, including `mde verify` and the Workbench, invoke by role and never by the tools behind them:
-
-| Script | Does | Succeeds when |
-|---|---|---|
-| `mde:install` | install every dependency | exit 0 |
-| `mde:build` | typecheck and build every tier | exit 0 |
-| `mde:test` | run the full test suite (starts nothing; the application is already running if tests need it) | exit 0 |
-| `mde:start` | start every tier on its configured ports | the application answers its health check |
-| `mde:health` | check that the running application identifies itself and its dependencies | reports healthy |
-
-- A stack without npm declares equivalent commands with the same roles. Declare only roles that really work: a script that does nothing and exits 0 is a defect, and an unsupported operation is visible, not a successful no-op.
-- Map every applicable operation (install, start, stop, build, test, health, and where relevant migrate, seed, schema inspection) to its exact command in the technology Specs, reachable from the project entry point. Commands report failure truthfully. Destructive resets are distinct from ordinary startup and scoped safely.
-
-### Start and health
-
-One documented invocation starts every component the scoped application needs; configuration decides ports and addresses. A busy port is handled by checking ownership, never by blindly killing an unrelated process. The health or status endpoint identifies the expected application and reports failing dependencies.
-
-### Configuration
-
-- Required values, defaults, secret sources, and validation are recorded in the technology Specs. Environment variables, configuration files, or managed configuration are all valid; `.env` is an option, not a universal production requirement. Use the databases and services actually selected.
-- Bind addresses, ports, and external URLs come from configuration; missing required configuration is reported clearly.
-- Secrets never appear in source, browser payloads, or logs. The browser receives only browser-safe configuration; privileged credentials stay on the server.
-
-### Logging
-
-- One structured logger, constructed once and shared; never raw `console.*` or `print`, never configured per module. Consistent levels: error, warn, info, debug. Logging is operational; it is not business audit history.
-- Must log: one line as each request enters and one as it completes (with its outcome), and every caught error where it is handled, never swallowed. Good practice: transaction commit or rollback, significant business operations at info, database calls only at debug. Enough to trace a request end to end and diagnose a failure, without per-row noise or the same event logged at several layers.
-- Every line written while serving a request carries `correlationId`, `principalId`, and `level`, taken from the [request context](../../architecture/overview.md#13-cross-cutting-concerns); logging stamps the context, it never builds it.
-- The destination comes from configuration (`LOG_PATH`, level from `LOG_LEVEL`), defaulting to `logs/app.log` (created if absent, git-ignored) and always mirrored to stdout, so a test run can capture the application's log to a known file. The redaction list covers authorization headers, passwords, and tokens.
-
-### Serving under a base path
-
-Every web and API surface runs under a configurable base-path folder (for example `/<app>/` and `/<app>/api/`), never assuming it owns the server root. The same model is used in development (behind the Workbench's reverse proxy) and in production (behind the production reverse proxy), so a base-path bug shows up locally.
-
-- The web application derives the base path from configuration and applies it wherever a URL is formed: the bundler's base (assets), the router's basename (client routes), and the API base.
-- The API base is same-origin and folder-relative (`<base>/api/…`), never an absolute host such as `http://localhost:3001`: a cross-origin call works only in a standalone tab, breaks as soon as the application is framed or proxied, and forces CORS.
-- Bundler environment variables live where the bundler reads them (its root or env directory). A required base never falls back silently to an empty string, which would turn the API base into a root-relative path hitting the proxy instead of the application.
-- The API mounts under a configurable path prefix, with cookies, CORS, and redirects path-aware. It does not rely on CORS to work; where cross-origin access is genuinely needed, the allow-list comes from configuration, never a literal naming only the standalone development port.
-
-### Proving it is real
-
-Drive the running application and read its own log. For each capability's operations, call the endpoint and verify the effect independently: a mutation must be visible through a separate read, and the server log must show the request reach route, service, repository, and a real query. A slice whose service or repository is a pass-through, whose repository returns hard-coded rows, or whose route serves canned data is hollow, however complete its files look.
+- [Application configuration contract](../../features/server/env-contract.md): Make application configuration explicit, discoverable and appropriate to the selected runtime.
+- [Application start and health contract](../../features/server/app-start-contract.md): Start the required application components predictably and identify the result without disturbing unrelated processes.
+- [Audit history](../../features/persistence/audit-history.md): When the business needs to know **who changed what, when** (and optionally the before/after), the entity carries audit fields and/or a history trail — deliberately, per the design, not as an accidental side effect.
+- [Authentication](../../features/architecture/authentication.md): Establish and maintain the identity of the acting user when authentication is required.
+- [Boundary validation](../../features/server/boundary-validation.md): Validation happens where inputs cross into the system — API/UI boundaries and important business-rule boundaries — not scattered or skipped.
+- [Capability vertical slices (source)](../../features/server/capability-vertical-slices.md): When the app is capability-based, source is organized by capability/vertical slice — matching the architecture's slices.
+- [Cross-cutting concerns](../../features/architecture/cross-cutting-concerns.md): Make validation, auth, logging, errors, and transactions **explicit** in the architecture rather than scattered ad hoc.
+- [Dependency resolution (static)](../../features/testing/dependency-resolution.md): Every `import`/`require` in generated source resolves to a **declared** dependency — using a package not in the scoped output/evidence inventory is a failure, even if the file `--check`s clean.
+- [Dev environment setup (install-dev)](../../features/server/install-dev.md): A generated app can bring its **development environment** up from nothing by a single documented script — so a new machine (or a verification run) goes from clone to a working, testable app without undocumented manual steps.
+- [Discoverable application operations](../../features/server/standard-root-operations.md): Let users and automation invoke relevant build, execution and verification functions through a documented operations map.
+- [Layering and boundaries](../../features/architecture/layering-boundaries.md): Keep capability internals private and concerns layered, so cross-capability coupling only happens through APIs/interfaces.
+- [Logging](../../features/server/logging.md): Logging is an **explicit, consistent** cross-cutting concern — a single structured mechanism used the same way everywhere — not `console.log` scattered ad hoc or invented per module.
+- [Optimistic locking](../../features/persistence/optimistic-locking.md): Concurrent updates to the same record must not silently overwrite each other.
+- [Related-entity display (Display Label)](../../features/web-ui/reference-display.md): When a page shows **or captures** a **related entity** — the employee on an assignment, the customer on an order, the reviewer on a performance review — it uses that entity's **Display Label**, the human-readable label, not the raw technical `id` and not (by default) the Business Key.
+- [Repository pattern](../../features/architecture/repository-pattern.md): Persistence is reached through **repositories** — a per-capability data-access boundary — so domain/service code never issues raw queries or depends on the driver.
+- [Request context propagation](../../features/architecture/context-propagation.md): A request carries a **single request context** — established once at the boundary and **threaded down** through service and repository layers — so every layer serving that request sees the same identity, correlation, and transaction.
+- [Runtime automation integration](../../features/server/app-runtime-scripts.md): Provide automation adapters compatible with the application tooling and selected MDE/Workbench integration.
+- [Source traceability](../../features/server/source-trace-header.md): Connect implementation artifacts and important enforcement points to the knowledge they realize.
+- [Stack-conformant source](../../features/server/stack-conformant-source.md): Generated source follows the declared stack and project conventions, with consistent error and logging patterns — not ad hoc per file.
+- [Thin routes, fat services](../../features/server/thin-routes-fat-services.md): Keep business behavior in services/use-cases and data access in repositories — routes and UI handlers stay thin.
+- [Transaction boundaries](../../features/architecture/transaction-boundaries.md): A use case that performs multiple writes either commits **all** of them or **none** — the transaction boundary is explicit and owned by one layer, not scattered across repositories.
+- [User identity context](../../features/architecture/user-identity.md): The acting user's identity — id, roles, and tenant — is a **single context object** built once at the request boundary and **passed down through the layers**, so every layer reads the same principal rather than re-deriving it or pulling it from globals.
 
 ## Checks
 
-- Is source organized by capability slice, with shared code factored out, one module per layer, thin routes, logic in services, and data access only in repositories?
-- Does every implemented entity operation carry the `// MDE: <entity>.<op>` marker at its route, service, and repository?
-- Is validation explicit and deterministic at the API, UI, and business-rule boundaries?
-- Are the runtime scripts declared by role, each doing what it says, with unsupported ones visible? Is every applicable operation mapped to its command, with destructive resets kept apart?
-- Does one invocation start all components, does health identify the application and its failing dependencies, and are busy ports handled without killing unrelated processes?
-- Are required configuration values documented and validated, and are secrets kept out of source, browser payloads, and logs?
-- Is there one shared structured logger, logging every request boundary and every caught error, with `correlationId` and `principalId` on request lines and a configurable destination?
-- Do the web application and API run under a configurable base path, with a same-origin, folder-relative API base, no silent empty fallback, and no hard-coded CORS origin, working the same behind the development proxy and in production?
-- Is every slice live: mutations persist and the log shows the full route-to-query path?
+- Does each Output above exist where the table says, for everything in scope?
+- Do the outputs pass the Checks of each Feature above that applies to them?

@@ -29,5 +29,5 @@ capabilities live under the work's `evidence/`).
 
 - Is evidence attached to the relevant work, distinguishing build / unit / API-integration /
   E2E evidence?
-  · evidence: work `evidence/` + `work/current/verification.md`
+  · evidence: work `evidence/` + the Evidence Package (`evidence/README.md`)
   · when: static

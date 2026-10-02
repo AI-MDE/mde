@@ -4,7 +4,7 @@ A Feature brings together the required result, reusable design guidance, impleme
 
 ## Compiled into Targets
 
-A Feature's `impacts` lists the Targets it contributes to, by Target id (`api`, `web-ui`, `testing`, …), and it has one `## Impact on <target>` section for each. A Target is compiled from every Feature that impacts it: those sections become the Target's Rules, and the Features' Checks its Checks. Change the guidance in its Feature, then recompile the Target; an edit made only in a Target is lost at the next compilation. A Feature whose concern has no Target yet names the Target that should hold it.
+A Feature's `impacts` lists the Targets it contributes to, by Target id (`api`, `web-ui`, `testing`, …), and it has one `## Impact on <target>` section for each. A Target is compiled from every Feature that impacts it: its *Features* section lists them, and the agent applies each one's *Impact on* section and Checks. The Target never copies that guidance, so it is changed in one place, the Feature. Every name in `impacts` is an existing Target, and every Target lists exactly the Features that impact it (the Method contract test checks both).
 
 ## Ownership and authority
 

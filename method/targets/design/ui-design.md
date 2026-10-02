@@ -27,21 +27,24 @@ What a good user interface design looks like, and how to check it: a **functiona
 | UI catalog | `specs/design/ui-catalog.md` | always |
 | Navigation diagram | `docs/diagrams/` | with the first pages |
 
+## Features
+
+Compiled from the Features that impact this Target (`impacts: [ui-design]`). Apply each one's *Impact on ui-design* section and its Checks to the outputs in scope.
+
+- [Business transaction analysis](../../features/business-requirements/business-transaction-analysis.md): Confirm that a use case expresses a real business objective and a coherent business interaction rather than a generic record operation.
+- [Carbon UI profile](../../features/web-ui/carbon-ui-profile.md): Provide coherent component and interaction guidance when IBM Carbon is the selected UI profile.
+- [Live-page navigation](../../features/web-ui/live-page-navigation.md): A built page demonstrates the workflow, not a static screen — real client-routing links between the app's pages, current page active.
+- [Object identity and metadata presentation](../../features/web-ui/object-info-metadata.md): Expose useful identity, audit or provenance context when the user needs it.
+- [Page baseline recommendations](../../features/ui-design/page-defaulting.md): Recommend a useful initial page set from actual users, business outcomes, entities and use cases.
+- [Required-operation UI coverage (§7)](../../features/testing/required-operation-ui-coverage.md): Design coverage proves a required operation is **rendered**; this proves it **works** — every role-permitted operation a page part renders has a UI/E2E scenario that performs it.
+- [Reusable live pages](../../features/web-ui/single-tier-live-page.md): Use the same working page implementation for prototyping and the application where appropriate.
+- [UI catalog](../../features/ui-design/ui-catalog.md): The **panel inventory** — one row **per panel**, so the whole UI is visible in one place: every page, its canvas, and each panel within it (source, purpose, services).
+- [UI operation coverage](../../features/ui-shared/operation-coverage.md): Show whether required user interactions are represented and work through the designed UI.
+- [UI page patterns (bounded-first composition)](../../features/ui-design/ui-patterns.md): Give the AI a small, preferred pattern sandbox before it invents a custom page.
+
 ## Rules
 
-### The page set
-
-Understand the purpose, actors, inputs, actions, and navigation before choosing pages. Recommend a page set from the actual users, business outcomes, entities, and use cases: entity list and detail, parent and children, task, matching, and dashboard pages are candidates, not a one-page-per-entity formula. Reuse existing pages, avoid unnecessary pages and duplicate interactions, and record the chosen set in Design.
-
-### Patterns
-
-Patterns are proven page shapes, not a substitute for business analysis: the use case supplies the purpose, subject, context, business objects, rules, and outcome; the pattern supplies the shape.
-
-- Record purpose, subject, primary transaction, entry context, and success outcome before choosing a pattern.
-- Choose one preferred pattern as the foundation; compose no more than two unless the use case requires more.
-- Adapt panels and placement without breaking the pattern's meaning.
-- Use `Custom` only when no preferred pattern can satisfy the documented task, and record the unmet need and the reason.
-- A visual reference (a screenshot, an image in `specs/design/`) never overrides the page's business bindings or relationships.
+### MDE and the UI profile
 
 MDE decides page purpose, pattern, canvas intent, panel sources, selection, relationships, actions, terminal scope, rules, and business effects. The selected UI profile (from the stack) decides standard component behavior, layout mechanics, responsive rules, accessibility, states, action hierarchy, and visual tokens.
 
@@ -71,17 +74,9 @@ MDE decides page purpose, pattern, canvas intent, panel sources, selection, rela
 - A workflow or task canvas exposes only the maintenance its task needs; it never becomes a general editing surface for the lookups it consumes. If the task needs a supporting entity to exist first, the user creates it on that entity's own page and returns.
 - A supporting entity with no page of its own is a **missing page**, not a licence to add its editing to the page that references it.
 
-### Operation coverage
-
-Derive the required UI operations from the users, use cases, and declared entity operations that need a UI, not from the pages that happen to exist. Map each to a page action and its semantic binding, against the declared access and lifecycle policy. A non-UI or system operation is marked explicitly not applicable, so an intentional exclusion is distinguishable from a missing action.
-
 ### The built page
 
 A built page realizes its spec with real behavior: usable labels, validation, and the loading, empty, error, success, and access-denied states that apply. It is never a generic placeholder screen, and it preserves the declared panel sources, selection, relationships, action targets, terminal scope, and business results, even when imitating a visual reference.
-
-### UI catalog
-
-One row per panel, never one per page: a page with three panels is three rows, its page-level columns repeated. Each row matches a panel in its page's composition. It is the single place to see every panel and whether it maintains or references its source.
 
 ### Diagrams
 
@@ -89,13 +84,10 @@ Create the navigation diagram with the first page designs, and update it wheneve
 
 ## Checks
 
-- Does each page serve a real scoped outcome, with the required operations covered and omissions visible, and no unnecessary pages or duplicate interactions?
-- Does every page select one preferred pattern (no more than two composed unless the use case requires more), or document why `Custom` is needed?
 - Does each page capture its structure at the depth its scope needs? With composition: does each canvas have a valid type and real panels, and each panel a resolvable source, type, purpose, placement, and services?
 - Does every modifying action belong to a panel, resolve to a declared operation, and have one unambiguous target? Is it disabled when its required selection is missing, with no fallback to a first or default record, and is bulk partial-failure behavior declared?
 - Is every terminal action scoped to the panel context it completes? Is `Profile` used only as a page pattern and `Tree` only as a panel type? Does every editing List declare its behavior?
 - Does every in-scope entity have a Maintenance panel, does each page maintain only its subject, and do Reference panels reach the target's own Maintenance page?
-- Are the required UI operations derived from the Specs, bound to the correct operations, roles, and record context, with non-UI exclusions marked?
 - Does the built page match its spec and pattern, with real states, and no create, edit, or delete controls for an entity it only references?
-- Does the UI catalog list one row per panel, each matching a panel in its page's composition?
 - Does the navigation diagram agree with the pages' actual navigation?
+- Do the outputs pass the Checks of each Feature above that applies to them?

@@ -21,10 +21,10 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Impact on testing
 
-For each executable check run, save real stdout/stderr under `work/current/verification/logs/`: install →
+For each executable check run, save real stdout/stderr under `evidence/tests/logs/`: install →
 `install.log`, build → `build.log`, typecheck → `typecheck.log`, tests → `test.log` (+ a
-machine-readable report), coverage → `reports/evidence/coverage/`, migrations/seeds → `migrate.log` /
-`seed.log`. `work/current/verification/verification.md` references these files (path + headline result). A check claimed
+machine-readable report), coverage → `evidence/coverage/`, migrations/seeds → `migrate.log` /
+`seed.log`. the Evidence Package (`evidence/README.md`) references these files (path + headline result). A check claimed
 `passed` with **no captured artifact** does not satisfy the gate — capture it or record it
 deferred with the reason.
 
@@ -44,13 +44,13 @@ executed — only the app's own log does (see [logging](../server/logging.md)'s 
 suite that drives the real app — API, UI/E2E, and business-rules (a pure in-process unit suite
 has no server to log). Each such suite sets `LOG_PATH` (`.env`, per [env-contract](../server/env-contract.md)) to a
 suite-specific file, conventionally next to that suite's own report —
-`reports/evidence/tests-{api,ui,business-rules}/run.log`. A suite that runs but captures no server log at
+`evidence/tests/{api,ui,business-rules}/run.log`. A suite that runs but captures no server log at
 its `LOG_PATH` leaves its "passed" claim unverified against real server activity.
 
 ## Checks
 
 - For every executable check claimed `passed` (install/build/typecheck/tests/coverage/migrate/
-  seed), is its captured output saved under `work/current/verification/logs/` or `reports/evidence/coverage/` and
-  referenced from `work/current/verification/verification.md`?
-  · evidence: `work/current/verification/logs/*` + `work/current/verification/verification.md` references
+  seed), is its captured output saved under `evidence/tests/logs/` or `evidence/coverage/` and
+  referenced from the Evidence Package (`evidence/README.md`)?
+  · evidence: `evidence/tests/logs/*` + the Evidence Package (`evidence/README.md`) references
   · when: requires-environment

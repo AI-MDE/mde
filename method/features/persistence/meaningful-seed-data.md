@@ -26,7 +26,15 @@ Use the selected sample/seed location and repeatable loading mechanism. Preserve
 
 ## Impact on application-design
 
-Create sample records during Design even before a database or UI exists. Keep the sample representation aligned with the model and reuse it across previews and tests where appropriate. Authoring or generation are both valid techniques; no fake-API projection pipeline is mandatory.
+Create sample records during Design even before a database or UI exists. Sample data is a concrete design output, not a plan: a small, coherent set of fictional records that makes the application understandable and usable in a preview or prototype. It is instance data, not new entity definitions or business policy.
+
+- Meaningful business labels and realistic values, not placeholder ids as display names.
+- Valid relationships and enough connected records to demonstrate the scoped entities, related collections, and use cases.
+- Representative lifecycle states and normal and boundary cases the model supports, without inventing states or permissions to fill a screen.
+- Inputs for rejection and error scenarios kept apart, so the normal dataset stays consistent with the model.
+- A documented way to view it and, with a prototype, to load or reset it repeatably in the development environment, without replacing unrelated records.
+
+Use the project's sample or seed location and its existing loader; when none exists, a small readable data file is enough; a database or UI is not a prerequisite. Identify fictional data as such and keep it apart from operational data. Keep the samples in step with entity, relationship, rule, and design changes, and reuse them in prototypes and verification rather than keeping divergent copies. Assumptions the examples expose stay in Work; the examples do not settle them. Authoring or generation are both valid techniques; no fake-API projection pipeline is mandatory.
 
 ## Checks
 

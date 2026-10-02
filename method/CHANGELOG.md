@@ -2,6 +2,16 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.26 — Targets list their Features instead of copying them.
+
+With Features back as the source, the Feature guidance that 0.3.19 had copied into the Targets comes out of them, so each piece of guidance lives in one place.
+
+- **Every Target has a Features section**: each Feature whose `impacts` names it, with a one-line purpose. The agent reads the Target, then the *Impact on* section and Checks of each listed Feature that applies to the work. The Targets README describes the shape: Applies when, Governs, Outputs, Features, Rules (only what no Feature supplies), and Checks.
+- **Feature-built Targets** (API, deployment, integration, persistence, run app, server, testing, web UI, Method change) keep their scope and outputs, and their Checks ask that the outputs exist and pass the listed Features' Checks. Their rules were all Feature content.
+- **Targets with their own judgment** keep it and drop what a Feature supplies. Business requirements: business-transaction analysis and governed values. Application design: decisions and traceability, and sample data. UI design: the page set, pattern selection, operation coverage, and the UI catalog. Persistence design: storage-view derivation, audit history, and optimistic locking. Development setup: the install-dev script. Documentation: the guide and release-note rules. Architecture, API design, and evidence are unchanged.
+- **Features catch up** where the Target held the newer decision. The user guide explains how to perform every implemented use case, step by step with a screenshot per step (`app/docs/`). Documentation is updated in the same step as the change. Release notes come from the Git range and become the release tag's message. Sample data is a concrete design output. Evidence and guide paths in the restored Features now follow the current layout: `evidence/tests/logs/`, the Evidence Package, `evidence/coverage/`, and `app/docs/`.
+- Links into removed Target sections now point to the Feature: operation coverage, runtime scripts, and data sources.
+
 2026-10-02 — 0.3.25 — Features are back, as the source of the Targets.
 
 The Feature catalog (`features/`), removed in 0.3.3 through 0.3.19 as its Features were folded into the Targets, the Strategy, the Meta-model, and the architecture, is restored: all 109 Features, each as it was just before its removal. Features are the source; Targets are compiled from them. A Feature's `impacts` names the Targets it contributes to, and its *Impact on* sections and Checks become those Targets' Rules and Checks. Guidance is changed in the Feature, and the Target is recompiled. The [Features README](features/README.md) and the [Targets README](targets/README.md) say so.

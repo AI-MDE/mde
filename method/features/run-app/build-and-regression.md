@@ -24,7 +24,7 @@ Applies when the work affects a runnable application. Strategy controls acceptan
 
 Work that produces runnable code **runs the app it generated** — after `dev-setup`
 has proven the environment (env resolved, database reached, app starts). Two
-executions, each leaving a required log under `work/current/verification/logs/`:
+executions, each leaving a required log under `evidence/tests/logs/`:
 
 | log | proves | pass condition |
 |---|---|---|
@@ -42,10 +42,10 @@ authored; running is not authoring.
 ## Checks
 
 - Did the generated code build — is `build.log` present and showing `mde:build` exit 0?
-  · evidence: `work/current/verification/logs/build.log`
+  · evidence: `evidence/tests/logs/build.log`
   · when: requires-environment
 
 - Did the FULL test suite pass (regression) — is `test.log` present, showing the whole
   `mde:test` suite ran and exited 0 (not a subset, not a stale run)?
-  · evidence: `work/current/verification/logs/test.log` + the run report
+  · evidence: `evidence/tests/logs/test.log` + the run report
   · when: requires-environment

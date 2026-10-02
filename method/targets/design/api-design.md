@@ -24,6 +24,12 @@ Entity operations and their access, as designed; [API Contract](../../metamodel/
 | Operations and access | on each entity (`## Operations`, access per operation) | per entity |
 | API Contract | `specs/design/api/<contract>.md` | for an operation exposed to an outside consumer |
 
+## Features
+
+Compiled from the Features that impact this Target (`impacts: [api-design]`). Apply each one's *Impact on api-design* section and its Checks to the outputs in scope.
+
+- [Business transaction analysis](../../features/business-requirements/business-transaction-analysis.md): Confirm that a use case expresses a real business objective and a coherent business interaction rather than a generic record operation.
+
 ## Rules
 
 - There is no design-time endpoint table. Operations are declared on the entity, access on each operation (roles and scope), and each operation is invoked by a use-case step (the `target` of its operation). The HTTP contract (endpoints, request and response shapes, status codes) is generated last, from the real routes, by the API Target.

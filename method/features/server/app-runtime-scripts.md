@@ -30,7 +30,7 @@ The application declares its operations as scripts named by role, in the `packag
 | `mde:start` | start every tier on its configured ports | the app answers its health check |
 | `mde:health` | check the running app identifies itself and its dependencies | reports healthy |
 
-`mde verify` runs `mde:build` and `mde:test` and records their logs in `work/current/verification/`. A stack without npm declares equivalent commands with the same roles. Declare only roles that really work; a script that does nothing and exits 0 is a defect.
+`mde verify` runs `mde:build` and `mde:test` and records their logs in `evidence/`. A stack without npm declares equivalent commands with the same roles. Declare only roles that really work; a script that does nothing and exits 0 is a defect.
 
 ## Checks
 
