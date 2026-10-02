@@ -2,6 +2,8 @@
 
 How the work on an application is run. The current Goal identifies the intended result; Current Work records the selected Method-owned Strategy. Choose [Prototyping](prototype.md) for a Prototype Goal or this **Guided Strategy** for a Build Goal. A different Goal may select a different Strategy without rewriting the Meta-model. The user confirms the choice; a suggested Goal does not silently change it. Read only the selected Strategy. Targets define output standards when that Strategy selects them.
 
+All Requirements work follows progressive elaboration: establish the conceptual shape first, then descend into structural, behavioral, detailed, and implementation concerns as the Goal requires. A Strategy controls required depth and rigor; it should not force low-level questioning before the higher-level model is understood.
+
 ## Guided Strategy: rigor
 
 - **soft** — Momentum first for guided work. Controls are advisory: note a gap when noticed and keep working. The Architecture choice and release still block.
