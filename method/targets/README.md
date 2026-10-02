@@ -4,6 +4,10 @@ A Target says what good looks like for one kind of output, and how to check it. 
 
 Targets and the Meta-model split one job: the [Meta-model](../metamodel/README.md#shape-not-judgment) gives each concept's shape (definition, location, structure, relationships); the Target that governs it gives the judgment (rules, guidance, checks). The Strategy ([Prototype](../strategy/prototype.md), [Guided](../strategy/guided.md), or [Controlled](../strategy/controlled.md)) decides when Targets apply and how strictly; Architecture and stacks choose the technology.
 
+## Where a Target comes from
+
+Targets are compiled from the [Features](../features/README.md): each Feature names the Targets it impacts and contributes an *Impact on* section and Checks to each. Edit the guidance in the Feature, not in the Target; the Target is the compiled result the agent reads.
+
 ## Shape of a Target
 
 ```markdown

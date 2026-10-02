@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.23 — `mde update-app` keeps Features.
+
+`features/` is no longer a retired folder: Features are the source the Targets are compiled from, and they sync to applications like any other Method folder. Only `targets/verification/` is still retired.
+
 2026-10-02 — 0.3.22 — The App view builds, tests, and starts the application.
 
 Selecting the App area in the navigation opens an App view, as Work does. It shows the application's state and has three buttons, which run its own `mde:build`, `mde:test`, and `mde:start` scripts, found where `mde verify` finds them (the project root's `package.json`, then the App area's).

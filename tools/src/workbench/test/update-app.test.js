@@ -339,15 +339,23 @@ test("Targets are synced again: changed, added, and removed like any Method file
   assert.equal(read(project, "method", "targets", "app", "y.md"), "# Y\nv2\n");
 });
 
-test("retired Method folders (features/, targets/verification/) are removed when unchanged, kept and reported when changed", () => {
-  const { install, project } = setup({ extra: { "features/api/x.md": "# X\n", "features/api/mine.md": "# Mine\n", "targets/verification/api.md": "# V\n" } });
-  fs.writeFileSync(path.join(project, "method", "features", "api", "mine.md"), "# Mine, edited here\n");
-  writeInstall(install, "1.1.0", { "features/api/x.md": null, "features/api/mine.md": null, "targets/verification/api.md": null });
+test("retired Method folders (targets/verification/) are removed when unchanged, kept and reported when changed", () => {
+  const { install, project } = setup({ extra: { "targets/verification/x.md": "# X\n", "targets/verification/mine.md": "# Mine\n" } });
+  fs.writeFileSync(path.join(project, "method", "targets", "verification", "mine.md"), "# Mine, edited here\n");
+  writeInstall(install, "1.1.0", { "targets/verification/x.md": null, "targets/verification/mine.md": null });
   const result = updateApp({ project, frameworkDir: install });
-  assert.deepEqual(result.plan.retired.sort(), ["features/api/x.md", "targets/verification/api.md"]);
-  assert.ok(result.plan.removedUpstream.includes("features/api/mine.md"), "a changed file is kept and reported");
-  assert.ok(!exists(project, "method", "features", "api", "x.md") && !exists(project, "method", "targets", "verification"), "unchanged retired files and their emptied folders are gone");
-  assert.equal(read(project, "method", "features", "api", "mine.md"), "# Mine, edited here\n");
+  assert.deepEqual(result.plan.retired.sort(), ["targets/verification/x.md"]);
+  assert.ok(result.plan.removedUpstream.includes("targets/verification/mine.md"), "a changed file is kept and reported");
+  assert.ok(!exists(project, "method", "targets", "verification", "x.md"), "unchanged retired files are gone");
+  assert.equal(read(project, "method", "targets", "verification", "mine.md"), "# Mine, edited here\n");
+});
+
+test("Features sync like any other Method folder: they are the source the Targets are compiled from", () => {
+  const { install, project } = setup();
+  writeInstall(install, "1.1.0", { "features/api/x.md": "# X\n" });
+  const result = updateApp({ project, frameworkDir: install });
+  assert.ok(!result.plan.retired.length);
+  assert.equal(read(project, "method", "features", "api", "x.md"), "# X\n", "a Feature MDE adds is added to the application");
 });
 
 test("an application without the Evidence area gets it: declared in mde.json, with its entry page", () => {

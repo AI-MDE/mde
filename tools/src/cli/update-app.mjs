@@ -47,10 +47,11 @@ const write = (file, contents) => { fs.mkdirSync(path.dirname(file), { recursive
 export const EXCLUDED_FROM_UPDATE = [];
 const isExcluded = (rel) => EXCLUDED_FROM_UPDATE.some((prefix) => rel.startsWith(prefix));
 
-// Folders the Method retired as a whole: Features were folded into the Targets, and each Target
-// carries its own checks instead of a verification view. A file there that the application never
-// changed is removed; a changed one, or one with no baseline to tell, is kept and reported.
-export const RETIRED_FOLDERS = ['features/', 'targets/verification/'];
+// Folders the Method retired as a whole: each Target carries its own checks instead of a
+// verification view. A file there that the application never changed is removed; a changed one,
+// or one with no baseline to tell, is kept and reported. (features/ is not retired: Features are
+// the source the Targets are compiled from, and sync like any other Method folder.)
+export const RETIRED_FOLDERS = ['targets/verification/'];
 const isRetired = (rel) => RETIRED_FOLDERS.some((prefix) => rel.startsWith(prefix));
 
 /**

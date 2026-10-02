@@ -2,6 +2,10 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.25 — Features are back, as the source of the Targets.
+
+The Feature catalog (`features/`), removed in 0.3.3 through 0.3.19 as its Features were folded into the Targets, the Strategy, the Meta-model, and the architecture, is restored: all 109 Features, each as it was just before its removal. Features are the source; Targets are compiled from them. A Feature's `impacts` names the Targets it contributes to, and its *Impact on* sections and Checks become those Targets' Rules and Checks. Guidance is changed in the Feature, and the Target is recompiled. The [Features README](features/README.md) and the [Targets README](targets/README.md) say so.
+
 2026-10-02 — 0.3.24 — Progressive elaboration and the Prototype's phases.
 
 - Requirements work starts conceptual and descends (conceptual, structural, behavioral, detailed, implementation) only as far as the Goal needs, whatever the Strategy. The [Requirements stage](strategy/stages/requirements.md#progressive-elaboration) states it for Guided and Controlled. Controlled may require more depth, but still starts conceptually.
