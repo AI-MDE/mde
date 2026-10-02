@@ -53,15 +53,21 @@ Fix a failure in the concept or code that owns it; never hide it with compensati
 
 ## Review
 
-A review needs a scope, reviewable artifacts or results, and the evidence for them; findings, feedback, and decisions go under `work/current/reviews/`. Notes made during the work go under `work/current/notes/` and may reference a review. If a review sends work back, make the changes, re-run the controls they affect, and review again.
+Reviews and annotations come from the user, in the Workbench: a [Review](../metamodel/work/review.md) (`work/reviews/<id>.json`) marks pages between two commits as needing change or clarification, with a note; an [Annotation](../metamodel/work/annotation.md) (`work/notes/`) attaches a request to a document or a page element. The agent never writes them. It reads the open ones, makes the requested changes, answers clarifications in the Specs or `questions.md`, records what it could not resolve as Findings, and marks annotations done with where the change went. If a review sends work back, make the changes, re-run the controls they affect, and the user reviews again.
 
 - soft: a quick look and a go/no-go is enough where the stakes are low; a formal review only when the user asks for one.
 - strong: consequential work is reviewed before it is accepted.
 
 ## Work and durable knowledge
 
-- `work/goal.md` holds the evolving Goal; `work/current/` the active work (status, questions, findings, reviews, notes); `work/history/` completed work worth keeping.
+- `work/` holds only what [Current Work](../metamodel/work/current-work.md#location) lists: the Goal, the current work's README, status, questions, findings, and release notes, the latest method-update report, the user's reviews and annotations, and `work/history/` for completed work worth keeping.
 - `specs/` holds durable application knowledge. Work may create or change Specs: Specs record what is known, Work records what was done and why.
+- Nothing else goes in `work/`:
+  - **Scripts**: a one-off script the agent writes to make a change is temporary; delete it once it has run (or use a temporary folder outside the project). A script worth keeping is part of the application, in the App area, declared as a project operation.
+  - **Test output and logs**: they are evidence, written to `evidence/` by `mde verify` and the test suites; anything else is not kept.
+  - **The agent's own analysis** (an impact assessment, a recheck, a reconciliation): its conclusions go in `findings.md` and `status.md`, briefly; never as separate reports.
+  - **Durable knowledge**: decisions go in `specs/design/design-decisions.md`, requirements in the requirements Specs; never in a notes file.
+  - **Copies** of Specs, Method files, or earlier versions: Git keeps history.
 
 ## User authority
 

@@ -384,9 +384,19 @@ export function updateApp({ project, frameworkDir, dryRun = false, commit = true
 
   for (const action of layout) { action.apply(); touch(action.path); if (action.from) touch(action.from); }
 
+  // Only the latest report is kept: each run saves MDE's version of every file still needing a
+  // merge, so earlier reports and their copies are superseded (Git keeps them).
+  const updateDir = path.join(path.resolve(project, manifest.work), 'current', 'method-update');
+  if (fs.existsSync(updateDir)) {
+    for (const entry of fs.readdirSync(updateDir)) {
+      fs.rmSync(path.join(updateDir, entry), { recursive: true, force: true });
+      touch(posix(path.relative(project, path.join(updateDir, entry))));
+    }
+  }
+
   if (needsReview) {
     const stamp = `${from}-to-${to}-${new Date().toISOString().slice(0, 10)}`;
-    const reportDir = path.join(path.resolve(project, manifest.work), 'current', 'method-update');
+    const reportDir = updateDir;
     const reportRel = posix(path.relative(project, reportDir));
     const relUpstreamDir = `${reportRel}/${stamp}-upstream`;
     for (const rel of [...plan.conflicts, ...plan.unknownBaseline]) {

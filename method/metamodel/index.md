@@ -56,6 +56,8 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 - [🚩 Finding](work/finding.md) — A failure, gap, or violation found by verification, and what was decided about it.
 - [📣 Release Notes](work/release-notes.md) — What a release changes for its users, how to move to it, and what it knowingly leaves out.
 - [🧭 Strategy](work/strategy.md) — Reusable guidance describing how a goal or declared behavior should be approached.
+- [🔍 Review](work/review.md) — A review session the user conducts in the Workbench over the pages changed between two commits.
+- [📌 Annotation](work/annotation.md) — A note the user attaches to a document or a page element in the Workbench, for the agent to act on.
 
 ## [Evidence](evidence/README.md)
 

@@ -317,6 +317,19 @@ test("a file deleted here stays deleted while MDE ships the same content, and co
   assert.match(fs.readFileSync(path.join(project, result.reportPath), "utf8"), /## Restored[\s\S]*targets\/app\/rewritten\.md/);
 });
 
+test("only the latest method-update report is kept", () => {
+  const { install, project } = setup();
+  fs.writeFileSync(path.join(project, "method", "bootstrap.md"), "# Bootstrap\nlocal edit\n");
+  writeInstall(install, "1.1.0", { "bootstrap.md": "# Bootstrap\nv2\n" });
+  const first = updateApp({ project, frameworkDir: install });
+  writeInstall(install, "1.2.0", { "bootstrap.md": "# Bootstrap\nv3\n" });
+  const second = updateApp({ project, frameworkDir: install });
+  const dir = path.join(project, "work", "current", "method-update");
+  assert.notEqual(first.reportPath, second.reportPath);
+  assert.ok(!fs.existsSync(path.join(project, first.reportPath)), "the earlier report is gone");
+  assert.deepEqual(fs.readdirSync(dir).sort(), [path.basename(second.reportPath), path.basename(second.reportPath, ".md") + "-upstream"].sort(), "one report and its upstream copies");
+});
+
 test("Targets are synced again: changed, added, and removed like any Method file", () => {
   const { install, project } = setup({ extra: { "targets/app/y.md": "# Y\nv1\n" } });
   writeInstall(install, "1.1.0", { "targets/app/y.md": "# Y\nv2\n", "targets/app/z.md": "# Z\n" });

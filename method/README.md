@@ -24,7 +24,7 @@ The manifest is a map, not a duplicate source of project knowledge.
 
 `work/goal.md` records the intended result. `work/current/` is the Current Work: its `README.md` (type `current-work`) references the selected Method-owned Strategy and records current execution context. There is no separate Objective layer.
 
-Current status, notes, reviews, and logs also live under `work/current/`; completed execution context may be preserved under `work/history/`. Provenance and inferred/confirmed status belong in Work. Git remains authoritative for version and release history.
+Its status, questions, findings, and release notes sit beside it, and the user's Workbench reviews and annotations under `work/reviews/` and `work/notes/`; [Current Work](metamodel/work/current-work.md#location) lists everything `work/` may hold, and nothing else (scripts, test output, the agent's reports, copies) belongs there. Completed execution context may be preserved under `work/history/`. Provenance and inferred/confirmed status belong in Work. Git remains authoritative for version and release history.
 
 ## Evidence — proof of the built application
 

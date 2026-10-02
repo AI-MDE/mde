@@ -2,6 +2,14 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.22 — What belongs in `work/`.
+
+An agent used `work/current/` as a scratch area: one-off repair scripts, test screenshots and traces under `logs/`, its own impact analyses under `reviews/`, and design decisions and elicitation notes under `notes/`. The Method had said that notes, reviews, and logs live in `work/current/` without saying what they are, and the Workbench actually keeps the user's reviews and annotations in `work/reviews/` and `work/notes/`.
+
+- Current Work now has a Location table listing everything `work/` may hold and what writes each item: the Goal, the current work's README, status, questions, findings, release notes, the latest method-update report, the user's reviews and annotations, and `work/history/`. Nothing else belongs there.
+- New Work concepts **Review** (`work/reviews/<id>.json`: a review session the user conducts in the Workbench, page statuses and notes between two commits) and **Annotation** (`work/notes/*.jsonl`: notes the user attaches to documents and page elements).
+- The Strategy's Review section says reviews and annotations come from the user; the agent reads them, makes the changes, answers in Specs or questions, records what it cannot resolve as Findings, and never writes them. "Work and durable knowledge" says what never goes in `work/`: scripts (deleted after use, or kept in the App area as a project operation), test output and logs (evidence), the agent's own analyses (conclusions in findings and status, not separate reports), durable knowledge (Specs), and copies (Git).
+
 2026-10-02 — 0.3.21 — Prototyping Strategy and deferred verification.
 
 The active Goal selects a Method-owned Strategy: Prototyping allows direct iteration without required Targets, formal design artifacts, verification, or Evidence; Guided retains its soft/strong rigor and stage controls. Targets are optional until selected by Strategy. Guided work can commit steps pending verification and verify at a dedicated activity. Bootstrap and Method descriptions now honor Strategy authority over Target selection and Evidence.

@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.20 — `mde update-app` keeps only its latest report.
+
+Each run used to add a report and a full set of MDE's versions of files to merge under `work/current/method-update/`, so an application updated often accumulated many (13 sets, 850 KB, in one case). Each run already saves MDE's version of every file still needing a merge, so the earlier sets are superseded: an update now replaces the folder's contents with its own report, and the commit records the removal (Git keeps the history).
+
 2026-10-02 — 0.3.19 — Select Prototyping independently of Guided rigor.
 
 The CLI offers a Prototype Strategy and recommends it for a Prototype Goal. New prototype applications reference that Strategy, omit the initial Evidence Package, and do not populate Targets in scope from the stack. Guided initialization retains its existing soft/strong options.
