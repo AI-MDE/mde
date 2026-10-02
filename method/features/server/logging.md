@@ -55,7 +55,7 @@ test's captured log must show to prove it did real work.
 
 **Required structured labels (a contract — not `e.g.`).** Every log emitted while serving a
 request carries these named fields, taken from the propagated request context (see
-[context-propagation](../architecture/context-propagation.md) — logging *consumes* that context, it does not establish it):
+[context-propagation](../../architecture/overview.md#13-cross-cutting-concerns) — logging *consumes* that context, it does not establish it):
 
 | Label | Meaning |
 |---|---|
@@ -64,7 +64,7 @@ request carries these named fields, taken from the propagated request context (s
 | `level` | error / warn / info / debug (set at the log call) |
 
 The correlation guarantee — that a service/repository log line carries the **same** `correlationId`
-as its route — is the [context-propagation](../architecture/context-propagation.md) invariant; logging relies on it. The names above are
+as its route — is the [context-propagation](../../architecture/overview.md#13-cross-cutting-concerns) invariant; logging relies on it. The names above are
 the contract: not a request-id under a different key per module.
 
 ## Impact on server
@@ -83,7 +83,7 @@ app's log to a known file by setting `LOG_PATH` for that run (see
 [required-operation-ui-coverage](../testing/required-operation-ui-coverage.md) — log-as-test-evidence). `logs/` is gitignored runtime output.
 The logging setup lives in one place; modules obtain the logger rather than each configuring their
 own. Log lines carry the request context's `correlationId` + `principalId` (from
-[context-propagation](../architecture/context-propagation.md)) — logging stamps the propagated context; it does not build it.
+[context-propagation](../../architecture/overview.md#13-cross-cutting-concerns)) — logging stamps the propagated context; it does not build it.
 
 ## Checks
 

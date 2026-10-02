@@ -55,7 +55,7 @@ lets an operation be "implemented" with no test, or "tested" with no endpoint.
 
 ## Impact on architecture
 
-The API boundary is the only sanctioned cross-capability edge (see `layering-boundaries`); its
+The API boundary is the only sanctioned cross-capability edge (see the architecture's layering ([overview](../../architecture/overview.md#12-layering-and-dependency-boundaries))); its
 existence also flips that capability's pages to the real API (see `data-source-switch`).
 
 ## Audit

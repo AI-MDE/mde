@@ -37,7 +37,7 @@ Output paths above are suggested locations, not a replacement for the initiative
 ## Contributing Features
 
 - [app-start-contract](../../features/server/app-start-contract.md)
-- [authentication](../../features/architecture/authentication.md)
+- [Architecture: domain and access](../../architecture/domain-and-access.md)
 - [base-path-routing](../../features/web-ui/base-path-routing.md)
 - [boundary-validation](../../features/server/boundary-validation.md)
 - [business-rule-responses](../../features/api/business-rule-responses.md)
@@ -48,11 +48,9 @@ Output paths above are suggested locations, not a replacement for the initiative
 - [optimistic-locking](../../features/persistence/optimistic-locking.md)
 - [reference-display](../../features/web-ui/reference-display.md)
 - [request-response-validation](../../features/api/request-response-validation.md)
-- [shared-access-enforcer](../../features/architecture/shared-access-enforcer.md)
 - [status-code-discipline](../../features/api/status-code-discipline.md)
 - [test-correlation-id](../../features/testing/test-correlation-id.md)
 - [thin-routes-fat-services](../../features/server/thin-routes-fat-services.md)
-- [user-identity](../../features/architecture/user-identity.md)
 
 ## Verification contract
 

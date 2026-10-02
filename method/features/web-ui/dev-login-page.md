@@ -14,7 +14,7 @@ default: on
 
 A **Login page** is the app's front door — the `/login` entry point and the route guard that
 sends un-logged-in traffic there. It is the **UI** of authentication; the **mechanism and modes**
-are owned by [authentication](../architecture/authentication.md). The page adapts to the mode **the server reports** — it never
+are owned by [authentication](../../architecture/domain-and-access.md#authentication). The page adapts to the mode **the server reports** — it never
 decides the mode from its own build flags:
 
 | server-reported mode | front door | what the guard checks |
@@ -25,7 +25,7 @@ decides the mode from its own build flags:
 
 The first two look identical to the developer and are structurally different underneath: in
 **no-auth** there is no session at all, while in **bypassed** the server issues a real session and
-only credential verification is skipped ([authentication](../architecture/authentication.md)). Do not collapse them — a bypassed app
+only credential verification is skipped ([authentication](../../architecture/domain-and-access.md#authentication)). Do not collapse them — a bypassed app
 that sets browser-only identity state is a defect there, not a shortcut here.
 
 **Turning auth on must be additive.** The picker, the seeded people, and the route guard survive the
@@ -34,7 +34,7 @@ that a real form appears when the bypass is off.
 
 It is the entry-point companion to [user-profile-header](user-profile-header.md) (shows the current user) and
 [role-switcher](../prototyping/role-switcher.md) (changes them in-app). This feature governs the **login screen + guard**; it
-does not define the verification/session mechanism — that is [authentication](../architecture/authentication.md).
+does not define the verification/session mechanism — that is [authentication](../../architecture/domain-and-access.md#authentication).
 
 ## Applicability
 
@@ -50,7 +50,7 @@ External standards are background references, not a declaration of compliance.
 ## Impact on web-ui
 
 The app has a **`/login` page** and one shared **route guard**. Both read the **server-reported auth
-mode** (see [authentication](../architecture/authentication.md) — a small unauthenticated endpoint or bootstrap config). The page is
+mode** (see [authentication](../../architecture/domain-and-access.md#authentication) — a small unauthenticated endpoint or bootstrap config). The page is
 **generated** (never a shipped auth library) whenever UI is in scope and the project has
 roles/users; a project with no roles may omit it (the app opens directly).
 
@@ -96,7 +96,7 @@ test shortcut that establishes the *same* identity the page would), so role-scop
 testable. Because the guard redirects un-logged-in traffic to `/login`, **a test must log in first**
 before it can reach an app page — the login step is part of E2E setup, not an obstacle. Keep
 **stable selectors** for the user chooser, the username/password fields, and submit (see
-[stable-selectors](stable-selectors.md)). When auth is real, the real-login E2E path is owned by [authentication](../architecture/authentication.md);
+[stable-selectors](stable-selectors.md)). When auth is real, the real-login E2E path is owned by [authentication](../../architecture/domain-and-access.md#authentication);
 this page only guarantees the selectors exist.
 
 ## Audit

@@ -60,7 +60,7 @@ Operation × Layer grid that shows which layers implement each operation.
 
 ## Impact on architecture
 
-The source layout realizes the architecture's capability slices (see `capability-slices`).
+The source layout realizes the architecture's capability slices (see the capability slices ([overview](../../architecture/overview.md#11-capability-oriented-boundaries))).
 
 ## Audit
 

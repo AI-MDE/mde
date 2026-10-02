@@ -42,8 +42,8 @@ Output paths above are suggested locations, not a replacement for the initiative
 ## Contributing Features
 
 - [annotations](../../features/prototyping/annotations.md)
-- [authentication](../../features/architecture/authentication.md)
-- [business-event-recording](../../features/architecture/business-event-recording.md)
+- [Architecture: domain and access](../../architecture/domain-and-access.md)
+- [Architecture: business events](../../architecture/business-events.md)
 - [captured-command-output](../../features/testing/captured-command-output.md)
 - [contract-and-failure-tests](../../features/integration/contract-and-failure-tests.md)
 - [coverage-threshold](../../features/testing/coverage-threshold.md)

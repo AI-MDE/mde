@@ -32,7 +32,7 @@ External standards are background references, not a declaration of compliance.
 
 Each endpoint has explicit request and response contracts. APIs do not expose internal
 persistence details unnecessarily. Authorization/authentication requirements are explicit when
-in scope (enforced by the shared enforcer — see `shared-access-enforcer`).
+in scope (enforced by the shared enforcer — see the shared access enforcer ([authorization enforcement](../../architecture/domain-and-access.md#authorization-enforcement))).
 
 ## Checks
 

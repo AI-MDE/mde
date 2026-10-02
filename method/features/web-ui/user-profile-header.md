@@ -16,7 +16,7 @@ Every page shows **who is acting** — a user-profile control at the **top-right
 with an **avatar** and the user's display-label (name). It gives the app a consistent identity
 affordance and a home for the sign-out / switch-user action.
 
-This is the **presentation** of the current identity ([user-identity](../architecture/user-identity.md) is the backend principal;
+This is the **presentation** of the current identity ([user-identity](../../architecture/domain-and-access.md#identity-context) is the backend principal;
 [role-switcher](../prototyping/role-switcher.md) is the dev control to change who is acting). Like those, it is a **dev/review
 affordance, not authentication** — it shows the current user; it does not prove identity.
 

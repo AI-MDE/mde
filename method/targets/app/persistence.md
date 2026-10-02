@@ -45,17 +45,16 @@ Output paths above are suggested locations, not a replacement for the initiative
 ## Contributing Features
 
 - [audit-history](../../features/persistence/audit-history.md)
-- [authentication](../../features/architecture/authentication.md)
-- [business-event-recording](../../features/architecture/business-event-recording.md)
+- [Architecture: domain and access](../../architecture/domain-and-access.md)
+- [Architecture: business events](../../architecture/business-events.md)
 - [constraints-and-keys](../../features/persistence/constraints-and-keys.md)
 - [Entity (Meta-model)](../../metamodel/requirements/entity.md)
 - [meaningful-seed-data](../../features/persistence/meaningful-seed-data.md)
 - [optimistic-locking](../../features/persistence/optimistic-locking.md)
 - [persistence-integration-test](../../features/persistence/persistence-integration-test.md)
-- [repository-pattern](../../features/architecture/repository-pattern.md)
+- [Architecture: persistence](../../architecture/persistence.md)
 - [runnable-migrate-seed](../../features/persistence/runnable-migrate-seed.md)
 - [Data Model (Meta-model)](../../metamodel/design/data-model.md)
-- [transaction-boundaries](../../features/architecture/transaction-boundaries.md)
 - [versioned-migrations](../../features/persistence/versioned-migrations.md)
 
 ## Verification contract

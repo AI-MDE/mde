@@ -12,8 +12,8 @@ These links expose owning Feature acceptance checks; they do not imply an execut
 ## Feature checks
 
 - [annotations — Checks](../../features/prototyping/annotations.md#checks)
-- [authentication — Checks](../../features/architecture/authentication.md#checks)
-- [business-event-recording — Checks](../../features/architecture/business-event-recording.md#checks)
+- [Architecture: domain and access — Conformance checks](../../architecture/domain-and-access.md#conformance-checks)
+- [Architecture: business events — Conformance checks](../../architecture/business-events.md#conformance-checks)
 - [captured-command-output — Checks](../../features/testing/captured-command-output.md#checks)
 - [contract-and-failure-tests — Checks](../../features/integration/contract-and-failure-tests.md#checks)
 - [coverage-threshold — Checks](../../features/testing/coverage-threshold.md#checks)

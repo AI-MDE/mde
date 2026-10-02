@@ -66,18 +66,8 @@ The code follows the resolved architecture: its layers, dependency direction, bo
 Until they are folded into this Target or the architecture they belong to, these Features still apply, with their Checks:
 
 - [adapter-isolation](../../features/integration/adapter-isolation.md)
-- [authentication](../../features/architecture/authentication.md)
-- [business-event-recording](../../features/architecture/business-event-recording.md)
 - [capability-api-boundary](../../features/api/capability-api-boundary.md)
-- [capability-slices](../../features/architecture/capability-slices.md)
 - [capability-vertical-slices](../../features/server/capability-vertical-slices.md)
-- [context-propagation](../../features/architecture/context-propagation.md)
-- [cross-cutting-concerns](../../features/architecture/cross-cutting-concerns.md)
 - [data-conversion](../../features/integration/data-conversion.md)
-- [layering-boundaries](../../features/architecture/layering-boundaries.md)
 - [logging](../../features/server/logging.md)
 - [production-runtime](../../features/deployment/production-runtime.md)
-- [repository-pattern](../../features/architecture/repository-pattern.md)
-- [shared-access-enforcer](../../features/architecture/shared-access-enforcer.md)
-- [transaction-boundaries](../../features/architecture/transaction-boundaries.md)
-- [user-identity](../../features/architecture/user-identity.md)

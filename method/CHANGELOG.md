@@ -2,6 +2,17 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.15 — The architecture Features are part of the chosen architecture.
+
+The ten Features in `features/architecture/` are rules of the mdex-application architecture, so they fold into its topic documents in `architecture/`, each now ending with Conformance checks; the folder is gone.
+
+- `overview.md`: capability slices, layering (capabilities talk through interfaces; UI, routes, services, repositories each in their place), explicit cross-cutting concerns, and **one request context** (correlation id, principal, transaction) established at the boundary and passed down.
+- `domain-and-access.md`: transaction boundaries owned by the service layer, the identity context, authentication, and one shared access enforcer.
+- `persistence.md`: the repository per capability as the persistence boundary.
+- New `business-events.md`: one shared recorder, an immutable journal with delivery kept separate, recording in the business transaction (transactional outbox for publication), and the journal as evidence.
+
+The architecture Target's conformance rule checks these; it still lists the six Features that belong to other areas. Targets, verification views, and Features that referred to the removed ones point at the topic documents.
+
 2026-10-02 — 0.3.14 — Architecture: shape in the Meta-model, judgment in the Target.
 
 The `architecture` Target is rewritten in the new shape. Its Rules hold how to resolve the chosen architecture and stack into Specs (moved from the Architecture concept), what the overview contains, conformance of the code, and when to create and update the diagrams the architecture relies on; its Checks cover them. The Architecture concept keeps its definition, Location, the structure of a decision, and its relationships (the chosen architecture, the stack, the diagrams); the Architecture Diagram concept loses its Maintain section. The Target lists the 16 Features it still relies on until they are folded, and its verification view is removed. Links to "Resolve selections into Specs" point at the Target.
