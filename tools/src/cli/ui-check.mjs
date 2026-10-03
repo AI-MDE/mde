@@ -88,7 +88,9 @@ export function analyzeUi({ project, manifest }) {
         if (routes.has(route) && routes.get(route) !== page) add('UI catalog', `route \`${route}\` is used by both \`${routes.get(route)}\` and \`${page}\``);
         routes.set(route, page);
       }
-      for (const e of entities.keys()) if (slug(source).split('-').includes(e) || slug(source) === e) readEntities.add(e);
+      // "LeaveRequest" or "Leave Request" in a Source names the entity `leave-request`.
+      const flat = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+      for (const e of entities.keys()) if (flat(source).includes(flat(e))) readEntities.add(e);
     }
     for (const id of pageIds) if (!pagesWithRows.has(id)) add('UI catalog', `page \`${id}\` has no row`);
     withoutPage = new Set(opRefs(section(text, 'Operations without a page')));

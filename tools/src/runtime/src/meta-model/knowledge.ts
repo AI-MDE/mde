@@ -20,6 +20,9 @@ const EMPTY_ARCHITECTURE = { type: "architecture", name: "Architecture", princip
 
 export function loadArchitecture(file) {
   if (!fs.existsSync(file)) return EMPTY_ARCHITECTURE;
+  // The Method's architecture is a Markdown document (specs/architecture/overview.md): it declares
+  // no machine-checkable constraints, which is normal, not worth a warning on every start.
+  if (/\.(md|markdown)$/i.test(file)) return EMPTY_ARCHITECTURE;
   const raw = fs.readFileSync(file, "utf8");
   let artifact;
   try {

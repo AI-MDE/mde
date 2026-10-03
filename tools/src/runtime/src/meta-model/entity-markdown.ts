@@ -73,7 +73,8 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
     const required = /^(yes|y|true|required)$/i.test(row.required || "");
     const enumValues = typeText.match(/^enum\s*\((.+)\)$/i)?.[1];
     const lower = typeText.toLowerCase().replace(/\(.*\)$/, "").trim();
-    const target = SCALAR[lower] ? null : resolveEntity(typeText.replace(/^(reference|ref)\s*(to|→|->)?\s*/i, ""));
+    // A reference names its entity: "Client", "Client ref", "reference to Client", "ref → Client".
+    const target = SCALAR[lower] ? null : resolveEntity(typeText.replace(/^(reference|ref)\s*(to|→|->)?\s*/i, "").replace(/\s+(ref|reference)$/i, ""));
     let field: ModelField;
     if (target) field = { type: "reference", entity: target };
     else if (lower === "enum") {
@@ -154,7 +155,10 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
     if (!opName) continue;
     const grants = Object.fromEntries(Object.entries(row).filter(([h]) => h !== "operation").map(([role, v]) => [role, /^yes$/i.test(v) ? "Yes" : /^conditional/i.test(v) ? "Conditional" : "No"]));
     const op = camel(opName);
-    for (const target of op === "read" ? ["get", "list"] : [op]) authorization[target] = grants;
+    // Read covers get and list; an operation split by target state (close -> closeCompleted,
+    // closeCancelled) takes the row of its name.
+    const split = Object.keys(operations).filter((o) => o !== op && o.startsWith(op) && /^[A-Z]/.test(o.slice(op.length)));
+    for (const target of op === "read" ? ["get", "list"] : split.length && !operations[op] ? split : [op]) authorization[target] = grants;
   }
   // Role names as the runtime receives them (x-role): the table's headers in their written form.
   const header = (section(text, "Authorization") || "").split("\n").find((l) => /^\s*\|/.test(l));

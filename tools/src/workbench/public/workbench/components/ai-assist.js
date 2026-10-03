@@ -19,8 +19,9 @@ export function updateCurrentUserToggleLabel() {
   const toggle = document.getElementById("currentUserToggle");
   if (!toggle) return;
   const user = loadCurrentUser();
+  const bypassBadge = user.bypassAuthorization ? `<span class="user-bypass" title="Authorization bypassed (development)">bypass</span>` : "";
   if (!user.name && !user.role) {
-    toggle.innerHTML = `<span class="user-avatar user-avatar-empty" aria-hidden="true">&#128100;</span><span class="user-meta"><span class="user-name">Set user</span></span>`;
+    toggle.innerHTML = `<span class="user-avatar user-avatar-empty" aria-hidden="true">&#128100;</span><span class="user-meta"><span class="user-name">Set user</span>${bypassBadge}</span>`;
     return;
   }
   const label = user.name || user.role;
@@ -29,7 +30,7 @@ export function updateCurrentUserToggleLabel() {
   let hash = 0;
   for (const ch of label) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
   toggle.innerHTML = `<span class="user-avatar" aria-hidden="true" style="background:hsl(${hash} 55% 42%)">${escapeHtml(initials)}</span>`
-    + `<span class="user-meta"><span class="user-name">${escapeHtml(user.name || "(no name)")}</span>${user.role ? `<span class="user-role">${escapeHtml(user.role)}</span>` : ""}</span>`;
+    + `<span class="user-meta"><span class="user-name">${escapeHtml(user.name || "(no name)")}</span>${user.role ? `<span class="user-role">${escapeHtml(user.role)}</span>` : ""}${bypassBadge}</span>`;
 }
 
 let assistContext = {};
@@ -387,6 +388,8 @@ export function initCurrentUser() {
       roleSelect.innerHTML = `<option value="">—</option>${roles.map((r) => `<option ${r === user.role ? "selected" : ""}>${escapeHtml(r)}</option>`).join("")}`;
     } catch { roleSelect.innerHTML = `<option value="">—</option>`; }
     document.getElementById("currentUserName").value = user.name || "";
+    const bypass = document.getElementById("currentUserBypass");
+    if (bypass) bypass.checked = Boolean(user.bypassAuthorization);
     popover.hidden = false;
   };
   toggle.addEventListener("click", (event) => {
@@ -396,7 +399,7 @@ export function initCurrentUser() {
   });
   popover.addEventListener("click", (event) => event.stopPropagation()); // clicks inside (select, input, Save) must not bubble to the outside-click closer
   document.getElementById("currentUserSave").addEventListener("click", () => {
-    saveCurrentUser({ name: document.getElementById("currentUserName").value.trim(), role: roleSelect.value });
+    saveCurrentUser({ name: document.getElementById("currentUserName").value.trim(), role: roleSelect.value, bypassAuthorization: Boolean(document.getElementById("currentUserBypass")?.checked) });
     updateCurrentUserToggleLabel();
     closePopover();
   });

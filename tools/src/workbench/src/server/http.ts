@@ -40,6 +40,8 @@ export function sendError(res: ServerResponse, error: unknown) {
   if (res.headersSent) { res.end(); return; }
   const candidate = error instanceof Error && "status" in error ? error.status : 500;
   const status = typeof candidate === "number" && candidate >= 400 && candidate <= 599 ? candidate : 500;
+  // The client sees "Internal error"; the cause goes to the server log, never lost.
+  if (status === 500) console.error("[workbench] internal error:", error instanceof Error ? error.stack || error.message : error);
   send(res, status, { error: status === 500 ? "Internal error" : (error as Error).message });
 }
 

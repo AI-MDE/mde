@@ -2,6 +2,28 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-03 — 0.3.37 — Bypass authorization from the Workbench's user profile.
+
+The current-user popover has a "Bypass authorization (development)" switch, saved with the user. When it is on, the Workbench's requests carry `x-mde-bypass-authorization: 1` and the runtime skips its role checks, so a role the Authorization tables do not name (or no role at all) can still browse and change the data; the user button shows a "bypass" badge. The header is not in the runtime's CORS allow list, so a generated frontend on another origin cannot send it.
+
+2026-10-03 — 0.3.36 — The runtime loads an application's own seed, and reports what fails.
+
+Opening an application's live data failed with "Internal error" for every entity: its `app/data/seed.json` had been written for the application's own backend (a `_note` key, `clients` and `leave_requests` keys, `employeeId` references, lowercase states), and the runtime, reading `_note` as an entity, gave up on the whole model, with nothing in the log.
+
+- **The seed loader accepts the common variations**: keys starting with `_` and non-list values are notes and skipped; a key names its entity in any spelling (`Employee`, `employees`, `leave_requests`); a reference may be written `employeeId` or `employee_id`; an enum or state value matches its declared value whatever its case; a field the entity does not declare is dropped. A key that names no entity (a backend-only table such as `user_accounts`) is skipped with a warning.
+- **A reference type may be written `Client ref`**, as well as `Client` or `reference to Client`.
+- **An internal error is logged** on the server with its stack; the client still sees "Internal error".
+
+2026-10-03 — 0.3.35 — The runtime's API stays in the Workbench, open to a local frontend.
+
+`mde runtime` (0.3.32) is removed: a second process serving the same application would write its full `data.json` over the Workbench's, and the runtime already runs inside the Workbench. Instead, the Workbench, in execution mode, answers cross-origin requests to the runtime's API (`/model`, `/data/<entity>`, `/api/<entity>` and its operations, `/use-cases/<name>/run`) from local development origins (localhost, 127.0.0.1), including the preflight, so a generated frontend on its own development server calls it directly. `MDE_RUNTIME_ORIGINS` (comma-separated, or `*`) replaces the allowed origins. The Workbench's own API, which edits project files, is never opened to other origins.
+
+2026-10-03 — 0.3.34 — Fixes from running the checks and the runtime on a real application.
+
+- **No warning for a Markdown architecture.** The runtime warned on every start that `specs/architecture/overview.md` "is not JSON, skipping constraints", although a Markdown architecture is the Method's normal form. It is now skipped quietly (it declares no machine-checkable constraints); the warning remains for a `.json` architecture file that does not parse.
+- **Authorization for a split operation.** An Authorization row for an operation the runtime splits by target state (Close, run as `closeCompleted` and `closeCancelled`) now applies to each part.
+- **The UI check recognizes an entity named in a catalog Source** whatever its spelling (`LeaveRequest`, `Leave Request`, or `leave-request`), so a page showing it covers its Read.
+
 2026-10-03 — 0.3.33 — The runtime reads Markdown entity specs.
 
 The runtime's entity loader reads `specs/requirements/entities/*.md` with `type: entity` into its entity definitions (attributes, references, operations, states, transitions, and the authorization table, as Method 0.3.34 describes), alongside JSON definitions; an entity in both is an error. `mde runtime`, the Workbench's live data views, and use-case runs now work on applications specified the Method's way.

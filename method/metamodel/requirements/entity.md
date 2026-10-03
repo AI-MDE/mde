@@ -31,7 +31,7 @@ Attributes use `Attribute | Type | Required | Description`, optionally followed 
 
 The MDE runtime runs an entity from this spec as written (so a prototype, and the Workbench's live data, need no other definition of it). It reads:
 
-- **Attributes**: a Type of `uuid`, `string`, `text`, `number`, `integer`, `decimal`, `boolean`, `date`, or `datetime`; `enum`, with its values listed in the Description (`Full-time, Part-time, Contractor`) or as `enum(A, B)`; or another entity's name, for a reference. `id` (or the first `uuid` attribute) is the key.
+- **Attributes**: a Type of `uuid`, `string`, `text`, `number`, `integer`, `decimal`, `boolean`, `date`, or `datetime`; `enum`, with its values listed in the Description (`Full-time, Part-time, Contractor`) or as `enum(A, B)`; or another entity's name, for a reference (also written `Client ref`). `id` (or the first `uuid` attribute) is the key.
 - **Relationships**: a bullet linking the related entity's spec, then a description saying how many ("the one employee assigned", "zero or more skills"). A link to a single record becomes a reference on this entity; a "zero or more" link needs nothing, since the other side's reference implies it.
 - **Operations**: `- **Create** — …`. Read gives listing and viewing; an operation described as not permitted is left out.
 - **States**: `- **Active** — …`, the first being the initial state, held by the `enum` attribute whose values are the states.

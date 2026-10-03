@@ -1,12 +1,57 @@
 import fs from "node:fs";
 
+// Loads seed records into the store. The runtime's own form is `{ "<Entity>": [ records ] }` with
+// an optional `$patch`. A seed written for an application's own backend usually differs, so the
+// common variations are accepted rather than refused: notes (keys starting with "_", or values
+// that are not lists) are skipped; a key names its entity in any spelling ("Employee",
+// "employees", "leave_requests", "leave-requests"); a reference may be written as `<name>Id` or
+// `<name>_id`; an enum or state value matches its declared value whatever its case ("active" for
+// "Active"). A key that names no entity (a table only the application's backend has) is skipped
+// with a warning. Records are created in the seed's order, so a referenced record comes first.
+const flat = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+
+function entityFor(key, names) {
+  const k = flat(key);
+  return names.find((n) => flat(n) === k)
+    ?? names.find((n) => flat(n) + "s" === k || flat(n) + "es" === k || flat(n).replace(/y$/, "ies") === k)
+    ?? null;
+}
+
+function adapt(entity, record) {
+  const out = {};
+  for (const [field, value] of Object.entries(record)) {
+    let name = field;
+    if (!(name in entity.attributes)) {
+      const base = field.replace(/(_id|Id)$/, "");
+      if (base !== field && entity.attributes[base]?.type === "reference") name = base; // employeeId -> employee
+      else continue; // a field the entity does not declare (a backend-only column)
+    }
+    const spec = entity.attributes[name];
+    let v = value;
+    const values = spec?.values;
+    if (typeof v === "string" && Array.isArray(values) && !values.includes(v)) {
+      const match = values.find((x) => String(x).toLowerCase() === v.toLowerCase());
+      if (match) v = match;
+    }
+    out[name] = v;
+  }
+  return out;
+}
+
 export function loadSeed(store, file) {
   const seed = JSON.parse(fs.readFileSync(file, "utf8"));
-  for (const [entity, records] of Object.entries(seed)) {
-    if (entity === "$patch") continue;
-    for (const record of records) store.create(entity, record);
+  const names = [...(store.entities?.keys?.() ?? [])];
+  const skipped = [];
+  for (const [key, records] of Object.entries(seed)) {
+    if (key === "$patch" || key.startsWith("_") || !Array.isArray(records)) continue;
+    const name = entityFor(key, names);
+    if (!name) { skipped.push(key); continue; }
+    const entity = store.entities.get(name);
+    for (const record of records) store.create(name, adapt(entity, record));
   }
-  for (const [entity, patches] of Object.entries(seed.$patch ?? {})) {
-    for (const patch of patches) store.update(entity, patch.id, patch.data);
+  for (const [key, patches] of Object.entries(seed.$patch ?? {})) {
+    const name = entityFor(key, names) ?? key;
+    for (const patch of patches) store.update(name, patch.id, patch.data);
   }
+  if (skipped.length) console.warn(`[seed] skipped ${skipped.map((k) => `"${k}"`).join(", ")}: no entity of that name (${file})`);
 }

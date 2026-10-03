@@ -2,6 +2,14 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-03 — 0.3.37 — A reference type may be written `Client ref`.
+
+The [Entity](metamodel/requirements/entity.md) concept lists `Client ref` beside a bare entity name as a reference type, as specs commonly write it; the runtime reads both.
+
+2026-10-03 — 0.3.36 — A prototype's pages call the runtime through the Workbench.
+
+The [prototype](features/prototype/prototype.md) Feature's generated pages call the MDE runtime's API as the Workbench serves it for the application (`mde workbench <app>`), rather than a separate `mde runtime` process, which is removed (tools 0.3.35). A frontend on a local development server calls it directly.
+
 2026-10-03 — 0.3.35 — A prototype is usable as soon as its sample data exists.
 
 Now that the runtime runs entity specs as written, the [Prototype](targets/app/prototype.md) Target says the prototype is usable after step 2: once the sample data exists, the user tries the application live in the Workbench with no code (lists, profiles and related records, create and edit forms, state changes, use cases), and `mde runtime` serves the same as an API. Step 4, generated pages, is optional, for when the user wants the application's own look and page flow. The [prototype](features/prototype/prototype.md) Feature states the seed's form (each entity's records under its name, `id`s for referenced records, parents before children, the spec's state values), that it loads on the first run into `app/data/data.json` (delete it to reload), and that role-based behavior needs each entity's Authorization written as the table.

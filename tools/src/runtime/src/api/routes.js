@@ -56,7 +56,9 @@ export function createRoutes(ctx, designRoutes, { readBody = body } = {}) {
     entities, useCases, store,
     entityFromPath, modelObject, saveData,
   } = ctx;
-  const authorize = (req, entityName, operationName, record) => assertAuthorized(entities.get(entityName), operationName, requestRole(req), record);
+  // The Workbench's "Bypass authorization" (development) skips the role checks for its own requests.
+  // A cross-origin frontend cannot send this header: the CORS response does not allow it.
+  const authorize = (req, entityName, operationName, record) => req.headers["x-mde-bypass-authorization"] === "1" ? undefined : assertAuthorized(entities.get(entityName), operationName, requestRole(req), record);
 
   async function handleRequest(req, res) {
     try {

@@ -25,6 +25,8 @@ export function currentUserRequestHeaders() {
   const user = loadCurrentUser(), headers = {};
   if (user.name) headers["x-actor"] = user.name;
   if (user.role) headers["x-role"] = user.role;
+  // Development only: the runtime skips its role checks for these requests (see the profile popover).
+  if (user.bypassAuthorization) headers["x-mde-bypass-authorization"] = "1";
   return headers;
 }
 
