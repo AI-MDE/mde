@@ -540,8 +540,7 @@
   {
     "id": "prototype",
     "appliesWhen": [
-      "the current Goal is a prototype under the Prototyping Strategy",
-      "the application uses the prototype stack"
+      "the current Goal is a prototype under the Prototyping Strategy, shown on the MDE runtime"
     ],
     "requires": [],
     "inputs": [],
@@ -568,7 +567,7 @@
         "when": "step 3"
       },
       {
-        "output": "Page specs and UI catalog",
+        "output": "The pages: a generated frontend calling the runtime's API",
         "resolves": null,
         "path": "",
         "perEach": "",

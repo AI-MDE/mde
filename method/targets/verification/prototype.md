@@ -15,5 +15,5 @@ title: Verification — prototype
 - Were the use-case and logical data model diagrams rendered from the current requirements, shown, and confirmed before data was written?
 - Does each primary entity have a data profile and connected, fictional sample data in the runtime's JSON data, browsable from its list to a record and its related records?
 - Does the navigation diagram cover the page set, with an entry for each role?
-- Do the page specs and UI catalog render in the runtime against the JSON data, with every action naming an existing operation?
-- Was each step shown to the user and confirmed before the next began, and does the prototype contain no generated code, SQL, or migrations?
+- Was the frontend generated from the agreed page set, in the stack's frontend technology and UI profile (or plain pages when none is chosen), calling only the runtime's API, with the role sent on every request?
+- Was each step shown to the user and confirmed before the next began, and does the prototype contain no backend code, SQL, or migrations?

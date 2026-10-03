@@ -2,6 +2,16 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-03 — 0.3.33 — A prototype's pages are generated against the runtime's API.
+
+Step 4 of the [Prototype](targets/app/prototype.md) Target no longer needs page specs or a UI catalog: the AI generates the frontend from what the user agreed in steps 1 to 3 (the requirements, the data profiles, the page set and navigation), in the chosen stack's frontend technology and UI profile (a React app with Carbon for `nest-carbon`) where the stack's frontend lives, or as plain static pages in `app/prototype/` with no stack. The pages call the MDE runtime's API, served on its own port by `mde runtime <app>`, separate from the Workbench (`GET /model`, `GET /data/<entity>[/<id>]`, `POST`/`PATCH`/`DELETE /api/<entity>[/<id>]`, `POST /api/<entity>/<operation>`, `POST /use-cases/<name>/run`), sending the acting role in `x-role` and `x-actor`; a frontend on a local development server calls it directly, with the runtime's address in its configuration. There is still no backend code and no SQL. A correction about meaning goes into the Specs; one about the pages, into the generated frontend. When the next Goal is to build, the generated frontend can be carried over, its calls moved to the real API, and the page specs are written from the pages the user agreed.
+
+2026-10-03 — 0.3.32 — A prototype is a mode of the Prototyping Strategy, not a stack.
+
+The `prototype` stack added in 0.3.31 is removed. A prototype is always shown by the MDE runtime against JSON data, whatever stack the application has: steps 1 to 3 of the [Prototype](targets/app/prototype.md) Target (use cases and data model, the data with navigation, the site navigation) do not depend on the stack, and only step 4, the pages, takes the chosen stack's UI profile (its `ui:` setting), or a neutral style when no stack is chosen yet. Choosing a stack is optional during a prototype and is not a commitment to build on it.
+
+Step 4 now describes what the runtime supports today: each page spec's structure shown in the Workbench, with its interactions tried live against the data (each entity's list, profile, and forms with related records, and each use case run step by step). Rendering a page spec itself as a working page in the stack's UI profile is not yet supported, and is recorded as a limitation when the pages are shown.
+
 2026-10-03 — 0.3.31 — A prototype is shown in four visuals, on the MDE runtime against JSON data.
 
 A prototype is the application shown to the user, and corrected, before it is built. It now has its own Target, Feature, and stack:

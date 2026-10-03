@@ -17,6 +17,7 @@ import { packageRoot, workbenchRoot, resolveMdeDirectory } from '../paths.mjs';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const FRAMEWORK_DIR = packageRoot;          // framework/
 const WORKBENCH_MAIN = path.join(workbenchRoot, 'src', 'server', fs.existsSync(path.join(workbenchRoot, 'src', 'server', 'main.js')) ? 'main.js' : 'main.ts');
+const RUNTIME_SERVER = path.join(workbenchRoot, 'src', 'server', fs.existsSync(path.join(workbenchRoot, 'src', 'server', 'runtime-server.js')) ? 'runtime-server.js' : 'runtime-server.ts');
 
 function log(m) { console.log(m); }
 function isFile(p) { try { return fs.statSync(p).isFile(); } catch { return false; } }
@@ -184,8 +185,7 @@ async function cmdInitApp(opts) {
     if (!architectureResult.ok) return 1;
     architecture = architectureResult.value;
 
-    // A prototype is shown on the prototype stack (the MDE runtime against JSON data) unless the user picks another.
-    const stackResult = await pickFromCatalog('stack', 'mde/method/stacks/', stacks, opts.stack, opts.nonInteractive, 'Decide later', strategy?.id === 'prototype' ? 'prototype' : null);
+    const stackResult = await pickFromCatalog('stack', 'mde/method/stacks/', stacks, opts.stack, opts.nonInteractive, 'Decide later');
     if (!stackResult.ok) return 1;
     stack = stackResult.value;
 
@@ -324,6 +324,22 @@ async function cmdStartWorkbench(opts) {
   return 0;
 }
 
+// The MDE runtime on its own port, separate from the Workbench: only its API, for one application.
+async function cmdStartRuntime(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  if (!isFile(path.join(project, 'mde.json'))) throw new Error(`no mde.json in ${project} — this is not an MDE application`);
+  const envFile = path.join(project, '.env');
+  if (isFile(envFile)) process.loadEnvFile(envFile);
+  const port = Number(opts.port || process.env.MDE_RUNTIME_PORT || 3092);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be an integer from 1 to 65535');
+  const host = opts.host || process.env.MDE_RUNTIME_HOST || '127.0.0.1';
+  const { startRuntime } = await import(pathToFileURL(RUNTIME_SERVER).href);
+  const runtime = await startRuntime({ project, port, host, origins: opts.origins });
+  log(`Runtime: project=${project}, ${runtime.url} (persistence: ${runtime.ctx.persistence}); cross-origin from ${opts.origins.length ? opts.origins.join(', ') : 'localhost development origins'}`);
+  log('  GET /model · GET /data/<entity>[/<id>] · POST|PATCH|DELETE /api/<entity>[/<id>] · POST /api/<entity>/<operation> · POST /use-cases/<name>/run');
+  return new Promise(() => {}); // keep serving until the process is stopped
+}
+
 // --- arg parsing + entry -------------------------------------------------------------------
 
 function helpText() {
@@ -338,6 +354,7 @@ Usage:
   mde verify [project]
   mde render-diagrams [project] [--check]
   mde workbench [project] [--port <n>] [--host <h>] [--mode <knowledge|execution>]
+  mde runtime [project] [--port <n>] [--host <h>] [--origin <url>]...
   mde --version
 
 init creates mde.json, initial Specs, a Work Goal, the application's own copy of the Method, and
@@ -355,6 +372,7 @@ guides in app/docs/), and the open findings from work/current/findings.md.
 render-diagrams renders every Graphviz .dot diagram to .svg beside it (native Graphviz if
 installed, otherwise the bundled WASM build); --check only reports missing or stale SVGs.
 workbench launches the initiative's UI; an uninitialized folder opens the setup wizard.
+runtime serves the MDE runtime's API for one application on its own port (default 3092, on 127.0.0.1), separate from the Workbench: the model, entity data and operations, and use cases, against its JSON data. A frontend on a local development server may call it directly; --origin allows other origins (repeatable, or * for any).
 --mode knowledge opens Specs and Workbench editing without application persistence or CRUD execution. The default is execution, which loads its runtime plugin only when requested.
 
 --stack selects one of:
@@ -371,9 +389,9 @@ ${architectures.length ? architectures.map((a) => `  ${a.id}${a.default ? ' (rec
 export function parseArgs(argv) {
   const [command, ...raw] = argv;
   const rest = raw.flatMap(arg => arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg]);
-  const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode']);
+  const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode', '--origin']);
   for (let i = 0; i < rest.length; i++) if (valueFlags.has(rest[i]) && (!rest[i + 1] || rest[i + 1].startsWith('--'))) throw new Error(`${rest[i]} requires a value`);
-  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, noCommit: false, check: false, port: null, host: null, mode: null };
+  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, noCommit: false, check: false, port: null, host: null, mode: null, origins: [] };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--stack') opts.stack = rest[++i] ?? null;
@@ -386,6 +404,7 @@ export function parseArgs(argv) {
     else if (a === '--check') opts.check = true;
     else if (a === '--port') opts.port = rest[++i] ?? null;
     else if (a === '--host') opts.host = rest[++i] ?? null;
+    else if (a === '--origin') opts.origins.push(rest[++i]);
     else if (a === '--mode') {
       opts.mode = rest[++i] ?? null;
       if (!['knowledge', 'execution'].includes(opts.mode)) throw new Error('--mode must be knowledge or execution');
@@ -411,6 +430,7 @@ export async function main(argv) {
     case 'verify': return await cmdVerify(opts);
     case 'render-diagrams': return await cmdRenderDiagrams(opts);
     case 'workbench': return await cmdStartWorkbench(opts);
+    case 'runtime': return await cmdStartRuntime(opts);
     default:
       process.stderr.write(`ERROR: unknown command: ${opts.command}\n${helpText()}`);
       return 2;

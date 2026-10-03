@@ -3,8 +3,7 @@ type: target
 id: prototype
 title: Prototype
 applies_when:
-  - the current Goal is a prototype under the Prototyping Strategy
-  - the application uses the prototype stack
+  - the current Goal is a prototype under the Prototyping Strategy, shown on the MDE runtime
 ---
 
 # Prototype
@@ -16,7 +15,7 @@ applies_when:
 
 ## Purpose
 
-What a good prototype looks like, and how to check it: the application shown before it is built, in four visuals the user can correct (use cases and the logical data model, the data with its navigation, the site navigation, and the web pages), each produced by the MDE runtime from the Specs and JSON data, with no SQL and no generated code.
+What a good prototype looks like, and how to check it: the application shown before it is built, in four visuals the user can correct (use cases and the logical data model, the data with its navigation, the site navigation, and the web pages), on the MDE runtime against JSON data: the pages are generated against the runtime's API, with no backend code and no SQL.
 
 It governs: the requirements and design Specs the prototype shows, the runtime's JSON data, and the diagrams under `docs/diagrams/`.
 
@@ -27,7 +26,7 @@ It governs: the requirements and design Specs the prototype shows, the runtime's
 | Use-case and logical data model diagrams | `docs/diagrams/use-cases.md`, `docs/diagrams/erd.md` | step 1 |
 | Primary entities' data profiles and sample data | the entity specs, and the runtime's JSON data (`app/data/seed.json`) | step 2 |
 | Page set and navigation diagram | `docs/diagrams/navigation.md` | step 3 |
-| Page specs and UI catalog | `specs/design/pages/`, `specs/design/ui-catalog.md` | step 4 |
+| The pages: a generated frontend calling the runtime's API | where the stack's frontend lives (for example `app/frontend/`), or `app/prototype/` with no stack | step 4 |
 
 ## Composed behavior
 
@@ -38,9 +37,19 @@ The prototype is built in four steps, in this order. Each step is shown to the u
 1. **Use cases and the logical data model.** From the conceptual requirements, render the [use-case diagram](../../metamodel/requirements/use-case-diagram.md) (`docs/diagrams/use-cases.md`) and the [logical data model diagram](../../metamodel/requirements/logical-data-model-diagram.md) (`docs/diagrams/erd.md`) with `mde render-diagrams`. The question for the user: are these the right actors, goals, things, and relationships?
 2. **The data, with navigation.** Name the primary entities: the ones the business is about, where a user starts. For each, give a data profile: what identifies a record to people (its display label), its main attributes, its states, and the related entities it leads to. Write sample data for them in the runtime's JSON data (`app/data/seed.json`): a small, connected, fictional set with realistic labels and the states and relationships the model supports. The user browses it in the Workbench's live data view: a primary entity's list, one record's profile, and from there its related records. The question: is this the right information, and does it hang together?
 3. **The site navigation.** From the use cases and the primary entities, propose the page set (one line per page: its purpose, its main entity, the roles that use it) and draw the [navigation diagram](../../metamodel/design/navigation-diagram.md) (`docs/diagrams/navigation.md`). The question: can each role get from where it starts to what it needs?
-4. **The web pages.** Write the [page specs](../../metamodel/design/page.md) and the [UI catalog](../../metamodel/design/ui-catalog.md): pattern, panels and their sources, actions naming the operations they invoke (`` `entity.op` ``), and navigation. The MDE runtime renders the pages live in the Workbench against the same JSON data, so the user tries them: lists, profiles, forms, and the use cases they carry out. The question: is this the right interaction?
+4. **The web pages.** Generate the frontend directly from what the user has agreed: the requirements, the data profiles, and the page set and navigation of step 3. No page specs or UI catalog are written for a prototype; the pages are the design the user tries. Write them in the chosen stack's frontend technology and UI profile (a React app with Carbon for `nest-carbon`), where the stack's frontend lives in the App area (for example `app/frontend/`), so they can be carried into the build; with no stack chosen yet, plain static pages in `app/prototype/` with a neutral style. The pages call the MDE runtime's API, served on its own port, separate from the Workbench (`mde runtime <app>`, by default `http://127.0.0.1:3092`), not a backend of their own:
 
-Everything the prototype shows comes from the Specs and the JSON data. Change a Spec or the data, and the runtime shows the change; do not write frontend or backend code, SQL, or migrations for the prototype. When something cannot be shown by the runtime, say so and record it as a limitation; do not work around it with code.
+   | Request | Does |
+   |---|---|
+   | `GET /model` | the entities, their attributes, relationships, and operations |
+   | `GET /data/<entity>`, `GET /data/<entity>/<id>` | a list, or one record, with display labels for its related records |
+   | `POST /api/<entity>`, `PATCH /api/<entity>/<id>`, `DELETE /api/<entity>/<id>` | create, update, delete |
+   | `POST /api/<entity>/<operation>` | a domain operation (submit, approve, …), with the record's `id` in the body |
+   | `POST /use-cases/<name>/run` | run a use case |
+
+   Each request sends `x-role` and `x-actor` for the role the user is acting as (a simple chooser in the page header), and the runtime enforces that role's permissions. The runtime accepts calls from local development origins, so a frontend on its own development server (a Vite app on `localhost:5173`) calls it directly; its address is configuration (for example `VITE_RUNTIME_URL`), never hard-coded. The user tries the pages against the same JSON data as step 2. The question: is this the right interaction?
+
+Everything behind the pages comes from the Specs and the JSON data: a correction about meaning (an attribute, a relationship, a rule, who may do what) goes into the Specs, and the runtime shows it; a correction about the pages goes into the generated frontend. Write no backend code, SQL, or migrations for a prototype. When the runtime cannot do something the pages need, say so and record it as a limitation; do not work around it with backend code.
 
 ## Validation checks
 

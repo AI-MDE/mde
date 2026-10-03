@@ -2,6 +2,14 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-03 — 0.3.32 — `mde runtime` serves the runtime on its own port.
+
+`mde runtime [app] [--port <n>] [--host <h>] [--origin <url>]...` runs the MDE runtime for one application on its own port (default 3092, on 127.0.0.1), separate from the Workbench: only the runtime's API (`/model`, `/data/<entity>`, `/api/<entity>` and its operations, `/use-cases/<name>/run`, with the role in `x-role` and `x-actor`), against the application's JSON data, with no Workbench pages or editing routes. It answers cross-origin requests from local development origins (localhost, 127.0.0.1), so a generated frontend on its own development server, such as a prototype's React app, calls it directly; `--origin` names other allowed origins instead (repeatable, or `*`).
+
+2026-10-03 — 0.3.31 — `mde init` no longer suggests a prototype stack.
+
+There is no prototype stack any more (Method 0.3.32): a prototype is shown by the MDE runtime whatever the stack, so `mde init` makes no stack suggestion for the Prototype Strategy, and the stack can be left for later.
+
 2026-10-03 — 0.3.30 — The prototype stack is suggested; the Workbench no longer flickers on refresh; Codex in AI Assist can build on Windows.
 
 - **`mde init`** offers the new prototype stack (the MDE runtime against JSON data) as the suggested stack when the Prototype Strategy is chosen; any other stack can still be picked.

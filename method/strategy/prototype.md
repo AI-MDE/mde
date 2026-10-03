@@ -1,6 +1,6 @@
 ---
 title: Prototype
-description: Show the application before building it: use cases and data model, data, navigation, and pages, live on the MDE runtime against JSON data. Evidence is optional.
+description: Show the application before building it: use cases and data model, data, navigation, and pages, on the MDE runtime against JSON data. Evidence is optional.
 order: 1
 ---
 
@@ -10,14 +10,16 @@ Use this Strategy when the current Goal is to discover, demonstrate, or refine a
 
 ## How a prototype is made
 
-By default a prototype uses the [prototype stack](../stacks/prototype.yaml): the MDE runtime, in the Workbench, against JSON data, with no SQL and no generated code. It follows the [Prototype](../targets/app/prototype.md) Target, which this Strategy always applies, in four steps, each shown to the user and corrected before the next:
+By default a prototype runs on the MDE runtime, in the Workbench, against JSON data, with no backend code and no SQL. It follows the [Prototype](../targets/app/prototype.md) Target, which this Strategy always applies, in four steps, each shown to the user and corrected before the next:
 
 1. **Use cases and the logical data model**, as diagrams.
 2. **The data, with navigation**: the primary entities, each with a data profile and connected sample data the user browses, from a list to a record to its related records.
 3. **The site navigation**: the page set and the navigation diagram.
-4. **The web pages**, rendered live by the runtime from the page specs against the same data.
+4. **The web pages**: a frontend the AI generates from the agreed page set, in the chosen stack's frontend technology (for example a React app), calling the runtime's API against the same data.
 
-Everything shown comes from the Specs and the JSON data; a correction is made there, and the runtime shows it.
+Everything behind the pages comes from the Specs and the JSON data; a correction about meaning is made there, and a correction about the pages in the generated frontend.
+
+Choosing a stack is optional during a prototype. Steps 1 to 3 do not depend on it; for step 4 the pages are written in the chosen stack's frontend technology and UI profile (for example React with Carbon), or as plain pages with a neutral style when none is chosen yet. With a stack chosen, the generated frontend can be carried into the build, its calls moved from the runtime's API to the real one.
 
 When the user chooses a full stack instead (for example to try the real technology), the prototype is built as the application itself; see [On a full stack](#on-a-full-stack).
 
@@ -47,10 +49,10 @@ When the user chooses a full stack (for example `nest-carbon`), the prototype is
 
 ## Targets and verification
 
-This Strategy always applies the [Prototype](../targets/app/prototype.md) Target on the prototype stack, and the runnable baseline on a full stack. No other Target is selected or enforced by default, even if the stack lists candidates; consult one only when the user requests it or when it helps the immediate work, without silently activating all its Outputs or Checks.
+This Strategy always applies the [Prototype](../targets/app/prototype.md) Target on the MDE runtime, and the runnable baseline when the prototype is built on a full stack. No other Target is selected or enforced by default, even if the stack lists candidates; consult one only when the user requests it or when it helps the immediate work, without silently activating all its Outputs or Checks.
 
 No `mde verify` run, Evidence Package, coverage report, or release gate is required for this Goal. Useful informal checks are welcome. State what was actually tried, and never label the prototype or an unrun check as verified.
 
 ## Completing the Goal
 
-Demonstrate the result (on the prototype stack, the four steps in the Workbench; on a full stack, the running application) and ask the user to judge whether it meets the Prototype Goal. Record that decision and material limitations in Work. If the next Goal is to build the application, select the [Guided](guided.md) or [Controlled](controlled.md) Strategy explicitly: the prototype's Specs (requirements, data profiles, page set, page specs) carry over as the starting point, but they are not automatically approved Specs, and nothing the prototype showed is verified Evidence.
+Demonstrate the result (on the runtime, the four steps in the Workbench; on a full stack, the running application) and ask the user to judge whether it meets the Prototype Goal. Record that decision and material limitations in Work. If the next Goal is to build the application, select the [Guided](guided.md) or [Controlled](controlled.md) Strategy explicitly: the prototype's Specs (requirements, data profiles, page set) and its pages carry over as the starting point, the page specs being written from the pages the user agreed, but they are not automatically approved Specs, and nothing the prototype showed is verified Evidence.
