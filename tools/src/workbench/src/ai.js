@@ -176,10 +176,8 @@ export function runCliStream({ requestId, bin, args, promptText, label, cwd, env
 }
 
 // Codex CLI, alongside claudePrint above — same "shell out to the CLI already authenticated on
-// this machine" reasoning, no API key configured here either. -s read-only rather than
-// claudePrint's --dangerously-skip-permissions: this is a Q&A assistant, not a code-editing
-// agent, so it should never be able to write files or run shell commands with side effects
-// regardless of what a prompt asks. --output-last-message writes just the model's final answer
+// this machine" reasoning, no API key configured here either. The execution policy below lets
+// AI Assist carry out requested edits and builds. --output-last-message writes the final answer
 // to a temp file, sidestepping exec's own banner/session-id/token-count noise on stdout, which
 // has no equivalent "just the answer" flag of its own.
 let codexBin;
@@ -196,32 +194,43 @@ function resolveCodexBin() {
   return codexBin;
 }
 
-// On Windows codex enforces -s read-only through its own sandbox. The "elevated" variant (which
-// ~/.codex/config.toml may select via [windows] sandbox = "elevated") needs a helper setup that
-// fails when spawned from a non-interactive server process ("helper_unknown_error: setup refresh
-// had errors"), so every tool call — even reading a file — fails and codex answers blind. The
-// "unelevated" sandbox still enforces read-only and works here. MDEX_CODEX_WINDOWS_SANDBOX
-// overrides the choice; set it to "config" to keep whatever config.toml says.
-function codexSandboxArgs() {
-  if (process.platform !== "win32") return [];
-  const choice = process.env.MDEX_CODEX_WINDOWS_SANDBOX || "unelevated";
-  return choice === "config" ? [] : ["-c", `windows.sandbox="${choice}"`];
+// Windows' unelevated sandbox can reject build subprocesses (cmd.exe/esbuild) with EPERM;
+// the elevated helper also requires setup unavailable to some server launches. This local
+// development assistant therefore defaults to full access on Windows. Operators can explicitly
+// select workspace-write/read-only with MDEX_CODEX_SANDBOX_MODE to retain the sandbox boundary.
+function codexSandboxArgs(platform, env) {
+  const mode = env.MDEX_CODEX_SANDBOX_MODE || (platform === "win32" ? "danger-full-access" : "workspace-write");
+  if (!["read-only", "workspace-write", "danger-full-access"].includes(mode)) {
+    throw new Error(`Invalid MDEX_CODEX_SANDBOX_MODE: ${mode}`);
+  }
+  // AI Assist has no interactive approval channel. Explicit config overrides work on resume
+  // too, unlike exec's -s flag. Never mix the Windows sandbox helper with full-access mode.
+  const args = ["-c", `sandbox_mode="${mode}"`, "-c", 'approval_policy="never"'];
+  if (platform === "win32" && mode !== "danger-full-access") {
+    const choice = env.MDEX_CODEX_WINDOWS_SANDBOX || "unelevated";
+    if (!["config", "unelevated", "elevated"].includes(choice)) {
+      throw new Error(`Invalid MDEX_CODEX_WINDOWS_SANDBOX: ${choice}`);
+    }
+    if (choice !== "config") args.push("-c", `windows.sandbox="${choice}"`);
+  }
+  return args;
 }
 
 // sessionId is the codex "thread id" from a prior call's {"type":"thread.started",...} event.
-// First call: `codex exec --json ...` (no -s here — resume doesn't accept -s, so the sandbox
-// mode is fixed for the whole conversation at start time; read-only is still the right default
-// for this Q&A assistant). Later calls: `codex exec resume <thread_id> ...`, which inherits the
-// original session's sandbox and needs no -s of its own (confirmed via --help: -s is rejected).
+// Explicitly set sandbox_mode on every turn, including resumed threads that may have started
+// read-only. `exec resume` accepts -c config overrides but does not accept the -s flag.
+export function codexExecArgs(sessionId, { platform = process.platform, env = process.env } = {}) {
+  return ["exec", ...(sessionId ? ["resume", sessionId] : []),
+    ...codexSandboxArgs(platform, env), "--json"];
+}
+
 // cwd is the application's own folder (see askAI/askAIStream), so the agent's relative paths —
 // and what "this app" means to it — resolve against the app, not wherever the server was started.
 export function codexPrint(promptText, sessionId, requestId = randomUUID(), cwd, model) {
   const bin = resolveCodexBin();
   if (!bin) throw serviceUnavailable("The codex CLI was not found on PATH.");
   const outFile = join(tmpdir(), `mdex-codex-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`);
-  const args = sessionId
-    ? ["exec", "resume", sessionId, ...codexSandboxArgs(), "--json", "--output-last-message", outFile]
-    : ["exec", "-s", "workspace-write", ...codexSandboxArgs(), "--json", "--output-last-message", outFile];
+  const args = [...codexExecArgs(sessionId), "--output-last-message", outFile];
   if (model) args.push("-m", model);
   args.push("-");
   return runCli({ requestId, bin, args, promptText, label: "codex", cwd }, (code, out, err, resolve, reject) => {
@@ -248,8 +257,8 @@ export function codexPrint(promptText, sessionId, requestId = randomUUID(), cwd,
 // callers that also want the assembled whole (askAIStream uses the accumulated text instead, in
 // case an event shape isn't recognized and a chunk is missed).
 // Parses one line of `codex exec --json` output into { delta, threadId } (either may be
-// undefined/null when the line carries neither, e.g. a "reasoning" or "command" item, which this
-// read-only Q&A assistant never expects to see used but should not crash on). Exported standalone
+// undefined/null when the line carries neither, e.g. a "reasoning" or "command" item).
+// Exported standalone
 // so its behavior against real/representative codex event shapes is unit-testable without
 // spawning a real codex process.
 export function parseCodexStreamLine(line) {
@@ -257,8 +266,7 @@ export function parseCodexStreamLine(line) {
   try { event = JSON.parse(line); } catch { return {}; } // not a JSON line (e.g. a warning) — ignore
   if (event.type === "thread.started" && event.thread_id) return { threadId: event.thread_id };
   // codex exec --json's streaming delta shape for the agent's own visible reply text — other
-  // item types (reasoning, command execution, etc.) are not relevant to this Q&A assistant,
-  // which only ever runs read-only with no tool-use expected.
+  // item types (reasoning, command execution, etc.) are handled by the activity parser.
   const delta = event.item?.type === "agent_message" ? event.item.text
     : event.delta?.type === "agent_message" ? event.delta.text
     : null;
@@ -347,9 +355,7 @@ export function parseCodexActivity(line, cwd) {
 export function codexPrintStream(promptText, sessionId, requestId = randomUUID(), cwd, onChunk, onActivity = (_activity) => {}, model) {
   const bin = resolveCodexBin();
   if (!bin) throw serviceUnavailable("The codex CLI was not found on PATH.");
-  const args = sessionId
-    ? ["exec", "resume", sessionId, ...codexSandboxArgs(), "--json"]
-    : ["exec", "-s", "workspace-write", ...codexSandboxArgs(), "--json"];
+  const args = codexExecArgs(sessionId);
   if (model) args.push("-m", model);
   args.push("-");
   let threadId = sessionId || null;

@@ -17,6 +17,7 @@ title: Verification — ui-design
 ### UI catalog  `[feature: ui-catalog]`
 
 - Does the UI catalog list one row per panel, each matching a panel in its page's composition?
+- Does the UI catalog name each page by its page id, give every page spec its rows, and give each route to one page (`mde verify`, UI row)?
 
 ### Actions and their target  `[feature: ui-design-actions-and-their-target]`
 
@@ -33,6 +34,10 @@ title: Verification — ui-design
 - Does each page capture its structure at the depth its scope needs? With composition: does each canvas have a valid type and real panels, and each panel a resolvable source, type, purpose, placement, and services?
 - Does every in-scope entity have a Maintenance panel, does each page maintain only its subject, and do Reference panels reach the target's own Maintenance page?
 - Does the built page match its spec and pattern, with real states, and no create, edit, or delete controls for an entity it only references?
+
+### Operation coverage  `[feature: ui-design-operation-coverage]`
+
+- Does every action that changes or fetches data name its `entity.op`, and is every permitted entity operation offered on a page or listed under the UI catalog's "Operations without a page" (`mde verify`, UI row)?
 
 ### UI page patterns (bounded-first composition)  `[feature: ui-patterns]`
 

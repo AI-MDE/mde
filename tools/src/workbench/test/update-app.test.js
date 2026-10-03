@@ -302,7 +302,7 @@ test("when two old files share a moved file's id, the move is matched to the one
   writeInstall(install, "1.1.0", { "architecture.md": null, "metamodel/architecture.md": null, "metamodel/architecture/README.md": "---\ntype: concept-type\n---\n# Architecture\n" });
   const result = updateApp({ project, frameworkDir: install });
   assert.deepEqual(result.plan.moved, [{ from: "metamodel/architecture.md", to: "metamodel/architecture/README.md" }]);
-  assert.deepEqual(result.plan.removedUpstream, ["architecture.md"], "the unrelated file is reported, not treated as the move");
+  assert.deepEqual(result.plan.retired, ["architecture.md"], "the unrelated file is not treated as the move: MDE no longer ships it and it is unchanged, so it is removed");
 });
 
 test("a file deleted here stays deleted while MDE ships the same content, and comes back when MDE changes it", () => {
@@ -339,15 +339,19 @@ test("Targets are synced again: changed, added, and removed like any Method file
   assert.equal(read(project, "method", "targets", "app", "y.md"), "# Y\nv2\n");
 });
 
-test("compiled Target views MDE no longer ships are removed when unchanged, kept and reported when changed", () => {
-  const { install, project } = setup({ extra: { "targets/verification/x.md": "# X\n", "targets/verification/mine.md": "# Mine\n" } });
-  fs.writeFileSync(path.join(project, "method", "targets", "verification", "mine.md"), "# Mine, edited here\n");
-  writeInstall(install, "1.1.0", { "targets/verification/x.md": null, "targets/verification/mine.md": null });
+test("a Method file MDE no longer ships is removed when unchanged, kept and reported when changed, and an application's own file is left alone", () => {
+  const { install, project } = setup({ extra: { "features/architecture/x.md": "# X\n", "features/architecture/mine.md": "# Mine\n", "targets/verification/v.md": "# V\n" } });
+  fs.writeFileSync(path.join(project, "method", "features", "architecture", "mine.md"), "# Mine, edited here\r\n");
+  fs.writeFileSync(path.join(project, "method", "features", "architecture", "own.md"), "# The application's own\n");
+  // Line endings alone are not a change.
+  fs.writeFileSync(path.join(project, "method", "targets", "verification", "v.md"), "# V\r\n");
+  writeInstall(install, "1.1.0", { "features/architecture/x.md": null, "features/architecture/mine.md": null, "targets/verification/v.md": null });
   const result = updateApp({ project, frameworkDir: install });
-  assert.deepEqual(result.plan.retired.sort(), ["targets/verification/x.md"]);
-  assert.ok(result.plan.removedUpstream.includes("targets/verification/mine.md"), "a changed file is kept and reported");
-  assert.ok(!exists(project, "method", "targets", "verification", "x.md"), "unchanged retired files are gone");
-  assert.equal(read(project, "method", "targets", "verification", "mine.md"), "# Mine, edited here\n");
+  assert.deepEqual(result.plan.retired.sort(), ["features/architecture/x.md", "targets/verification/v.md"]);
+  assert.deepEqual(result.plan.removedUpstream, ["features/architecture/mine.md"], "a changed file is kept and reported");
+  assert.ok(!exists(project, "method", "features", "architecture", "x.md") && !exists(project, "method", "targets", "verification"), "unchanged files are gone, with the folders they emptied");
+  assert.equal(read(project, "method", "features", "architecture", "mine.md"), "# Mine, edited here\r\n");
+  assert.equal(read(project, "method", "features", "architecture", "own.md"), "# The application's own\n", "a file MDE never shipped is the application's own");
 });
 
 test("Features sync like any other Method folder: they are the source the Targets are compiled from", () => {

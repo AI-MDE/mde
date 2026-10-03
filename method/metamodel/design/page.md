@@ -27,6 +27,12 @@ One file per page: `specs/design/pages/<page>.md`. Every page appears in the [UI
 - Semantic Bindings
 - Composition, when the page coordinates several views
 
+A page's references are written so a tool can follow them (`mde verify` checks them):
+
+- **Users** link the [Role](../requirements/role.md) specs of the roles that use the page.
+- **Actions**: an action that changes or fetches data names the entity operation it invokes as `` `entity.op` ``: the entity's file name, then the operation's name from its Operations list, lower-cased and hyphenated (`` `employee.create` ``, `` `employee.deactivate` ``). An action that only navigates links the page it opens.
+- **Navigation** links the page specs it leads to.
+
 ## Page patterns
 
 Proven page shapes a page names as its pattern:

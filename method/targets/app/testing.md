@@ -45,7 +45,7 @@ It governs: The test suites, their scenarios and adapters, and their captured ou
 
 ### Behavior scenario traceability  `[feature: gherkin-traceability]`
 
-- Write use-case, business-rule, and acceptance scenarios as readable Gherkin `.feature` files run by Cucumber, unless the project adopted an equivalent (recorded, with equivalent evidence). Tag each scenario with the spec it proves (for example `@assign-employee-to-project`, `@allocation-cap`), so test coverage can be derived from the reports.
+- Write use-case, business-rule, and acceptance scenarios as readable Gherkin `.feature` files run by Cucumber, unless the project adopted an equivalent (recorded, with equivalent evidence). Tag each scenario with the spec it proves (for example `@assign-employee-to-project`, `@allocation-cap`), and a scenario that performs an entity operation with that operation (`@employee.create`), so test coverage can be derived from the reports and `mde verify` can tie each operation a page offers to its scenario.
 
 - The same operation set that has endpoints ([API](../../features/api/capability-api-boundary.md)) has scenarios.
 

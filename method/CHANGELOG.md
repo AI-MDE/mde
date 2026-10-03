@@ -2,6 +2,15 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.30 — Page specs and the UI catalog are written so they can be checked.
+
+Page specs and the UI catalog restated what other layers define, and nothing tied them together: UI had the weakest verification. Their references now follow formats a tool can check (`mde verify`'s UI row):
+
+- A [Page](metamodel/design/page.md)'s Users link the role specs; an action that changes or fetches data names the entity operation it invokes as `` `entity.op` `` (`` `employee.create` ``), an action that only navigates links the page it opens; Navigation links page specs.
+- The [UI catalog](metamodel/design/ui-catalog.md)'s Page column is the page id (the spec's file name), a route belongs to one page, and operations deliberately without a page are listed under `## Operations without a page` with the reason.
+- A scenario that performs an entity operation is tagged with it (`@employee.create`, the `gherkin-traceability` Feature), so each operation a page offers is tied to its test.
+- The `ui-catalog` and UI design `operation-coverage` Features check these; the Evidence Package has a UI row.
+
 2026-10-02 — 0.3.29 — A prototype is agreed before it is built, and it starts on its own.
 
 A new application under the Prototyping Strategy was generated with no stop for the user, without design, and handed over with instructions to create its database by hand; `mde:start` then failed.

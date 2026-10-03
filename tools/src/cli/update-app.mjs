@@ -47,13 +47,6 @@ const write = (file, contents) => { fs.mkdirSync(path.dirname(file), { recursive
 export const EXCLUDED_FROM_UPDATE = [];
 const isExcluded = (rel) => EXCLUDED_FROM_UPDATE.some((prefix) => rel.startsWith(prefix));
 
-// Folders whose files MDE compiles (method/scripts/compile-targets.mjs writes the Targets' phase
-// views there). A file in one that MDE no longer ships, such as the view of a renamed Target, is
-// removed when the application never changed it; a changed one, or one with no baseline to tell,
-// is kept and reported. (features/ is not here: Features are the source, and sync like any other
-// Method folder.)
-export const RETIRED_FOLDERS = ['targets/generate/', 'targets/verification/', 'targets/audit/'];
-const isRetired = (rel) => RETIRED_FOLDERS.some((prefix) => rel.startsWith(prefix));
 
 /**
  * Classifies every Method file. `baseline` is readBaseline() of the application's copy (or null).
@@ -85,18 +78,6 @@ export function planMethodUpdate(localDir, canonicalDir, baseline) {
     else plan.conflicts.push(rel);
   }
   for (const rel of local) if (!upstream.has(rel) && base && rel in base) plan.removedUpstream.push(rel);
-  // A retired folder's files: removed when unchanged since the baseline, otherwise reported.
-  plan.retired = [];
-  for (const rel of local) {
-    if (upstream.has(rel) || !isRetired(rel)) continue;
-    const unchanged = base?.[rel] !== undefined && hashFile(toFsPath(localDir, rel)) === base[rel];
-    if (unchanged) {
-      plan.retired.push(rel);
-      const r = plan.removedUpstream.indexOf(rel);
-      if (r >= 0) plan.removedUpstream.splice(r, 1);
-    } else if (!plan.removedUpstream.includes(rel)) plan.removedUpstream.push(rel);
-  }
-
   // Moves: a definition gone from one path that reappears at exactly one new upstream path with the
   // same type id (e.g. metamodel/entity.md -> metamodel/requirements/entity.md). Without this, the
   // application would keep the old file and gain the new one: two definitions of the same type.
@@ -137,6 +118,11 @@ export function planMethodUpdate(localDir, canonicalDir, baseline) {
     const from = closest(to, gone.get(id));
     if (from) pair(from, to);
   }
+  // A file MDE no longer ships, and did not move: it is MDE's own copy, so it is removed when the
+  // application never changed it since the baseline. A changed one is kept and reported; a file
+  // with no baseline entry is the application's own and is left alone.
+  plan.retired = plan.removedUpstream.filter((rel) => hashFile(toFsPath(localDir, rel)) === base[rel]);
+  plan.removedUpstream = plan.removedUpstream.filter((rel) => !plan.retired.includes(rel));
   return plan;
 }
 
@@ -286,7 +272,7 @@ function reportMarkdown({ from, to, stamp, plan, relUpstreamDir, methodRel }) {
       'MDE has not changed these. They are local improvements; port any worth sharing to the MDE source Method.', '',
       list(plan.localOnly), '');
   }
-  if (plan.removedUpstream.length) lines.push('## Removed upstream', '', 'MDE no longer ships these; they were left in place.', '', list(plan.removedUpstream), '');
+  if (plan.removedUpstream.length) lines.push('## Removed upstream', '', 'MDE no longer ships these, but they were changed here, so they were left in place: delete them, or keep them as your own.', '', list(plan.removedUpstream), '');
   if (plan.removedLocally.length) lines.push('## Removed here', '', 'These were deleted from this application\'s Method and were not restored.', '', list(plan.removedLocally), '');
   if (plan.restored.length) lines.push('## Restored', '', 'These were deleted from this application\'s Method, but MDE has changed them since, so the new version was added. Delete them again if this application does not want them.', '', list(plan.restored), '');
   lines.push('## What to do', '',
@@ -374,7 +360,8 @@ export function updateApp({ project, frameworkDir, dryRun = false, commit = true
   }
   for (const { from } of plan.moved) { fs.rmSync(toFsPath(methodDir, from)); touch(`${methodRel}/${from}`); }
   for (const rel of plan.retired) { fs.rmSync(toFsPath(methodDir, rel)); touch(`${methodRel}/${rel}`); }
-  for (const folder of RETIRED_FOLDERS) removeEmptyDirs(toFsPath(methodDir, folder));
+  // Folders the removals emptied go too (up to, not including, the Method folder).
+  for (const dir of new Set(plan.retired.map((rel) => rel.split('/')[0]))) removeEmptyDirs(toFsPath(methodDir, dir));
 
   // The baseline records, per file, what the application's copy was last known to match.
   const upstreamFiles = new Set(listMethodFiles(canonicalDir).filter((rel) => !isExcluded(rel)));

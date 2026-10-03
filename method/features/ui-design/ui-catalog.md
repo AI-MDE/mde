@@ -27,6 +27,7 @@ One row per panel, never one per page: a page with three panels is three rows, i
 ## Checks
 
 - Does the UI catalog list one row per panel, each matching a panel in its page's composition?
+- Does the UI catalog name each page by its page id, give every page spec its rows, and give each route to one page (`mde verify`, UI row)?
 
 ## Detail
 

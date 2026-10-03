@@ -2,6 +2,21 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.29 — `mde update-app` removes Method files MDE no longer ships, when unchanged.
+
+A Method file MDE stopped shipping was always left in place and listed under "needs your attention", even when the application had never changed it, as with the seven Features removed in Method 0.3.27. The application's Method copy is MDE's, so such a file is now removed (with any folder it leaves empty) when it matches the baseline, line endings aside. One the application changed is still kept and reported, with what to do; a file MDE never shipped is the application's own and is left alone. This replaces the special list of compiled folders, which had the rule only for them.
+
+2026-10-02 — 0.3.28 — `mde verify` checks the UI specs against the operations and the tests.
+
+A new UI check, with its own row in the Evidence Package and a report in `evidence/ui/report.md`, ties page specs, the UI catalog, the entities' operations, and the test scenarios together:
+
+- **Pages**: every page has Users linking role specs; every link in Users, Actions, and Navigation leads to an existing spec; every `` `entity.op` `` an action names is an operation in that entity's Operations list.
+- **UI catalog**: every row names a page by its id, every page has rows, and no route belongs to two pages.
+- **Operation coverage**: every entity operation that is not prohibited is offered by a page action, or listed under "Operations without a page"; a page whose catalog panel shows an entity covers its Read.
+- **Tests**: every operation a page offers has a scenario tagged `@entity.op` in the App area's `.feature` files.
+
+Any problem fails `mde verify`. An application without pages passes.
+
 2026-10-02 — 0.3.27 — `mde init` creates no notes, reviews, or logs folders in Work.
 
 A new application no longer gets empty `work/current/notes/`, `reviews/`, and `logs/` folders, which invited agents to keep scratch files there. Current Work's Location lists what `work/` holds: the user's reviews and annotations are in `work/reviews/` and `work/notes/`, written by the Workbench when used, and logs are evidence.

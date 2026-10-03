@@ -131,6 +131,8 @@ let _docEditState = { path: null, raw: "", editable: false, editing: false };
 // another. Only the call whose token is still current is allowed to touch the DOM.
 
 
+let renderedDocument = null;
+
 async function loadFile(path, options = {}) {
   // The tree's "roles:" pseudo-leaf (see /api/tree's dynamic-source nodes) has its own real
   // editor view, not a document to render — redirect here rather than in every caller, so
@@ -179,6 +181,18 @@ async function loadFile(path, options = {}) {
     return;
   }
   if (!view.isCurrent()) return; // superseded by a later loadFile() while this was in flight
+  const doc = document.getElementById("doc");
+  const signature = JSON.stringify([data, impactDetailForPath(path)]);
+  // Rebuild notifications also arrive for unrelated files. Keep live diagrams, embedded
+  // panels, selection and scroll intact when the server rendered the same document.
+  if (renderedDocument?.path === path && renderedDocument.signature === signature
+      && renderedDocument.node === doc.firstChild) {
+    _docEditState.version = data.version;
+    loadFileHistory(path);
+    loadFileDetails(path, { force: true });
+    applyNavSelection();
+    return;
+  }
   hideAppHost();  // leaving the App view → hide (not destroy) the live-app iframe
   // Markdown files with a spec-header (icon + type + ID) show it as the
   // page's actual first line, in the toolbar itself, above the path.
@@ -190,7 +204,6 @@ async function loadFile(path, options = {}) {
   }
   renderBreadcrumb(data.path);
   setAssistContext({ page: "File", path: data.path, artifactType: data.artifactType, artifactName: data.artifactName });
-  const doc = document.getElementById("doc");
   doc.innerHTML = data.html;
   bindKnownObjectLinks(doc);
   bindWorkbenchFileLinks(doc);
@@ -202,6 +215,7 @@ async function loadFile(path, options = {}) {
   bindAgentPanel(doc);
   const impactDiff = renderImpactDiffPreview(impactDetailForPath(path), { panel: true });
   if (impactDiff) doc.prepend(impactDiff);
+  renderedDocument = { path, signature, node: doc.firstChild };
 
   _docEditState = { path, raw: data.raw || "", version: data.version, editable: data.mode === "markdown", editing: false };
   document.getElementById("docEditToggle").hidden = !_docEditState.editable;
@@ -331,26 +345,34 @@ async function saveDocEdit() {
 }
 
 // Git history for the selected file, shown in the Trace tab.
+let historyPath = null;
+let historyToken = 0;
 async function loadFileHistory(path) {
   const section = document.getElementById("history-section");
   const list = document.getElementById("historyList");
   if (!section || !list) return;
-  list.innerHTML = `<li class="history-loading">Loading history…</li>`;
-  section.hidden = false;
+  const token = ++historyToken;
+  if (historyPath !== path) {
+    list.innerHTML = `<li class="history-loading">Loading history…</li>`;
+    section.hidden = false;
+  }
+  historyPath = path;
   let data;
   try {
     data = await getJson(`/api/file/history?path=${encodeURIComponent(path)}`);
   } catch (err) {
+    if (token !== historyToken || getCurrentPath() !== path) return;
     list.innerHTML = `<li class="history-empty">History unavailable: ${escapeHtml(String(err))}</li>`;
     return;
   }
-  if (getCurrentPath() !== path) return; // navigated away mid-fetch
+  if (token !== historyToken || getCurrentPath() !== path) return;
   const commits = (data && data.commits) || [];
   if (!commits.length) {
     section.hidden = true;
     return;
   }
-  list.innerHTML = commits.map((c) => `
+  section.hidden = false;
+  const html = commits.map((c) => `
     <li class="history-row">
       <span class="history-meta">
         <code class="history-hash">${escapeHtml(c.hash || "")}</code>
@@ -359,6 +381,7 @@ async function loadFileHistory(path) {
       </span>
       <span class="history-subject">${escapeHtml(c.subject || "")}</span>
     </li>`).join("");
+  if (list.innerHTML !== html) list.innerHTML = html;
 }
 
 function bindWorkbenchFileLinks(root) {

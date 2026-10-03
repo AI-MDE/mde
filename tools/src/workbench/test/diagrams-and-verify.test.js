@@ -59,7 +59,7 @@ test("verify runs mde:build and mde:test and writes the Test Report and Evidence
   const result = await verify({ project });
   assert.equal(result.ok, false, "a failing test suite is not a pass");
   const byCheck = Object.fromEntries(result.checks.map((c) => [c.check, c.status]));
-  assert.deepEqual(byCheck, { "mde:build": "passed", "mde:test": "failed", diagrams: "passed", schema: "passed" }, "an app without entities passes the Schema check");
+  assert.deepEqual(byCheck, { "mde:build": "passed", "mde:test": "failed", diagrams: "passed", schema: "passed", ui: "passed" }, "an app without entities or pages passes the Schema and UI checks");
 
   const buildLog = fs.readFileSync(path.join(project, "evidence/tests/logs/build.log"));
   assert.notEqual(buildLog[0], 0xff, "no UTF-16 BOM");

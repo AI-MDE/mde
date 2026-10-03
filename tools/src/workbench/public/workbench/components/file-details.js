@@ -20,7 +20,6 @@ export function init(deps) {
 async function _renderFileTrace(path, targetNode) {
   const doc = targetNode || document.getElementById("tracePanel");
   if (!doc) return;
-  doc.innerHTML = `<li class="details-empty">Loading…</li>`;
   let data;
   try {
     data = await getJson(`/api/references?path=${encodeURIComponent(path)}`);
@@ -28,11 +27,15 @@ async function _renderFileTrace(path, targetNode) {
     doc.innerHTML = `<li class="details-empty">Trace unavailable: ${escapeHtml(String(err))}</li>`;
     return;
   }
+  if (!doc.isConnected) return;
   const derivesFrom = data.derivesFrom || [];
-  doc.innerHTML = derivesFrom.length
+  const html = derivesFrom.length
     ? derivesFrom.map((r) => `<li><a href="#" class="trace-artifact-link" data-workbench-file="${escapeHtml(r.path)}">${escapeHtml(r.title || r.path)}</a></li>`).join("")
     : `<li class="details-empty">No outgoing links to other spec/design files.</li>`;
-  bindWorkbenchFileLinks(doc);
+  if (doc.innerHTML !== html) {
+    doc.innerHTML = html;
+    bindWorkbenchFileLinks(doc);
+  }
   const countEl = document.getElementById("detailsDerivesFromCount");
   if (countEl) countEl.textContent = derivesFrom.length ? String(derivesFrom.length) : "";
 }
@@ -44,6 +47,7 @@ async function _renderFileTrace(path, targetNode) {
 // (same lazy pattern as Trace/Timeline), and re-fetched on file navigation
 // via _docTabState.path tracking below.
 let _detailsLoadedForPath = null;
+let _detailsRendered = null;
 
 function _pluralizeWord(word) {
   if (/[^aeiou]y$/i.test(word)) return word.slice(0, -1) + "ies";
@@ -118,6 +122,7 @@ async function loadFileDetails(path, options = {}) {
     if (token !== _detailsRenderToken) return;
     panel.innerHTML = `<p class="empty-state">Select a file to see its details.</p>`;
     _detailsLoadedForPath = null;
+    _detailsRendered = null;
     return;
   }
   _detailsLoadedForPath = path;
@@ -131,12 +136,18 @@ async function loadFileDetails(path, options = {}) {
     if (token !== _detailsRenderToken) return;
     panel.removeAttribute("aria-busy");
     _detailsLoadedForPath = null;
+    _detailsRendered = null;
     _rescueDetailsPersistentNodes();
     panel.innerHTML = `<p class="empty-state">Details unavailable: ${escapeHtml(String(err))}</p>`;
     return;
   }
   if (token !== _detailsRenderToken) return;
   panel.removeAttribute("aria-busy");
+  const signature = JSON.stringify([path, data]);
+  if (_detailsRendered?.signature === signature && _detailsRendered.node === panel.firstChild) {
+    if (/\.(md|markdown)$/i.test(path)) await _renderFileTrace(path, panel.querySelector("#detailsDerivesFrom"));
+    return;
+  }
   _rescueDetailsPersistentNodes();
 
   const out = [];
@@ -210,6 +221,7 @@ async function loadFileDetails(path, options = {}) {
   out.push(`</div>`);
 
   panel.innerHTML = out.join("");
+  _detailsRendered = { signature, node: panel.firstChild };
   bindWorkbenchFileLinks(panel);
   const hasTrace = path.toLowerCase().endsWith(".md") || path.toLowerCase().endsWith(".markdown");
   if (hasTrace) _renderFileTrace(path, document.getElementById("detailsDerivesFrom"));

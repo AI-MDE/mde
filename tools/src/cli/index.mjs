@@ -238,7 +238,7 @@ function cmdUpdateApp(opts) {
   listed(plan.updated, say('updated from upstream', 'update from upstream'));
   listed(plan.added, say('added', 'add'));
   if (plan.retired?.length) {
-    log(`  ${say('removed', 'remove')}, retired by MDE (${plan.retired.length})`);
+    log(`  ${say('removed', 'remove')}, no longer shipped by MDE and unchanged here (${plan.retired.length})`);
     const folders = [...new Set(plan.retired.map((rel) => rel.split('/').slice(0, rel.startsWith('targets/') ? 2 : 1).join('/') + '/'))];
     for (const folder of folders) log(`    ${result.methodRel}/${folder} (${plan.retired.filter((rel) => rel.startsWith(folder)).length} files)`);
   }
@@ -257,7 +257,7 @@ function cmdUpdateApp(opts) {
     [plan.conflicts, 'changed here AND upstream — kept yours, upstream\'s version saved for review'],
     [plan.unknownBaseline, 'differ from upstream, origin unknown — kept yours, upstream\'s version saved for review'],
     [plan.localOnly, 'changed only in this application — kept'],
-    [plan.removedUpstream, 'no longer shipped by MDE — left in place'],
+    [plan.removedUpstream, 'no longer shipped by MDE, but changed here — left in place'],
     [plan.removedLocally, 'deleted here — not restored'],
     [plan.restored, 'deleted here but changed by MDE since — new version restored'],
   ];

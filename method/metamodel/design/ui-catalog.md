@@ -25,3 +25,7 @@ A table with one row per panel; a page's columns repeat on each of its panel row
 
 - **Page, Route, Capability, Canvas Type** — the page-level columns.
 - **Panel, Panel Type, Source, Purpose, Services** — the panel's name and its fields from the [Page](page.md) composition.
+The **Page** column is the page id: its page spec's file name (`employee-profile`), so each row leads to its spec. A route belongs to one page.
+
+Entity operations that deliberately have no page are listed under `## Operations without a page`, one `` `entity.op` `` per line with the reason (a system job, an API-only integration), so an intentional omission is distinguishable from a missing page.
+

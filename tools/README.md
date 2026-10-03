@@ -163,3 +163,17 @@ It includes built code (CLI, Workbench, and runtime), Method, and Docs; `pg` is 
 dependency.
 
 Run `npm test` for server tests and `npm run test:browser` for Playwright tests.
+
+## Workbench Codex execution
+
+On Windows, AI Assist runs Codex with `sandbox_mode="danger-full-access"` and
+`approval_policy="never"` for both new and resumed conversations. This permits build
+subprocesses such as cmd.exe and esbuild that the unelevated sandbox can block with EPERM.
+Codex has the Workbench user's filesystem and process access, beyond the project directory;
+use this setting only for trusted local development. Other platforms default to workspace-write.
+
+Set `MDEX_CODEX_SANDBOX_MODE` to `workspace-write` or `read-only` before starting Workbench
+to restrict access. In those modes, `MDEX_CODEX_WINDOWS_SANDBOX` accepts `unelevated`
+(default), `elevated`, or `config` (use the Codex configuration). Restart Workbench after
+changing these environment variables. Application access `none` still disables AI Assist;
+`app only` is prompt guidance and does not create an OS sandbox in full-access mode.

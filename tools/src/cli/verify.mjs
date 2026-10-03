@@ -11,6 +11,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { renderDiagrams } from './render-diagrams.mjs';
 import { checkSchema } from './schema-check.mjs';
+import { checkUi } from './ui-check.mjs';
 
 export const ROLES = ['mde:build', 'mde:test'];
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
@@ -98,6 +99,10 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
   const schema = await checkSchema({ project, manifest, reportFile: path.join(evidenceDir, 'schema', 'report.md') });
   checks.push({ check: 'schema', status: schema.status, detail: schema.detail, report: schema.report ? rel(schema.report) : null });
 
+  // Page specs, the UI catalog, the entities' operations, and the tests must agree (ui-check.mjs).
+  const ui = checkUi({ project, manifest, reportFile: path.join(evidenceDir, 'ui', 'report.md') });
+  checks.push({ check: 'ui', status: ui.status, detail: ui.detail, report: ui.report ? rel(ui.report) : null });
+
   const ok = checks.every((c) => c.status === 'passed');
   const commit = headCommit(project);
   const dirty = commit ? hasUncommittedChanges(project) : false;
@@ -135,7 +140,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
   const lineCoverage = readLineCoverage(path.join(evidenceDir, 'coverage'));
   const icon = { passed: '✅ Passed', failed: '❌ Failed', missing: '➖ Missing', skipped: '⏭️ Skipped', present: '📄 Present' };
   const row = (name, status, result, details) => `| ${name} | ${icon[status] || status} | ${result} | ${details} |`;
-  const build = byCheck['mde:build'], tests = byCheck['mde:test'], diagramCheck = byCheck.diagrams, schemaCheck = byCheck.schema;
+  const build = byCheck['mde:build'], tests = byCheck['mde:test'], diagramCheck = byCheck.diagrams, schemaCheck = byCheck.schema, uiCheck = byCheck.ui;
 
   fs.writeFileSync(summaryPath, [
     '---', 'type: evidence-package', `commit: ${commit ?? 'none'}`, 'produced-by: mde verify', `produced-at: ${at}`, '---', '',
@@ -151,6 +156,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     row('Tests', tests.status, tests.detail, [`[report](tests/mde-test.md)`, logLink(tests)].filter(Boolean).join(' · ')),
     row('Diagrams', diagramCheck.status, diagramCheck.detail, ''),
     row('Schema', schemaCheck.status, schemaCheck.detail, schemaCheck.report ? `[entities, Storage Views, database](${posixRelative(evidenceDir, path.join(project, schemaCheck.report))})` : ''),
+    row('UI', uiCheck.status, uiCheck.detail, uiCheck.report ? `[pages, catalog, operations, tests](${posixRelative(evidenceDir, path.join(project, uiCheck.report))})` : ''),
     row('Test coverage', present('coverage/tests.md') ? 'present' : 'missing', present('coverage/tests.md') ? 'Requirements proven by tests' : 'Not produced', present('coverage/tests.md') ? '[by requirement](coverage/tests.md)' : ''),
     row('Code coverage', present('coverage/code.md') || lineCoverage != null ? 'present' : 'missing', lineCoverage != null ? `${lineCoverage}% lines` : present('coverage/code.md') ? 'Measured' : 'Not produced', present('coverage/code.md') ? '[by file](coverage/code.md)' : ''),
     row('Architecture review', present('architecture/review.md') ? 'present' : 'missing', present('architecture/review.md') ? 'Written review' : 'Not written', present('architecture/review.md') ? '[review](architecture/review.md)' : ''),
