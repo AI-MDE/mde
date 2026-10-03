@@ -20,11 +20,8 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 ## Impact on web-ui
 
-Empty, loading, error, and success states are represented where relevant to the page. Each
-asserted error/empty/validation state is reachable and rendered.
+- Empty, loading, error, success, and access-denied states are represented where relevant, each reachable and rendered.
 
 ## Checks
 
-- Are empty, loading, error, and success states represented where relevant?
-  · evidence: page source for each state + E2E reaching them (screenshots)
-  · when: static (states present) + requires-environment (rendered proof)
+- Are empty, loading, error, success, and access-denied states represented where relevant?

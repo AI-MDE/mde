@@ -4,8 +4,7 @@ id: cross-cutting-concerns
 title: Cross-cutting concerns
 origin: mde
 impacts:
-  - architecture
-  - server
+
 default: n/a
 ---
 
@@ -30,7 +29,23 @@ External standards are background references, not a declaration of compliance.
   - SEC-ASVS-05 (Input validation)
   - SEC-ASVS-07 (Error handling and logging)
 
-## Impact on architecture
+## Checks
+
+- **(design)** Are cross-cutting concerns (validation, auth, logging, errors, transactions)
+  explicit in the architecture rather than scattered ad hoc?
+  · evidence: architecture doc
+  · when: static
+- **(source)** Is a **request context** (`correlationId` + `principalId` + transaction/connection)
+  established at the boundary and passed through the layers as one object — not re-derived per
+  layer?
+  · evidence: boundary middleware building the context + service/repo signatures taking it
+  · when: static (shape) + AI review (threading)
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on architecture
 
 Cross-cutting concerns — validation, authentication/authorization, logging, error handling,
 and transactions — are explicit (where they live, how they apply across layers), not implicit
@@ -44,25 +59,13 @@ boundary and **threaded through** the service and repository layers. This is del
 request-scoped `logger.child({ correlationId, principalId })` alongside the active connection) —
 **not** three separately re-derived values per layer. Merging these into one context is the
 intended design, not a smell: it is what makes logs correlate (`logging`), requests attributable
-(`user-identity`), and multi-write use cases atomic (`transaction-boundaries`) with a single
+(`user-identity`), and multi-write use cases atomic ([transaction boundaries](../../architecture/domain-and-access.md)) with a single
 threaded value. A layer that re-derives its own correlation id, or opens its own transaction
 instead of using the context's, breaks the pattern. The individual capabilities own their field's
 *content*; this concern owns that they travel **together, established once, passed down**.
 
-## Impact on server
+### Impact on server
 
 The request-context pattern is **realized in source**: middleware at the request boundary builds
 the one context object, and service/repository signatures take it. This is the source form of the
 design intent above — checked only when source is in scope, not at design time.
-
-## Checks
-
-- **(design)** Are cross-cutting concerns (validation, auth, logging, errors, transactions)
-  explicit in the architecture rather than scattered ad hoc?
-  · evidence: architecture doc
-  · when: static
-- **(source)** Is a **request context** (`correlationId` + `principalId` + transaction/connection)
-  established at the boundary and passed through the layers as one object — not re-derived per
-  layer?
-  · evidence: boundary middleware building the context + service/repo signatures taking it
-  · when: static (shape) + AI review (threading)

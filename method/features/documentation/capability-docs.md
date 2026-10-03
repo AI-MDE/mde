@@ -4,7 +4,7 @@ id: capability-docs
 title: Capability docs (scope-specific)
 origin: mde
 impacts:
-  - documentation
+
 default: n/a
 ---
 
@@ -19,7 +19,23 @@ what it built, not the whole application.
 
 Applies to documentation and evidence relevant to the requested scope. Durable application meaning belongs in Specs; execution findings and evidence belong in Work or configured reports.
 
-## Impact on documentation
+## Checks
+
+- Did the work produce docs for the capability it implemented (scope-specific, traced
+  to capabilities/specs/APIs), with API docs updated when contracts changed?
+  · evidence: `docs/` for the implemented scope
+  · when: static
+- For each in-scope use case, does `docs/walkthroughs/<use-case-slug>.md` exist with an ordered
+  step-by-step narrative and a screenshot per step (reusing `evidence/tests/screenshots/`), traced to
+  the use case, with stale/missing screenshots flagged rather than kept?
+  · evidence: `docs/walkthroughs/` + the use case's screenshots
+  · when: requires-environment
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on documentation
 
 Implementation includes documentation (business/requirements/design/api/user as applicable),
 alongside source and tests. Docs are **scope-specific**: document the capability
@@ -37,15 +53,3 @@ running UI during the same run. Each walkthrough lives at `docs/walkthroughs/<us
 traces to its use case, and references the screenshot for each step inline. A use case whose
 walkthrough is absent, has no screenshots, or whose screenshots are stale relative to the
 current UI is incomplete — flag it, do not keep a stale walkthrough as if current.
-
-## Checks
-
-- Did the work produce docs for the capability it implemented (scope-specific, traced
-  to capabilities/specs/APIs), with API docs updated when contracts changed?
-  · evidence: `docs/` for the implemented scope
-  · when: static
-- For each in-scope use case, does `docs/walkthroughs/<use-case-slug>.md` exist with an ordered
-  step-by-step narrative and a screenshot per step (reusing `evidence/tests/screenshots/`), traced to
-  the use case, with stale/missing screenshots flagged rather than kept?
-  · evidence: `docs/walkthroughs/` + the use case's screenshots
-  · when: requires-environment

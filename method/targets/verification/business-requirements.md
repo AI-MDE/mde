@@ -1,0 +1,99 @@
+---
+type: verification-view
+title: Verification — business-requirements
+---
+
+# Verification — business-requirements — COMPILED from features' `## Checks`
+
+<!-- COMPILED by compile-targets.mjs. Do not hand-edit — edit each feature's ## Checks and
+     recompile. This is the VERIFICATION PART of the business-requirements target: these check blocks live
+     HERE and nowhere else. targets/requirements\business-requirements.md holds the
+     generation behavior; targets/audit/business-requirements.md holds the audit concerns. -->
+
+### Aspects  `[feature: business-requirements-aspects]`
+
+- **Aspects:** Was every in-scope concept considered against the catalog entries that apply to it? Does each declared aspect name a catalog entry valid for that kind of object, with its options chosen? Is each declaration grounded in a business need, and is each unclear need an open question with a default?
+
+### Business Event  `[feature: business-requirements-business-event]`
+
+- **Business Event:** Does each event meet one of the selection criteria, rather than mirroring a state change?
+
+### Business Rule  `[feature: business-requirements-business-rule]`
+
+- **Business Rule:** Is the policy specific and non-circular, with a real business basis? Are inputs, conditions, results, violations, and exceptions explicit? Is each rule connected to its owning concepts and enforcement context? Do success, failure, and boundary scenarios demonstrate its meaning? Are unresolved policy and unsupported realization visible?
+
+### Capability  `[feature: business-requirements-capability]`
+
+- **Capability:** Does each define purpose, primary actors, outcomes, and (when applicable) a primary entity, with its related concepts linked? Is each specific and coherent rather than generic boilerplate?
+
+### Diagrams  `[feature: business-requirements-diagrams]`
+
+- **Diagrams:** Does every element in a diagram exist as a concept, and does every concept in scope appear? Is each SVG rendered from its current DOT source (`mde render-diagrams --check`)?
+
+### Domain  `[feature: business-requirements-domain]`
+
+- **Domain:** Are the problem, goals, scope boundaries, assumptions, constraints, and stakeholders identified, with gaps marked as such?
+
+### Entity  `[feature: business-requirements-entity]`
+
+- **Entity:** Are required entities and relationships present and semantically complete? Are scoped operations explicit, including prohibited behavior and domain operations? Are permissions and conditional access defined without invented roles? Do operations, rules, and access refer to concepts that are actually declared?
+
+### Glossary  `[feature: business-requirements-glossary]`
+
+- **Glossary:** Is every domain term used in the Specs defined, with renames applied?
+
+### Role  `[feature: business-requirements-role]`
+
+- **Role:** Does each define responsibility, goals, capabilities used, business-level permissions and constraints, and material approvals or decisions? Are roles shared at the top level and not duplicated inside capabilities?
+
+### Use Case  `[feature: business-requirements-use-case]`
+
+- **Use Case:**
+  - Does each have a meaningful goal, valid actors or trigger, and an observable outcome?
+  - Are entry conditions, normal flow, branches, waits, and handoffs coherent?
+  - Do invoked operations exist and preserve rule, authorization, and state meaning?
+  - Does every named actor participate, and is the primary actor's authority (or the required handoff) explicit?
+  - Are acceptance situations and expected outcomes precise enough to verify?
+  - Does the flow carry the triggering business condition through, and does the outcome resolve, reduce, defer, reject, or record it?
+  - Is the goal a business outcome rather than a record create, update, or status change?
+  - Is the driving object identified and carried through (or its absence justified), and are result, supporting, and impacted objects identified with their resulting states?
+  - Do durable concepts implied by needs, quantities, history, or lifecycle resolve to entities, or have a recorded reason not to?
+  - Where fulfilment is quantified, are requested, fulfilled, remaining, multiplicity, and reversal defined?
+  - Does each complex or quantified transaction state its important situations as test conditions that agree with the entities, lifecycle, and rules?
+
+### Business transaction analysis  `[feature: business-transaction-analysis]`
+
+- Does the main flow preserve the business condition named by the trigger and explicitly resolve,
+  reduce, defer, reject, or record it in the outcome?
+  · evidence: trigger + main flow + outcome
+  · when: AI review
+- Is the driving business object identified and carried through the transaction, or is its absence
+  explicitly justified because the trigger is an immediate event with no durable business object?
+  · evidence: use-case object roles + entity model
+  · when: AI review
+- Is the business goal expressed as a business outcome rather than only a record create/update or
+  status-change operation?
+  · evidence: Business Goal vs. Data Created / Changed / Viewed
+  · when: AI review
+- Are result, supporting, and materially impacted objects identified, with their resulting states
+  reconciled?
+  · evidence: object roles + state-change table + outcome
+  · when: AI review
+- Do durable concepts implied by needs, quantities, history, and lifecycle resolve to entities, or
+  have a documented reason not to?
+  · evidence: use-case wording vs. entity model + open questions
+  · when: AI review
+- Where fulfilment is quantified, are requested, fulfilled, remaining, multiplicity, and reversal
+  semantics defined?
+  · evidence: use case + rules + entity properties
+  · when: AI review
+- Does each complex or quantified transaction surface its important situations as **test
+  conditions** (situation + one expected business result) that agree with the use case, entity
+  cardinalities, lifecycle, and business rules — rather than forcing executable examples or
+  per-step state tables into the business use case?
+  · evidence: use-case Test Conditions section
+  · when: static + AI review
+
+### Governed values from specs  `[feature: governed-values-from-specs]`
+
+- **Governed values:** Does every categorical value used downstream resolve to one defined in the requirements?

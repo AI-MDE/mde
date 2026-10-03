@@ -20,13 +20,10 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Impact on testing
 
-Use Gherkin/Cucumber where selected by Strategy; use the explicitly adopted equivalent otherwise. Trace scenarios to use cases, rules, operations and acceptance outcomes through semantic names/paths. Show concrete inputs and expected effects. A condition inventory can decompose use cases, but its absence must not erase rule or operation obligations.
+- Write use-case, business-rule, and acceptance scenarios as readable Gherkin `.feature` files run by Cucumber, unless the project adopted an equivalent (recorded, with equivalent evidence). Tag each scenario with the spec it proves (for example `@assign-employee-to-project`, `@allocation-cap`), so test coverage can be derived from the reports.
 
-A business rule needs both satisfying and violating cases where applicable, including boundary behavior and a rejection identifying the relevant rule through the adopted API contract. Tests may exercise rules through use cases or a dedicated rule suite; do not require duplicate scenarios. Execute the scenarios against the relevant real layer and retain observed results. Scenario presence alone does not count as passed.
+- The same operation set that has endpoints ([API](../api/capability-api-boundary.md)) has scenarios.
 
 ## Checks
 
-- Do all required behavioral obligations have applicable scenarios and executed evidence?
-- Do scenarios expose useful data and concrete observable outcomes?
-- Are successful and rejected rule cases discriminating, rather than generic status assertions?
-- Are unexecuted scenarios and missing obligations visible?
+- Are behavioral scenarios readable and traced: each tagged with the spec it proves, and every entity operation with an endpoint also covered by a scenario?

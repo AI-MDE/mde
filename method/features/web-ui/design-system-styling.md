@@ -21,22 +21,8 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 ## Impact on web-ui
 
-Styling follows `specs/design/ui-design-system.md`: pages compose shared tokens/components,
-not page-level inline styling. `completion gate` checks this mechanically with
-`verify-method-followed.mjs`: catalog/design-system stack agree, declared tokens/components
-exist in source, governed page source does not replace shared composition with inline styles.
-(The page's **composition** — its canvases and panels — is governed separately by the
-[Page](../../metamodel/design/page.md) concept's composition model; this capability is about styling/visual composition, not page
-structure.)
-
-Unless the project explicitly declares another governed profile, [carbon-ui-profile](carbon-ui-profile.md) supplies
-the standard components, patterns, states, accessibility guidance, and tokens. Project visual
-references under `specs/design/` specialize the product presentation without replacing the
-profile or the semantic Page Spec.
+- Pages compose the design system's shared components and tokens (`specs/design/ui-design-system.md`) rather than re-declaring styling inline. The UI profile comes from the selected stack (for example [Carbon](../../stacks/carbon-ui.md)); project visual references in `specs/design/` specialize it without replacing it or the page spec.
 
 ## Checks
 
-- Does each page compose the design system's shared components/tokens rather than re-declaring
-  styling inline (declared tokens/components exist in source; no inline-style replacement)?
-  · evidence: `verify-method-followed.mjs` output + page source
-  · when: static
+- Is styling composed from the design system and the stack's UI profile rather than re-declared inline?

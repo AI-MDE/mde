@@ -23,20 +23,10 @@ Applies to a preview or prototype requested for the scope. Use the selected real
 
 ## Impact on web-ui
 
-A standard UI facet, **generated** and produced **whenever UI is in scope and the project
-defines capability workflows** — no longer opt-in, and the user does not have to request a
-"prototype" to get it. If a capability has `workflow.md` stages, its guided workflow is built;
-only a capability with no workflow has none (nothing to build, not a Non-goal decision).
+- When the UI renders a workflow (a guide, rail, wizard, or stepper), it has one step per stage of the capability's workflow, in order and with matching labels; a stage with no page yet is reported as a gap, never dropped, merged, or renamed.
 
-Generated into a workflow catalog (deriving from Specs, not duplicating requirement text)
-plus a `/workflows` library and an active-step rail on the live pages.
-
-Source of truth: capability `workflow.md` stages → use cases → page specs.
+- **Guided workflows**: for each capability whose workflow defines stages, a guided tour stepping the user through the existing live pages in order, with instructions and progress, deriving from the workflow and its use cases and routing into the live pages, never re-implementing them. Built from a workflow catalog, with a `/workflows` library and an active-step rail on the live pages.
 
 ## Checks
 
-- For every capability that defines `workflow.md` stages, is a guided workflow built that
-  **derives from** that `workflow.md` + use cases (no duplicated requirement text) and **routes
-  into the live pages** rather than re-implementing them?
-  · evidence: workflow catalog source + route references vs. capability workflow.md set
-  · when: static
+- Do guided workflows, behind the development flag, follow the workflow's stages in order and route into the live pages, with missing stages reported as gaps?

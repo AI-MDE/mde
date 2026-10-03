@@ -24,6 +24,4 @@ Understand the purpose, actors, inputs, actions and navigation before choosing p
 
 ## Checks
 
-- Does each proposed Page serve a real scoped outcome?
-- Are required operations covered, with omissions visible?
-- Does the user’s selected baseline avoid unnecessary pages and duplicate interactions?
+- Does each page serve a real scoped outcome, with the required operations covered and omissions visible, and no unnecessary pages or duplicate interactions?

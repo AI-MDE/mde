@@ -5,7 +5,6 @@ title: Test request correlation
 origin: mde
 impacts:
   - testing
-  - api
 default: n/a
 ---
 
@@ -21,14 +20,18 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Impact on testing
 
-Choose a correlation mechanism suitable for the API, browser, transport and privacy requirements. Associate scenario/run identity with request/response evidence and relevant application logs; a particular header format is a design choice.
-
-## Impact on api
-
-Support the adopted correlation contract without allowing test metadata to bypass validation, authorization or production controls.
+- When cross-boundary evidence is needed, correlate test requests with the application's execution (a scenario or run id carried with the request and logged). Correlation values are sanitized, never let test metadata bypass validation, authorization, or production controls, and are never a substitute for asserting the effect.
 
 ## Checks
 
 - Can selected test requests be correlated with actual application execution?
 - Are correlation values sanitized and safe for logs?
 - Do assertions verify effects in addition to the correlation marker?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on api
+
+Support the adopted correlation contract without allowing test metadata to bypass validation, authorization or production controls.

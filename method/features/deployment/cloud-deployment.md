@@ -21,21 +21,8 @@ Applies when this deployment mechanism or operational concern is selected for th
 
 ## Impact on deployment
 
-The path from a built image/artifact to a running cloud environment is committed and documented:
-the **deploy pipeline** (CI/CD workflow or committed deploy scripts), the **provisioning** of the
-required cloud resources (as infrastructure-as-code where practical, not hand-clicked), the
-**environment configuration/secrets** sourced from the cloud's secret store (never committed), and
-a documented **rollback**. Environments (dev/stage/prod) are parameterized from one definition.
-The deploy uses the same image/build the standard root operations produce — no separate,
-divergent build path.
+The path from the built artifact to a running cloud environment is committed and documented: the deploy pipeline (CI/CD or committed scripts), provisioning as infrastructure-as-code where practical, configuration and secrets from the cloud's secret store, and a documented rollback. Development, staging, and production are parameterized from one definition.
 
 ## Checks
 
-- When `cloud` is selected, is the cloud deploy a committed, documented pipeline (CI/CD or scripts) from the built artifact
-  to a running environment, with provisioning as IaC where practical and a documented rollback?
-  · evidence: pipeline/IaC/deploy docs
-  · when: static
-- When selected, are environment config and secrets sourced from the cloud secret store (not committed), and are
-  environments parameterized from one definition?
-  · evidence: deploy config / secret references
-  · when: static
+- When a cloud is selected: is the deploy path committed and documented, with secrets from the cloud's store, a documented rollback, and environments parameterized from one definition?

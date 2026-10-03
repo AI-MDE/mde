@@ -5,7 +5,6 @@ title: Annotations (reviewer feedback on live pages)
 origin: mde
 impacts:
   - web-ui
-  - testing
 default: on
 ---
 
@@ -24,28 +23,19 @@ Applies to a preview or prototype requested for the scope. Use the selected real
 
 ## Impact on web-ui
 
-A standard UI facet, produced **whenever UI is in scope** (cheap, domain-agnostic) — the user
-does not have to request a "prototype." Delivered as a **shipped library** (copied into the
-project once at `assets/annotations/`), not generated per project — regenerating fiddly
-selector / re-attach logic each time is waste and a correctness risk.
+Built whenever there is a user interface (no one has to ask for a "prototype"), and mounted only behind a development flag in configuration (for example `MDE_DEV_TOOLS`), absent from a production build. None of them is authentication or access control.
 
-**Dev-only — gated by an `.env` flag.** Annotations are a review/development affordance, not a
-shipping feature: the toolbar/bridge mount only when a dev flag is on (e.g. `VITE_DEV_ANNOTATE` /
-`MDE_DEV_TOOLS`), and are absent/disabled in a production build. (Same treatment as the
-role/user switcher.)
+- **Annotations**: reviewers attach notes to live page elements, persisted and shown again on reload. The mechanism is domain-agnostic, so it ships as a library copied into the application once (never regenerated per project): its bridge script is copied to the served web public folder and loaded by the shell, and its router is mounted on the real application server, called at a relative `/api/annotations`, never through a substitute data source, and stored in one file. Notes find their element by `id`, then `data-testid`, then DOM path, which is why stable selectors matter. An end-to-end test proves it: the embedded application completes the Workbench handshake (`mde-wb-hello`, then `mde-app-ready`), enters annotate mode, clicks an element, and a note is posted and found again on reload. Without the bridge, the router, or a passing test, annotations are not delivered.
 
-Annotations attach to the **real application server, never the fake-API data layer** — they
-are cross-cutting app/review metadata, not business data, and must survive the fake→real
-capability transition. The annotation client calls a **relative** `/api/annotations` (routed to
-the app server), not the capability resolver; the router persists to one JSON file. No new
-server, no new port.
+## Checks
 
-Requires **stable selectors / accessible labels** on important elements (`id` /
-`data-testid` first, DOM path as fallback), so notes re-resolve to the same element across
-reloads. This is the Web-UI "stable selectors" expectation, here motivated by annotation
-targeting.
+- Are annotations present only behind the development flag, with the bridge copied and loaded, the router on the real server, and an end-to-end test passing?
 
-## Impact on testing
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on testing
 
 Stable selectors that annotations rely on are the same ones E2E tests use to drive the
 running UI — keep important elements addressable.
@@ -57,33 +47,3 @@ asserts the app posts an `mde-annotation` message (or that a note round-trips th
 `/api/annotations` and re-resolves to the same element on reload). An app where this test is
 absent or failing has **not** delivered the annotations facet, regardless of whether the library
 files are present.
-
-## Checks
-
-- Is the annotations library present and **mounted on the app server** (not the fake API)?
-  · evidence: the toolbar mounted in the app shell + the router mounted on the app server
-  · when: static
-- Are annotations a **copied library**, not regenerated bespoke code, and do they call a
-  relative `/api/annotations` on the real server rather than the capability resolver?
-  · evidence: `assets/annotations/` present; client calls `/api/annotations`
-  · when: static
-- **Is the app-side bridge file actually copied into the app and wired in (behind the dev
-  flag)?** The `mde-annotate-bridge.js` master must be copied to the app's served web public dir
-  (e.g. `src/web/public/mde-annotate-bridge.js`) **and** referenced by a `<script>` tag in the
-  app shell (mounted behind the dev `.env` flag), and the annotations router mounted on the app
-  server. Any work that builds UI whose served app is missing the bridge file, the `<script>`
-  reference, or the router mount has **not** delivered the facet — this is a verification failure,
-  not a warning. (The library existing only under `.mde/assets/` does not count: it must
-  reach the running app.)
-  · evidence: `src/web/public/mde-annotate-bridge.js` exists; app-shell template references it
-    behind the dev flag; annotations router mounted on the app server
-  · when: static
-- Do important elements carry **stable selectors** (`id`/`data-testid`) so notes re-resolve?
-  · evidence: page source selectors
-  · when: static
-- **Does an E2E test prove app annotation works end-to-end?** Embedded-app handshake
-  (`mde-wb-hello` → `mde-app-ready`), enter annotate mode, click an element, and assert an
-  `mde-annotation` message is posted / a note round-trips `/api/annotations` and re-resolves on
-  reload. Absent or failing ⇒ the facet is not delivered.
-  · evidence: the annotation E2E spec + its run output under `evidence/tests/logs/`
-  · when: static (test present) + requires-environment (E2E proof)

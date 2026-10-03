@@ -5,8 +5,6 @@ title: Application configuration contract
 origin: mde
 impacts:
   - server
-  - api
-  - web-ui
 default: n/a
 ---
 
@@ -22,18 +20,22 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Impact on server
 
-Record required values, defaults, secret sources and validation in Technology/Architecture. Environment variables, config files or managed configuration are supported techniques; .env is an option, not a universal production requirement. Use the databases and services actually selected.
-
-## Impact on api
-
-Resolve bind addresses, ports and external URLs through configured values; report missing required configuration clearly. Do not expose secrets.
-
-## Impact on web-ui
-
-Expose only browser-safe configuration and resolve API/base paths consistently with deployment. Keep privileged credentials server-side.
+- Required values, defaults, secret sources, and validation are recorded in the technology Specs. Environment variables, configuration files, or managed configuration are all valid; `.env` is an option, not a universal production requirement. Use the databases and services actually selected.
+- Bind addresses, ports, and external URLs come from configuration; missing required configuration is reported clearly.
+- Secrets never appear in source, browser payloads, or logs. The browser receives only browser-safe configuration; privileged credentials stay on the server.
 
 ## Checks
 
-- Are required values and defaults documented and validated?
-- Do ports, endpoints and service connections follow selected configuration?
-- Are secrets kept out of source, browser payloads and logs?
+- Are required configuration values documented and validated, and are secrets kept out of source, browser payloads, and logs?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on api
+
+Resolve bind addresses, ports and external URLs through configured values; report missing required configuration clearly. Do not expose secrets.
+
+### Impact on web-ui
+
+Expose only browser-safe configuration and resolve API/base paths consistently with deployment. Keep privileged credentials server-side.

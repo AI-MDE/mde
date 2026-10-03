@@ -5,7 +5,6 @@ title: Integration specification
 origin: mde
 impacts:
   - integration
-  - application-design
 default: n/a
 ---
 
@@ -32,19 +31,17 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on integration
 
-`specs/design/integrations/<system-slug>.md` exists for every in-scope external system and
-records ownership, mapping, authentication/secrets, timeout/retry/idempotency, compatibility,
-failure recovery, observability, and test environment.
-
-## Impact on application-design
-
-The integration spec is part of design specs, created from the integration template and
-reviewed against the Integration target.
+Every in-scope external system has a non-placeholder specification recording ownership, mapping, authentication and secrets, timeout, retry, and idempotency, compatibility, failure recovery, observability, and the test environment.
 
 ## Checks
 
-- Does every in-scope external system have a non-placeholder integration spec recording
-  ownership, mapping, auth/secrets, timeout/retry/idempotency, compatibility, recovery,
-  observability, and test environment?
-  · evidence: `specs/design/integrations/<slug>.md`
-  · when: static
+- Does every in-scope external system have a complete, non-placeholder specification?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on application-design
+
+The integration spec is part of design specs, created from the integration template and
+reviewed against the Integration target.

@@ -30,13 +30,8 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on api
 
-Each endpoint has explicit request and response contracts. APIs do not expose internal
-persistence details unnecessarily. Authorization/authentication requirements are explicit when
-in scope (enforced by the shared enforcer — see the shared access enforcer ([authorization enforcement](../../architecture/domain-and-access.md#authorization-enforcement))).
+- Request and response contracts are explicit per endpoint. Authentication and authorization requirements are explicit when in scope, enforced by the shared access enforcer.
 
 ## Checks
 
-- Are request/response contracts explicit per endpoint, without leaking internal persistence
-  detail?
-  · evidence: route/controller contracts + API tests
-  · when: static
+- Are request and response contracts explicit per endpoint, without leaking persistence details?

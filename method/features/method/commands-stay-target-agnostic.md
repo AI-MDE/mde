@@ -26,21 +26,8 @@ Applies to maintenance of the Method itself. This is engineering guidance, not a
 
 ## Impact on method-change
 
-When a method-change work adds or modifies a **command** (`method/commands/*.md`), check the
-change does not introduce target/feature/artifact-specific logic into the command. A new
-required artifact, check, or gate must be added as a **feature** (impacting the right target),
-not as inline command text. A command edit that names a specific target/feature/artifact, lists
-required artifacts, or hardcodes a domain gate is a violation — move it to a feature and have
-the command defer to the loaded targets instead.
+- **Commands** express intent and stay Target-agnostic: a command never names a specific Target, concept, or required artifact, or hard-codes a check. A new required artifact or check is added to the Target that owns it, and the command defers to the Targets in scope.
 
 ## Checks
 
-- For every command file this work changed, is it free of target/feature/artifact-specific
-  logic — it iterates the loaded targets and defers *which artifacts/checks/gates* to them, naming
-  no specific target, feature, diagram, or required-artifact list?
-  · evidence: the changed `commands/*.md` vs. the applicable owning contract "Commands are target-agnostic"
-  · when: static
-- Was any new required artifact / check / gate added as a **feature** (tagged to a target),
-  rather than as inline command text?
-  · evidence: new/changed feature under `features/` rather than command prose
-  · when: static
+- Is every changed command free of Target-, concept-, or artifact-specific logic?

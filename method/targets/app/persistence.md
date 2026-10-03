@@ -2,19 +2,22 @@
 type: target
 id: persistence
 title: Persistence
+applies_when:
+  - the work creates or changes migrations, seeds, repositories, or anything else that touches the database
 ---
 
 # Persistence
 
+<!-- COMPILED by compile-targets.mjs from features. Skeleton (Purpose +
+     applies_when) is authored; the sections below are composed from the
+     contributing features, each tagged [feature: <id>]. Do not hand-edit
+     the composed sections — edit the feature and recompile. -->
+
+## Purpose
+
 What good persistence looks like, and how to prove it: the schema, migrations, seed data, and data access that realize the [persistence design](../design/persistence-design.md), proven against a real database. Persistence reflects the entity model without making entities artificially owned by one capability.
 
-## Applies when
-
-- the work creates or changes migrations, seeds, repositories, or anything else that touches the database.
-
-## Governs
-
-Migrations, seed data, repositories, and the database they produce.
+It governs: Migrations, seed data, repositories, and the database they produce.
 
 ## Outputs
 
@@ -27,25 +30,46 @@ Migrations, seed data, repositories, and the database they produce.
 
 The database report is a captured `mde:db-report` run against the live database (health, schema summary, detail): the proof the database is real. Its health must show `pass` and its summary must list the tables the migrations declare; a failing report, or an empty schema where tables were declared, is a blocker.
 
-## Features
+## Composed behavior
 
-Compiled from the Features that impact this Target (`impacts: [persistence]`). Apply each one's *Impact on persistence* section and its Checks to the outputs in scope.
+### Audit history  `[feature: audit-history]`
 
-- [Audit history](../../features/persistence/audit-history.md): When the business needs to know **who changed what, when** (and optionally the before/after), the entity carries audit fields and/or a history trail — deliberately, per the design, not as an accidental side effect.
-- [Authentication](../../features/architecture/authentication.md): Establish and maintain the identity of the acting user when authentication is required.
-- [Business event recording](../../features/architecture/business-event-recording.md): One **canonical recorder** writes every accepted business event to one append-only **journal**, so a declared fact is recorded the same way wherever it is produced — and so there is one place evidence, audit, and the viewer can read it from.
-- [Constraints and keys](../../features/persistence/constraints-and-keys.md): Foreign keys, constraints, and audit/history fields are deliberate and aligned with design — not accidental.
-- [Meaningful sample and seed data](../../features/persistence/meaningful-seed-data.md): Provide coherent fictional records that make design, prototyping and verification useful.
-- [Optimistic locking](../../features/persistence/optimistic-locking.md): Concurrent updates to the same record must not silently overwrite each other.
-- [Persistence integration test (real schema, no mocked DB)](../../features/persistence/persistence-integration-test.md): Persistence is proven against a **real** schema, not a mocked/fake pool.
-- [Physical data realization](../../features/persistence/storage-view-model.md): Record how logical entities, relationships and object-specific concerns map to the selected persistence technology.
-- [Repository pattern](../../features/architecture/repository-pattern.md): Persistence is reached through **repositories** — a per-capability data-access boundary — so domain/service code never issues raw queries or depends on the driver.
-- [Runnable migrate/seed (no orphaned SQL)](../../features/persistence/runnable-migrate-seed.md): Migrations and seeds must be **runnable through the project**, not just present as files — a fresh clone can apply them with the project's own tooling.
-- [Schema from entities](../../features/persistence/schema-from-entities.md): Persistence reflects the entity model without making entities artificially owned by one capability — schema follows the confirmed entities, not the other way around.
-- [Transaction boundaries](../../features/architecture/transaction-boundaries.md): A use case that performs multiple writes either commits **all** of them or **none** — the transaction boundary is explicit and owned by one layer, not scattered across repositories.
-- [Versioned migrations](../../features/persistence/versioned-migrations.md): Evolve persisted structure repeatably while protecting existing data and adopted contracts.
+For each entity the design marks as audited, the schema has the declared audit fields (`created_at`, `created_by`, `updated_at`, `updated_by` at least) and, when full history is required, the history table or change log. The write path sets them: inserts set the `created_*` fields and updates the `updated_*` fields, in the repository, marked `// MDE: audit-history`. History is written on the same path as the mutation (trigger, repository hook, or service step) so a normal write cannot bypass it. Audit and history rows are not editable through the application. A `created_at` column that no write fills is dead, not auditing.
 
-## Checks
+### Constraints and keys  `[feature: constraints-and-keys]`
 
-- Does each Output above exist where the table says, for everything in scope?
-- Do the outputs pass the Checks of each Feature above that applies to them?
+- The schema follows the confirmed entity model and each entity's Storage View. Foreign keys and constraints are deliberate and aligned with the design; behavior specific to the database technology is documented when used.
+
+### Meaningful sample and seed data  `[feature: meaningful-seed-data]`
+
+Load the [sample data](../../features/persistence/meaningful-seed-data.md) through the selected seed location and a repeatable mechanism, preserving relationships, governed values, and business constraints. Seed loading never replaces unrelated operational records.
+
+### Optimistic locking  `[feature: optimistic-locking]`
+
+For each entity the design marks as concurrently editable, the schema has its version column (added with a sane default for existing rows). Every update is conditioned on the version the client read (`WHERE id = ? AND version = ?`) and increments it, at a repository statement marked `// MDE: optimistic-locking`. An update that changes no row means the record changed underneath: a conflict, returned to the caller as a conflict response (HTTP 409 or equivalent) carrying the current state, never a silent no-op or a 200. The chain is schema column, repository guard, service conflict, API 409, conflict test.
+
+### Persistence integration test (real schema, no mocked DB)  `[feature: persistence-integration-test]`
+
+Persistence is proven against a real schema, never a mock: mocks pass even when the SQL is invalid or the columns do not match.
+
+- At least one integration test applies the real migrations and seeds to an isolated real database (a local instance of the stack's own database, a test container, or an embedded equivalent) and runs a real repository query through the real driver: an insert and read-back per table-owning capability, plus constraint and foreign-key behavior where defined.
+- The test harness resets the one configured database (migrate, then seed) and points API and repository tests at it before application modules load. A stale, unreset database is not verification.
+- Tests are consumers: they call the application already running and the one database; they never start their own server or reset the database in-process.
+- Faking the project's own database (a stub query returning canned rows, an in-memory stand-in) is a failure to remove, not to supplement. Mocking a genuinely external service is fine.
+- After applying the up migration, dump the real schema with the stack's own tooling (`db:schema-dump`) and read it against every touched entity's Storage View: each declared table exists, with every declared column. Save the dump in `evidence/tests/` with the table-by-table comparison. The design's static check shows a migration declares a table; this shows the database has it.
+- Apply the paired down migration too: it rolls back without error and, where non-destructive, restores the prior state.
+
+### Runnable migrate/seed (no orphaned SQL)  `[feature: runnable-migrate-seed]`
+
+- Migrations and seeds are runnable through the project, never just present as files: scripts (or the stack's equivalent) for `migrate`, `seed`, and `db:reset`, backed by a real migration tool or a committed runner, and a documented one-command bring-up (install, migrate, seed, start). Migration or seed files that nothing applies are orphaned SQL, a defect even when correct.
+
+### Versioned migrations  `[feature: versioned-migrations]`
+
+- Use the selected migration tooling: ordered, version-controlled changes, validated against the physical design. Plan a rollback or forward-recovery approach fit for each change; not every destructive change has a safe automatic down migration. Keep sample loading apart from production migration.
+- Each migration applies atomically: its schema statements and the record marking it applied take effect together or not at all. A migration that fails part-way leaves the database as if it never ran. A real migration tool gives this; a hand-written runner must too.
+
+- Test migration paths on controlled data, including upgrades from an existing state and intentional constraints; record actual execution and recovery limits.
+
+## Validation checks
+
+See `targets/verification/persistence.md` — the checks for this target compile there, not here.

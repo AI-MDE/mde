@@ -21,13 +21,8 @@ Applies to an actual external integration in scope. Resolve the selected contrac
 
 ## Impact on integration
 
-Retries/replays are safe through idempotency or explicit duplicate detection and
-reconciliation. Timeout, idempotency, duplicate handling, consistency, and recovery are
-defined.
+- Retries and replays are safe, through idempotency or explicit duplicate detection and reconciliation. Timeout, duplicate handling, consistency, and recovery are defined.
 
 ## Checks
 
-- Are retries/replays safe (idempotency or explicit duplicate detection + reconciliation), with
-  timeout/consistency/recovery defined?
-  · evidence: integration spec + adapter source + failure-path tests
-  · when: static
+- Are retries and replays safe, with duplicate handling, consistency, and recovery defined?

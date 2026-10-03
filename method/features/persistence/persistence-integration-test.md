@@ -5,7 +5,6 @@ title: Persistence integration test (real schema, no mocked DB)
 origin: mde
 impacts:
   - persistence
-  - testing
 default: n/a
 ---
 
@@ -22,10 +21,25 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 ## Impact on persistence
 
-A work touching `db/migrations/*` or `db/seeds/*` must be exercised against a real schema, not
-mocks. A persistence layer exercised only through mocks is unverified.
+Persistence is proven against a real schema, never a mock: mocks pass even when the SQL is invalid or the columns do not match.
 
-## Impact on testing
+- At least one integration test applies the real migrations and seeds to an isolated real database (a local instance of the stack's own database, a test container, or an embedded equivalent) and runs a real repository query through the real driver: an insert and read-back per table-owning capability, plus constraint and foreign-key behavior where defined.
+- The test harness resets the one configured database (migrate, then seed) and points API and repository tests at it before application modules load. A stale, unreset database is not verification.
+- Tests are consumers: they call the application already running and the one database; they never start their own server or reset the database in-process.
+- Faking the project's own database (a stub query returning canned rows, an in-memory stand-in) is a failure to remove, not to supplement. Mocking a genuinely external service is fine.
+- After applying the up migration, dump the real schema with the stack's own tooling (`db:schema-dump`) and read it against every touched entity's Storage View: each declared table exists, with every declared column. Save the dump in `evidence/tests/` with the table-by-table comparison. The design's static check shows a migration declares a table; this shows the database has it.
+- Apply the paired down migration too: it rolls back without error and, where non-destructive, restores the prior state.
+
+## Checks
+
+- Does an integration test run real migrations and real repository queries against the one reset database, with no faked database and no in-process server or reset?
+- Does the schema dump show every touched entity's tables and columns, and does the down migration apply cleanly?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on testing
 
 At least one integration test **applies the real migrations** (and seeds) to an isolated
 real/ephemeral test database or schema (a local instance of the stack's own database, a test
@@ -40,38 +54,3 @@ A stale, unreset database is not valid verification.
 Faking the project's own DB (a stub `query()` returning canned rows, an in-memory stand-in) is a
 verification failure and must be removed, not supplemented. Mocking a genuinely external service
 is fine.
-
-## Checks
-
-- **Static - no faked DB:** no repository/persistence test fakes the project's own database.
-  - evidence: test source review
-  - when: static
-- **Static - test is a pure consumer:** the integration test does not boot its own app tier
-  (`createApp()`/`express()`/`.listen(...)`/`new Server`) or reset the database in-process
-  (`DROP`/`TRUNCATE TABLE`, `migrate.reset/latest`, `resetDatabase`). Per the `mde:test`
-  contract (`app-runtime-scripts`), the test hits the app **already running** (its `baseURL`)
-  and the **one** `DATABASE_URL` — it starts no second server or database.
-  - evidence: test source review — no in-process server construction or DB reset
-  - when: static
-- **Required - real integration test:** the suite resets the one `DATABASE_URL` (real
-  migrations and seeds applied there), points tests at it, and runs a real repository query
-  (insert->read round-trip per table-owning capability). A stale, unreset database is a failure.
-  - evidence: integration run output (`evidence/tests/logs/`) + `migrate.log`/`seed.log`
-  - when: requires-environment
-- **Required - the change actually landed in the DB:** after applying the up migration to the
-  isolated target, **generate a real schema dump** via the stack's own `db:schema-dump` operation
-  (`tech-stack.md` Operations Map — the command is whatever the chosen database's own tooling
-  produces a real, structural schema dump; this method names no database engine) and **read it
-  against every touched entity's `## Storage View`**: does each declared
-  table exist, with every declared column — i.e. the migration's changes really took place, not
-  merely that the SQL ran without error. The Data Model concept's static check proves the
-  migration *declares* the table; this proves the database *has* it. Save the dump as evidence
-  and record the comparison result (table-by-table, column-by-column) in the Evidence Package (`evidence/README.md`).
-  - evidence: the `db:schema-dump` output saved under `evidence/tests/logs/schema-dump.*`, compared
-    against entity Storage Views, with the comparison result recorded in the Evidence Package (`evidence/README.md`)
-  - when: requires-environment
-- **Reversibility (down) applies cleanly:** applying the paired **down** migration to the target
-  rolls the change back without error (and, where non-destructive, restores the prior state) — the
-  down is exercised, not just present.
-  - evidence: down-apply output in `evidence/tests/logs/`
-  - when: requires-environment

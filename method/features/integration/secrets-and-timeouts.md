@@ -21,11 +21,8 @@ Applies to an actual external integration in scope. Resolve the selected contrac
 
 ## Impact on integration
 
-Committed source contains **no secrets** (secrets externalized), and external calls have
-**explicit timeouts**. Sensitive data handling is explicit.
+- External calls have explicit timeouts and never block forever. Committed source contains no secrets; they are externalized, and sensitive data handling is explicit.
 
 ## Checks
 
-- Does committed source contain no secrets, and do external calls have explicit timeouts?
-  · evidence: source scan + integration spec
-  · when: static
+- Do external calls have explicit timeouts, with no committed secrets?

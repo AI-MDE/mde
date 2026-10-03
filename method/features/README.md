@@ -4,7 +4,9 @@ A Feature brings together the required result, reusable design guidance, impleme
 
 ## Compiled into Targets
 
-A Feature's `impacts` lists the Targets it contributes to, by Target id (`api`, `web-ui`, `testing`, …), and it has one `## Impact on <target>` section for each. A Target is compiled from every Feature that impacts it: its *Features* section lists them, and the agent applies each one's *Impact on* section and Checks. The Target never copies that guidance, so it is changed in one place, the Feature. Every name in `impacts` is an existing Target, and every Target lists exactly the Features that impact it (the Method contract test checks both).
+A Feature's `impacts` lists the Targets it contributes to, by Target id (`api`, `web-ui`, `testing`, …), and it has one `## Impact on <target>` section for each. [`scripts/compile-targets.mjs`](../scripts/compile-targets.mjs) copies each *Impact on* section into its Target, the Checks into each impacted Target's verification view (a ```` ```check target=<id> ```` block only into that Target's), and the *Audit* into the audit view of the first Target the Feature impacts (see [Targets](../targets/README.md#where-a-target-comes-from)). *Rationale* and *Detail* compile nowhere: they hold the reasoning and fuller guidance, with examples, behind what compiles. A Feature with no `impacts` compiles nowhere. Change a Feature, then recompile; the Method contract test fails while a Target is out of date.
+
+When one Target's id begins another's (`api`, `api-design`), put a Feature's *Impact on api* section before its *Impact on api-design*: the compiler takes the first section whose heading begins with the id.
 
 ## Ownership and authority
 

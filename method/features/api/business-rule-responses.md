@@ -27,15 +27,9 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on api
 
-Business-rule failures (from the rules in business specs) return useful responses with
-intentional status codes. The API test suite covers a business-rule-failure path.
+- **A business-rule rejection identifies the rule it violated** in a structured field (for example `error.rule`): the rule's concept id (its path minus `.md`), plus a readable reason. One rejection names exactly one rule. A bare status code or prose message cannot be asserted against; the structured field is what lets a test prove that the specific rule fired, not merely that something was refused.
 
-**A rule rejection must identify the rule it violated (structured, machine-checkable).** The
-error response for a business-rule failure carries, in a **structured field** (e.g.
-`error.rule` / `code` / `violation`), the **concept id of the violated rule** — its catalogue
-path minus `.md`, e.g. `specs/requirements/capabilities/project-staffing/business-rules/assignment-conflict-check`
-— plus a human-readable reason. One rejection identifies exactly one rule (the first/violated
-one); the reason names the concept id somewhere in the response body.
+- **Business rules**: for each rule, deliberately submit input that violates it. The application must reject it, and the bad state must not persist (read it back). A rule shown in the UI or the docs but never applied is decorative, not enforced.
 
 ## Rationale
 
@@ -67,9 +61,4 @@ break is not enforced, however prominently it is described.
 
 ## Checks
 
-- Do business-rule failures return useful responses that **identify the violated rule in a
-  structured field** (its concept id, not just a status code or prose), with an API/business-rule
-  test that asserts on that field?
-  · evidence: rule-handling code emits a structured error carrying the rule's concept id +
-    a `tests/business-rules/` scenario whose reject assertion reads that field
-  · when: static (code + assertion) + requires-environment (test run)
+- Do business-rule failures identify the violated rule in a structured field, with a test that asserts on that field?

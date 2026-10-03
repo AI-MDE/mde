@@ -28,36 +28,17 @@ Applies when this deployment mechanism or operational concern is selected for th
 
 ## Impact on deployment
 
-Work that deploys to a Linux host produces an **Apache reverse-proxy configuration** that maps each
-public folder to the surface's internal port, e.g.:
+The application is served under URL folders behind a reverse proxy (`https://host/<app>/`, `https://host/<app>/api/`), never by exposing its ports: several applications share one host as folders, and only the proxy's 80 and 443 are public. The deployment produces the proxy configuration mapping each public folder to its surface's internal port, for example with Apache:
 
 ```apache
-# https://host/<app>/        -> app web (internal :WEB_PORT)
 ProxyPass        /<app>/api/  http://127.0.0.1:API_PORT/<app>/api/
 ProxyPassReverse /<app>/api/  http://127.0.0.1:API_PORT/<app>/api/
 ProxyPass        /<app>/      http://127.0.0.1:WEB_PORT/<app>/
 ProxyPassReverse /<app>/      http://127.0.0.1:WEB_PORT/<app>/
-# https://host/workbench/    -> workbench (web + its /api)
-ProxyPass        /workbench/  http://127.0.0.1:8081/workbench/
-ProxyPassReverse /workbench/  http://127.0.0.1:8081/workbench/
 ```
 
-Ports come from the app's `.env` (the source of truth — same values the dev proxy uses). The deploy
-is documented as a one-host, multi-app folder layout. No raw app/api/workbench port is exposed
-publicly — only Apache's 80/443.
+Ports come from the application's configuration, the same values development uses, and the folders match the base paths the application is built for ([serving under a base path](../web-ui/base-path-routing.md)): the same model as development, never a separate deploy-only scheme.
 
 ## Checks
 
-- When `apache-folder` is selected, does the deployment produce an **Apache reverse-proxy config** mapping public folders
-  (`/<app>/`, `/<app>/api/`, `/workbench/`) to internal ports — serving by folder, not by exposed
-  port?
-  · evidence: the Apache vhost/proxy config in the deploy artifacts
-  · when: static
-- When selected, do the proxied folders match the base paths the app/workbench are built for (the
-  `base-path-routing` capability), and do the ports come from `.env` (same as dev)?
-  · evidence: base path ↔ ProxyPass folder consistency; ports sourced from `.env`
-  · when: static
-- When selected, is the routing the **same model as dev** (workbench-as-proxy) — no separate dev-only vs deploy-only
-  scheme?
-  · evidence: one base-path model documented for both dev and Apache
-  · when: static
+- When reverse-proxy folders are selected: is the proxy configuration produced and committed, mapping each folder to its configured port, with only the proxy public and the folders matching the application's base paths?

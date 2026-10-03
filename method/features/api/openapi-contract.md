@@ -33,23 +33,9 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on api
 
-**Generate `openapi.yaml` from the real routes, not by hand.** Each marked route
-(`// MDE: <entity>.<op>`, see `capability-api-boundary`/`source-trace-header`) contributes one
-OpenAPI operation: path, method, parameters, request body, response schemas (from
-`endpoint-contracts`), status codes (from `status-code-discipline`/`business-rule-responses`), and
-the security scheme (from `authentication`) when auth is in scope. The artifact is generated
-output, not authored prose.
-
-**Pin the supported OpenAPI version.** Declare the exact OAS version (e.g. `3.1.0`) the generated
-document targets, recorded once (e.g. in the API's package.json or a generation config), so the
-generator and any consuming tooling agree on the schema dialect.
-
-**Validate the implementation against its own contract.** A conformance test (or the same suite
-`gherkin-traceability`/`contract-and-failure-tests` already runs) checks that real requests/
-responses match the generated schemas.
-
-Documentation/client/test support (a Swagger UI page, a generated client, contract-test
-scaffolding) are optional derived outputs — useful, never required to satisfy this feature.
+- `openapi.yaml` is generated from the real routes, never hand-written: each marked route contributes one operation, with path, method, parameters, request body, response schemas, status codes, and the security scheme when authentication is in scope. A hand-written document that is never regenerated drifts silently from the code, and it is the one consumers trust.
+- Pin the OpenAPI version the document targets (for example `3.1.0`) once, in the generator's configuration.
+- Validate the implementation against its own contract: a conformance test checks that real requests and responses match the generated schemas. A swagger page, a generated client, or contract-test scaffolding are optional extras.
 
 ## Rationale
 
@@ -63,14 +49,4 @@ passes review, the implementation drifts from it, and nothing fails.
 
 ## Checks
 
-- Is `openapi.yaml` generated from the real routes (one operation per marked `entity.op`), rather
-  than hand-authored and never regenerated?
-  · evidence: `openapi.yaml` operations vs. marked routes in `src/server/*/Routes.ts`
-  · when: static
-- Does the generated document declare a pinned OpenAPI version?
-  · evidence: `openapi.yaml` `openapi:` field
-  · when: static
-- Is the implementation validated against the generated contract (a conformance test asserts real
-  requests/responses match the declared schemas)?
-  · evidence: contract-test run + captured output
-  · when: requires-environment
+- Is `openapi.yaml` generated from the real routes, with a pinned OpenAPI version, and is the implementation validated against it?

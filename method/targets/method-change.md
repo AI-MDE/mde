@@ -2,20 +2,23 @@
 type: target
 id: method-change
 title: Method change
+applies_when:
+  - the work changes anything under `method/`, or documentation that explains it
+  - the work brings an incoming file (an import, an existing modification) into the Method
 ---
 
 # Method change
 
+<!-- COMPILED by compile-targets.mjs from features. Skeleton (Purpose +
+     applies_when) is authored; the sections below are composed from the
+     contributing features, each tagged [feature: <id>]. Do not hand-edit
+     the composed sections — edit the feature and recompile. -->
+
+## Purpose
+
 What a good change to MDE's Method looks like, and how to check it: its Meta-model, Strategy, Targets, architecture, stacks, commands, or documentation. The Method stays internally consistent, versioned, and in agreement with its documentation.
 
-## Applies when
-
-- the work changes anything under `method/`, or documentation that explains it;
-- the work brings an incoming file (an import, an existing modification) into the Method.
-
-## Governs
-
-The Method's files and the documentation that explains them.
+It governs: The Method's files and the documentation that explains them.
 
 ## Outputs
 
@@ -24,17 +27,37 @@ The Method's files and the documentation that explains them.
 | Version | `method/VERSION.md` | every change |
 | Changelog entry | `method/CHANGELOG.md` | every change |
 
-## Features
+## Composed behavior
 
-Compiled from the Features that impact this Target (`impacts: [method-change]`). Apply each one's *Impact on method-change* section and its Checks to the outputs in scope.
+### Commands stay target/feature-agnostic  `[feature: commands-stay-target-agnostic]`
 
-- [Commands stay target/feature-agnostic](../features/method/commands-stay-target-agnostic.md): Enforce **the applicable owning contract "Commands are target-agnostic"** with an actual check, not just prose.
-- [Incoming file handling](../features/method/incoming-file-pipeline.md): Handle imported files, existing modifications, and session edits through one identify, analyze, and disposition process.
-- [Method and documentation consistency](../features/method/reference-doc-reconciliation.md): Keep Method definitions and explanatory documentation consistent without introducing a second behavioral authority.
-- [Method internal consistency](../features/method/method-internal-consistency.md): Keep Method concepts, Strategies, Features, Targets, and references consistent after changes.
-- [Semantic references](../features/method/semantic-references.md): Connect knowledge and realization through resolvable references to actual owning concepts.
+- **Commands** express intent and stay Target-agnostic: a command never names a specific Target, concept, or required artifact, or hard-codes a check. A new required artifact or check is added to the Target that owns it, and the command defers to the Targets in scope.
 
-## Checks
+### Incoming file handling  `[feature: incoming-file-pipeline]`
 
-- Does each Output above exist where the table says, for everything in scope?
-- Do the outputs pass the Checks of each Feature above that applies to them?
+An imported file or an existing modification is identified (its source and affected scope recorded in Work), analyzed against the existing Specs and Method, and given a disposition: accepted, rejected, or partly used, with its resulting changes traced. Unrelated existing modifications are never claimed as newly produced work.
+
+### Method internal consistency  `[feature: method-internal-consistency]`
+
+- **Meta-model**: shape only (definition, location, structure, relationships); the contract test enforces it ([Shape, not judgment](../metamodel/README.md#shape-not-judgment)).
+- **Targets**: judgment (rules and checks) for one kind of output, technology-neutral.
+- **Strategy**: when Targets apply and how strictly; it holds neither shape nor judgment of its own.
+- **Architecture and stacks**: the chosen architecture's rules, and technology choices; a stack-specific rule belongs to its stack.
+
+Never introduce a second authority for the same thing: one fact, one home.
+
+- Indexes (the Meta-model index, the Targets index, stage tables, area READMEs) change together with the definitions they list.
+
+Every change to the Method increments `method/VERSION.md` and adds a `method/CHANGELOG.md` entry (`YYYY-MM-DD — x.y.z — headline`, then what changed and why), so an application's `mde update-app` sees it. A change to the tools does the same in `tools/package.json` and `tools/CHANGELOG.md`.
+
+### Method and documentation consistency  `[feature: reference-doc-reconciliation]`
+
+- Documentation explaining a changed definition is updated in the same change. It never adds a control the Strategy does not have, or describes a capability as implemented when it is not.
+
+### Semantic references  `[feature: semantic-references]`
+
+- References resolve to their owning documents, using the Meta-model's names and paths, keeping relationship labels and distinct roles visible; missing or ambiguous references are reported, and referencing a concept does not imply it is implemented.
+
+## Validation checks
+
+See `targets/verification/method-change.md` — the checks for this target compile there, not here.

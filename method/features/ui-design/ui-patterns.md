@@ -5,7 +5,6 @@ title: UI page patterns (bounded-first composition)
 origin: mde
 impacts:
   - ui-design
-  - web-ui
 default: on
 ---
 
@@ -26,36 +25,14 @@ independent sources of business behavior.
 
 Applies to applicable Page and interaction Design. The current Page meta-model remains authoritative; optional composition techniques extend its Design rather than replace its schema.
 
+The preferred page patterns themselves (their names and what each composes) are defined by the [Page](../../metamodel/design/page.md) concept.
+
 ## External Standards
 
 External standards are background references, not a declaration of compliance.
 
 - **ISO/IEC 25010** — https://www.iso.org/obp/ui/en/
   - QUAL-04 (Interaction capability/usability)
-
-## Preferred page patterns
-
-1. **Search–Filter–List** — discover or narrow a collection, then navigate/open a result.
-2. **Profile** — one routable business object: identity/status header, Detail panels,
-   dependent/related panels, and panel-owned actions. Profile is a page, never a panel.
-3. **Parent–Children** — one parent context with dependent child collections and child-scoped
-   add/edit interactions.
-4. **Compare–Match** — present sources for human comparison and/or system-evaluated match results.
-5. **Summary–Drilldown** — summaries or measures lead to the supporting collection and detail.
-
-Patterns may compose. Example: staffing uses `Search–Filter–List + Compare–Match`; selecting
-`Open employee` navigates to the separate Employee Profile page.
-
-## Selection policy
-
-- Understand and record purpose, subject, primary transaction, entry context, and success outcome
-  before selecting a pattern.
-- Choose one preferred pattern as the foundation.
-- Compose no more than two preferred patterns unless the use case requires more.
-- Adapt panels and placement without breaking pattern semantics.
-- Use a custom pattern only when the preferred set cannot satisfy the documented business task;
-  record the unmet need and reason.
-- A visual reference never overrides the Page Spec's business-object bindings or relationships.
 
 ## External standards boundary
 
@@ -73,6 +50,34 @@ Default references for the web profile:
 
 ## Impact on ui-design
 
+Patterns are proven page shapes, not a substitute for business analysis: the use case supplies the purpose, subject, context, business objects, rules, and outcome; the pattern supplies the shape.
+
+- Record purpose, subject, primary transaction, entry context, and success outcome before choosing a pattern.
+- Choose one preferred pattern as the foundation; compose no more than two unless the use case requires more.
+- Adapt panels and placement without breaking the pattern's meaning.
+- Use `Custom` only when no preferred pattern can satisfy the documented task, and record the unmet need and the reason.
+- A visual reference (a screenshot, an image in `specs/design/`) never overrides the page's business bindings or relationships.
+
+MDE decides page purpose, pattern, canvas intent, panel sources, selection, relationships, actions, terminal scope, rules, and business effects. The selected UI profile (from the stack) decides standard component behavior, layout mechanics, responsive rules, accessibility, states, action hierarchy, and visual tokens.
+
+## Checks
+
+- Does every page select one preferred pattern (no more than two composed unless the use case requires more), or document why `Custom` is needed?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on ui-design
+
+Patterns are proven page shapes, not a substitute for business analysis: the use case supplies the purpose, subject, context, business objects, rules, and outcome; the pattern supplies the shape.
+
+- Record purpose, subject, primary transaction, entry context, and success outcome before choosing a pattern.
+- Choose one preferred pattern as the foundation; compose no more than two unless the use case requires more.
+- Adapt panels and placement without breaking the pattern's meaning.
+- Use `Custom` only when no preferred pattern can satisfy the documented task, and record the unmet need and the reason.
+- A visual reference (a screenshot, an image in `specs/design/`) never overrides the page's business bindings or relationships.
+
 Every Page Spec declares:
 
 - `pagePattern.primary` and optional `pagePattern.composed`;
@@ -83,25 +88,9 @@ Every Page Spec declares:
 The Page Spec is authoritative. Pattern names are concise design decisions; composition and
 interaction sections make those decisions concrete.
 
-## Impact on web-ui
+### Impact on web-ui
 
 Generated pages realize the declared page pattern using the selected UI profile and technology
 adapter. The implementation must preserve declared panel sources, selection, relationships,
 action target, terminal scope, business results, and responsive priority. It must not imitate a visual
 reference while dropping its business bindings.
-
-## Checks
-
-- Does every Page Spec select one preferred pattern, or document why a custom pattern is required?
-  · evidence: Page Spec `pagePattern`
-  · when: static
-
-- When patterns are composed, are there no more than two unless the documented use case requires
-  more?
-  · evidence: Page Spec `pagePattern.composed` + purpose/use case
-  · when: static
-
-- Does the generated page realize the declared pattern without losing panel sources,
-  relationships, panel action targets, terminal scope, or business rules?
-  · evidence: Page Spec vs. page source and UI review
-  · when: static + AI or human review

@@ -5,8 +5,6 @@ title: Application start and health contract
 origin: mde
 impacts:
   - server
-  - api
-  - web-ui
 default: n/a
 ---
 
@@ -22,19 +20,20 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Impact on server
 
-Record supported start/stop/health operations and endpoint contracts in the selected runtime/Technology design. Start all components needed for the scoped application. Configuration determines ports and addresses; ownership checks govern reuse and conflicts.
-
-## Impact on api
-
-Expose the adopted health/status information with useful application/component identity. The endpoint and identity mechanism follow the actual runtime integration contract rather than a universal nonce-file requirement.
-
-## Impact on web-ui
-
-Start or serve the UI along with dependencies required by its selected architecture. Workbench embedding must use the configured working address and verify the expected application.
+One documented invocation starts every component the scoped application needs; configuration decides ports and addresses. A busy port is handled by checking ownership, never by blindly killing an unrelated process. The health or status endpoint identifies the expected application and reports failing dependencies.
 
 ## Checks
 
-- Does one documented invocation start all required components?
-- Does health/status identify the expected application and relevant dependency failures?
-- Are busy ports handled without blindly killing unrelated processes?
-- Does any selected ownership protocol have actual compatible support at both ends?
+- Does one invocation start all components, does health identify the application and its failing dependencies, and are busy ports handled without killing unrelated processes?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on api
+
+Expose the adopted health/status information with useful application/component identity. The endpoint and identity mechanism follow the actual runtime integration contract rather than a universal nonce-file requirement.
+
+### Impact on web-ui
+
+Start or serve the UI along with dependencies required by its selected architecture. Workbench embedding must use the configured working address and verify the expected application.

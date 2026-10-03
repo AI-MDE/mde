@@ -47,11 +47,12 @@ const write = (file, contents) => { fs.mkdirSync(path.dirname(file), { recursive
 export const EXCLUDED_FROM_UPDATE = [];
 const isExcluded = (rel) => EXCLUDED_FROM_UPDATE.some((prefix) => rel.startsWith(prefix));
 
-// Folders the Method retired as a whole: each Target carries its own checks instead of a
-// verification view. A file there that the application never changed is removed; a changed one,
-// or one with no baseline to tell, is kept and reported. (features/ is not retired: Features are
-// the source the Targets are compiled from, and sync like any other Method folder.)
-export const RETIRED_FOLDERS = ['targets/verification/'];
+// Folders whose files MDE compiles (method/scripts/compile-targets.mjs writes the Targets' phase
+// views there). A file in one that MDE no longer ships, such as the view of a renamed Target, is
+// removed when the application never changed it; a changed one, or one with no baseline to tell,
+// is kept and reported. (features/ is not here: Features are the source, and sync like any other
+// Method folder.)
+export const RETIRED_FOLDERS = ['targets/generate/', 'targets/verification/', 'targets/audit/'];
 const isRetired = (rel) => RETIRED_FOLDERS.some((prefix) => rel.startsWith(prefix));
 
 /**

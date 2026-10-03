@@ -5,7 +5,6 @@ title: Versioned migrations
 origin: mde
 impacts:
   - persistence
-  - testing
 default: n/a
 ---
 
@@ -21,14 +20,19 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 ## Impact on persistence
 
-Use the selected database/runtime migration tooling. Keep ordered, version-controlled changes and validate them against the current physical design. Design a rollback or forward-recovery approach appropriate to the operation; not every destructive schema change has a safe automatic down migration. Keep sample loading distinct from production migration.
+- Use the selected migration tooling: ordered, version-controlled changes, validated against the physical design. Plan a rollback or forward-recovery approach fit for each change; not every destructive change has a safe automatic down migration. Keep sample loading apart from production migration.
+- Each migration applies atomically: its schema statements and the record marking it applied take effect together or not at all. A migration that fails part-way leaves the database as if it never ran. A real migration tool gives this; a hand-written runner must too.
 
-## Impact on testing
-
-Verify applicable migration paths on controlled data, including existing-state upgrades and intentional constraints. Record actual execution and recovery limitations.
+- Test migration paths on controlled data, including upgrades from an existing state and intentional constraints; record actual execution and recovery limits.
 
 ## Checks
 
-- Do migrations realize the intended physical design without unintended data loss?
-- Are order, repeatability and upgrade compatibility tested where applicable?
-- Is recovery behavior explicit and does execution have evidence?
+- Do migrations realize the physical design without unintended data loss, applying atomically, ordered, and repeatable, with recovery explicit?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on testing
+
+Verify applicable migration paths on controlled data, including existing-state upgrades and intentional constraints. Record actual execution and recovery limitations.

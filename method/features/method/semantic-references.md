@@ -20,10 +20,8 @@ Applies to maintenance of the Method itself. This is engineering guidance, not a
 
 ## Impact on method-change
 
-Use the applicable OKF/Meta-model reference conventions and semantic names/paths. Keep relationship meaning and distinct roles visible. Tools must resolve references through the initiative/model context, report unknown or ambiguous references and avoid imposing a legacy manifest type vocabulary. Referencing a concept does not imply implementation or acceptance.
+- References resolve to their owning documents, using the Meta-model's names and paths, keeping relationship labels and distinct roles visible; missing or ambiguous references are reported, and referencing a concept does not imply it is implemented.
 
 ## Checks
 
-- Do references resolve to the correct owning concepts?
-- Are missing or ambiguous references visible?
-- Do tools use the current model vocabulary and preserve relationship labels?
+- Do all references resolve to their owning documents?

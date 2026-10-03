@@ -5,8 +5,6 @@ title: Related-entity display (Display Label)
 origin: mde
 impacts:
   - web-ui
-  - api
-  - server
 default: n/a
 ---
 
@@ -26,41 +24,8 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 ## Impact on web-ui
 
-**Displaying a reference.** A reference to another entity is rendered using the target entity
-property marked with role **`display-label`** (a single property or a derived label such as
-`firstName + " " + lastName`). Never surface the technical `id`/UUID as the way a user recognizes
-the related record. A **unique property** (e.g. `email`, `orderNumber`, defined as a unique
-constraint in the Storage View) is for lookup and disambiguation — show it only when it *is* the
-display-label property, or alongside the label to disambiguate when the business asks for it. A list, picker, or detail field that displays a
-foreign `id` (or a meaningless code) where a related entity should appear is drift — use the
-display-label property.
-
-**Entering/choosing a reference (create/edit forms).** A reference field a user *sets* is a
-**selection control over the related entity's display-label options** — a dropdown / picker /
-searchable combobox listing `Employee` by name, `Reviewer` by name — **not** a free-text field
-where the user types a raw id or code. A form field labelled `Employee ID` / `Reviewer ID`, or a
-text input expecting a value like `mgr-001`, is drift: label it by the entity (`Employee`,
-`Reviewer`), present the choices by display-label, and submit the underlying `id` behind the
-scenes. The user picks a **name**; the raw key is never typed or shown as the entry surface.
-
-## Impact on api
-
-**The API response carries the display-label, not just the foreign id.** If the UI must render
-a related entity's name (impact on web-ui, above), the API response for that resource must
-already include it. This holds for **every** endpoint that returns the referencing resource,
-not only `list`/`read`: a `create`/`update` response is a defect if it omits the display-label
-of an entity it just validated and referenced.
-
-## Impact on server
-
-**The repository SQL-joins the referenced table to produce the display-label column, rather
-than the service/route papering over a missing one.** A repository method that selects a row
-with a foreign key (`employee_id`, `project_id`, `manager_id`, …) joins the referenced table
-(`LEFT JOIN employees e ON e.id = x.employee_id`) and aliases its display-label column into the
-result (`e.full_name AS employee_name`) — the same query shape for `list`, `read`, `create`, and
-`update`. A `create`/`update` that already fetched the related entity for validation (to confirm
-it exists / is active) has the display-label in hand and must include it in the returned shape,
-not `RETURNING *` the bare row and leave the name null.
+- A related entity is shown by its **display label** (the property with role `display-label`, possibly derived, such as first and last name), never its technical id; a unique property appears only when it is the display label or to disambiguate. A form field that sets a reference is a selection control listing the related entity by display label, labelled by the entity (`Employee`, not `Employee ID`), submitting the id behind the scenes; never a text field for a raw id.
+- So the page never needs a second lookup, every API response that returns a referencing resource (list, read, create, and update) carries the display label: the repository joins the referenced table and aliases its display label, and a create or update that already fetched the related entity returns it. A `row.employeeName ?? row.employeeId` fallback in the UI is the tell.
 
 ## Rationale
 
@@ -74,30 +39,27 @@ returns the bare row, the caller falls back to the raw id until the next refetch
 
 ## Checks
 
-- When a page shows a related entity (a reference/foreign field, picker, or join column), is it
-  rendered by the related entity's **display-label** property rather than a raw `id`/UUID (a unique
-  property shown only when it is the display-label property or explicitly for disambiguation)?
-  · evidence: page rendering of reference fields vs. the entity property role `display-label`
-  · when: static
+- Do categorical values come from the requirements, are references shown and chosen by display label (with API responses carrying it, through a repository join), and are business dates human-formatted by one helper?
 
-- When a create/edit form **captures** a reference, is it a selection control (dropdown / picker /
-  combobox) listing the related entity by **display-label** — labelled by the entity (`Employee`,
-  `Reviewer`), not `Employee ID` / `Reviewer ID` — rather than a free-text field where the user
-  types a raw id/code (`mgr-001`)?
-  · evidence: form field for each reference vs. a display-label-populated select
-  · when: static
+## Detail
 
-- Does the repository's read query (`list`/`findById`) **`JOIN`** each referenced entity's table
-  and alias its display-label column into the result, rather than selecting only the bare foreign
-  id column?
-  · evidence: repository SQL — a `JOIN` per foreign-key column, with an aliased display-label
-    column in the `SELECT` list
-  · when: static
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
 
-- Does a `create`/`update` repository method or its calling service — when it already fetched the
-  related entity for validation — **include that entity's display-label** in the returned/response
-  shape, rather than returning the bare row (`RETURNING *`) with the display-label field left
-  null/absent?
-  · evidence: create/update method body — the fetched related entity's display-label flows into
-    the returned object
-  · when: static
+### Impact on api
+
+**The API response carries the display-label, not just the foreign id.** If the UI must render
+a related entity's name (impact on web-ui, above), the API response for that resource must
+already include it. This holds for **every** endpoint that returns the referencing resource,
+not only `list`/`read`: a `create`/`update` response is a defect if it omits the display-label
+of an entity it just validated and referenced.
+
+### Impact on server
+
+**The repository SQL-joins the referenced table to produce the display-label column, rather
+than the service/route papering over a missing one.** A repository method that selects a row
+with a foreign key (`employee_id`, `project_id`, `manager_id`, …) joins the referenced table
+(`LEFT JOIN employees e ON e.id = x.employee_id`) and aliases its display-label column into the
+result (`e.full_name AS employee_name`) — the same query shape for `list`, `read`, `create`, and
+`update`. A `create`/`update` that already fetched the related entity for validation (to confirm
+it exists / is active) has the display-label in hand and must include it in the returned shape,
+not `RETURNING *` the bare row and leave the name null.

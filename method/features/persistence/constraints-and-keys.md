@@ -21,12 +21,8 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 ## Impact on persistence
 
-Foreign keys/constraints are deliberate and aligned with the design model. Audit/history fields
-are explicit when needed, not accidental. PostgreSQL-specific behavior is documented when used.
+- The schema follows the confirmed entity model and each entity's Storage View. Foreign keys and constraints are deliberate and aligned with the design; behavior specific to the database technology is documented when used.
 
 ## Checks
 
-- Are FKs/constraints deliberate and aligned with design, and are audit/history fields explicit
-  where needed?
-  · evidence: schema/migrations vs. entity design
-  · when: static
+- Are keys and constraints deliberate and aligned with the design, with technology-specific behavior documented?

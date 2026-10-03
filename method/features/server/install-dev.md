@@ -4,7 +4,6 @@ id: install-dev
 title: Dev environment setup (install-dev)
 origin: mde
 impacts:
-  - server
   - dev-setup
 default: n/a
 ---
@@ -23,91 +22,28 @@ rather than perpetually deferred.
 
 Applies to relevant application implementation and runtime contracts. Follow the selected stack and Architecture; examples do not mandate a framework, folder layout or unsupported tool.
 
-## Impact on server
-
-The app ships an **`install-dev`** script (a committed script, or an `mde:` script
-role) that provisions the dev environment end to end:
-
-- **Set up `.env`** — create `.env` from the committed `.env.example` if absent
-  (never overwrite an existing one); fill machine-specific values.
-- **Install tooling / dependencies** — run `mde:install`; ensure the stack's
-  required tools are present (or report clearly what is missing and how to get it).
-- **Check the database** — verify the DB from `DATABASE_URL` is installed and
-  reachable, and (where the app has migrations) that migrations apply to it. A DB
-  that is absent or unreachable is reported as a **blocker**, with the exact
-  connection it tried — not silently skipped.
-- **Smokescreen** — a minimal end-to-end check that the environment works: start
-  the app (`mde:start`), hit `/__mde/health` and confirm identity, and run a small
-  smoke test. Tear down what it started.
-
-**Every smokescreen step writes a real log to `evidence/tests/logs/` as it runs** — the
-smokescreen is only "passed" when the logs exist and show success, not when the
-agent says it passed. The required set (one file per step, captured live, never
-reconstructed after the fact):
-
-| log | proves | pass condition in the log |
-|---|---|---|
-| `evidence/tests/logs/env-check.log` | `.env` resolved, `DATABASE_URL` present | the resolved connection target (host/port/db, **never the password**) is printed |
-| `evidence/tests/logs/db-connect.log` | the DB is reachable on `DATABASE_URL` | a real connection opened and a trivial round-trip (`SELECT 1` or equivalent) returned |
-| `evidence/tests/logs/migrate.log` | migrations apply (when the app has any) | the migrate operation ran to completion, exit 0 |
-| `evidence/tests/logs/health.log` | the app started and identifies | `mde:start` came up and `/__mde/health` returned `status: pass` with the matching app name |
-| `evidence/tests/logs/smoke.log` | the small smoke test passed against the running app | the smoke test ran and exited 0 |
-| `evidence/tests/logs/teardown.log` | what was started was stopped | `mde:kill` freed the app's ports |
-
-Each log is the **real captured stdout/stderr of that step**, timestamped, written
-while the step runs — not a summary typed afterward. A missing log means the step
-did not run; a log present but showing a non-zero exit or an error means the step
-**failed** — either is a blocker, never a pass. `db-connect.log` in particular is
-the anchor: once it shows a live connection, the environment is **proven capable**,
-so any later `requires-environment` check in the same work may **not** be deferred
-for "no environment" (see [persistence-integration-test](../persistence/persistence-integration-test.md) and work.evaluate's
-deferral audit — a proven-capable runtime that defers executable checks is a defect).
-
-The script is **idempotent** (safe to re-run) and **reports blockers clearly**
-(missing tool, DB unreachable, port unavailable) rather than failing opaquely or
-proceeding on a broken environment. On a connection/auth failure it reports the
-exact connection it tried (host/port/db, never the password) and directs the user
-to fix `.env`, then re-run — it does not silently skip or defer.
-
 ## Impact on dev-setup
 
-Verify the documented setup on the actual selected toolchain and required services. Capture failures and missing inputs; setup instructions alone do not prove readiness.
+One documented script brings the development environment up from nothing, so a new machine or a verification run goes from clone to a working, testable application without undocumented steps:
+
+- **Configuration**: create `.env` from the committed `.env.example` if absent, never overwriting an existing one, and fill machine-specific values.
+- **Dependencies**: run `mde:install`, and make sure the stack's required tools are present, or report exactly what is missing and how to get it. Every import in the source resolves to a dependency declared in the project manifest (`package.json`, `pyproject.toml`, …); an undeclared package is a failure, never deferred.
+- **Database**: check the database from the configuration is installed and reachable, and that migrations apply to it.
+- **Smoke test**: start the application (`mde:start`), call its health check and confirm its identity, run a small smoke test, and stop what it started.
+
+The script is idempotent and reports blockers clearly (a missing tool, an unreachable database, a busy port) rather than failing opaquely or carrying on with a broken environment. On a connection or authentication failure it reports the exact connection it tried (host, port, database, never the password), directs the user to fix the configuration, and stops; it never skips or defers.
 
 ## Checks
 
-- Does the app ship an `install-dev` script that sets up `.env` (from
-  `.env.example`, non-destructive), installs deps/tooling, checks the DB is
-  reachable, and runs a smokescreen — reporting blockers clearly?
-  · evidence: the `install-dev` script
-  · when: static
-- **Smokescreen logs exist — every required step wrote its log.** Are all of
-  `env-check.log`, `db-connect.log`, `migrate.log` (when the app has migrations),
-  `health.log`, `smoke.log`, and `teardown.log` present under `evidence/tests/logs/`? A
-  missing log means that step did not run — the smokescreen is incomplete, not
-  passed.
-  · evidence: the `evidence/tests/logs/*.log` set listed above
-  · when: requires-environment
-- **Smokescreen logs show success — not just present, but green.** Does
-  `db-connect.log` show a live connection + trivial round-trip, `health.log` show
-  `status: pass` with the matching app name, `smoke.log` show exit 0, and none of
-  the logs show a non-zero exit or connection/auth error? A log that exists but
-  shows failure is a blocker, never a pass.
-  · evidence: the contents of `evidence/tests/logs/db-connect.log`, `health.log`, `smoke.log`
-  · when: requires-environment
-- **A blocker was reported, not deferred.** If `install-dev` could not reach the DB
-  (or hit an auth failure), does it report the exact connection tried (host/port/db,
-  never the password) and direct the user to fix `.env` and re-run — rather than
-  silently skipping, or marking the check deferred while a real runtime was present?
-  · evidence: `db-connect.log` (the failed connection detail) + `status.md`/`log.md` blocker note
-  · when: requires-environment
-- **Proven-capable runtime does not defer downstream.** Once `db-connect.log` shows
-  a live connection, are the work's other `requires-environment` checks (the
-  persistence integration test, etc.) actually run — not deferred for "no
-  environment"? A deferral of an executable check while `db-connect.log` proves the
-  DB was reachable is a defect.
-  · evidence: `db-connect.log` (live) cross-checked against the Evidence Package (`evidence/README.md`) deferrals
-  · when: requires-environment
+- Does the application ship an `install-dev` script that sets up configuration without overwriting it, installs dependencies and tools, checks the database, and runs a smoke test, reporting blockers clearly?
+- Does every import resolve to a declared dependency?
 
-The other five readiness stages carry the same obligation, each proven by its own witness.
-`*InScope` is true only when the work declares that log or one is on disk, so a work with no
-readiness stage is not failed for a stage it never claimed.
+- When the database could not be reached, was the exact connection reported and the user directed to fix it, rather than the step skipped or deferred?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on server
+
+The application ships the `install-dev` script: committed, or declared as the `mde:install-dev` script role. What it does, step by step, is under *Impact on dev-setup*; the readiness logs each step writes are defined by the development setup Target.

@@ -28,13 +28,8 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on api
 
-Status codes are intentional and consistent across endpoints. API tests cover the happy path,
-validation-failure path, business-rule-failure path, and not-found/conflict path where
-applicable.
+- Status codes are intentional and consistent across endpoints: happy path, validation failure, business-rule failure, not found, and conflict each return their own.
 
 ## Checks
 
-- Are status codes intentional and consistent, with API tests for happy / validation-failure /
-  rule-failure / not-found-or-conflict paths?
-  · evidence: `.feature` API scenarios + responses
-  · when: requires-environment
+- Are status codes consistent, with API tests for the happy, validation-failure, rule-failure, and not-found or conflict paths?

@@ -4,7 +4,6 @@ id: schema-from-entities
 title: Schema from entities
 origin: mde
 impacts:
-  - persistence
   - persistence-design
 default: n/a
 ---
@@ -20,27 +19,20 @@ capability — schema follows the confirmed entities, not the other way around.
 
 Applies to persisted concepts and selected persistence concerns in scope. Object-specific selections belong to their owning concepts; Design chooses the realization within Architecture.
 
-## Impact on persistence
-
-Schema/migrations follow the confirmed entity model + each entity's `## Storage View`. Entities
-remain shared concepts unless explicitly scoped otherwise. Foreign keys/constraints are
-deliberate and aligned with design; audit/history fields are explicit when needed.
-PostgreSQL-specific behavior is documented when used.
-
 ## Impact on persistence-design
 
-The schema is the realization of the `## Storage View` recorded during design (see
-`storage-view-model`).
+- Migrations create and change the schema and follow the Storage Views. Account for every scoped concept that needs persistence, including changes made only in design.
 
 ## Checks
 
-- Does the schema match the entity design / Storage View, with deliberate FKs/constraints?
-  · evidence: migrations vs. entity Storage Views
-  · when: static
-- For each touched entity, does the migration **create its Storage-View table** with **every
-  declared column** present?
-  · evidence: `create table <table>` + columns vs. the entity's `## Storage View`
-  · when: static
-- Do APIs/services avoid leaking raw database details unnecessarily?
-  · evidence: repository/service boundaries
-  · when: static
+- For each touched entity, does a migration create its Storage View table with every declared column (`create table` and its columns against the entity's Storage View)?
+
+- Do APIs and services avoid leaking raw database details?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on persistence
+
+The schema follows the confirmed entity model and each entity's Storage View: every touched entity's Storage View has its table, with every declared column. Account for every scoped concept that needs persistence, including changes made only in design.

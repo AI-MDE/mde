@@ -23,24 +23,8 @@ Applies to a preview or prototype requested for the scope. Use the selected real
 
 ## Impact on web-ui
 
-A standard UI facet, **generated** (not a shipped library) from the project's roles
-(`specs/requirements/roles/` + a role→nav map). Produced whenever UI is in scope and the project has
-roles — the user does not have to ask for a "prototype"; it is part of building the UI. When a
-project has no roles, this facet is a **no-op** and may be omitted.
-
-**Dev-only — gated by an `.env` flag.** The switcher is a review/development affordance, not a
-shipping feature: it is mounted only when a dev flag is on (e.g. `VITE_DEV_ROLE_SWITCHER` /
-`MDE_DEV_TOOLS`), and absent/disabled in a production build. It never replaces real
-authentication. Source of truth: `specs/requirements/roles/`.
+- **Role and user switcher**: a header control (inside the user-profile menu) to act as a role and, for roles scoped to their own or their team's data, as a specific seeded person; generated from the roles in the requirements and a role-to-navigation map. Navigation filtering by role is a soft view filter: every route stays reachable. Omitted when the project has no roles.
 
 ## Checks
 
-- When UI is in scope and the project has roles, is the **role/user switcher present**, generated
-  from `specs/requirements/roles/`, and **gated behind a dev `.env` flag** (mounted in dev, absent in
-  a production build)?
-  · evidence: the switcher control in the app shell + the dev-flag gate
-  · when: static
-- Is nav filtering a **soft view filter** (all routes reachable, no guards), not access
-  control or authentication?
-  · evidence: routing/nav source
-  · when: static
+- Is the role switcher present when the project has roles, only behind the development flag, with every route still reachable?

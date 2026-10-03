@@ -21,36 +21,10 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Impact on testing
 
-For each executable check run, save real stdout/stderr under `evidence/tests/logs/`: install →
-`install.log`, build → `build.log`, typecheck → `typecheck.log`, tests → `test.log` (+ a
-machine-readable report), coverage → `evidence/coverage/`, migrations/seeds → `migrate.log` /
-`seed.log`. the Evidence Package (`evidence/README.md`) references these files (path + headline result). A check claimed
-`passed` with **no captured artifact** does not satisfy the gate — capture it or record it
-deferred with the reason.
-
-**Logs must be UTF-8, no BOM.** A captured log is evidence a human and the verifier read, so
-it must be plain readable text. On Windows a bare PowerShell redirect (`cmd > build.log`) or
-`Out-File` writes **UTF-16 with a BOM** — which opens as binary/garbage in an editor and breaks
-line-based tooling. Capture as UTF-8 explicitly: pipe through `| Out-File -Encoding utf8`
-(or `Set-Content -Encoding utf8`), or redirect from a shell that defaults to UTF-8 (`bash`,
-`node`), or have the runner write the file itself. A log that is UTF-16/BOM-encoded is a defect
-even when its content is correct — rewrite it as UTF-8.
-
-**Every test suite that drives the running server must capture the server's own log as
-evidence, not only the test runner's own output.** The runner's stdout (`test.log`) proves the
-suite ran and its assertions passed; it does **not** prove the server-side code path actually
-executed — only the app's own log does (see [logging](../server/logging.md)'s boundary log point, and
-`required-operation-ui-coverage`'s per-operation log corroboration). This applies to **every**
-suite that drives the real app — API, UI/E2E, and business-rules (a pure in-process unit suite
-has no server to log). Each such suite sets `LOG_PATH` (`.env`, per [env-contract](../server/env-contract.md)) to a
-suite-specific file, conventionally next to that suite's own report —
-`evidence/tests/{api,ui,business-rules}/run.log`. A suite that runs but captures no server log at
-its `LOG_PATH` leaves its "passed" claim unverified against real server activity.
+- Every executable check (install, build, typecheck, tests, coverage, migrate, seed) saves its real output under `evidence/tests/logs/` (`install.log`, `build.log`, `typecheck.log`, `test.log` with a machine-readable report, `migrate.log`, `seed.log`), referenced from the Evidence Package. A check claimed passed with no captured output does not count.
+- Logs are UTF-8 without a byte-order mark. A plain PowerShell redirect or `Out-File` writes UTF-16 with a BOM, which reads as binary; use `Out-File -Encoding utf8`, a shell that writes UTF-8, or let the runner write the file. A UTF-16 log is a defect even when its content is right.
+- Every suite that drives the running application (API, UI, business rules) also captures the application's own log: it sets `LOG_PATH` to a suite-specific file next to its report (for example `evidence/tests/ui/run.log`). The runner's output proves the assertions passed; only the application's log proves the server-side path ran. Each mutating or search scenario's captured log must show the request it claims (and, for a write, its transaction); a silent log for a claimed operation is a defect.
 
 ## Checks
 
-- For every executable check claimed `passed` (install/build/typecheck/tests/coverage/migrate/
-  seed), is its captured output saved under `evidence/tests/logs/` or `evidence/coverage/` and
-  referenced from the Evidence Package (`evidence/README.md`)?
-  · evidence: `evidence/tests/logs/*` + the Evidence Package (`evidence/README.md`) references
-  · when: requires-environment
+- Is every executable check's output captured as UTF-8 under `evidence/tests/logs/`, and does each suite driving the application capture its server log, showing the requests its scenarios claim?

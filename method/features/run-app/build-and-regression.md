@@ -22,30 +22,10 @@ Applies when the work affects a runnable application. Strategy controls acceptan
 
 ## Impact on run-app
 
-Work that produces runnable code **runs the app it generated** — after `dev-setup`
-has proven the environment (env resolved, database reached, app starts). Two
-executions, each leaving a required log under `evidence/tests/logs/`:
-
-| log | proves | pass condition |
-|---|---|---|
-| `build.log` | the generated code builds | `mde:build` ran to completion, exit 0 |
-| `test.log` | the **FULL** suite still passes (regression) | the whole `mde:test` suite ran and exited 0 — not just the work's new tests |
-
-The regression point is what makes run-app more than "build": running the *whole*
-suite proves the change did not break previously-working behaviour anywhere.
-
-Log capture (real captured output, UTF-8, missing = didn't run, non-zero = failed) is
-governed by [captured-command-output](../testing/captured-command-output.md) — the same rule as every other execution log.
-run-app **runs** the `mde:build`/`mde:test` scripts that `server`/`testing`
-authored; running is not authoring.
+- Build the generated code (`mde:build`), then run the **whole** test suite (`mde:test`), not just the work's new tests. Running everything is what proves the change broke nothing elsewhere.
+- Both logs are real captured output ([testing](../testing/captured-command-output.md)): missing means it did not run, non-zero means it failed.
 
 ## Checks
 
-- Did the generated code build — is `build.log` present and showing `mde:build` exit 0?
-  · evidence: `evidence/tests/logs/build.log`
-  · when: requires-environment
-
-- Did the FULL test suite pass (regression) — is `test.log` present, showing the whole
-  `mde:test` suite ran and exited 0 (not a subset, not a stale run)?
-  · evidence: `evidence/tests/logs/test.log` + the run report
-  · when: requires-environment
+- Is `build.log` present, showing `mde:build` exit 0?
+- Is `test.log` present, showing the whole `mde:test` suite ran and exited 0, not a subset and not a stale run?

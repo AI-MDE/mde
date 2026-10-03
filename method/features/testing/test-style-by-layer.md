@@ -20,10 +20,8 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Impact on testing
 
-Use the selected unit runner for isolated internal behavior. Use executable behavioral scenarios for use cases, business rules and acceptance according to Strategy. Use integration tests for actual boundaries and UI tests for interactions that need browser evidence. Reuse scenario data/obligations across layers and avoid duplicating the same proof without purpose.
+Use the unit runner for isolated internal behavior; executable behavioral scenarios for use cases, business rules, and acceptance; integration tests for real boundaries; UI tests for interactions that need a browser. Reuse scenario data across layers, and do not prove the same thing twice without purpose.
 
 ## Checks
 
-- Do techniques match what each check must prove?
-- Are behavioral scenarios readable and executable?
-- Are selected runners and evidence compatible with Strategy and Architecture?
+- Does each kind of behavior use the technique suited to it, without proving the same thing twice?

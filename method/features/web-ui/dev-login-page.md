@@ -49,55 +49,19 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on web-ui
 
-The app has a **`/login` page** and one shared **route guard**. Both read the **server-reported auth
-mode** (see [authentication](../../architecture/domain-and-access.md#authentication) — a small unauthenticated endpoint or bootstrap config). The page is
-**generated** (never a shipped auth library) whenever UI is in scope and the project has
-roles/users; a project with no roles may omit it (the app opens directly).
+When the application has roles or users, it has a `/login` page and one shared route guard, generated (never a shipped authentication library). Both follow the mode the server reports, never the page's own build flags:
 
-**Turning auth on is additive — do not rebuild the login surface for it.** The picker, the seeded
-people, and the route guard all survive the transition; what changes is where identity comes from
-(a server session instead of client state) and that a real form appears when the bypass is off.
-Generating a fresh login page when auth is enabled, or discarding the picker, is the drift this
-prevents.
+| Server-reported mode | Front door | The guard checks |
+|---|---|---|
+| **no-auth** (no mechanism) | a picker of the seeded people | that an acting user is selected (a UX gate) |
+| **bypassed** (real mechanism, development flag on) | the same picker, with a persistent visible bypass indicator | a server-validated session |
+| **real** | a username and password form | a server-validated session |
 
-**Picker modes (no-auth and bypassed)** — the page selects the acting user from the project's
-**seeded people** (`specs/requirements/roles/` + seed data): a dropdown / list of users **by
-display-label** (name and role), not a raw id/credential field (see [reference-display](reference-display.md)).
-Choosing one establishes the acting identity and routes into the app.
-
-- In **no-auth**, the selection sets client identity state (the same state the switcher toggles and
-  the header profile shows). No credential is verified and none is implied.
-- In **bypassed**, the selection is **sent to the server**, which issues the real session; the app's
-  identity comes from that session, not from the picker's local state. The page shows a
-  **persistent, visible indicator** that authentication is bypassed, so no one mistakes it for a
-  secured app.
-
-**Real mode** — the page presents a **username + password form**, submits it to the login endpoint,
-and on success the server's session governs identity. A failed attempt shows the **generic** failure
-the server returned (never "no such user" vs "wrong password") and sets no identity. The seeded-person
-picker **must not be present** in a real-auth production bundle.
-
-**Route guard — unauthenticated access redirects to `/login`.** Any app route redirects to `/login`
-when there is no acting identity; only `/login` itself is reachable un-logged-in. After login the
-app routes to the originally-requested page (or a default landing) and the header profile appears.
-The guard is one shared wrapper (route element / layout), never re-implemented per page.
-
-**What the guard checks depends on the mode, and this is the load-bearing distinction:**
-
-- In **no-auth** it checks "is an acting user selected?" — a **routing/UX gate, not a security
-  boundary**. It makes the login page meaningful and gives tests a realistic entry flow.
-- Once a real mechanism is on (**bypassed or real**), it depends on a **server-validated session**.
-  Browser-only identity state is no longer sufficient, and a `401` from any API call returns the
-  user to `/login`. **Sign out calls the server** to invalidate the session, then clears client
-  state — clearing client state alone is not sign-out.
-
-**Deterministic for tests** — E2E tests reach a known acting user through this page (or a documented
-test shortcut that establishes the *same* identity the page would), so role-scoped behaviour is
-testable. Because the guard redirects un-logged-in traffic to `/login`, **a test must log in first**
-before it can reach an app page — the login step is part of E2E setup, not an obstacle. Keep
-**stable selectors** for the user chooser, the username/password fields, and submit (see
-[stable-selectors](stable-selectors.md)). When auth is real, the real-login E2E path is owned by [authentication](../../architecture/domain-and-access.md#authentication);
-this page only guarantees the selectors exist.
+- The picker lists the seeded people (from the roles and seed data) by display label and role. In no-auth it sets client identity state; in bypassed mode the selection is sent to the server, which issues a real session. Never collapse the two: a bypassed application setting browser-only identity is a defect.
+- In real mode, a failed attempt shows the server's generic failure and sets no identity, and the picker is absent from the production bundle.
+- Any route other than `/login` redirects there without an acting identity, then continues to the requested page. Once a real mechanism is on, a `401` from any call returns to `/login`, and sign out invalidates the session on the server before clearing client state.
+- Turning authentication on is additive: the picker, the seeded people, and the guard survive; only where identity comes from changes.
+- Tests log in through the page (or a documented shortcut establishing the same identity), using stable selectors for the chooser, the fields, and submit.
 
 ## Audit
 
@@ -126,28 +90,4 @@ auth is real, report the guard as **enforced** (server refuses without a valid s
 
 ## Checks
 
-- Is there a `/login` page that establishes the acting identity and routes into the app — with
-  sign-out returning to it — presenting the front door for the **server-reported mode** (seeded-people
-  picker by display-label in no-auth/bypassed; username+password form in real)?
-  · evidence: login page source + the mode signal it reads + the identity it establishes + the route wiring
-  · when: static
-- Is there a **route guard** so that un-logged-in access to any app route redirects to `/login`
-  (only `/login` reachable un-logged-in), implemented once as a shared wrapper — and after login
-  the app routes on (to the requested page or a default)?
-  · evidence: router/guard source — the redirect-when-no-identity wrapper around app routes
-  · when: static
-- Does the guard's **identity source match the mode** — client acting-user state in no-auth, and a
-  **server-validated session** once a real mechanism is on (with a `401` returning to `/login` and
-  sign-out invalidating server-side)? A real-auth app whose guard trusts only browser state is a
-  defect.
-  · evidence: guard source — where identity is read from + the 401 handling + the sign-out call
-  · when: static
-- In a **picker mode**, is it unmistakably *not* real security — no password verification implied,
-  and in **bypassed** mode a visible bypass indicator? In **real** mode, is the seeded-person picker
-  **absent** from the production bundle?
-  · evidence: login page source per mode + the bypass indicator + the production bundle
-  · when: static
-- Is the page reachable deterministically by E2E tests via **stable selectors** (user chooser,
-  username/password, submit), with tests logging in before hitting app pages?
-  · evidence: the selectors + a test that logs in through the page
-  · when: static
+- With roles or users: is there a `/login` page and one shared guard following the server-reported mode, with a server-validated session once a mechanism is on, a visible bypass indicator, no picker in a real production bundle, and server-side sign out?

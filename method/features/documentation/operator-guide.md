@@ -33,6 +33,14 @@ the install or deployment steps for the in-scope deployment target is incomplete
 
 ## Checks
 
+- When a deployment is in scope, does the operations guide cover configuration, install, deployment for the selected target, start, stop, health, and troubleshooting, using the real configuration and scripts? Missing install or deployment steps fail.
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Checks
+
 - When a deployment target is in scope, does `app/docs/operations-guide.md` exist covering
   prerequisites/config (env, database, ports), install/build, deployment for the in-scope
   deployment target, start/stop/health, and troubleshooting of common operational issues,
@@ -40,3 +48,5 @@ the install or deployment steps for the in-scope deployment target is incomplete
   install or deployment steps for the in-scope target fails.
   · evidence: `app/docs/operations-guide.md`
   · when: static
+
+- When a deployment is in scope, does the operations guide cover configuration, install, deployment for the selected target, start, stop, health, and troubleshooting, using the real configuration and scripts? Missing install or deployment steps fail.

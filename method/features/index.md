@@ -63,7 +63,6 @@
 - [Behavior test adapters](testing/use-case-step-adapter.md)
 - [Actionable controls](web-ui/actionable-controls.md)
 - [Base-path routing — one model for dev and Apache deploy](web-ui/base-path-routing.md)
-- [Carbon UI profile](web-ui/carbon-ui-profile.md)
 - [Human date display (business dates, no raw ISO)](web-ui/date-display-format.md)
 - [Design-system styling](web-ui/design-system-styling.md)
 - [Login page (login UI)](web-ui/dev-login-page.md)

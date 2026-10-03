@@ -7,7 +7,7 @@ icon: 🧷
 
 # Aspect
 
-An Aspect is a reusable concern attached to a model object (the application, an entity, attribute, relationship, operation, use case, or page) when its definition allows that attachment: auditing, versioning, soft delete, authorization, notification, search, and the like. Which aspects a concept needs is decided by exploring the catalog, as the [business-requirements](../targets/requirements/business-requirements.md#aspects) Target says; how each is realized, by the [application-design](../targets/design/application-design.md#aspect-realization) Target.
+An Aspect is a reusable concern attached to a model object (the application, an entity, attribute, relationship, operation, use case, or page) when its definition allows that attachment: auditing, versioning, soft delete, authorization, notification, search, and the like. Which aspects a concept needs is decided by exploring the catalog, as the [business-requirements](../features/business-requirements/aspects.md) Target says; how each is realized, by the [application-design](../features/application-design/aspect-realization.md) Target.
 
 ## Location
 

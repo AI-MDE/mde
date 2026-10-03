@@ -5,7 +5,6 @@ title: Contract and failure-path tests
 origin: mde
 impacts:
   - integration
-  - testing
 default: n/a
 ---
 
@@ -29,17 +28,17 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on integration
 
-Contract tests and applicable failure-path tests exist; the test environment is accurately
-recorded. Evidence is labeled as fixture/mock, emulator, sandbox, or production-like.
-
-## Impact on testing
-
-These run in a capable environment and capture output under `evidence/tests/logs/`, classified
-static (existence) vs. requires-environment (the run).
+Contract tests and the applicable failure-path tests exist and run, with output captured in `evidence/tests/`. The environment is recorded accurately and each piece of evidence is labeled as fixture or mock, emulator, sandbox, or production-like: a mock-only test proves local behavior, not live compatibility.
 
 ## Checks
 
-- Do contract + failure-path tests exist, run in a capable environment, with output captured
-  and evidence accurately labeled (fixture/mock/emulator/sandbox/production-like)?
-  · evidence: test source + run logs under `evidence/tests/logs/`
-  · when: static (existence) + requires-environment (run)
+- Do contract and failure-path tests exist and run, with captured output and accurately labeled evidence?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on testing
+
+These run in a capable environment and capture output under `evidence/tests/logs/`, classified
+static (existence) vs. requires-environment (the run).

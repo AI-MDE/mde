@@ -20,20 +20,18 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Impact on server
 
-The application declares its operations as scripts named by role, in the `package.json` at the project root (or at the App area root). Callers, including `mde verify`, invoke them by role and never hard-code the tools behind them.
+The application declares its operations as scripts named by role, which callers, including `mde verify` and the Workbench, invoke by role and never by the tools behind them:
 
-| Script | Does | Success |
+| Script | Does | Succeeds when |
 |---|---|---|
-| `mde:install` | install every dependency the app needs | exit 0 |
+| `mde:install` | install every dependency | exit 0 |
 | `mde:build` | typecheck and build every tier | exit 0 |
-| `mde:test` | run the full test suite (it starts nothing; the app is already running if tests need it) | exit 0 |
-| `mde:start` | start every tier on its configured ports | the app answers its health check |
-| `mde:health` | check the running app identifies itself and its dependencies | reports healthy |
+| `mde:test` | run the full test suite (starts nothing; the application is already running if tests need it) | exit 0 |
+| `mde:start` | start every tier on its configured ports | the application answers its health check |
+| `mde:health` | check that the running application identifies itself and its dependencies | reports healthy |
 
-`mde verify` runs `mde:build` and `mde:test` and records their logs in `evidence/`. A stack without npm declares equivalent commands with the same roles. Declare only roles that really work; a script that does nothing and exits 0 is a defect.
+- A stack without npm declares equivalent commands with the same roles. Declare only roles that really work: a script that does nothing and exits 0 is a defect, and an unsupported operation is visible, not a successful no-op.
 
 ## Checks
 
-- Do configured integration commands invoke the actual operations?
-- Do launch, health and stop actions agree with the integration’s implemented contract?
-- Are unsupported operations visible rather than represented by success no-ops?
+- Are the runtime scripts declared by role, each doing what it says, with unsupported ones visible? Is every applicable operation mapped to its command, with destructive resets kept apart?

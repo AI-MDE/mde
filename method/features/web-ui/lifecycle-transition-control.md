@@ -34,50 +34,13 @@ that do not transition lifecycle remain ordinary `Operate` actions.
 
 ## Impact on web-ui
 
-The `StateTransition` subpanel is owned by the panel/action that proposes or commits the change and
-shows:
+A lifecycle change (an operation of kind `lifecycle`) appears through a `StateTransition` subpanel owned by the action that proposes or commits it, showing the current state, only the valid reachable new states or decisions, the impact, and the rules (guards, permissions, validation, blocking conditions), drawn from the entity's lifecycle and operations.
 
-- **Current State** — the persisted state;
-- **New State / Decision** — only valid reachable outcomes;
-- **Impact** — consequences for affected objects, dates, permissions, or processes;
-- **Rules** — guards, permissions, validation results, and blocking conditions.
+- **Edit with state**: when state is one field of a broader record edit, the panel's Save commits it with the other edits.
+- **Terminal decision**: Submit, Approve, Reject, Cancel, Acknowledge, Reopen, and similar decisions may commit as a named action after the required review or confirmation, ending only their panel context.
 
-The rendering follows the business semantics:
-
-- **Edit-with-state:** when state is one field in a broader record edit, the proposed state is
-  committed by that panel's Save action with the other edits.
-- **Terminal decision:** when the use case is Submit, Approve, Reject, Cancel, Acknowledge, Reopen,
-  or another lifecycle decision, the named action may commit immediately after required review or
-  confirmation. It is terminal only for its declared panel context, not the whole page.
-
-In both cases, the action targets the exact inline, selected, routed, draft, modal, or checked
-record context defined by [Page (Meta-model)](../../metamodel/design/page.md). It never falls back to a first/default record.
-Abandoning the active context discards the proposed transition and leaves Current State unchanged.
-Where the entity is versioned, the committing action carries the version and handles conflicts.
+The page spec declares which model applies; never both. Abandoning the context discards the proposed change. Use-case operations that are not lifecycle changes stay ordinary `Operate` actions.
 
 ## Checks
 
-- Does every lifecycle change appear through a `StateTransition` subpanel showing Current State,
-  valid New State/Decision, Impact, and Rules before commit?
-  · evidence: Page Spec panel/subpanel/action and rendered page
-  · when: static + AI or human review
-
-- Does the transition offer only outcomes reachable from the current state, with guards and
-  consequences drawn from the entity lifecycle and operation specifications?
-  · evidence: rendered options and supporting text vs. entity lifecycle
-  · when: static
-
-- Does the committing action use the appropriate declared model—record Save for edit-with-state,
-  or a named terminal action for a scoped lifecycle decision—without duplicating both paths?
-  · evidence: Page Spec action and handler/API behavior
-  · when: static + AI or human review
-
-- Is the action bound to the exact panel target and terminal scope, with required selection,
-  permissions, validation, confirmation, persistence, and optimistic version handling?
-  · evidence: Page Spec panel/action/relationships and implementation path
-  · when: static + requires-environment
-
-- Are non-lifecycle use-case operations left as `Operate` actions rather than being folded into
-  the lifecycle selector?
-  · evidence: operation kinds vs. rendered controls
-  · when: static
+- Does every lifecycle change go through a `StateTransition` subpanel showing current state, valid outcomes, impact, and rules, committed by the one declared model?

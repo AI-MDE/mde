@@ -4,8 +4,7 @@ id: dependency-resolution
 title: Dependency resolution (static)
 origin: mde
 impacts:
-  - testing
-  - server
+
 default: n/a
 ---
 
@@ -20,18 +19,22 @@ package not in the scoped output/evidence inventory is a failure, even if the fi
 
 Applies to required verification for the scope. Strategy sets rigor and gate policy; Design resolves the test realization and tooling.
 
-## Impact on testing
-
-A static check: every `import`/`require` resolves to a dependency declared in the project
-manifest (`package.json`, `pyproject.toml`, `*.csproj`, …). Any undeclared package is a
-failure, not a deferral. This runs in every environment and is never deferred.
-
-## Impact on server
-
-Generated source must only use declared dependencies.
-
 ## Checks
 
 - Does every import/require in generated source resolve to a declared manifest dependency?
   · evidence: dependency-resolution check output
   · when: static
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on testing
+
+A static check: every `import`/`require` resolves to a dependency declared in the project
+manifest (`package.json`, `pyproject.toml`, `*.csproj`, …). Any undeclared package is a
+failure, not a deferral. This runs in every environment and is never deferred.
+
+### Impact on server
+
+Generated source must only use declared dependencies.

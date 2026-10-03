@@ -2,21 +2,22 @@
 type: target
 id: run-app
 title: Run the application
+applies_when:
+  - the work produces or changes runnable code
 ---
 
 # Run the application
 
+<!-- COMPILED by compile-targets.mjs from features. Skeleton (Purpose +
+     applies_when) is authored; the sections below are composed from the
+     contributing features, each tagged [feature: <id>]. Do not hand-edit
+     the composed sections — edit the feature and recompile. -->
+
+## Purpose
+
 What it takes to show that generated code works: it builds, the **full** test suite still passes, and the application still runs. "The code I generated builds and the application still works" is an evidenced output, never a claim. It runs the scripts the [server](server.md) and [testing](testing.md) Targets author; running is not authoring. It is not [deployment](deployment.md), which authors remote deployment but never runs it here.
 
-## Applies when
-
-- the work produces or changes runnable code.
-
-It needs the environment proven first ([dev setup](dev-setup.md)): configuration resolved, database reached, the application starting.
-
-## Governs
-
-The build and regression run, and their logs.
+It governs: The build and regression run, and their logs.
 
 ## Outputs
 
@@ -27,13 +28,13 @@ The build and regression run, and their logs.
 
 `mde verify` runs `mde:build` and `mde:test` and writes both, with the [Evidence Package](../../metamodel/evidence/evidence-package.md).
 
-## Features
+## Composed behavior
 
-Compiled from the Features that impact this Target (`impacts: [run-app]`). Apply each one's *Impact on run-app* section and its Checks to the outputs in scope.
+### Build and regression run (run-app)  `[feature: build-and-regression]`
 
-- [Build and regression run (run-app)](../../features/run-app/build-and-regression.md): When a work generates runnable code, the app must actually **build** and its **full** test suite must still **pass** — proving the change compiles and did not break the rest of the app.
+- Build the generated code (`mde:build`), then run the **whole** test suite (`mde:test`), not just the work's new tests. Running everything is what proves the change broke nothing elsewhere.
+- Both logs are real captured output ([testing](../../features/testing/captured-command-output.md)): missing means it did not run, non-zero means it failed.
 
-## Checks
+## Validation checks
 
-- Does each Output above exist where the table says, for everything in scope?
-- Do the outputs pass the Checks of each Feature above that applies to them?
+See `targets/verification/run-app.md` — the checks for this target compile there, not here.

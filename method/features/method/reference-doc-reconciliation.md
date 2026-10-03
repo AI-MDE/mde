@@ -20,10 +20,8 @@ Applies to maintenance of the Method itself. This is engineering guidance, not a
 
 ## Impact on method-change
 
-Inspect affected definitions, indexes and documentation. The selected Strategy governs behavior; Meta-model owns concept meaning. Update superseded explanations with the change. Documentation must not silently add controls or claim an unimplemented capability.
+- Documentation explaining a changed definition is updated in the same change. It never adds a control the Strategy does not have, or describes a capability as implemented when it is not.
 
 ## Checks
 
-- Do changed definitions and explanations agree?
-- Do references resolve to existing owning documents?
-- Are capabilities described according to their actual implementation status?
+- Was the documentation explaining each changed definition updated with it?

@@ -21,21 +21,8 @@ Applies when this deployment mechanism or operational concern is selected for th
 
 ## Impact on deployment
 
-A committed container recipe (e.g. `Dockerfile` + `.dockerignore`, or the stack equivalent)
-builds the app into an image using the project's **standard root operations** (install → build),
-runs it via the standard `start`, exposes the documented port(s), and externalizes
-configuration/secrets as environment (never baked into the image). A multi-service local bring-up
-(app + database) is provided where the app needs one (e.g. `docker-compose.yml`) and matches the
-one-command DB bring-up the persistence docs describe. Images are reproducible (pinned base, no
-undeclared dependencies).
+A committed, reproducible recipe (for example a `Dockerfile` with `.dockerignore`) builds the image through the standard install and build, runs it with the standard start, exposes the documented ports, and takes configuration and secrets from the environment. Base images are pinned and dependencies declared. When the application needs a database, a multi-service local bring-up (for example `docker-compose.yml`) matches the documented install, migrate, seed, and start path.
 
 ## Checks
 
-- When `container` is selected, is there a committed container recipe that builds the app via the standard root operations,
-  runs via `start`, exposes the documented ports, and externalizes config/secrets (not baked in)?
-  · evidence: Dockerfile / compose vs. the operations map
-  · when: static
-- When selected and the app needs a database, is a multi-service local bring-up provided and consistent with
-  the documented install → migrate → seed → start path?
-  · evidence: compose file vs. persistence run docs
-  · when: static
+- When containers are selected: is the recipe committed and reproducible, built through the standard operations, with pinned bases and configuration from the environment?

@@ -29,12 +29,8 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on api
 
-Validation happens at the API boundary; validation failures are deterministic and testable
-(see `boundary-validation`). The API test suite covers a validation-failure path.
+- Validation happens at the API boundary ([server](../server/boundary-validation.md)) and is deterministic: the same input always fails the same way.
 
 ## Checks
 
-- Are validation failures deterministic and testable, with an API test covering a validation-
-  failure path?
-  · evidence: validation code + `.feature` validation-failure scenario
-  · when: static (code) + requires-environment (test run)
+- Are validation failures deterministic, with an API test covering one?

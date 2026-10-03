@@ -4,7 +4,6 @@ id: logging
 title: Logging
 origin: mde
 impacts:
-  - architecture
   - server
 default: n/a
 ---
@@ -29,7 +28,22 @@ External standards are background references, not a declaration of compliance.
 - **OWASP ASVS** — https://owasp.org/www-project-application-security-verification-standard/
   - SEC-ASVS-07 (Error handling and logging)
 
-## Impact on architecture
+## Impact on server
+
+- One structured logger, constructed once and shared; never raw `console.*` or `print`, never configured per module. Consistent levels: error, warn, info, debug. Logging is operational; it is not business audit history.
+- Must log: one line as each request enters and one as it completes (with its outcome), and every caught error where it is handled, never swallowed. Good practice: transaction commit or rollback, significant business operations at info, database calls only at debug. Enough to trace a request end to end and diagnose a failure, without per-row noise or the same event logged at several layers.
+- Every line written while serving a request carries `correlationId`, `principalId`, and `level`, taken from the [request context](../../architecture/overview.md#13-cross-cutting-concerns); logging stamps the context, it never builds it.
+- The destination comes from configuration (`LOG_PATH`, level from `LOG_LEVEL`), defaulting to `logs/app.log` (created if absent, git-ignored) and always mirrored to stdout, so a test run can capture the application's log to a known file. The redaction list covers authorization headers, passwords, and tokens.
+
+## Checks
+
+- Is there one shared structured logger, logging every request boundary and every caught error, with `correlationId` and `principalId` on request lines and a configurable destination?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on architecture
 
 Logging is a named cross-cutting concern with **one mechanism** (a logger the app constructs once
 and shares). It is not a substitute for audit history (business "who changed what" lives in
@@ -66,33 +80,3 @@ request carries these named fields, taken from the propagated request context (s
 The correlation guarantee — that a service/repository log line carries the **same** `correlationId`
 as its route — is the [context-propagation](../../architecture/overview.md#13-cross-cutting-concerns) invariant; logging relies on it. The names above are
 the contract: not a request-id under a different key per module.
-
-## Impact on server
-
-Generated source logs through the shared logger, not raw `console.*` / `print`, with a
-consistent level discipline (error / warn / info / debug). It logs at the **hard-core points**
-above (request boundary in/out; caught errors) and reasonably beyond, without per-row noise.
-Errors are logged where handled (not swallowed silently), and logs **never** contain secrets or
-full sensitive payloads (the logger's redaction list covers auth headers / `password` / `token`).
-
-**Destination is env-configured — `LOG_PATH` (and level via `LOG_LEVEL`).** The log destination
-is **not hardcoded**: the logger reads `LOG_PATH` from `.env` (see [env-contract](env-contract.md)) and writes
-there. When `LOG_PATH` is unset it **defaults to `logs/app.log`** under a root `logs/` directory
-(created if absent) and always also mirrors to stdout. This is what lets a test run capture the
-app's log to a known file by setting `LOG_PATH` for that run (see
-[required-operation-ui-coverage](../testing/required-operation-ui-coverage.md) — log-as-test-evidence). `logs/` is gitignored runtime output.
-The logging setup lives in one place; modules obtain the logger rather than each configuring their
-own. Log lines carry the request context's `correlationId` + `principalId` (from
-[context-propagation](../../architecture/overview.md#13-cross-cutting-concerns)) — logging stamps the propagated context; it does not build it.
-
-## Checks
-
-- Does generated source log through one shared structured logger (not ad-hoc `console.*`),
-  with consistent levels, and never logging secrets/sensitive payloads?
-  · evidence: source — logger usage + the single logging setup
-  · when: static
-- Are the **hard-core log points** present — a line at the **request boundary in/out** and at
-  **caught errors** (never swallowed) — and do request-serving log lines carry the required labels
-  `correlationId` + `principalId` (from the request context)?
-  · evidence: request-boundary source + error-handling + log-call labels
-  · when: static

@@ -1,79 +1,50 @@
-// Targets are compiled from Features (method/targets/README.md, "Where a Target comes from"): each
-// Feature's `impacts` names the Targets it contributes to, with an "Impact on <target>" section for
-// each, and each Target's "## Features" section lists exactly the Features that impact it.
+// Targets are compiled from Features (method/targets/README.md, "Where a Target comes from") by
+// method/scripts/compile-targets.mjs. The compiled Targets are never edited by hand, so compiling a
+// copy of the Method must reproduce every committed file under method/targets/ exactly.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { knowledgeRoot } from "../../paths.mjs";
 
 const METHOD = path.join(knowledgeRoot, "method");
 
-function markdownFiles(dir) {
-  const files = [];
+function files(dir) {
+  const out = [];
   (function walk(d) {
-    for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
-      const p = path.join(d, entry.name);
-      if (entry.isDirectory()) walk(p);
-      else if (entry.name.endsWith(".md") && !["README.md", "index.md"].includes(entry.name)) files.push(p);
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p); else out.push(path.relative(dir, p));
     }
   })(dir);
-  return files;
+  return out.sort();
 }
+const read = (file) => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 
-function frontmatterLines(text) {
-  const lines = text.split(/\r?\n/);
-  if (lines[0] !== "---") return [];
-  const end = lines.indexOf("---", 1);
-  return end > 0 ? lines.slice(1, end) : [];
-}
-const scalar = (lines, key) => lines.find((l) => l.startsWith(`${key}:`))?.slice(key.length + 1).trim();
-function listField(lines, key) {
-  const start = lines.findIndex((l) => l.trim() === `${key}:`);
-  const out = [];
-  if (start >= 0) for (const l of lines.slice(start + 1)) { const m = /^\s+-\s+(\S+)/.exec(l); if (!m) break; out.push(m[1]); }
-  return out;
-}
-function section(text, heading) {
-  const lines = text.split(/\r?\n/);
-  const start = lines.findIndex((l) => l.trim() === `## ${heading}`);
-  if (start < 0) return null;
-  let end = lines.findIndex((l, i) => i > start && /^## /.test(l));
-  if (end < 0) end = lines.length;
-  return lines.slice(start + 1, end).join("\n");
-}
-
-const features = markdownFiles(path.join(METHOD, "features")).map((file) => {
-  const text = fs.readFileSync(file, "utf8");
-  const fm = frontmatterLines(text);
-  return { file, text, id: scalar(fm, "id"), impacts: listField(fm, "impacts") };
+test("compiling the Features reproduces the committed Targets exactly", () => {
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), "mde-compile-"));
+  for (const part of ["features", "targets", "scripts"]) fs.cpSync(path.join(METHOD, part), path.join(copy, "method", part), { recursive: true });
+  const result = spawnSync(process.execPath, [path.join(copy, "method", "scripts", "compile-targets.mjs")], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const committed = path.join(METHOD, "targets"), compiled = path.join(copy, "method", "targets");
+  assert.deepEqual(files(compiled), files(committed), "the compile produces exactly the committed files");
+  const differ = files(committed).filter((f) => read(path.join(committed, f)) !== read(path.join(compiled, f)));
+  assert.deepEqual(differ, [], "these Targets differ from a fresh compile; run node method/scripts/compile-targets.mjs");
+  fs.rmSync(copy, { recursive: true, force: true });
 });
-const targets = markdownFiles(path.join(METHOD, "targets")).map((file) => {
-  const text = fs.readFileSync(file, "utf8");
-  return { file, text, id: scalar(frontmatterLines(text), "id") };
-});
-const rel = (file) => path.relative(METHOD, file).split(path.sep).join("/");
 
-test("every Feature names the Targets it impacts, each an existing Target with an Impact on section", () => {
-  const targetIds = new Set(targets.map((t) => t.id));
-  assert.ok(features.length > 50, "the Feature catalog is present");
-  for (const f of features) {
-    assert.ok(f.impacts.length, `${rel(f.file)} names no Target in impacts`);
-    for (const id of f.impacts) {
-      assert.ok(targetIds.has(id), `${rel(f.file)} impacts "${id}", which is not a Target`);
-      assert.ok(section(f.text, `Impact on ${id}`) !== null, `${rel(f.file)} impacts ${id} but has no "## Impact on ${id}" section`);
+test("every Feature names only existing Targets, and contributes an Impact on section or Checks to each", () => {
+  const catalogue = JSON.parse(read(path.join(METHOD, "targets", "catalogue.json")));
+  const ids = new Set(catalogue.map((t) => t.id));
+  assert.ok(ids.size > 10);
+  for (const rel of files(path.join(METHOD, "features")).filter((f) => f.endsWith(".md") && !/(README|index)\.md$/.test(f))) {
+    const text = read(path.join(METHOD, "features", rel));
+    const impacts = [...(text.match(/^impacts:\n((?:\s+- .+\n?)+)/m)?.[1] || "").matchAll(/- (\S+)/g)].map((m) => m[1]);
+    for (const id of impacts) {
+      assert.ok(ids.has(id), `${rel} impacts "${id}", which is not a Target`);
+      assert.match(text, new RegExp(`^## (Impact on ${id}|Checks)$`, "m"), `${rel} impacts ${id} but has neither "## Impact on ${id}" nor Checks`);
     }
-  }
-});
-
-test("every Target lists exactly the Features that impact it, with links that resolve", () => {
-  for (const t of targets) {
-    const expected = features.filter((f) => f.impacts.includes(t.id)).map((f) => path.resolve(f.file)).sort();
-    const listed = section(t.text, "Features");
-    if (!expected.length) { assert.equal(listed, null, `${rel(t.file)} has a Features section but no Feature impacts it`); continue; }
-    assert.ok(listed !== null, `${rel(t.file)} has no "## Features" section`);
-    const linked = [...listed.matchAll(/^- \[[^\]]+\]\(([^)]+)\)/gm)].map((m) => path.resolve(path.dirname(t.file), m[1])).sort();
-    for (const file of linked) assert.ok(fs.existsSync(file), `${rel(t.file)} links a missing Feature: ${file}`);
-    assert.deepEqual(linked.map(rel), expected.map(rel), `${rel(t.file)}: its Features section must list exactly the Features whose impacts name "${t.id}"`);
   }
 });

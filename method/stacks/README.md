@@ -6,7 +6,7 @@ Stacks are implementation defaults, not architecture rules. Architecture remains
 
 ## Selection
 
-Record the selected preset, its concrete choices, and its Targets in scope in the application's Specs, following the [architecture Target](../targets/design/architecture.md#resolve-selections-into-specs). For example, a selection of `web-default` resolves to its language, runtime, backend, API style, database, frontend, and build tools, with any application-specific overrides made explicit.
+Record the selected preset, its concrete choices, and its Targets in scope in the application's Specs, following the [architecture Target](../features/architecture/resolve-selections-into-specs.md). For example, a selection of `web-default` resolves to its language, runtime, backend, API style, database, frontend, and build tools, with any application-specific overrides made explicit.
 
 A preset identifier alone is a starting selection. Resolved Specs govern subsequent work; runtime configuration belongs in App. The root `mde.json` remains a locator. Later edits to this catalog do not automatically change an application's selected stack.
 

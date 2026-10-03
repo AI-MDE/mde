@@ -26,28 +26,8 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 ## Impact on web-ui
 
-The app shell renders a **user-profile control in the top-right of the header, present on every
-page** (it lives in the shell/layout, not per-page). It shows:
-
-- an **avatar** — the user's image if present, otherwise a generated fallback (e.g. initials from
-  the display-label);
-- the user's **display-label** (name) — never a raw `id`/technical key (see [reference-display](reference-display.md));
-- a menu with at least **sign out** and, where the role/user switcher applies, **switch user**
-  (the switcher lives in this control rather than as a separate widget).
-
-The current user is read from the client identity state the switcher/login establishes — the same
-seeded people the project's `specs/requirements/roles/` + seed data define. It is **generated** as
-part of building the UI (not a shipped library), whenever UI is in scope. When a project has no
-roles/users, the control degrades to a minimal placeholder or is omitted.
+- The shell shows who is acting: a user-profile control at the top right of the header on every page (in the shell, not per page), with an avatar (image, or initials as fallback) and the user's display label, and a menu with sign out and, where the role switcher applies, switch user. It shows the current identity; it is not authentication.
 
 ## Checks
 
-- Does the app shell render a user-profile control at the **top-right of the header on every
-  page** (in the shell/layout, not duplicated per page), showing an **avatar** + the user's
-  **display-label** (not a raw id)?
-  · evidence: shell/layout source — the header profile control + avatar + name binding
-  · when: static
-- Does the control provide a menu with **sign out** (and **switch user** where the switcher
-  applies), rather than being a static badge?
-  · evidence: profile control source — the actions/menu
-  · when: static
+- Does the shell show the acting user top right on every page, with sign out?

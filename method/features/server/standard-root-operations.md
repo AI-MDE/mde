@@ -5,7 +5,6 @@ title: Discoverable application operations
 origin: mde
 impacts:
   - server
-  - application-design
 default: n/a
 ---
 
@@ -21,14 +20,16 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Impact on server
 
-Provide the operations that apply: install/setup, start/stop, build, test, health and—where relevant—migrate, seed and schema inspection. Use actual stack tooling, not placeholder no-ops. Map exact commands in Technology Specs and respect destructive-operation authorization.
-
-## Impact on application-design
-
-Resolve commands and their effects in the application’s Technology/operational design. Avoid prescribing Node script names for other stacks; integration-required names are recorded only when that integration is selected.
+- Map every applicable operation (install, start, stop, build, test, health, and where relevant migrate, seed, schema inspection) to its exact command in the technology Specs, reachable from the project entry point. Commands report failure truthfully. Destructive resets are distinct from ordinary startup and scoped safely.
 
 ## Checks
 
-- Are applicable operations documented and reachable from the project entry point?
-- Do commands perform their stated function and report failure truthfully?
-- Are destructive resets distinct from ordinary startup and scoped safely?
+- Is every applicable operation mapped to its command, reporting failure truthfully, with destructive resets kept apart?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on application-design
+
+Resolve commands and their effects in the application’s Technology/operational design. Avoid prescribing Node script names for other stacks; integration-required names are recorded only when that integration is selected.

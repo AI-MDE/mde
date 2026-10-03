@@ -1,0 +1,39 @@
+---
+type: verification-view
+title: Verification — ui-design
+---
+
+# Verification — ui-design — COMPILED from features' `## Checks`
+
+<!-- COMPILED by compile-targets.mjs. Do not hand-edit — edit each feature's ## Checks and
+     recompile. This is the VERIFICATION PART of the ui-design target: these check blocks live
+     HERE and nowhere else. targets/design\ui-design.md holds the
+     generation behavior; targets/audit/ui-design.md holds the audit concerns. -->
+
+### Page baseline recommendations  `[feature: page-defaulting]`
+
+- Does each page serve a real scoped outcome, with the required operations covered and omissions visible, and no unnecessary pages or duplicate interactions?
+
+### UI catalog  `[feature: ui-catalog]`
+
+- Does the UI catalog list one row per panel, each matching a panel in its page's composition?
+
+### Actions and their target  `[feature: ui-design-actions-and-their-target]`
+
+- Does every modifying action belong to a panel, resolve to a declared operation, and have one unambiguous target? Is it disabled when its required selection is missing, with no fallback to a first or default record, and is bulk partial-failure behavior declared?
+- Is every terminal action scoped to the panel context it completes? Is `Profile` used only as a page pattern and `Tree` only as a panel type? Does every editing List declare its behavior?
+- Are the required UI operations derived from the Specs, bound to the correct operations, roles, and record context, with non-UI exclusions marked?
+
+### Diagrams  `[feature: ui-design-diagrams]`
+
+- Does the navigation diagram agree with the pages' actual navigation?
+
+### Maintenance  `[feature: ui-design-maintenance]`
+
+- Does each page capture its structure at the depth its scope needs? With composition: does each canvas have a valid type and real panels, and each panel a resolvable source, type, purpose, placement, and services?
+- Does every in-scope entity have a Maintenance panel, does each page maintain only its subject, and do Reference panels reach the target's own Maintenance page?
+- Does the built page match its spec and pattern, with real states, and no create, edit, or delete controls for an entity it only references?
+
+### UI page patterns (bounded-first composition)  `[feature: ui-patterns]`
+
+- Does every page select one preferred pattern (no more than two composed unless the use case requires more), or document why `Custom` is needed?

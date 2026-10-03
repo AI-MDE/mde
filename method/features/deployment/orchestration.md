@@ -22,21 +22,8 @@ Applies when this deployment mechanism or operational concern is selected for th
 
 ## Impact on deployment
 
-Orchestration manifests (Kubernetes YAML / Helm chart, or the stack equivalent) are committed and
-declare: the deployment/replicas, the **service** exposing it, **config and secrets** sourced from
-config maps / secret refs (never inlined), **health/readiness probes** wired to the app's health
-endpoint, and **resource requests/limits**. The image referenced is the one from the
-containerization recipe. Manifests are environment-parameterized (no hardcoded per-environment
-values); nothing requires manual `kubectl edit` to run.
+Committed, declarative manifests (Kubernetes YAML, a Helm chart, or equivalent) declare the deployment and replicas, the service exposing it, configuration and secrets from config maps and secret references (never inlined), health and readiness probes on the application's health check, and resource requests and limits. They reference the image the container recipe builds and are parameterized per environment; nothing needs a manual cluster edit to run.
 
 ## Checks
 
-- When `orchestration` is selected, are orchestration manifests committed and declarative — deployment + service + config/secret
-  refs + health/readiness probes + resource requests/limits — referencing the built image, with no
-  inlined secrets?
-  · evidence: k8s/Helm manifests
-  · when: static
-- When selected, are per-environment values parameterized (not hardcoded), so deploying to another environment
-  needs no manual manifest edits?
-  · evidence: manifests / values files
-  · when: static
+- When orchestration is selected: are the manifests committed, declarative, and parameterized per environment, with secrets referenced, probes on the health check, and resource limits?

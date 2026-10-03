@@ -20,10 +20,8 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Impact on testing
 
-Classify each applicable check and the evidence needed. Repair routine fixable setup within authorized scope. If a check cannot run, record the cause and required next action as blocked/unexecuted; static inspection is not a substitute for execution. Strategy determines whether unresolved checks block acceptance or require an explicit waiver.
+Classify each check by the evidence it needs: inspecting an artifact, running something, needing an environment, or semantic review. Repair routine setup within scope. A check that cannot run is recorded as blocked or unexecuted, with its cause and the next action; inspecting the code is no substitute for running it. Unexecuted checks are always distinguished from passed ones; the Strategy decides whether they block.
 
 ## Checks
 
-- Are checks classified honestly with their prerequisites?
-- Are unsupported/unexecuted checks distinguished from passed checks?
-- Is an acceptance decision traceable to evidence and explicit waivers under Strategy?
+- Are unexecuted and blocked checks visible, never shown as passed?

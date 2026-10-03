@@ -5,7 +5,6 @@ title: Physical data realization
 origin: mde
 impacts:
   - persistence-design
-  - persistence
 default: n/a
 ---
 
@@ -21,14 +20,18 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 ## Impact on persistence-design
 
-Use the current Data Model and owning Entity Design Semantics for storage choices. Resolve keys, columns/documents, constraints, relationships, deletion/retention, audit and concurrency where applicable. Surrogate identity is one choice, not a mandatory aspect absent from the current catalog. Logical business identifiers remain requirements when the business uses them.
+- Storage follows the confirmed entity model, not the other way around. Derive it from the entities and their Design Semantics, resolving keys, columns or documents, constraints, relationships, deletion and retention, audit, and concurrency where they apply.
 
-## Impact on persistence
-
-Realize the adopted mapping with appropriate schema/collections, migrations and data access. Verify all scoped logical concepts needing persistence are accounted for, including design-only changes.
+- Surrogate identity is one choice, not a mandatory aspect. A business identifier the business actually uses remains a requirement, whatever the key.
 
 ## Checks
 
-- Does the physical mapping preserve logical meaning and required constraints?
-- Are key, lifecycle and selected aspect realizations explicit?
-- Does actual storage agree with the adopted mapping?
+- Does the physical mapping preserve the logical meaning and the required constraints?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on persistence
+
+Realize the adopted mapping with appropriate schema/collections, migrations and data access. Verify all scoped logical concepts needing persistence are accounted for, including design-only changes.

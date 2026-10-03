@@ -4,8 +4,7 @@ id: base-path-routing
 title: Base-path routing — one model for dev and Apache deploy
 origin: mde
 impacts:
-  - web-ui
-  - api
+  - server
 default: n/a
 ---
 
@@ -27,7 +26,31 @@ proxy detects/starts/routes an app behind its folder using that contract.
 
 Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
 
-## Impact on web-ui
+## Impact on server
+
+Every web and API surface runs under a configurable base-path folder (for example `/<app>/` and `/<app>/api/`), never assuming it owns the server root. The same model is used in development (behind the Workbench's reverse proxy) and in production (behind the production reverse proxy), so a base-path bug shows up locally.
+
+- The web application derives the base path from configuration and applies it wherever a URL is formed: the bundler's base (assets), the router's basename (client routes), and the API base.
+- The API base is same-origin and folder-relative (`<base>/api/…`), never an absolute host such as `http://localhost:3001`: a cross-origin call works only in a standalone tab, breaks as soon as the application is framed or proxied, and forces CORS.
+- Bundler environment variables live where the bundler reads them (its root or env directory). A required base never falls back silently to an empty string, which would turn the API base into a root-relative path hitting the proxy instead of the application.
+- The API mounts under a configurable path prefix, with cookies, CORS, and redirects path-aware. It does not rely on CORS to work; where cross-origin access is genuinely needed, the allow-list comes from configuration, never a literal naming only the standalone development port.
+
+## Rationale
+
+**Why a hardcoded allow-list is a portability smell.** A same-origin request needs no CORS at
+all, so a single-origin allow-list naming only the standalone dev port signals the frontend is
+calling cross-origin — which works in dev and breaks under the framed/proxied origin. The
+allow-list is not the defect; it is the symptom of a frontend bypassing the proxy.
+
+## Checks
+
+- Do the web application and API run under a configurable base path, with a same-origin, folder-relative API base, no silent empty fallback, and no hard-coded CORS origin, working the same behind the development proxy and in production?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on web-ui
 
 The web app derives its base path from config and applies it everywhere a URL is formed:
 - the bundler base (e.g. Vite `base`), so assets load from `/<app>/…` not `/…`;
@@ -54,7 +77,7 @@ API base becomes a root-relative `/api` that hits the *proxy* origin, not the ap
 bundler's env in its env dir, and do not paper over a missing required base with a silent
 empty-string fallback.
 
-## Impact on api
+### Impact on api
 
 The API mounts under a **path prefix** (e.g. `/<app>/api`), read from config — not rooted at `/`.
 Cookies/CORS/redirects are path-aware so they work behind the folder. The API is reachable at its
@@ -64,42 +87,3 @@ The frontend calls the API **same-origin** through the proxy (see web-ui), so th
 **not** rely on CORS for the app to function. Do not hardcode a single-origin allow-list (e.g.
 only the standalone dev port); where cross-origin is genuinely needed, the allow-list is
 config-driven, not a literal that only matches the standalone case.
-
-## Rationale
-
-**Why a hardcoded allow-list is a portability smell.** A same-origin request needs no CORS at
-all, so a single-origin allow-list naming only the standalone dev port signals the frontend is
-calling cross-origin — which works in dev and breaks under the framed/proxied origin. The
-allow-list is not the defect; it is the symptom of a frontend bypassing the proxy.
-
-## Checks
-
-- Does the web app take its base path from config (bundler `base` + router `basename` + API base
-  URL), with **no hardcoded root** for assets/routes/API calls?
-  · evidence: build config + router setup reading the base; assets resolve under the folder
-  · when: static
-- **No hardcoded API host.** Does the web source avoid absolute cross-origin API URLs
-  (`http://localhost:<port>`, `http://127.0.0.1:<port>`, any literal `host:port`) as the API
-  base — calling the API SAME-ORIGIN at the base-relative `<base>/api/…` instead?
-  · evidence: api client / config; grep the web source finds no absolute API host literal
-  · when: static
-- **API base has no silent empty fallback.** Does the API base resolve to the app's origin +
-  base path (not `import.meta.env.VITE_X || ''` → root-relative `/api` that would hit the proxy
-  origin), and is any bundler env var it reads placed in the **bundler's env dir** (Vite `root`),
-  not a directory the bundler does not scan?
-  · evidence: api base construction; the bundler env file location matches the bundler root
-  · when: static
-- Does the API mount under a configurable path prefix (not assume `/`), path-aware for
-  cookies/CORS/redirects?
-  · evidence: API bootstrap reading the prefix; a route reachable under the prefix
-  · when: static (mount) + requires-environment (reachable under the prefix behind the proxy)
-- **CORS is not a single-origin literal.** Does the API avoid a hardcoded single-origin CORS
-  allow-list (e.g. only the standalone dev port) — relying on same-origin, or a config-driven
-  allow-list — so the app is not broken when framed/proxied at a different origin?
-  · evidence: CORS config source; no literal single-origin that only matches the standalone case
-  · when: static
-- Does the same build/config work **both** on a dev port behind the workbench proxy **and** under
-  Apache folders (one model, no dev-only assumptions)?
-  · evidence: base path sourced once from config; verified via the app-start health round-trip at the
-    based path
-  · when: requires-environment

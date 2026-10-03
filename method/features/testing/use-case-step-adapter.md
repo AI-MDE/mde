@@ -20,11 +20,8 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Impact on testing
 
-Choose or implement adapters for the selected runner and application boundaries. Steps must drive real operations/UI with scenario-visible data and assert effects. Reuse adapters where useful; a universal grammar, generated feature tree or shared MDE compiler is not assumed. Capture evidence from actual execution, including failures.
+- Steps drive the real operations or UI with scenario-visible data and assert effects. Missing step adapters are reported as unexecuted tests, never as passing scenario files; the test entry point actually runs every required suite. A scenario that exists but never ran does not count.
 
 ## Checks
 
-- Do selected suites have functioning step definitions or equivalent adapters?
-- Does the test entry point actually execute every required suite?
-- Do adapters exercise the intended interfaces with real data and assertions?
-- Are missing adapters reported as unexecuted tests, not successful scenario files?
+- Does every step drive real operations or UI and assert effects, with missing adapters reported as unexecuted?

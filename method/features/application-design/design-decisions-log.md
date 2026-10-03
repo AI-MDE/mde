@@ -30,12 +30,8 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on application-design
 
-`specs/design/design-decisions.md` carries one entry per significant choice: what, why,
-alternatives considered. Source patterns trace back to a decision entry.
+- Record each significant choice in `specs/design/design-decisions.md`: what was chosen, why, and the alternatives considered. A pattern in the code traces back to a decision there.
 
 ## Checks
 
-- Does every significant choice have a design-decision entry (what/why/alternatives), and do
-  source patterns trace back to one?
-  · evidence: `specs/design/design-decisions.md`
-  · when: static
+- Are significant decisions recorded with their rationale and alternatives?

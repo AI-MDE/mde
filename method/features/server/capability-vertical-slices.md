@@ -5,8 +5,6 @@ title: Capability vertical slices (source)
 origin: mde
 impacts:
   - server
-  - documentation
-  - architecture
 default: n/a
 ---
 
@@ -23,44 +21,10 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Impact on server
 
-Source is organized by capability/vertical slice when the app is capability-based: each
-capability's UI/route/service/repository code lives together, shared modules factored out.
+- When the application is organized by capability, source is organized by capability slice, each slice's UI, route, service, and repository code together, with cross-cutting code (database pool, configuration, identity, access, errors) in a shared module, never duplicated per slice.
+- Within a server slice, each layer is its own module: types and contracts, repository (all data access; queries live there and nowhere else), service (business behavior, no queries), routes (thin wiring that delegates to the service). A slice with routes or a service but no repository, or several layers in one module, is drift.
 
-**One file per class/layer.** Within a server capability slice `src/server/<slice>/`, each
-layer is its **own** file — never collapsed into a single module:
-
-| Layer | File | Owns |
-|---|---|---|
-| Types/contracts | `<Slice>Types.ts` | request/response + domain types for the slice |
-| Repository (DAL) | `<Slice>Repository.ts` | **all** data access — SQL/queries live here, nowhere else |
-| Service | `<Slice>Service.ts` | business behaviour; calls the repository, holds **no** SQL |
-| Routes | `<Slice>Routes.ts` | thin HTTP wiring; delegates to the service (see `thin-routes-fat-services`) |
-
-A slice that ships a `Routes` or `Service` but **no `Repository`** (persistence folded into the
-service), or that puts more than one layer in one file, is drift — it defeats the layering the
-architecture mandates. Cross-cutting code (db pool, config, identity, access, errors) is factored
-into `src/server/shared/`, not duplicated per slice.
-
-**Operation markers at Service and Repository.** Each entity operation (CRUD **and** lifecycle)
-implemented by a slice is marked at its Service method and Repository method with the inline
-`// MDE: <entity>.<op> — …` marker (see `source-trace-header`), the same convention `Routes`
-already carries (`capability-api-boundary`). This is what lets a **code coverage** report — every
-entity operation joined against which layers implement it (UI panel, API route, Service method,
-Repository method, DB table/column) — be *derived* from the markers already present in source,
-rather than hand-maintained. An operation with a marked Route but an unmarked (or missing) Service
-/Repository method is a layering gap: the endpoint exists but its business logic or data access
-is not declared where the marker convention says it should be.
-
-## Impact on documentation
-
-The Service/Repository `// MDE: <entity>.<op>` markers, together with the Route marker
-(`capability-api-boundary`) and the UI panel's `operations:` list (the [operation coverage](../ui-shared/operation-coverage.md) Feature), are the
-source the **Code Coverage matrix** ([Code Coverage](../../metamodel/evidence/code-coverage.md)) is derived from — the Entity ×
-Operation × Layer grid that shows which layers implement each operation.
-
-## Impact on architecture
-
-The source layout realizes the architecture's capability slices (see the capability slices ([overview](../../architecture/overview.md#11-capability-oriented-boundaries))).
+Drive the running application and read its own log. For each capability's operations, call the endpoint and verify the effect independently: a mutation must be visible through a separate read, and the server log must show the request reach route, service, repository, and a real query. A slice whose service or repository is a pass-through, whose repository returns hard-coded rows, or whose route serves canned data is hollow, however complete its files look.
 
 ## Audit
 
@@ -82,15 +46,21 @@ route responds 200" and "the files are present" are not passes.
 
 ## Checks
 
-- Is source organized by capability/vertical slice when capability-based?
-  · evidence: source directory structure
-  · when: static
-- Does each server slice have **one file per layer** — `<Slice>Types`, `<Slice>Repository`,
-  `<Slice>Service`, `<Slice>Routes` as separate files (a slice with a Service/Routes but no
-  Repository, or layers collapsed into one file, is drift)?
-  · evidence: slice directory file set
-  · when: static
-- Does every entity operation implemented by a slice carry the `// MDE: <entity>.<op>` marker at
-  its Service method **and** its Repository method (the same convention Routes already carries)?
-  · evidence: marked Service/Repository methods per `entity.op`
-  · when: static
+- Is source organized by capability slice, with shared code factored out, one module per layer, thin routes, logic in services, and data access only in repositories?
+
+- Is every slice live: mutations persist and the log shows the full route-to-query path?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on documentation
+
+The Service/Repository `// MDE: <entity>.<op>` markers, together with the Route marker
+(`capability-api-boundary`) and the UI panel's `operations:` list (the [operation coverage](../ui-shared/operation-coverage.md) Feature), are the
+source the **Code Coverage matrix** ([Code Coverage](../../metamodel/evidence/code-coverage.md)) is derived from — the Entity ×
+Operation × Layer grid that shows which layers implement each operation.
+
+### Impact on architecture
+
+The source layout realizes the architecture's capability slices (see the capability slices ([overview](../../architecture/overview.md#11-capability-oriented-boundaries))).

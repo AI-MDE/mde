@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.25 — Compiled Targets stay in step with their Features.
+
+The Method contract test compiles a copy of the Method with `method/scripts/compile-targets.mjs` and requires every file under `method/targets/` to match the committed one, so a Target edited by hand, or a Feature changed without recompiling, fails. It also checks that every Feature names only existing Targets and contributes an *Impact on* section or Checks to each. `mde update-app` treats the compiled view folders (`targets/verification/`, `targets/audit/`) as compiled: a view MDE no longer ships is removed when the application never changed it, and kept and reported when it did.
+
 2026-10-02 — 0.3.24 — Targets and Features are checked against each other.
 
 A new contract test checks that every Feature's `impacts` names existing Targets, with an *Impact on* section for each, and that every Target's Features section lists exactly the Features that impact it, with links that resolve. `mde verify`, its missing-script hint, and the App view now point to the `app-runtime-scripts` Feature for the `mde:` script roles.

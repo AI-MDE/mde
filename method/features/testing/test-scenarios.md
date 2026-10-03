@@ -20,11 +20,10 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Impact on testing
 
-Derive scenarios from Requirements and Design. Record fixtures, actor/context, actions, expected outcome and relevant assertions using the selected scenario representation. Gherkin can be authored directly; an intermediate YAML model or generator is optional. Run against the required layer and reset controlled fictional test data repeatably.
+- Derive scenarios from the requirements and design, not from the code. Each records its fixtures, actor and context, actions, expected outcome, and assertions; it covers the relevant normal, boundary, and failure cases, and its fixtures reset controlled fictional data repeatably and isolate it.
+
+- A business rule needs satisfying and violating cases, including boundaries, and its rejection asserts on the rule's id in the structured error ([API](../api/business-rule-responses.md)), not a generic status. Rules may be exercised through use cases or a dedicated suite; do not require duplicates.
 
 ## Checks
 
-- Are normal, boundary and failure cases relevant to the obligations?
-- Do fixtures satisfy intended starting conditions and isolate tests?
-- Do assertions verify actual effects and distinguish rule failures?
-- Are scenario-to-specification traces and execution results available?
+- Do all required behavioral obligations have readable, traced scenarios with executed evidence, and are rule cases discriminating (asserting the rule id), not generic?

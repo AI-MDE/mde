@@ -21,16 +21,8 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Impact on server
 
-Source follows the declared stack and project conventions. Errors and logging follow a
-consistent pattern. Placeholder code is allowed only when clearly marked and
-confirmed/deferred.
+- Source follows the declared stack and project conventions, with one consistent error and logging pattern. Placeholder code is allowed only when clearly marked and confirmed or deferred, never silently.
 
 ## Checks
 
-- Does generated source follow the declared stack + conventions, with consistent error/logging
-  patterns?
-  · evidence: generated source
-  · when: static
-- Is any placeholder code clearly marked and confirmed/deferred (not silent)?
-  · evidence: placeholder markers + scope
-  · when: static
+- Does source follow the declared stack and conventions, with one error and logging pattern, and no silent placeholder code?

@@ -5,7 +5,6 @@ title: UI catalog
 origin: mde
 impacts:
   - ui-design
-  - web-ui
 default: n/a
 ---
 
@@ -22,6 +21,18 @@ panels has several rows; the page/route/canvas columns repeat.
 Applies to applicable Page and interaction Design. The current Page meta-model remains authoritative; optional composition techniques extend its Design rather than replace its schema.
 
 ## Impact on ui-design
+
+One row per panel, never one per page: a page with three panels is three rows, its page-level columns repeated. Each row matches a panel in its page's composition. It is the single place to see every panel and whether it maintains or references its source.
+
+## Checks
+
+- Does the UI catalog list one row per panel, each matching a panel in its page's composition?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on ui-design
 
 `specs/design/ui-catalog.md` is a table with **one row per panel**:
 
@@ -53,16 +64,8 @@ The page/route/capability/canvas columns **repeat** on each panel row. A page-le
 per page with panels listed in a prose cell) is **wrong for the catalog** — that page-level view is
 `page-defaulting`'s page-set summary, a *different* artifact. The catalog is always panel rows.
 
-## Impact on web-ui
+### Impact on web-ui
 
 Navigation must be consistent with the catalog — real client-routing links between the catalog's
 pages, current page active, each target page exists — so the built app's page graph matches the
 inventory.
-
-## Checks
-
-- Does the UI catalog list **one row per panel** (page / route / capability / canvas type + panel /
-  panel type / source / purpose / services), with each row matching a panel in its page-spec's
-  `## Composition`?
-  · evidence: `specs/design/ui-catalog.md` vs. the page specs
-  · when: static

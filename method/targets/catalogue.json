@@ -1,0 +1,738 @@
+[
+  {
+    "id": "api",
+    "appliesWhen": [
+      "the work creates or changes endpoints or route handlers",
+      "a capability declares or changes its API boundary"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Routes, services, types per capability",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per implemented capability"
+      },
+      {
+        "output": "Rule enforcement",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per business rule"
+      },
+      {
+        "output": "Authentication endpoints",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when authentication is in scope"
+      },
+      {
+        "output": "`openapi.yaml`",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      }
+    ],
+    "path": "app/api.md"
+  },
+  {
+    "id": "api-design",
+    "appliesWhen": [
+      "the work designs a capability's operations or the access that governs them",
+      "the work exposes an operation to an outside consumer"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Operations and access",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per entity"
+      },
+      {
+        "output": "API Contract",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "for an operation exposed to an outside consumer"
+      }
+    ],
+    "path": "design/api-design.md"
+  },
+  {
+    "id": "application-design",
+    "appliesWhen": [
+      "the work designs how requirements are realized: operations, rules, aspects, use cases, integrations, or a capability as a whole",
+      "the work records a significant design decision",
+      "the work creates or changes sample data",
+      "the work checks that requirements and design are complete enough to build"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Design semantics",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "for each operation, rule, or use case whose realization needs deciding"
+      },
+      {
+        "output": "Design decisions",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when a significant choice is made"
+      },
+      {
+        "output": "Capability design index",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when the application is organized by capability"
+      },
+      {
+        "output": "Interaction diagram",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "for each key scenario crossing system boundaries"
+      },
+      {
+        "output": "Sample data",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "for the scope being designed"
+      }
+    ],
+    "path": "design/application-design.md"
+  },
+  {
+    "id": "architecture",
+    "appliesWhen": [
+      "the work selects, resolves, or changes the application's architecture or technology stack",
+      "the work adds a component, layer, boundary, or cross-cutting mechanism",
+      "the work changes code in a way that could cross a boundary the architecture sets (checked here; the code itself is checked under the api, server, and persistence Targets)"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Architecture overview",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Topic specifications",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when a topic outgrows the overview"
+      },
+      {
+        "output": "Targets in scope",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Architecture diagram",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      }
+    ],
+    "path": "design/architecture.md"
+  },
+  {
+    "id": "business-requirements",
+    "appliesWhen": [
+      "the work performs business analysis, or defines or refines requirements",
+      "the work defines or changes capabilities, entities, use cases, business rules, roles, business events, workflows, or the glossary",
+      "the work imports or reconciles upstream business specifications"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Domain overview",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Capability",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when the application is organized by capability"
+      },
+      {
+        "output": "Entity",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Use Case",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Business Rule",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Role",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Business Event",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when events are in scope"
+      },
+      {
+        "output": "Workflow",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when a process spans several use cases"
+      },
+      {
+        "output": "Glossary",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Use-case diagram, logical data model diagram",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Use-case behavior diagram",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "State-transition diagram",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when it has states"
+      }
+    ],
+    "path": "requirements/business-requirements.md"
+  },
+  {
+    "id": "deployment",
+    "appliesWhen": [
+      "a deployment is in scope: the work selects, creates, or changes how the application is deployed"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Deployment configuration",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Operations guide",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      }
+    ],
+    "path": "app/deployment.md"
+  },
+  {
+    "id": "dev-setup",
+    "appliesWhen": [
+      "the work sets up or changes the development environment, its dependencies, or its required services",
+      "the work is the first to run the application on a machine"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "`install-dev` script",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "`env-check.log`",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "`db-connect.log`",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when the application has a database"
+      },
+      {
+        "output": "`migrate.log`",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when the application has migrations"
+      },
+      {
+        "output": "`health.log`, `smoke.log`, `teardown.log`",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      }
+    ],
+    "path": "app/dev-setup.md"
+  },
+  {
+    "id": "documentation",
+    "appliesWhen": [
+      "the work implements or changes behavior a user, administrator, or operator sees",
+      "the work changes configuration, deployment, or an API contract",
+      "the work prepares a release"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "User guide",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when there is a user interface"
+      },
+      {
+        "output": "Admin guide",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when the application has administration functions"
+      },
+      {
+        "output": "Operations guide",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when a deployment is in scope"
+      },
+      {
+        "output": "Release notes",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when a release is prepared"
+      }
+    ],
+    "path": "app/documentation.md"
+  },
+  {
+    "id": "evidence",
+    "appliesWhen": [
+      "the selected Strategy calls for verification or an Evidence Package for the current Goal",
+      "the work produces test reports, coverage, or the architecture review",
+      "the work prepares a release"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Evidence Package",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when the active Strategy requires it"
+      },
+      {
+        "output": "Test reports, logs, screenshots",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per test suite run"
+      },
+      {
+        "output": "Test coverage",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when behavioral tests exist"
+      },
+      {
+        "output": "Code coverage",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when coverage is measured"
+      },
+      {
+        "output": "Architecture review",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when architecture conformance is reviewed"
+      }
+    ],
+    "path": "app/evidence.md"
+  },
+  {
+    "id": "integration",
+    "appliesWhen": [
+      "the work connects the application to an external system, or changes an existing connection",
+      "the work converts an existing or external dataset into the application"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Integration specification",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per in-scope external system"
+      },
+      {
+        "output": "Adapter",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per external system"
+      },
+      {
+        "output": "Contract and failure-path tests",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per external system"
+      }
+    ],
+    "path": "app/integration.md"
+  },
+  {
+    "id": "method-change",
+    "appliesWhen": [
+      "the work changes anything under `method/`, or documentation that explains it",
+      "the work brings an incoming file (an import, an existing modification) into the Method"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Version",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "every change"
+      },
+      {
+        "output": "Changelog entry",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "every change"
+      }
+    ],
+    "path": "method-change.md"
+  },
+  {
+    "id": "persistence",
+    "appliesWhen": [
+      "the work creates or changes migrations, seeds, repositories, or anything else that touches the database"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Migrations",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per schema change"
+      },
+      {
+        "output": "Seed data",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Repositories",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per persistence-owning capability"
+      },
+      {
+        "output": "Database report (`db-report.json`)",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      }
+    ],
+    "path": "app/persistence.md"
+  },
+  {
+    "id": "persistence-design",
+    "appliesWhen": [
+      "the work designs or changes how entities are stored: tables or collections, keys, constraints, relationships",
+      "the work designs audit history or concurrency control for the data"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Storage View",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per persisted entity"
+      },
+      {
+        "output": "Data Model",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when persistent structured data exists"
+      },
+      {
+        "output": "Physical data model diagram",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "with the first Data Model"
+      }
+    ],
+    "path": "design/persistence-design.md"
+  },
+  {
+    "id": "run-app",
+    "appliesWhen": [
+      "the work produces or changes runnable code"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "`build.log`",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "`test.log`",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      }
+    ],
+    "path": "app/run-app.md"
+  },
+  {
+    "id": "server",
+    "appliesWhen": [
+      "the work creates or changes server-side source",
+      "the work changes configuration, the start or health contract, the operations map, logging, or how the application is served"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Capability slices",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per implemented capability"
+      },
+      {
+        "output": "Runtime scripts",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Configuration contract",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Operations map",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      }
+    ],
+    "path": "app/server.md"
+  },
+  {
+    "id": "testing",
+    "appliesWhen": [
+      "the work implements or changes behavior: a use case, business rule, entity operation, page, or integration",
+      "the work writes or changes tests or the test harness"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Behavioral scenarios (use cases, business rules, acceptance)",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per use case and business rule"
+      },
+      {
+        "output": "API tests",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per capability with an API"
+      },
+      {
+        "output": "UI tests",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per capability with a user interface"
+      },
+      {
+        "output": "Unit tests",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "for isolated internal behavior"
+      },
+      {
+        "output": "Test reports, logs, screenshots",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per run"
+      },
+      {
+        "output": "Coverage",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when coverage is measured"
+      }
+    ],
+    "path": "app/testing.md"
+  },
+  {
+    "id": "ui-design",
+    "appliesWhen": [
+      "the work designs pages, their composition, or the UI catalog",
+      "the work designs navigation, or how the required operations are covered by the UI"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Page",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per page"
+      },
+      {
+        "output": "UI catalog",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Navigation diagram",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "with the first pages"
+      }
+    ],
+    "path": "design/ui-design.md"
+  },
+  {
+    "id": "web-ui",
+    "appliesWhen": [
+      "the work builds or changes pages, the application shell, navigation, or the login"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Page",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per page"
+      },
+      {
+        "output": "Operation surface",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per role-permitted operation"
+      },
+      {
+        "output": "Page screenshot",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per page"
+      },
+      {
+        "output": "Login page and route guard",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when the application has roles or users"
+      }
+    ],
+    "path": "app/web-ui.md"
+  }
+]

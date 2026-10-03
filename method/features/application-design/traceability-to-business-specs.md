@@ -30,27 +30,12 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on application-design
 
-Each architecture / decision / entity / page artifact is traceable to business specs. Design
-entities match the business entities they implement. Concerns stay layered (no business logic
-hidden in UI or persistence). All design diagrams live under `docs/diagrams/` (never `specs/`),
-each a view tracing to its source.
+Design is the bridge from requirements to code, not a new source of truth.
 
-**Use-case trace.** The use case's ```usecase DSL block is the behavioural source of truth
-(the [Use Case](../../metamodel/requirements/use-case.md) concept), and the trace runs out of it:
-
-- a **step** joins to everything that attaches to it by its **step id** — never by its sequence
-  number, which is derived narrative and shifts whenever a step is inserted;
-- a **condition** attaches to a step by `at-step` (an id) or to the use case itself, and joins to
-  the scenarios that `prove` it by title;
-- a step **invokes** an entity operation or a page through `operation.target` — a logical id design
-  resolves to a declared entity operation or page spec (use-case realization, in the [Design](../../metamodel/design/README.md) concept);
-- a step **never** references a business rule: rules govern the operation it invokes, and rule
-  coverage comes from execution evidence.
-
-Design may resolve logical references and add each condition's `test-layers`, but must **not
-silently change** the actor, business intent, steps, or a condition's situation / expected result.
-If design discovers the behaviour must change, the DSL is updated first, through the governed
-change process.
+- Every design artifact traces to the requirement it realizes: a capability, entity, use case, or business rule. Design entities match the business entities they implement; business logic stays in the domain, not in the UI or persistence.
+- A use case's trace runs out of its `usecase` block: attach to a step by its step id, never its sequence number, and resolve each step's `operation.target` to a declared entity operation or page. A step never references a business rule; rules govern the operation it invokes, and rule coverage comes from execution evidence.
+- Design may resolve references and add each condition's test layers, but never silently changes a use case's actor, intent, steps, or a condition's situation or expected result. If behavior must change, change the use case first.
+- A "traces to" line is not traceability: the artifact must actually mirror what it cites (names, fields, operations, behavior).
 
 ## Audit
 
@@ -73,17 +58,32 @@ doesn't match what it cites.
 
 ## Checks
 
-- Is each architecture/decision/entity/page artifact traceable to business specs?
-  · evidence: design ↔ business-spec links
-  · when: static
-- Does each use case's design layer trace onto its DSL — every condition anchored to a declared
-  **step id**, every `operation.target` resolving to a real page spec or entity operation — without
-  altering the actor, intent, steps, or any condition's situation / expected result?
-  · evidence: DSL step ids / `at-step` / `operation.target` ↔ the resolved artifacts
-  · when: static + AI review
-- Do design entities match the business entities they implement, with concerns layered?
-  · evidence: design vs. entity files
-  · when: static
-- Do all design diagrams live under `docs/diagrams/` (never `specs/design/`)?
-  · evidence: diagram file locations
-  · when: static
+- Does each design artifact actually mirror the requirement it cites, does every in-scope requirement have a design counterpart, and is logic in the right layer? Report the design as grounded, or name the drift.
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on application-design
+
+Design is the bridge from requirements to code, not a new source of truth.
+
+- Every design artifact traces to the requirement it realizes: a capability, entity, use case, or business rule. Design entities match the business entities they implement; business logic stays in the domain, not in the UI or persistence. All design diagrams live under `docs/diagrams/` (never `specs/`), each a view tracing to its source.
+- A "traces to" line is not traceability: the artifact must actually mirror what it cites (names, fields, operations, behavior).
+
+**Use-case trace.** The use case's ```usecase DSL block is the behavioural source of truth
+(the [Use Case](../../metamodel/requirements/use-case.md) concept), and the trace runs out of it:
+
+- a **step** joins to everything that attaches to it by its **step id** — never by its sequence
+  number, which is derived narrative and shifts whenever a step is inserted;
+- a **condition** attaches to a step by `at-step` (an id) or to the use case itself, and joins to
+  the scenarios that `prove` it by title;
+- a step **invokes** an entity operation or a page through `operation.target` — a logical id design
+  resolves to a declared entity operation or page spec (use-case realization, in the [Design](../../metamodel/design/README.md) concept);
+- a step **never** references a business rule: rules govern the operation it invokes, and rule
+  coverage comes from execution evidence.
+
+Design may resolve logical references and add each condition's `test-layers`, but must **not
+silently change** the actor, business intent, steps, or a condition's situation / expected result.
+If design discovers the behaviour must change, the DSL is updated first, through the governed
+change process.

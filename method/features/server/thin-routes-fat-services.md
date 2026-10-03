@@ -5,7 +5,6 @@ title: Thin routes, fat services
 origin: mde
 impacts:
   - server
-  - api
 default: n/a
 ---
 
@@ -22,18 +21,17 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Impact on server
 
-Routes/controllers remain thin. Business logic belongs in service/use-case/domain logic, not
-UI handlers or route bodies. Data access belongs in repositories/adapters, not pages or route
-bodies.
-
-## Impact on api
-
-API routes delegate to services/use-cases; they do not embed business logic or direct
-persistence.
+- Routes and controllers stay thin. Business logic lives in services, use cases, or the domain, never in route bodies or UI handlers; data access lives in repositories or adapters, never in pages or route bodies.
 
 ## Checks
 
-- Are routes/controllers thin, with business logic in services and data access in repositories
-  (not in route bodies or UI handlers)?
-  · evidence: source layering
-  · when: static
+- Are routes thin, with logic in services and data access only in repositories?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on api
+
+API routes delegate to services/use-cases; they do not embed business logic or direct
+persistence.

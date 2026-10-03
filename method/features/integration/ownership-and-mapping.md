@@ -28,13 +28,8 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on integration
 
-Data and decision **ownership** is explicit for every exchanged entity/field (source of truth,
-direction). The mapping between the external contract and the internal model is defined (owned
-by the adapter).
+For every exchanged entity and field, data and decision ownership is explicit (the source of truth, and the direction). The mapping between the external contract and the internal model is defined, and owned by the adapter.
 
 ## Checks
 
-- Is data/decision ownership explicit for every exchanged entity/field, with the external↔
-  internal mapping defined?
-  · evidence: integration spec ownership + mapping sections
-  · when: static
+- Is ownership explicit for every exchanged entity and field, with the mapping defined?

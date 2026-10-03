@@ -5,7 +5,6 @@ title: Adapter isolation
 origin: mde
 impacts:
   - integration
-  - architecture
 default: n/a
 ---
 
@@ -22,18 +21,17 @@ Applies to an actual external integration in scope. Resolve the selected contrac
 
 ## Impact on integration
 
-Capability domain/services depend on an application-owned interface, while a **dedicated
-adapter** owns vendor/transport types, mapping, authentication, retries, and external error
-translation. Direct vendor coupling in domain code is a failure.
-
-## Impact on architecture
-
-The adapter is the integration boundary in the architecture + interaction diagrams (see the
-[Architecture Diagram](../../metamodel/architecture/architecture-diagram.md) and [Interaction Diagram](../../metamodel/design/interaction-diagram.md) concepts).
+Capability domain and services depend on an application-owned interface; a dedicated adapter owns the vendor and transport types, the mapping, authentication, retries, and the translation of external errors. Vendor types in domain code are a failure. The adapter is the integration boundary in the architecture and interaction diagrams.
 
 ## Checks
 
-- Does capability code depend on an app-owned interface (not vendor types), with a dedicated
-  adapter owning transport/mapping/auth/retries/error-translation?
-  · evidence: source boundaries (domain vs. adapter)
-  · when: static
+- Does capability code depend on an application-owned interface, with a dedicated adapter owning transport, mapping, authentication, retries, and error translation?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on architecture
+
+The adapter is the integration boundary in the architecture + interaction diagrams (see the
+[Architecture Diagram](../../metamodel/architecture/architecture-diagram.md) and [Interaction Diagram](../../metamodel/design/interaction-diagram.md) concepts).

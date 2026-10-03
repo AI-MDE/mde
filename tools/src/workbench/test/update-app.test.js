@@ -339,7 +339,7 @@ test("Targets are synced again: changed, added, and removed like any Method file
   assert.equal(read(project, "method", "targets", "app", "y.md"), "# Y\nv2\n");
 });
 
-test("retired Method folders (targets/verification/) are removed when unchanged, kept and reported when changed", () => {
+test("compiled Target views MDE no longer ships are removed when unchanged, kept and reported when changed", () => {
   const { install, project } = setup({ extra: { "targets/verification/x.md": "# X\n", "targets/verification/mine.md": "# Mine\n" } });
   fs.writeFileSync(path.join(project, "method", "targets", "verification", "mine.md"), "# Mine, edited here\n");
   writeInstall(install, "1.1.0", { "targets/verification/x.md": null, "targets/verification/mine.md": null });

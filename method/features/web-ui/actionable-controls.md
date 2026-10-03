@@ -24,28 +24,7 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 ## Impact on web-ui
 
-All visible buttons are actionable, disabled with explanation, or replaced with a clear
-placeholder message. Filters/search visibly update rendered data; tabs/dialogs/confirmations/
-toasts/inline validation respond; approval/reject flows and representative state changes work
-(e.g. a status badge updating after an action). Rule-bearing UI shows warnings/errors/
-confirmations where relevant.
-
-**A persisting control (Save / Create / Submit / approve / a use-case operation) must perform a
-real, data-backed operation — a local-only state update is a fake.** A lifecycle action follows
-the governed presentation and terminal-scope rules in [lifecycle-transition-control](lifecycle-transition-control.md). When the capability's real
-API exists, such a control proves an end-to-end path: a concrete **API method + route**, the
-**payload** it sends, a **DB-backed route → service → repository** behind it, and **optimistic
-version handling** where the entity is versioned (send the version, handle the conflict). A
-button that only mutates component state, or posts to nothing, is a dead/placeholder control even
-though the screen appears to change. The only local-only state permitted is **transient form
-state** (the in-progress edit before Save). Until the real `/api/<cap>` exists the prototype
-posts to the fake API per the Prototyping target — but it still goes through the data path, not a
-hardcoded in-memory swap.
-
-The owning panel and its relationships determine the target: inline row, visibly selected record,
-route record, panel/modal draft, or checked set. When selection is required and absent, the control
-is disabled. Terminal actions complete or abandon only their declared panel context. Bulk controls
-surface partial successes and failures according to the Page Spec.
+- Every visible control does something: actionable, disabled with an explanation, or replaced by a clear placeholder message. Filters and search visibly update the data; tabs, dialogs, confirmations, toasts, and inline validation respond; rule-bearing UI shows its warnings and errors.
 
 ## Audit
 
@@ -72,19 +51,4 @@ changed" is not a pass.
 
 ## Checks
 
-- Do filters, dialogs, tabs, toasts, validation, and approve/reject flows actually respond, and
-  is every visible control wired to an action (no dead buttons)?
-  · evidence: handlers in page source + E2E driving the controls
-  · when: static (handlers present) + requires-environment (E2E proof)
-- Does every persisting control (Save / Create / Submit / approve / state transition) call a real
-  API method + route with a payload, backed by a route → service → repository data path (with
-  optimistic version handling where the entity is versioned) — rather than a local-only state
-  mutation or a post to nothing?
-  · evidence: control handler → api client call → server route/service/repository; E2E showing
-    the change persists across reload
-  · when: static (path present) + requires-environment (persistence proof)
-- Does every modifying control operate on the object bound by its owning panel and relationships,
-  remain disabled when its required selection is absent, and avoid an implicit first/default
-  record? Does each terminal action end only its declared panel context?
-  · evidence: Page Spec panel/action/relationship vs. handler payload, selected state, and disabled state
-  · when: static + requires-environment
+- Is every visible control wired: actionable, disabled with an explanation, or a clear placeholder?

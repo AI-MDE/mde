@@ -20,8 +20,8 @@ Applies to maintenance of the Method itself. This is engineering guidance, not a
 
 ## Impact on method-change
 
-Record the source and affected scope in Work. Analyze content against existing Specs and Architecture. Record acceptance, rejection, or partial use and trace resulting outputs. Existing unrelated modifications must not be claimed as newly produced work.
+An imported file or an existing modification is identified (its source and affected scope recorded in Work), analyzed against the existing Specs and Method, and given a disposition: accepted, rejected, or partly used, with its resulting changes traced. Unrelated existing modifications are never claimed as newly produced work.
 
 ## Checks
 
-Check each relevant incoming file has a source, content assessment, disposition, and references to resulting artifacts; surface conflicts for resolution under the selected Strategy.
+- Does each incoming file have a recorded source, assessment, disposition, and trace to its results?

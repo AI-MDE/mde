@@ -5,7 +5,6 @@ title: Boundary validation
 origin: mde
 impacts:
   - server
-  - api
 default: n/a
 ---
 
@@ -22,17 +21,17 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Impact on server
 
-Validation happens at API/UI boundaries and important business-rule boundaries; it is explicit
-and consistent.
-
-## Impact on api
-
-API endpoints validate request contracts deterministically; validation failures are testable
-and return useful responses.
+Validation happens where inputs cross into the system, at the API and UI boundaries and at important business-rule boundaries: explicit, consistent, deterministic, and testable, never scattered or skipped.
 
 ## Checks
 
-- Does validation happen at API/UI boundaries and important business-rule boundaries
-  (deterministic, testable)?
-  · evidence: source at boundaries + validation tests
-  · when: static
+- Is validation explicit and deterministic at the API, UI, and business-rule boundaries?
+
+## Detail
+
+The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
+
+### Impact on api
+
+API endpoints validate request contracts deterministically; validation failures are testable
+and return useful responses.
