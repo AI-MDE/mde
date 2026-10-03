@@ -31,6 +31,7 @@ function makeScratchDir(prefix) {
 test("listStackPresets / listStrategyPresets / listArchitecturePresets read the real catalogs", () => {
   const stacks = listStackPresets(FRAMEWORK_DIR);
   assert.ok(stacks.some((s) => s.id === "nest-carbon"));
+  assert.deepEqual(stacks.find((s) => s.id === "prototype")?.targets, ["business-requirements", "ui-design", "prototype"], "the prototype stack: the MDE runtime against JSON data, with the Prototype Target");
   assert.ok(stacks.every((s) => typeof s.description === "string"));
 
   const strategies = listStrategyPresets(FRAMEWORK_DIR);

@@ -2,6 +2,14 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-03 — 0.3.31 — A prototype is shown in four visuals, on the MDE runtime against JSON data.
+
+A prototype is the application shown to the user, and corrected, before it is built. It now has its own Target, Feature, and stack:
+
+- **The [Prototype](targets/app/prototype.md) Target**, compiled from the new [prototype](features/prototype/prototype.md) Feature, makes it in four steps, each shown to the user and corrected before the next: (1) the use-case and logical data model diagrams; (2) the data with navigation: the primary entities, each with a data profile and connected fictional sample data in the runtime's JSON data, browsed from a list to a record to its related records; (3) the site navigation: the page set and the navigation diagram; (4) the web pages, from page specs and the UI catalog, rendered live by the runtime against the same data. Everything shown comes from the Specs and the JSON data; no frontend or backend code, SQL, or migrations are written for a prototype.
+- **The [prototype stack](stacks/prototype.yaml)**: the MDE runtime, in the Workbench, against JSON data (`app/data/seed.json`), with the business-requirements, UI design, and Prototype Targets.
+- **The [Prototyping Strategy](strategy/prototype.md)** always applies the Prototype Target and uses the prototype stack by default; the planned "prototype stack with simulated backend" phase is now how a prototype is made. When the user chooses a full stack instead, the prototype is the application itself, with the checkpoint, the runnable baseline, and running it before reporting it ready, as before. The prototype's Specs carry over as the starting point when the next Goal is to build.
+
 2026-10-02 — 0.3.30 — Page specs and the UI catalog are written so they can be checked.
 
 Page specs and the UI catalog restated what other layers define, and nothing tied them together: UI had the weakest verification. Their references now follow formats a tool can check (`mde verify`'s UI row):

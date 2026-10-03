@@ -184,7 +184,8 @@ async function cmdInitApp(opts) {
     if (!architectureResult.ok) return 1;
     architecture = architectureResult.value;
 
-    const stackResult = await pickFromCatalog('stack', 'mde/method/stacks/', stacks, opts.stack, opts.nonInteractive, 'Decide later');
+    // A prototype is shown on the prototype stack (the MDE runtime against JSON data) unless the user picks another.
+    const stackResult = await pickFromCatalog('stack', 'mde/method/stacks/', stacks, opts.stack, opts.nonInteractive, 'Decide later', strategy?.id === 'prototype' ? 'prototype' : null);
     if (!stackResult.ok) return 1;
     stack = stackResult.value;
 

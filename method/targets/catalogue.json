@@ -538,6 +538,46 @@
     "path": "design/persistence-design.md"
   },
   {
+    "id": "prototype",
+    "appliesWhen": [
+      "the current Goal is a prototype under the Prototyping Strategy",
+      "the application uses the prototype stack"
+    ],
+    "requires": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Use-case and logical data model diagrams",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "step 1"
+      },
+      {
+        "output": "Primary entities' data profiles and sample data",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "step 2"
+      },
+      {
+        "output": "Page set and navigation diagram",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "step 3"
+      },
+      {
+        "output": "Page specs and UI catalog",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "step 4"
+      }
+    ],
+    "path": "app/prototype.md"
+  },
+  {
     "id": "run-app",
     "appliesWhen": [
       "the work produces or changes runnable code"

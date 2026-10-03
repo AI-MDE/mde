@@ -2,6 +2,12 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-03 — 0.3.30 — The prototype stack is suggested; the Workbench no longer flickers on refresh; Codex in AI Assist can build on Windows.
+
+- **`mde init`** offers the new prototype stack (the MDE runtime against JSON data) as the suggested stack when the Prototype Strategy is chosen; any other stack can still be picked.
+- **No flicker on file changes.** A change to an unrelated file no longer re-renders the open document, its details panel, or its history: when the server returns the same document, the page keeps its nodes, so live blocks (such as the App view's status), embedded panels, selection, and scroll stay as they are. Changed content still renders.
+- **Codex in AI Assist** runs with `workspace-write` by default, and with full access on Windows, where the unelevated sandbox rejected build subprocesses and the elevated one needs a setup a server launch cannot do, so requested edits and builds work. `MDEX_CODEX_SANDBOX_MODE` (`read-only`, `workspace-write`, `danger-full-access`) and `MDEX_CODEX_WINDOWS_SANDBOX` restore a stricter boundary; an invalid value stops before Codex starts. (These two fixes shipped in the 0.3.29 build without an entry of their own.)
+
 2026-10-02 — 0.3.29 — `mde update-app` removes Method files MDE no longer ships, when unchanged.
 
 A Method file MDE stopped shipping was always left in place and listed under "needs your attention", even when the application had never changed it, as with the seven Features removed in Method 0.3.27. The application's Method copy is MDE's, so such a file is now removed (with any folder it leaves empty) when it matches the baseline, line endings aside. One the application changed is still kept and reported, with what to do; a file MDE never shipped is the application's own and is left alone. This replaces the special list of compiled folders, which had the rule only for them.
