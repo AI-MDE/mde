@@ -19,6 +19,7 @@ icon: 🗂️
    |---|---|
    | Build | the build log (`evidence/tests/logs/`) |
    | Unit, behavioral, and UI tests | each suite's [Test Report](test-report.md), its logs, and UI screenshots (`evidence/tests/`) |
+   | Schema | each entity's attributes against its Storage View, and the Storage View against the real database (`evidence/schema/report.md`, written by `mde verify`) |
    | Test coverage | [Test Coverage](test-coverage.md): which requirements are proven by a passing test (`evidence/coverage/tests.md`) |
    | Code coverage | [Code Coverage](code-coverage.md): for each required operation, which layers are implemented and how much of each the tests executed, plus line and branch coverage (`evidence/coverage/code.md`, with the tool's report) |
    | Architecture review | [Architecture Review](architecture-review.md) (`evidence/architecture/review.md`) |

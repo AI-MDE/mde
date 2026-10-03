@@ -47,7 +47,7 @@ The application declares its operations as scripts named by role, which callers,
 
 ### Application start and health contract  `[feature: app-start-contract]`
 
-One documented invocation starts every component the scoped application needs; configuration decides ports and addresses. A busy port is handled by checking ownership, never by blindly killing an unrelated process. The health or status endpoint identifies the expected application and reports failing dependencies.
+One documented invocation starts every component the scoped application needs, first bringing up what the application owns (its database, created when missing, migrated, and seeded); configuration decides ports and addresses. A busy port is handled by checking ownership, never by blindly killing an unrelated process. The health or status endpoint identifies the expected application and reports failing dependencies.
 
 ### Base-path routing — one model for dev and Apache deploy  `[feature: base-path-routing]`
 

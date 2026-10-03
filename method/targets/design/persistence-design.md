@@ -25,8 +25,7 @@ It governs: [Data Model](../../metamodel/design/data-model.md), the Storage View
 | Output | Where | When |
 |---|---|---|
 | Storage View | on each persisted entity (`## Storage View`) | per persisted entity |
-| Data Model | `specs/design/data-model.md` | when persistent structured data exists |
-| Physical data model diagram | `docs/diagrams/pdm.dot`, rendered to SVG | with the first Data Model |
+| Physical data model diagram | `docs/diagrams/pdm.dot`, rendered to SVG, drawn from the Storage Views | with the first Storage View |
 
 ## Composed behavior
 
@@ -52,6 +51,8 @@ It governs: [Data Model](../../metamodel/design/data-model.md), the Storage View
 ### Physical data realization  `[feature: storage-view-model]`
 
 - Storage follows the confirmed entity model, not the other way around. Derive it from the entities and their Design Semantics, resolving keys, columns or documents, constraints, relationships, deletion and retention, audit, and concurrency where they apply.
+
+- Fill each persisted entity's `## Storage View` in the entity's own file, mapping each column to the attribute it stores. Never create a separate physical model or data model file, and never restate the business attributes: one entity, one file, so the business view and its storage cannot drift apart.
 
 - Surrogate identity is one choice, not a mandatory aspect. A business identifier the business actually uses remains a requirement, whatever the key.
 

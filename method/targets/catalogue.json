@@ -528,18 +528,11 @@
         "when": "per persisted entity"
       },
       {
-        "output": "Data Model",
-        "resolves": null,
-        "path": "",
-        "perEach": "",
-        "when": "when persistent structured data exists"
-      },
-      {
         "output": "Physical data model diagram",
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "with the first Data Model"
+        "when": "with the first Storage View"
       }
     ],
     "path": "design/persistence-design.md"

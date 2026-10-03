@@ -34,4 +34,4 @@ Attributes use `Attribute | Type | Required | Description`, optionally followed 
 - Use cases invoke its operations.
 - Business rules govern its operations, states, and transitions.
 - Roles appear in its Authorization.
-- Its storage is realized by the [Data Model](../design/data-model.md) in Design.
+- Its storage is its `## Storage View`, a Design section in this same file (the [Data Model](../design/data-model.md)); no other file restates its columns.

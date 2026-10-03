@@ -87,7 +87,7 @@ test("createApp: a minimal call (no stack/strategy/architecture/requirements/goa
     assert.ok(fs.existsSync(path.join(dir, relPath)), `expected ${relPath} to exist`);
   }
   for (const sub of ["work/current/notes", "work/current/reviews", "work/current/logs"]) {
-    assert.ok(fs.statSync(path.join(dir, sub)).isDirectory(), `expected ${sub}/ to exist`);
+    assert.ok(!fs.existsSync(path.join(dir, sub)), `${sub}/ is not part of Work (Current Work's Location lists what is)`);
   }
   assert.ok(!fs.existsSync(path.join(dir, "work", "strategy.md")), "no strategy selected -> no work/strategy.md");
   assert.ok(!fs.existsSync(path.join(dir, "work", "current.md")), "the Strategy reference lives in work/current/README.md, not work/current.md");

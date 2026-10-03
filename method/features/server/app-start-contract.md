@@ -20,11 +20,11 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Impact on server
 
-One documented invocation starts every component the scoped application needs; configuration decides ports and addresses. A busy port is handled by checking ownership, never by blindly killing an unrelated process. The health or status endpoint identifies the expected application and reports failing dependencies.
+One documented invocation starts every component the scoped application needs, first bringing up what the application owns (its database, created when missing, migrated, and seeded); configuration decides ports and addresses. A busy port is handled by checking ownership, never by blindly killing an unrelated process. The health or status endpoint identifies the expected application and reports failing dependencies.
 
 ## Checks
 
-- Does one invocation start all components, does health identify the application and its failing dependencies, and are busy ports handled without killing unrelated processes?
+- Does one invocation, from a fresh clone, bring up the application's own database and start all components, does health identify the application and its failing dependencies, and are busy ports handled without killing unrelated processes?
 
 ## Detail
 

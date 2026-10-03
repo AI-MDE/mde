@@ -11,17 +11,28 @@ A Data Model is the physical or relational realization of business Entities and 
 
 ## Location
 
-`specs/design/data-model.md`, plus a `## Storage View` section on each persisted [Entity](../requirements/entity.md).
+The `## Storage View` section of each persisted [Entity](../requirements/entity.md), in the entity's own file, below its business sections. There is no separate data model file: a second list of tables and columns drifts from the entities it describes. Conventions that span entities (column naming, shared types, migration rules) belong in the architecture's persistence topic.
 
 ## Structure
 
-- Purpose
-- Tables (or collections)
-- Relationships
-- Migration rules
-- Notes
+An entity's `## Storage View`:
 
-Each persisted entity's `## Storage View` records its table, every column with its type and constraints, keys, and foreign keys. The schema realizes the Storage Views.
+- Its first line names the table (or collection): ``Table: `employees` ``.
+- A column table, `Column | Attribute | Type | Constraints`: one row per column, naming the attribute it stores. Every attribute in the entity's Attributes table has exactly one column; a column that stores no attribute says what it is instead (`key`, `foreign key: <relationship>`, `audit`, `version`).
+- Keys, foreign keys, indexes, and uniqueness that the column rows do not show.
+- Notes, for storage choices worth recording.
+
+For example:
+
+Table: `employees`
+
+| Column | Attribute | Type | Constraints |
+|---|---|---|---|
+| id | key | UUID | PK |
+| hire_date | hireDate | DATE | NOT NULL |
+| created_at | audit | TIMESTAMPTZ | NOT NULL DEFAULT now() |
+
+The schema realizes the Storage Views; a rename is one edit, of the attribute and its row together.
 
 ## Relationships
 

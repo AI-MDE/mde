@@ -42,6 +42,7 @@ title: Verification — persistence
 ### Runnable migrate/seed (no orphaned SQL)  `[feature: runnable-migrate-seed]`
 
 - Is there a runnable path to apply migrations and seeds and a one-command bring-up, with no orphaned SQL?
+- From a fresh clone with no database, does `mde:start` create the database, migrate, seed, and start, with no manual step? Is the schema built by migrations rather than auto-synchronization?
 
 ### Versioned migrations  `[feature: versioned-migrations]`
 

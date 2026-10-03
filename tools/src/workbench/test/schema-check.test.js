@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { readEntity, specProblems, schemaProblems, checkSchema } from "../../cli/schema-check.mjs";
+
+function entityFile(dir, name, attributes, storageView) {
+  const file = path.join(dir, `${name}.md`);
+  fs.writeFileSync(file, [
+    "---", "type: entity", `title: ${name}`, "---", "", `# ${name}`, "", "## Attributes", "",
+    "| Attribute | Type | Required | Description |", "|---|---|---|---|",
+    ...attributes.map((a) => `| ${a} | string | Yes | ${a} |`), "",
+    ...(storageView ? ["## Storage View", "", ...storageView, ""] : []),
+  ].join("\n"));
+  return file;
+}
+const view = (table, rows) => [`Table: \`${table}\``, "", "| Column | Attribute | Type | Constraints |", "|---|---|---|---|", ...rows.map(([c, a]) => `| ${c} | ${a} | TEXT | |`)];
+
+test("an entity whose Storage View maps every attribute to one column agrees", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "schema-"));
+  const e = readEntity(entityFile(dir, "employee", ["id", "hireDate", "client"], view("employees", [["id", "key"], ["hire_date", "hireDate"], ["client_id", "foreign key: client"], ["created_at", "audit"]])));
+  assert.equal(e.storageView.table, "employees");
+  assert.deepEqual(specProblems(e), []);
+});
+
+test("spec drift is reported: a missing column, a column for no attribute, an attribute stored twice, no Attribute column, no Storage View", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "schema-"));
+  const drift = readEntity(entityFile(dir, "assignment", ["projectRole", "employmentType", "startDate"], view("assignments", [["role_on_project", "roleOnProject"], ["start_date", "startDate"], ["begin_date", "startDate"]])));
+  assert.deepEqual(specProblems(drift).sort(), [
+    "attribute `employmentType` has no column",
+    "attribute `projectRole` has no column",
+    "attribute `startDate` is stored in 2 columns (`start_date`, `begin_date`)",
+    "column `role_on_project` names `roleOnProject`, which is not an attribute or a marker (key, foreign key, audit, version)",
+  ]);
+  const old = readEntity(entityFile(dir, "client", ["name"], ["Table: `clients`", "", "| Column | Type |", "|---|---|", "| name | TEXT |"]));
+  assert.match(specProblems(old).join(), /no `Attribute` column/);
+  assert.deepEqual(specProblems(readEntity(entityFile(dir, "skill", ["name"], null))), ["no `## Storage View` section"]);
+});
+
+test("schema drift is reported against the real columns of each table", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "schema-"));
+  const e = readEntity(entityFile(dir, "employee", ["hireDate"], view("employees", [["id", "key"], ["hire_date", "hireDate"]])));
+  assert.deepEqual(schemaProblems(e, new Map([["employees", new Set(["id", "hire_date"])]])), []);
+  assert.deepEqual(schemaProblems(e, new Map([["employees", new Set(["id", "start_date"])]])), [
+    "column `hire_date` is in the Storage View but not in the database",
+    "column `start_date` is in the database but not in the Storage View",
+  ]);
+  assert.deepEqual(schemaProblems(e, new Map()), ["table `employees` does not exist in the database"]);
+});
+
+test("checkSchema writes its report and checks the spec alone when no database is configured", async () => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), "schema-app-"));
+  const dir = path.join(project, "specs", "requirements", "entities");
+  fs.mkdirSync(dir, { recursive: true });
+  entityFile(dir, "employee", ["hireDate"], view("employees", [["id", "key"], ["hire_date", "hireDate"]]));
+  const saved = { DATABASE_URL: process.env.DATABASE_URL, DB_HOST: process.env.DB_HOST, PGHOST: process.env.PGHOST };
+  delete process.env.DATABASE_URL; delete process.env.DB_HOST; delete process.env.PGHOST;
+  try {
+    const report = path.join(project, "evidence", "schema", "report.md");
+    const r = await checkSchema({ project, manifest: { specs: "./specs", app: "./app" }, reportFile: report });
+    assert.equal(r.status, "passed");
+    assert.match(r.detail, /1 entities agree \(spec only; database not checked\)/);
+    assert.match(fs.readFileSync(report, "utf8"), /not checked: no database settings/);
+  } finally { for (const [k, v] of Object.entries(saved)) if (v !== undefined) process.env[k] = v; }
+});

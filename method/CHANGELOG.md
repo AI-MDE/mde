@@ -2,6 +2,23 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-02 — 0.3.29 — A prototype is agreed before it is built, and it starts on its own.
+
+A new application under the Prototyping Strategy was generated with no stop for the user, without design, and handed over with instructions to create its database by hand; `mde:start` then failed.
+
+- **The checkpoint.** Before any application code, the [Prototyping Strategy](strategy/prototype.md#before-building-the-checkpoint) shows the user, together, the conceptual requirements (entities and relationships, roles, use cases), a minimal architecture (`specs/architecture/overview.md`: languages and frameworks per tier, the database, how the application runs), and a minimal design (the page set, one line per page, and the data model as the entities' Storage Views), and waits for an explicit go. It is the Strategy's one gate.
+- **The runnable baseline.** Even with no Targets selected, a prototype follows the runtime scripts, start and health, configuration, and runnable migrations and seeds Features from the start. The [runnable migrations and seeds](features/persistence/runnable-migrate-seed.md) Feature now requires the project to create its database when it is missing (`mde:start`, or a `db:create` step it runs first), reporting the exact connection when it cannot, and rules out schema auto-synchronization as a substitute for migrations; [start and health](features/server/app-start-contract.md) brings up the application's own database before its components. The persistence and server Targets carry both, recompiled, so Guided and Controlled work gets them too.
+- **Run it before saying it is done.** The prototype is reported ready only after the agent has run `mde:install`, `mde:start`, and `mde:health` from a clean state and gone through each page; a failure is reported with its actual error and fixed, never handed to the user as setup steps.
+
+2026-10-02 — 0.3.28 — An entity's storage lives in the entity file only.
+
+An application kept its physical data model in a separate file, `specs/design/data/physical.md`, beside the entities' own Storage Views, and the entity specs, that file, and the migrations drifted apart (`hire_date` against `start_date`, a missing `employment_type`, `project_role` against `role_on_project`). The Method had invited the second copy: the Data Model named both `specs/design/data-model.md` with its tables and a Storage View on each entity. The earlier rule is back: one entity, one file.
+
+- The [Data Model](metamodel/design/data-model.md) is the set of entities' `## Storage View` sections; there is no separate data model file. Conventions that span entities (column naming, shared types, migration rules) belong in the architecture's persistence topic.
+- A Storage View's column table is `Column | Attribute | Type | Constraints`: every attribute has exactly one column, and a column that stores no attribute says what it is (key, foreign key, audit, version), so a rename is one edit of the attribute and its row.
+- A Storage View starts with ``Table: `<name>` ``, so a tool can find its table.
+- The `storage-view-model` Feature (persistence design) says to fill the entity's Storage View and never create a separate physical model file or restate the attributes, with a check for both. The persistence-design Target no longer lists a data model file among its outputs, and the physical data model diagram is drawn from the Storage Views. The Specs folder catalog no longer has a `specs/design/data` folder.
+
 2026-10-02 — 0.3.27 — The Features compile into the agreed Targets, with the Method's own compiler.
 
 0.3.26 stripped the Targets instead of cleaning up the Features. This undoes that: every rule and check of the Targets agreed before the strip (0.3.25) is back, and now comes from a Feature, compiled by the Method's earlier compiler, [`scripts/compile-targets.mjs`](scripts/compile-targets.mjs), with its logic unchanged. No Target is edited by hand.

@@ -352,9 +352,6 @@ export function createApp(opts) {
   write('work/current/status.md', statusMdContents());
   write('work/current/findings.md', findingsMdContents());
   write('work/current/questions.md', questionsMdContents());
-  fs.mkdirSync(path.join(project, 'work', 'current', 'notes'), { recursive: true });
-  fs.mkdirSync(path.join(project, 'work', 'current', 'reviews'), { recursive: true });
-  fs.mkdirSync(path.join(project, 'work', 'current', 'logs'), { recursive: true });
   write('specs/requirements/domain.md', domainMdContents(name, opts.requirements));
   if (opts.architecture || opts.stack) write('specs/architecture/overview.md', architectureOverviewContents(opts.architecture, opts.stack, opts.strategy?.id));
   const gitignorePath = path.join(project, '.gitignore');

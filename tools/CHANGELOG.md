@@ -2,6 +2,19 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-02 — 0.3.27 — `mde init` creates no notes, reviews, or logs folders in Work.
+
+A new application no longer gets empty `work/current/notes/`, `reviews/`, and `logs/` folders, which invited agents to keep scratch files there. Current Work's Location lists what `work/` holds: the user's reviews and annotations are in `work/reviews/` and `work/notes/`, written by the Workbench when used, and logs are evidence.
+
+2026-10-02 — 0.3.26 — `mde verify` checks entities, Storage Views, and the database against each other.
+
+A new Schema check, with its own row in the Evidence Package and a report in `evidence/schema/report.md`, catches drift between an entity's business attributes, its Storage View, and the real database, as in `hire_date` against `start_date`, a missing `employment_type`, or `project_role` against `role_on_project`:
+
+- **Spec** (needs no database): every attribute has exactly one Storage View column, and every column names a real attribute or says what it is (key, foreign key, audit, version). A foreign key column marked `foreign key: client` stores the `client` attribute. An entity with no Storage View, or one without the `Attribute` column, is reported.
+- **Database**: when the application's settings (`DATABASE_URL`, or `DB_HOST` and `DB_NAME` with the other `DB_*` values, from the environment or the App area's `.env`) reach a PostgreSQL database, each Storage View table must exist with exactly its declared columns. When no database is configured or reachable, the report says the database was not checked and the spec part still runs.
+
+Any problem fails `mde verify`. An application without entities passes.
+
 2026-10-02 — 0.3.25 — Compiled Targets stay in step with their Features.
 
 The Method contract test compiles a copy of the Method with `method/scripts/compile-targets.mjs` and requires every file under `method/targets/` to match the committed one, so a Target edited by hand, or a Feature changed without recompiling, fails. It also checks that every Feature names only existing Targets and contributes an *Impact on* section or Checks to each. `mde update-app` treats the compiled view folders (`targets/verification/`, `targets/audit/`) as compiled: a view MDE no longer ships is removed when the application never changed it, and kept and reported when it did.

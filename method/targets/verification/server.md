@@ -16,7 +16,7 @@ title: Verification — server
 
 ### Application start and health contract  `[feature: app-start-contract]`
 
-- Does one invocation start all components, does health identify the application and its failing dependencies, and are busy ports handled without killing unrelated processes?
+- Does one invocation, from a fresh clone, bring up the application's own database and start all components, does health identify the application and its failing dependencies, and are busy ports handled without killing unrelated processes?
 
 ### Base-path routing — one model for dev and Apache deploy  `[feature: base-path-routing]`
 

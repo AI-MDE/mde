@@ -1,6 +1,6 @@
 ---
 title: Prototype
-description: Explore and build directly; Targets and Evidence are optional.
+description: Agree the concept, a minimal architecture, and a minimal design, then build a runnable prototype; Targets and Evidence are optional.
 order: 1
 ---
 
@@ -19,10 +19,26 @@ Phase 1 is intentionally simple:
 - Once the shape is understood, elaborate only as far as the current prototype needs.
 - Build the whole application normally using the selected Architecture and technology stack.
 - Do not introduce a simulated backend in Phase 1. If the selected stack uses an API, services, repository, and database, build those normal components.
-- Formal design artifacts, verification activities, Evidence, and release controls are optional unless the user requests them.
+- Before writing application code, stop at the [checkpoint](#before-building-the-checkpoint): conceptual requirements, a minimal architecture, and a minimal design, shown to the user for an explicit go.
+- Every generated application meets the [runnable baseline](#the-runnable-baseline) from the start.
+- Beyond these, formal design artifacts, verification activities, Evidence, and release controls are optional unless the user requests them.
 - Record the user's feedback and decisions in Current Work; [its Location](../metamodel/work/current-work.md#location) lists everything `work/` may hold, and nothing else goes there.
 
 The prototype is therefore a lighter way of working, not a separate implementation architecture.
+
+## Before building: the checkpoint
+
+Building starts only after the user has seen, together, and said go to:
+
+- **Requirements, conceptual**: the entities and their relationships, the roles, and the use cases, in Specs. Business rules only where the prototype needs them.
+- **A minimal architecture**: the selected architecture and stack resolved in `specs/architecture/overview.md`: languages and frameworks per tier, the database, how the application runs (tiers, ports, its start command), and the [runnable baseline](#the-runnable-baseline) it will meet.
+- **A minimal design**: the page set (one line per page: its purpose, its main entity, the roles that use it) and the data model, as each persisted entity's `## Storage View`.
+
+Present them as one short summary and ask for an explicit go. A suggestion, a question answered, or silence is not a go; record the go, and any changes it asks for, in Current Work. Revise and show again when the user asks for changes. This is the one gate of this Strategy: it keeps the prototype from building something the user has not seen.
+
+## The runnable baseline
+
+Even with no Targets selected, a generated application runs from a fresh clone with one command. It follows these Features from the start: [runtime scripts](../features/server/app-runtime-scripts.md) (`mde:install`, `mde:build`, `mde:start`, `mde:health`), [start and health](../features/server/app-start-contract.md), [configuration](../features/server/env-contract.md), and [runnable migrations and seeds](../features/persistence/runnable-migrate-seed.md). In particular `mde:start` creates the configured database when it is missing, applies the migrations and the seed data, and starts every tier; creating the database is never left to the user.
 
 ## Progressive elaboration
 
@@ -99,10 +115,12 @@ Reserve the third phase until its scope is explicitly agreed. Do not silently in
 
 ## Targets and verification
 
-No Targets are selected or enforced by default, even if a stack lists candidate Targets. Consult a Target only when the user requests it or when it helps the immediate work; consulting one does not silently activate all its Outputs or Checks.
+No Targets are selected or enforced by default, even if a stack lists candidate Targets; only the [runnable baseline](#the-runnable-baseline) always applies. Consult a Target only when the user requests it or when it helps the immediate work; consulting one does not silently activate all its Outputs or Checks.
 
 No verification step, `mde verify` run, Evidence Package, coverage report, or release gate is required for this Goal. Useful informal checks are welcome. State what was actually tried, and never label the prototype or an unrun check as verified.
 
 ## Completing the Goal
+
+Before reporting the prototype ready, run it yourself as the user would: from a clean state (the database dropped or absent), run `mde:install`, then `mde:start`, then `mde:health`, open the application, and go through each page once. Report what you ran and what you saw. When a step fails, report the actual error and fix it; never report the prototype complete, or hand the user steps to make it start, while it does not start.
 
 Demonstrate the result and ask the user to judge whether it meets the Prototype Goal. Record that decision and material limitations in Work. If the next Goal is to build or harden the result, select the [Guided](guided.md) or [Controlled](controlled.md) Strategy explicitly; prototype code and decisions are not automatically approved Specs or verified Evidence.
