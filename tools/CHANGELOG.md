@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-03 — 0.3.33 — The runtime reads Markdown entity specs.
+
+The runtime's entity loader reads `specs/requirements/entities/*.md` with `type: entity` into its entity definitions (attributes, references, operations, states, transitions, and the authorization table, as Method 0.3.34 describes), alongside JSON definitions; an entity in both is an error. `mde runtime`, the Workbench's live data views, and use-case runs now work on applications specified the Method's way.
+
 2026-10-03 — 0.3.32 — `mde runtime` serves the runtime on its own port.
 
 `mde runtime [app] [--port <n>] [--host <h>] [--origin <url>]...` runs the MDE runtime for one application on its own port (default 3092, on 127.0.0.1), separate from the Workbench: only the runtime's API (`/model`, `/data/<entity>`, `/api/<entity>` and its operations, `/use-cases/<name>/run`, with the role in `x-role` and `x-actor`), against the application's JSON data, with no Workbench pages or editing routes. It answers cross-origin requests from local development origins (localhost, 127.0.0.1), so a generated frontend on its own development server, such as a prototype's React app, calls it directly; `--origin` names other allowed origins instead (repeatable, or `*`).

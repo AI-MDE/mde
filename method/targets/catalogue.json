@@ -557,7 +557,7 @@
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "step 2"
+        "when": "step 2: the prototype is usable from here"
       },
       {
         "output": "Page set and navigation diagram",
@@ -567,11 +567,11 @@
         "when": "step 3"
       },
       {
-        "output": "The pages: a generated frontend calling the runtime's API",
+        "output": "The pages, optional: a generated frontend calling the runtime's API",
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "step 4"
+        "when": "step 4, when the user wants them"
       }
     ],
     "path": "app/prototype.md"

@@ -15,7 +15,9 @@ By default a prototype runs on the MDE runtime, in the Workbench, against JSON d
 1. **Use cases and the logical data model**, as diagrams.
 2. **The data, with navigation**: the primary entities, each with a data profile and connected sample data the user browses, from a list to a record to its related records.
 3. **The site navigation**: the page set and the navigation diagram.
-4. **The web pages**: a frontend the AI generates from the agreed page set, in the chosen stack's frontend technology (for example a React app), calling the runtime's API against the same data.
+4. **The web pages**, optional: a frontend the AI generates from the agreed page set, in the chosen stack's frontend technology (for example a React app), calling the runtime's API against the same data.
+
+The prototype is usable as soon as the sample data of step 2 exists: the runtime runs the entity specs as written, and the user tries the application live in the Workbench with no code. Step 4 is optional, for when the user wants the application's own pages.
 
 Everything behind the pages comes from the Specs and the JSON data; a correction about meaning is made there, and a correction about the pages in the generated frontend.
 

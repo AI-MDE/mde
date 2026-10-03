@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { featureRegistry } from "../features/FeatureRegistry.ts";
+import { parseEntityMarkdown, isEntityMarkdown, entityName, deriveRelationships } from "./entity-markdown.ts";
 
 const appDirectory = path.join(import.meta.dirname, "..", "..", "..", "..", "app", "src");
 
@@ -26,6 +27,22 @@ export async function loadEntities(directory) {
   entities.appClasses = new Map();
   // A new app may not have created its entities folder yet: that is an empty model, not an error.
   if (!fs.existsSync(directory)) return entities;
+  // Entity specs written the Method's way (Markdown, `type: entity`) are read as written; a JSON
+  // definition of the same entity is an error, since the two would drift apart.
+  const markdown = fs.readdirSync(directory).filter(f => f.endsWith(".md") && f !== "README.md")
+    .map(f => ({ file: f, text: fs.readFileSync(path.join(directory, f), "utf8") }))
+    .filter(({ text }) => isEntityMarkdown(text));
+  const names = new Map<string, string>();
+  for (const { file, text } of markdown) { const n = entityName(text, file); names.set(path.basename(file, ".md").toLowerCase(), n); names.set(n.toLowerCase(), n); names.set(n.toLowerCase().replace(/[^a-z0-9]+/g, "-"), n); }
+  const fromMarkdown = new Map<string, any>();
+  for (const { file, text } of markdown) {
+    const definition = parseEntityMarkdown(text, file, names);
+    applyFeatureContributions(definition);
+    fromMarkdown.set(definition.name, definition);
+    entities.set(definition.name, definition);
+    entities.sourceFiles.set(definition.name, path.join(directory, file));
+  }
+  deriveRelationships(fromMarkdown);
   for (const file of fs.readdirSync(directory).filter(f => f.endsWith(".json"))) {
     const artifact = JSON.parse(fs.readFileSync(path.join(directory, file), "utf8"));
     if (artifact.type !== "entity" || !artifact.name || !artifact.attributes) throw new Error(`Invalid entity artifact: ${file}`);
@@ -35,6 +52,7 @@ export async function loadEntities(directory) {
       artifact.relationships = artifact.children;
       delete artifact.children;
     }
+    if (fromMarkdown.has(artifact.name)) throw new Error(`Entity ${artifact.name} is defined twice, in ${file} and in Markdown; keep the Markdown spec only`);
     applyFeatureContributions(artifact);
     entities.set(artifact.name, artifact);
     entities.sourceFiles.set(artifact.name, path.join(directory, file));
