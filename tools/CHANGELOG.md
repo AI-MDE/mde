@@ -2,6 +2,14 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-05 — 0.3.73 — The Workbench no longer shows entity data or runs use cases in place.
+
+- **Entity data only in its window.** The Workbench's in-place entity data view is gone. ⚡ **Live ↗** on an entity always opens the Entity Data window, and the button no longer toggles between Live and Definition.
+- **Use-case walkthrough removed** (`views/use-case-run-view.js` and its styles), along with ⚡ Live on use-case documents. Use cases are tried in the application's own pages, as wizards ([use-case wizards](../method/features/ui-design/use-case-wizards.md)). The runtime's use-case API stays for those pages.
+- A location remembered from those views (`entity-data:` or `use-case-run:`) now opens the home page.
+- Docs: the Workbench guide's Live section describes the Entity Data window; prototyping says use cases are tried in the generated pages.
+- Browser test: display.spec checks that a use-case document has no Live button.
+
 2026-10-05 — 0.3.72 — Entity Data: entities by capability, each led by its data model; a description under each entity.
 
 - **Grouped by capability.** The Entity Data window's list groups entities under the capabilities that name them, from each capability overview's `## Entities` links. An entity in several capabilities appears in each, and one in none is under Other. Each group starts with **◇ Logical data model**, which shows the capability's data model in the middle (its `erd-<capability>.md`, else `erd.md`), with its Mermaid diagram drawn. The URL then carries `?diagram=`.

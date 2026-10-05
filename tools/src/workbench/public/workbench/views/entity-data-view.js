@@ -1,14 +1,11 @@
-// Entity instance data (the Live view of an entity): Profile (the default), Grid, Show, and
-// Create/Edit, with related records, operations, page actions, and saved-page layouts.
-// Read-only until the user turns editing on. Reached via the [Live] header button on an entity
-// document (see views/doc-viewer.js's openLiveView), or from a use case's walkthrough.
+// Entity instance data: Profile (the default), Grid, Show, and Create/Edit, with related records,
+// operations, page actions, and saved-page layouts. Read-only until the user turns editing on.
+// Hosted by the Entity Data window (entity-data.html / entity-data-app.js), opened by [Live ↗] on
+// an entity document; the Workbench itself no longer shows entity data in place.
 //
-// Public surface is intentionally just loadEntityDataView() — every other function here
-// (entityNavigate, entityBindRefLinks, the render* family, …) is internal, called only from
-// within this module's own event handlers. app.js calls in via init(deps) once at startup,
-// supplying the handful of app-shell callbacks this view needs to integrate with the rest of
-// the page (hideAppHost, setAssistContext, setSystemTabRecord, the right-panel/breadcrumb
-// helpers) — see init()'s own doc comment for the full contract.
+// Public surface: init(deps) binds the host's optional hooks (onRoute, setSystemTabRecord, …;
+// any left out is a no-op), loadEntityDataView() opens an entity, navigateEntity() moves within
+// it. Everything else here is internal, called from this module's own event handlers.
 import { getJson, putJson, postJson, currentUserRequestHeaders, projectApiUrl } from "../services/api-client.js";
 import { escapeHtml } from "../services/dom.js";
 import { setCurrentPath } from "../services/router.js";

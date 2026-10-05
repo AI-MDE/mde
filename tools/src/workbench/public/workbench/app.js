@@ -58,7 +58,6 @@ async function loadViewModules() {
     // Lazy wrappers for bindings a later view plugin supplies (see plugins.js's header comment).
     hideAppHost: (...a) => hideAppHost(...a),
     loadRolesView: (...a) => loadRolesView(...a), loadNotesView: (...a) => loadNotesView(...a),
-    loadEntityDataView: (...a) => loadEntityDataView(...a), loadUseCaseRunView: (...a) => loadUseCaseRunView(...a),
     scheduleAnnotationsRender: (...a) => scheduleAnnotationsRender(...a), handleAppPositions: (...a) => handleAppPositions(...a),
     getAnnotationApi: (...a) => getAnnotationApi(...a), openAnnotationEditor: (...a) => openAnnotationEditor(...a),
     openReview: (...a) => openReview(...a), showReviewCreateForm: (...a) => showReviewCreateForm(...a),
@@ -67,7 +66,7 @@ async function loadViewModules() {
   ({
     loadFile, setDocTabState, clearTracePanel, renderBreadcrumb, bindWorkbenchFileLinks, initDocToolbar,
     hideAppHost, loadApp, loadPrototype, loadTimelineView, loadCurrentChangesView, loadReleasesView,
-    loadEntityDataView, loadUseCaseRunView, loadRolesView, loadNotesView, loadTypesView, loadTagsView, loadGraphView,
+    loadRolesView, loadNotesView, loadTypesView, loadTagsView, loadGraphView,
     annotationState, fetchAnnotations, renderAnnotationsForPage, scheduleAnnotationsRender, handleAppPositions,
     focusAnnotation, openAnnotationContext, openAnnotationEditor, annotationPagePath, loadAnnotationsView, getAnnotationApi, initAnnotations,
     fetchReviewList, renderReviewPickerHeader, initReviewPickerHeader, showActiveReview, hideActiveReview, loadPageReviewIntoForm,
@@ -407,13 +406,6 @@ let loadTypesView = async () => {};
 let loadTagsView = async () => {};
 let loadGraphView = async () => {};
 
-// Entity data grid / use-case run form — extracted to views/entity-data-view.js and
-// views/use-case-run-view.js respectively. Bound once in init() (see loadViewModules()); kept
-// here even though nothing in THIS file currently calls them (router.js/the tree click handlers
-// invoke each view's own exported entry point directly through a different path) — see each
-// module's own header comment for its real call site.
-let loadEntityDataView = async () => {};
-let loadUseCaseRunView = async () => {};
 // Roles/Notes views — extracted to views/roles-notes-view.js. Bound once in init().
 let loadRolesView = async () => {};
 let loadNotesView = async () => {};
@@ -514,14 +506,10 @@ async function reloadCurrentView(options = {}) {
     await loadPrototype(normalized.slice("prototype/".length), { historyMode });
     return;
   }
-  // A Live view (an entity's data, a use case's run) is not a file. A rebuild (any file changed,
-  // including the data file a save just wrote) leaves it as it is, so a form being filled in is
-  // never replaced; it is opened afresh only when nothing is on screen.
-  const live = /^(entity-data|use-case-run):(.+)$/.exec(router.getCurrentPath() || "");
-  if (live) {
-    if (document.getElementById("doc")?.children.length) return;
-    if (live[1] === "entity-data") await loadEntityDataView(live[2]);
-    else await loadUseCaseRunView(live[2]);
+  // A location from the Live views the Workbench no longer has (entity data now opens in its own
+  // window; use cases are tried in the application's pages), remembered from an earlier session.
+  if (/^(entity-data|use-case-run):/.test(router.getCurrentPath() || "")) {
+    await loadHome();
     return;
   }
   await loadFile(router.getCurrentPath(), { historyMode });

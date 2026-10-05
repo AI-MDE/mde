@@ -5737,12 +5737,8 @@ a.spec-header-icon-type:hover .spec-header-type {
 #doc a[href="#release-current"]:hover { filter: brightness(0.95); }
 .user-bypass { color: var(--warning, #b45309); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .current-user-bypass { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 6px 0; }
-/* Entity data (Live) view: commands stay compact; the heading picks the entity. */
+/* Entity data (the Entity Data window): commands stay compact. */
 .types-view .command-run-btn { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Use-case walkthrough: one card per invoked entity operation. */
-.uc-walkthrough .uc-op { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
-.uc-walkthrough .uc-op-controls { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
-.uc-walkthrough .uc-op-controls select { max-width: 320px; }
 .appstatus-accounts { margin-top: 12px; }
 .appstatus-accounts .appstatus-table { margin-top: 6px; }
 

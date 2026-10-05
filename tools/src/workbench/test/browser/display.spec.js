@@ -135,7 +135,9 @@ test.describe("display", () => {
     }
   });
 
-  test("the use-case runner opens from a use-case document's [Live] button", async ({ page }) => {
+  // Use cases are tried in the application's own pages (generated wizards), not in the Workbench:
+  // a use-case document has no [Live] button.
+  test("a use-case document has no [Live] button", async ({ page }) => {
     const wb = await bootWorkbench({ withGit: false });
     wb.app.write("specs/requirements/use-cases/create-widget.json", JSON.stringify({
       type: "use-case", name: "CreateWidget", title: "Create Widget", goal: "Create a new widget",
@@ -159,10 +161,7 @@ test.describe("display", () => {
       await page.goto(fileUrl(wb.server.baseUrl, "specs/requirements/use-cases/create-widget.json"));
       await expect(page.locator("#docTitle")).toContainText(/create.?widget/i, { timeout: 10_000 });
 
-      const liveBtn = page.locator("#docLiveBtn");
-      await expect(liveBtn).toBeVisible({ timeout: 5_000 });
-      await liveBtn.click();
-      await expect(page.locator("#docTitle")).toContainText(/run/i, { timeout: 5_000 });
+      await expect(page.locator("#docLiveBtn")).toBeHidden();
       expect(errors, `console/page errors:\n${errors.join("\n")}`).toEqual([]);
     } finally {
       await page.close();

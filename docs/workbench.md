@@ -34,11 +34,14 @@ Click a file in the tree to read it. Links between Specs work as links: an entit
 
 ## Live: the application running
 
-The MDE runtime runs the entity and use-case Specs as written, against the project's JSON data (`app/data/`), with no code. Open an entity or a use case and click ⚡ **Live**.
+The MDE runtime runs the entity Specs as written, against the project's JSON data (`app/data/`), with no code. Open an entity and click ⚡ **Live ↗**: its data opens in the **Entity Data** window, beside the Workbench (every Live click reuses that window).
 
-- **An entity** opens as a **Profile**: the record list on the left with the selected record's related records beneath it, and the record itself on the right. **Grid** shows the list alone. The entity name at the top is a picker for moving to another entity.
+- On the left, the project's entities, grouped by capability, each group led by its **◇ Logical data model**.
+- In the middle, the entity, with a brief description under its name, as a **Profile**: the record list with the selected record's related records beneath it, and the record itself beside it. **Grid** shows the list alone.
+- On the right, the selected record's **System** details: its key, audit fields, history, and notes to the designer.
 - The page starts **read-only**; the ✏️ toggle shows the Create, Edit, and operation buttons (Deactivate, Approve, …).
-- **A use case** opens as a walkthrough: its actors, preconditions, and flow, with each operation it invokes ready to run against the live data.
+
+Use cases are not run in the Workbench: they are tried in the application's own pages, where each is a wizard (see [The App view](#the-app-view-start-and-launch)).
 
 What you may see and do follows the entity's Authorization table for the role you act as. Choose it with **Set user** in the top bar. For development, **Bypass authorization** there skips the role checks for the Workbench's own requests (a *bypass* badge shows while it is on).
 
@@ -77,4 +80,4 @@ Change a port there, never in source or tool configuration. A server whose port 
 
 - **A page stays blank or "Failed to fetch"**: the Workbench process has stopped; start it again.
 - **Launch opens a different application**: two projects use the same `WEB_PORT`, or an old development server still holds it. Give the project its own port in `.env`, or stop the old server.
-- **Live shows no records**: the role you act as may not see them. Check **Set user**, or turn on **Bypass authorization**.
+- **The Entity Data window shows no records**: the role you act as may not see them. Check **Set user**, or turn on **Bypass authorization**.

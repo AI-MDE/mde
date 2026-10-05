@@ -179,7 +179,7 @@ export const VIEW_PLUGINS = [
       hideAppHost: shell.hideAppHost, setAssistContext: shell.setAssistContext, bindKnownObjectLinks: shell.bindKnownObjectLinks,
       renderMermaid: shell.renderMermaid, renderPanelInventory: shell.renderPanelInventory, impactDetailForPath: shell.impactDetailForPath,
       renderImpactDiffPreview: shell.renderImpactDiffPreview, loadFileDetails: shell.loadFileDetails, applyNavSelection: shell.applyNavSelection,
-      normalizeNavPath: shell.normalizeNavPath, loadEntityDataView: shell.loadEntityDataView, loadUseCaseRunView: shell.loadUseCaseRunView,
+      normalizeNavPath: shell.normalizeNavPath,
     }),
     apply(mod, shell) {
       mod.init(this.deps(shell));
@@ -261,30 +261,6 @@ export const VIEW_PLUGINS = [
       shell.renderProductDashboardHtml = mod.renderProductDashboardHtml;
       shell.bindProductDashboard = mod.bindProductDashboard;
       shell.renderProductDetailInPanel = mod.renderProductDetailInPanel;
-    },
-  },
-  {
-    name: "entity-data-view",
-    path: "../views/entity-data-view.js",
-    deps: (shell) => ({
-      hideAppHost: shell.hideAppHost, setAssistContext: shell.setAssistContext, setSystemTabRecord: shell.setSystemTabRecord,
-      clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails, applyNavSelection: shell.applyNavSelection, renderBreadcrumb: shell.renderBreadcrumb,
-    }),
-    apply(mod, shell) {
-      mod.init(this.deps(shell));
-      shell.loadEntityDataView = mod.loadEntityDataView;
-    },
-  },
-  {
-    name: "use-case-run-view",
-    path: "../views/use-case-run-view.js",
-    deps: (shell) => ({
-      hideAppHost: shell.hideAppHost, setAssistContext: shell.setAssistContext,
-      clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails, applyNavSelection: shell.applyNavSelection, renderBreadcrumb: shell.renderBreadcrumb,
-    }),
-    apply(mod, shell) {
-      mod.init(this.deps(shell));
-      shell.loadUseCaseRunView = mod.loadUseCaseRunView;
     },
   },
   {
@@ -425,7 +401,7 @@ export async function loadViewPlugins(shell) {
   const byName = Object.fromEntries(VIEW_PLUGINS.map((p) => [p.name, p]));
   for (const name of [
     "page-spec-view", "doc-viewer", "app-host", "prototype-view", "timeline-view", "current-releases-view", "product-dashboard",
-    "entity-data-view", "use-case-run-view", "roles-notes-view", "concepts-view", "annotations", "app-run-view",
+    "roles-notes-view", "concepts-view", "annotations", "app-run-view",
   ]) {
     const plugin = byName[name];
     const mod = await import(plugin.path);

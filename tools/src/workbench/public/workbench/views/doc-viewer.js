@@ -20,11 +20,9 @@ let renderImpactDiffPreview = () => null;
 let loadFileDetails = () => {};
 let applyNavSelection = () => {};
 let normalizeNavPath = (p) => p;
-let loadEntityDataView = async () => {};
-let loadUseCaseRunView = async () => {};
 
 export function init(deps) {
-  ({ loadRolesView, loadNotesView, setSystemTabRecord, syncBrowserHistory, hideAppHost, setAssistContext, bindKnownObjectLinks, renderMermaid, renderPanelInventory, impactDetailForPath, renderImpactDiffPreview, loadFileDetails, applyNavSelection, normalizeNavPath, loadEntityDataView, loadUseCaseRunView } = deps);
+  ({ loadRolesView, loadNotesView, setSystemTabRecord, syncBrowserHistory, hideAppHost, setAssistContext, bindKnownObjectLinks, renderMermaid, renderPanelInventory, impactDetailForPath, renderImpactDiffPreview, loadFileDetails, applyNavSelection, normalizeNavPath } = deps);
 }
 
 // Per-file traceability, computed live from the files themselves — no
@@ -179,20 +177,16 @@ async function loadFile(path, options = {}) {
   _docEditState = { path, raw: data.raw || "", version: data.version, editable: data.mode === "markdown", editing: false };
   document.getElementById("docEditToggle").hidden = !_docEditState.editable;
 
-  // [Live] header button (entity -> instance records, use-case -> the runner) — entity and
-  // use-case only. Other artifact types now also get the icon/type-badge/metamodel-link header
-  // (any frontmatter- or JSON-typed document with a registered viewer — role, page, capability,
-  // etc.), but that's a document-formatting concern, separate from whether a "live" counterpart
-  // exists to switch to; page's live view is only partially wired and nothing else has one at
-  // all, so this stays an explicit allowlist rather than "any type /api/file recognized".
+  // [Live ↗] on an entity opens its data in the Entity Data window. Nothing else has a live
+  // counterpart in the Workbench: a use case is tried in the application's own pages.
   const liveBtn = document.getElementById("docLiveBtn");
   if (liveBtn) {
-    if ((data.artifactType === "entity" || data.artifactType === "use-case") && data.artifactName) {
-      liveBtn.hidden = false;
-      setDocLiveButtonMode("definition", data.artifactType, data.artifactName, path);
-    } else {
-      liveBtn.hidden = true;
-      liveBtn.onclick = null;
+    const entity = data.artifactType === "entity" && data.artifactName ? data.artifactName : null;
+    liveBtn.hidden = !entity;
+    liveBtn.onclick = entity ? () => openEntityDataWindow(entity) : null;
+    if (entity) {
+      liveBtn.textContent = "⚡ Live ↗";
+      liveBtn.title = "Open this entity's data in the Entity Data window";
     }
   }
 
@@ -207,22 +201,8 @@ async function loadFile(path, options = {}) {
   applyNavSelection();
 }
 
-// [Live] header button: toggles the doc panel between an artifact's DEFINITION (the spec/schema
-// document loadFile() just rendered) and its LIVE counterpart (entity -> instance-data grid,
-// views/entity-data-view.js; use-case -> the runner, views/use-case-run-view.js). Both view
-// modules' own header comments describe reaching them through this function, and
-// entity-data-view.js/use-case-run-view.js were already fully built as self-contained "load this
-// into #doc" functions (same shape as loadFile) — this was the missing piece actually wiring the
-// button to them; see this file's own history for why it was calling an undefined function
-// (setDocLiveButtonMode) before this.
-function openLiveView(artifactType, artifactName, definitionPath) {
-  // An entity's data opens in its own window (entity-data.html, the project's entities on its
-  // left), named so every Live click reuses that one window; the spec stays open here.
-  if (artifactType === "entity") { openEntityDataWindow(artifactName); return; }
-  if (artifactType === "use-case") loadUseCaseRunView(artifactName);
-  setDocLiveButtonMode("live", artifactType, artifactName, definitionPath);
-}
-
+// An entity's data opens in its own window (entity-data.html, the project's entities on its
+// left), named so every Live click reuses that one window; the spec stays open here.
 function openEntityDataWindow(entity) {
   const url = new URL("/entity-data.html", window.location.origin);
   const folder = document.body.dataset.projectRoot || "";
@@ -230,21 +210,6 @@ function openEntityDataWindow(entity) {
   url.searchParams.set("entity", entity);
   const win = window.open(url.toString(), "mde-entity-data");
   win?.focus();
-}
-
-function setDocLiveButtonMode(mode, artifactType, artifactName, definitionPath) {
-  const liveBtn = document.getElementById("docLiveBtn");
-  if (!liveBtn) return;
-  if (mode === "live") {
-    liveBtn.textContent = "📄 Definition";
-    liveBtn.title = "Back to the definition (spec/schema) document";
-    liveBtn.onclick = () => loadFile(definitionPath);
-  } else {
-    const ownWindow = artifactType === "entity";
-    liveBtn.textContent = ownWindow ? "⚡ Live ↗" : "⚡ Live";
-    liveBtn.title = ownWindow ? "Open this entity's data in the Entity Data window" : "Open the live version of this artifact";
-    liveBtn.onclick = () => openLiveView(artifactType, artifactName, definitionPath);
-  }
 }
 
 // Swap the rendered #doc article for a raw-text #docEditor textarea. Only
