@@ -25,8 +25,9 @@ async function openLive(page, baseUrl, entityFile) {
   await expect(page.locator(".entity-data-view")).toBeVisible({ timeout: 10_000 });
 }
 
-const listRows = (page) => page.locator(".split-list tr.clickable-row");
+const listRows = (page) => page.locator(".split-list > table tr.clickable-row");
 const detail = (page) => page.locator("#entityProfileDetail");
+const related = (page) => page.locator("#entityProfileChildren");
 const field = (page, label) => detail(page).locator(".field", { has: page.locator("strong", { hasText: new RegExp(`^${label}$`) }) }).locator("span");
 
 // Deferred: the data views are still settling; these run again once they have (see the
@@ -49,9 +50,9 @@ test.describe.fixme("live data", () => {
     await expect(field(page, "Status")).toHaveText("Active");
     await expect(field(page, "Industry")).toHaveText("Energy");
     // related records, each in its own open section
-    await expect(detail(page).locator("details.profile-section summary")).toHaveText(["Contacts", "Projects"]);
-    await expect(detail(page).locator("#entityChildContent-projects")).toContainText("Website");
-    await expect(detail(page).locator("#entityChildContent-contacts")).toContainText("Ada");
+    await expect(related(page).locator("details.profile-section summary")).toHaveText(["Contacts", "Projects"]);
+    await expect(related(page).locator("#entityChildContent-projects")).toContainText("Website");
+    await expect(related(page).locator("#entityChildContent-contacts")).toContainText("Ada");
     // read-only: no editing controls
     await expect(page.locator("#entityCreateBtn")).toBeHidden();
     await expect(page.locator("#entityShowEditBtn")).toBeHidden();
@@ -226,7 +227,7 @@ test.describe.fixme("live data", () => {
     page.on("dialog", (dialog) => dialog.accept());
     await asUser(page, { name: "Ann", role: "Manager" }, { editing: true });
     await openLive(page, wb.baseUrl, "client.md");
-    const contacts = detail(page).locator("#entityChildContent-contacts");
+    const contacts = related(page).locator("#entityChildContent-contacts");
     await expect(contacts).toContainText("Ada");
 
     await contacts.locator(".entity-child-add-btn").click();

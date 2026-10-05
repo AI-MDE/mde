@@ -13,7 +13,7 @@ export async function handleAppRunRoutes(req: IncomingMessage, res: ServerRespon
   try {
     if (!action && req.method === "GET") send(res, 200, appRun.status());
     else if (action && verb === "output" && req.method === "GET") send(res, 200, appRun.output(action));
-    else if (action && !verb && req.method === "POST") send(res, 202, appRun.run(action));
+    else if (action && !verb && req.method === "POST") send(res, 202, appRun.run(action, { runtimeUrl: `http://${req.headers.host || "localhost:3091"}` }));
     else if (action && verb === "stop" && req.method === "POST") send(res, 200, appRun.stop(action));
     else return false;
   } catch (e: any) { send(res, e.status || 500, { error: e.message }); }

@@ -44,9 +44,21 @@ function registryFileFor(id: string): string {
 // append-only history of that one id's registrations — only the most recent matters for
 // resolution/listing). A file that fails to parse, or a line that isn't valid JSON, is skipped
 // rather than aborting the whole listing — one corrupt entry must not hide every other project.
+//
+// Every request resolves its project, so the listing is cached: re-read only when the registry
+// folder changes (a registration replaces its file by rename, which changes the folder's mtime).
+let listingCache: { root: string; mtimeMs: number; projects: RegisteredProject[] } | null = null;
 export function listRegisteredProjects(): RegisteredProject[] {
   const root = registryRoot();
-  if (!fs.existsSync(root)) return [];
+  const mtimeMs = fs.statSync(root, { throwIfNoEntry: false })?.mtimeMs;
+  if (mtimeMs === undefined) return [];
+  if (listingCache && listingCache.root === root && listingCache.mtimeMs === mtimeMs) return listingCache.projects.map((p) => ({ ...p }));
+  const projects = readRegisteredProjects(root);
+  listingCache = { root, mtimeMs, projects };
+  return projects.map((p) => ({ ...p }));
+}
+
+function readRegisteredProjects(root: string): RegisteredProject[] {
   const results: RegisteredProject[] = [];
   for (const entry of fs.readdirSync(root)) {
     if (!entry.endsWith(".jsonl")) continue;
@@ -61,12 +73,17 @@ export function listRegisteredProjects(): RegisteredProject[] {
   return results.sort((a, b) => b.lastSeen.localeCompare(a.lastSeen));
 }
 
-// Appends a registration record (one line) rather than rewriting the file — matches
-// registry.py's own append-only per-id file, and means a concurrent register from two processes
-// never corrupts an in-progress write the way a read-modify-write-whole-file would.
+// Writes a registration as its file's one line, replacing the file by rename: a concurrent
+// register from another process never sees a half-written file, and the file stays one line
+// (it was append-only, and grew by a line per request, to megabytes read on every request).
+// Reading still takes a file's last line, so files written the old way read the same.
 function appendRegistration(project: RegisteredProject): void {
+  const file = registryFileFor(project.id);
   fs.mkdirSync(registryRoot(), { recursive: true });
-  fs.appendFileSync(registryFileFor(project.id), JSON.stringify(project) + "\n");
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(project) + "\n");
+  fs.renameSync(tmp, file);
+  listingCache = null;
 }
 
 // Registers appConfigPath (an absolute path to an mde.json) under a stable id derived from its
@@ -133,8 +150,14 @@ export function resolveRegisteredProject(token: string | null | undefined): Regi
   // where defaultProject IS such a not-yet-existing mde.json path) can never resolve it, and every
   // request 404s despite the project having already been registered at startup.
   if (!stillHasContent(candidate)) return null;
+  // A path already registered resolves without writing: every request names its project, and
+  // lastSeen (the picker's order) needs refreshing only now and then, not per request.
+  const resolved = path.resolve(candidate);
+  const known = listRegisteredProjects().find((p) => path.resolve(p.path) === resolved);
+  if (known && Date.now() - Date.parse(known.lastSeen) < LAST_SEEN_REFRESH_MS) return known;
   return registerProject(candidate);
 }
+const LAST_SEEN_REFRESH_MS = 5 * 60_000;
 
 // Startup hygiene ("on startup, if a registered project is missing, remove it from the
 // registry" — registry.py's own stated contract): drops entries whose mde.json no longer exists

@@ -521,8 +521,8 @@ async function entityRunPageAction(doc, actionName, context = {}) {
   } catch (err) { alert(String(err)); }
 }
 
-// ---- Profile: a record list alongside a detail pane, where every child relationship is its
-// own expandable <details> section — all sections load and stay open at once.
+// ---- Profile: a record list alongside a detail pane. Every child relationship of the selected
+// record is its own expandable <details> section, under the list — all load and stay open at once.
 function entityProfileSectionHtml(label, bodyHtml) {
   return `<details class="profile-section" open><summary>${entityEsc(label)}</summary><div>${bodyHtml}</div></details>`;
 }
@@ -541,7 +541,7 @@ async function entityRenderProfile(doc, name, q, selectedId) {
         ${entityPanelControlAllowed("list", "create") && entityPageOperationAllowed(name, "create", "list") ? `<button type="button" class="command-run-btn entity-edit-control entity-icon-btn" id="entityCreateBtn" title="Create ${entityEsc(name)}" aria-label="Create ${entityEsc(name)}">＋</button>` : ""}
       </div>
       <div class="split-view" style="display:grid;grid-template-columns:${resizable ? `minmax(0,${masterSize}fr) 8px minmax(0,${detailSize}fr)` : "minmax(0,1fr) minmax(0,1fr)"};gap:12px">
-        <div class="split-list"><p class="muted">${rows.length} records</p><table class="roles-table" style="max-width:none;width:100%"><thead><tr>${attrs.map((a) => `<th>${entityEsc(entityAttrLabel(e, a))}</th>`).join("")}</tr></thead><tbody>${rowsHtml || `<tr><td colspan="${attrs.length}" class="muted">No records</td></tr>`}</tbody></table></div>
+        <div class="split-list"><p class="muted">${rows.length} records</p><table class="roles-table" style="max-width:none;width:100%"><thead><tr>${attrs.map((a) => `<th>${entityEsc(entityAttrLabel(e, a))}</th>`).join("")}</tr></thead><tbody>${rowsHtml || `<tr><td colspan="${attrs.length}" class="muted">No records</td></tr>`}</tbody></table><div class="profile-children" id="entityProfileChildren"></div></div>
         ${resizable ? `<div class="split-gutter" role="separator" aria-label="Resize List and Detail panels" style="cursor:col-resize;background:var(--border)"></div>` : ""}
         <div class="split-detail profile-view" id="entityProfileDetail">${selectedId ? "" : `<p class="muted">Select a record.</p>`}</div>
       </div>
@@ -554,11 +554,12 @@ async function entityRenderProfile(doc, name, q, selectedId) {
   if (selectedId) await entityRenderProfileDetail(doc, name, selectedId);
 }
 async function entityRenderProfileDetail(doc, name, id) {
-  const panel = doc.querySelector("#entityProfileDetail");
+  const panel = doc.querySelector("#entityProfileDetail"), childrenPanel = doc.querySelector("#entityProfileChildren");
   if (!panel) return;
   const r = await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`), e = entityViewState.model[name], relationships = entityRelationshipPanels(name);
   const sections = relationships.map((child) => entityProfileSectionHtml(child.label, `<div id="entityChildContent-${entityEsc(child.relationship)}" class="muted">Loading…</div>`)).join("");
-  panel.innerHTML = entityDetailHeaderHtml(name, id, r, e, { back: false }) + sections;
+  panel.innerHTML = entityDetailHeaderHtml(name, id, r, e, { back: false });
+  if (childrenPanel) childrenPanel.innerHTML = sections; else panel.insertAdjacentHTML("beforeend", sections);
   entityWireDetailHeader(doc, name, id);
   await Promise.all(relationships.map((child) => entityRenderChildTab(doc, name, id, child.relationship, "profile", "entityChildContent-" + child.relationship)));
 }

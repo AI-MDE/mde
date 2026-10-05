@@ -2,6 +2,15 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-04 — 0.3.48 — A prototype's pages have a home in the Workbench and reach the right runtime.
+
+- **Prototype step 4** ([Prototype](features/prototype/prototype.md)) now says how the generated pages reach the runtime and how the user opens them:
+  - The runtime's paths are from the Workbench's root, with no prefix. The serviceProvider prototype called `/api/data/…` and got 404s.
+  - Every request names its application with `folder=`, since one Workbench serves several.
+  - Both the address and the application come from configuration: `MDE_RUNTIME_URL` and `MDE_PROJECT`, or their `VITE_` copies.
+  - The App area's `package.json` has an `mde:start` that starts the pages' development server and declares its address (`"mde": { "url": … }`), so the Workbench's App view starts it (Start) and opens it (Launch). The pages had no such script, so the App view could neither start nor open them.
+  - A new Check covers this.
+
 2026-10-04 — 0.3.47 — Data models are drawn in Mermaid with their attributes; each diagram is a page of its own; large diagrams split by capability.
 
 - **Data models in Mermaid.** The [logical](metamodel/requirements/logical-data-model-diagram.md) and [physical](metamodel/design/physical-data-model-diagram.md) data models are now a Mermaid `erDiagram` in their page (`erd.md`, `pdm.md`), not Graphviz DOT rendered to SVG. The logical model shows each entity's business attributes with a logical type, identifier first, and crow's-foot cardinality with a verb label on each relationship. A many-to-many relationship is one line unless the business gives the association meaning of its own. The physical model shows columns with `PK`, `FK`, `UK`. The DOT drawings (bare boxes, junction diamonds, numbers at the line ends) were hard to read on a model of any size. Use-case behavior stays in DOT.

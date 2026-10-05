@@ -155,3 +155,39 @@ test("resolveRegisteredProject: a missing folder inside a project is not a proje
   assert.deepEqual(listRegisteredProjects(), [], "nothing was registered");
   assert.ok(resolveRegisteredProject(project), "the project itself still resolves");
 });
+
+// Every request resolves its project (the client names it on each call). Resolution used to
+// re-register the path each time — read every registry file, append a line — so the registry
+// grew by a line per request, to megabytes read on every request (seconds to open the Workbench).
+test("resolveRegisteredProject: resolving a registered path again and again writes nothing", async () => {
+  const { registerProject, resolveRegisteredProject } = await freshRegistry();
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "mdex-app-"));
+  const appJson = makeFakeApp(scratch, "Busy");
+  const registered = registerProject(appJson);
+  const file = path.join(process.env.MDEX_REGISTRY_DIR, `${registered.id}.jsonl`);
+  const before = fs.readFileSync(file, "utf8");
+  for (let i = 0; i < 50; i++) assert.equal(resolveRegisteredProject(path.dirname(appJson))?.id, registered.id);
+  assert.equal(fs.readFileSync(file, "utf8"), before, "no line appended per resolution");
+  assert.equal(before.trim().split("\n").length, 1);
+});
+
+test("registerProject: a registration file holds one line, however often the project is registered", async () => {
+  const { registerProject, listRegisteredProjects } = await freshRegistry();
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "mdex-app-"));
+  const appJson = makeFakeApp(scratch, "Often");
+  for (let i = 0; i < 5; i++) registerProject(appJson);
+  const file = path.join(process.env.MDEX_REGISTRY_DIR, "often.jsonl");
+  assert.equal(fs.readFileSync(file, "utf8").trim().split("\n").length, 1);
+  assert.deepEqual(fs.readdirSync(process.env.MDEX_REGISTRY_DIR), ["often.jsonl"], "no temporary files left behind");
+  assert.equal(listRegisteredProjects().length, 1);
+});
+
+test("listRegisteredProjects: a registration written by another process is seen (the cache follows the folder)", async () => {
+  const { registerProject, listRegisteredProjects } = await freshRegistry();
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "mdex-app-"));
+  registerProject(makeFakeApp(scratch, "First"));
+  assert.equal(listRegisteredProjects().length, 1);
+  const other = { id: "elsewhere", name: "elsewhere", path: makeFakeApp(scratch, "elsewhere"), lastSeen: new Date().toISOString() };
+  fs.writeFileSync(path.join(process.env.MDEX_REGISTRY_DIR, "elsewhere.jsonl"), JSON.stringify(other) + "\n");
+  assert.deepEqual(listRegisteredProjects().map((p) => p.id).sort(), ["elsewhere", "first"]);
+});

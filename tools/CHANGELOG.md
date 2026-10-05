@@ -2,6 +2,18 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-04 — 0.3.65 — The App view tells an application's scripts where the runtime is and which project is theirs.
+
+- **Runtime address and project for `mde:` scripts.** When the App view runs `mde:start`, `mde:build`, or `mde:test`, the script gets `MDE_RUNTIME_URL` (the Workbench's own address, as the browser reached it) and `MDE_PROJECT` (the application's folder), with `VITE_` copies so a Vite frontend sees them. A prototype frontend started from the App view thus calls the right runtime for the right project, as the Method's Prototype step 4 now requires.
+
+2026-10-04 — 0.3.64 — The Workbench opens in about a second again: the project registry stops growing on every request.
+
+- **Project registry.** Every request (static files included) resolves its project, and resolving a project's path re-registered it: read every file in `~/.mdex/registry`, then appended a line. The registry grew by a line per request (6.7 MB on this machine), and reading it took about 100 ms per request; opening the Workbench, about 90 requests in sequence, took about 10 seconds, and the popped-out AI Assist window showed the bare shell until it finished. Now a registered path resolves without writing (its last-seen time, the picker's order, is refreshed at most every five minutes); the listing is cached until the registry folder changes; and a registration replaces its file with a single line, so existing files shrink the next time their project is registered.
+
+2026-10-04 — 0.3.63 — Entity data: related records under the list.
+
+- **Profile view layout.** The selected record's related-record panels (one per child relationship) now sit in the left column under the record list, and the right pane holds only the record itself, so a record's fields and its related records are seen side by side.
+
 2026-10-04 — 0.3.62 — The tree keeps its scroll position across a reload.
 
 - **Tree scroll after a reload.** After a browser refresh the tree sometimes came back scrolled to the top. The startup rebuild's notice could start a second tree load while the first was still fetching; the second took the first's "Loading…" placeholder for a tree, captured its scroll of 0, and restored and saved that after the first had restored the real position. The placeholder no longer counts as a tree. The browser test of it failed about one run in eight under load; it passed 32 of 32 after the fix.

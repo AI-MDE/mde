@@ -22,5 +22,5 @@ title: Verification — prototype
 - Does each primary entity have a data profile and connected, fictional sample data in the runtime's JSON data, browsable from its list to a record and its related records?
 - Does the navigation diagram cover the page set, with an entry for each role?
 - For role-based behavior: is each entity's Authorization written as the operation-by-role table (prose authorization is not enforced)?
-- When pages were generated: was the frontend generated from the agreed page set, in the stack's frontend technology and UI profile (or plain pages when none is chosen), calling only the runtime's API, with the role sent on every request?
+- When pages were generated: was the frontend generated from the agreed page set, in the stack's frontend technology and UI profile (or plain pages when none is chosen), calling only the runtime's API from the Workbench's root, with the role and the application (`folder`) on every request, both addresses from configuration? Does the App area's `mde:start` start it, with its address declared, so the Workbench's App view starts and opens it?
 - Was each step shown to the user and confirmed before the next began, and does the prototype contain no backend code, SQL, or migrations?

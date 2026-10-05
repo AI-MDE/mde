@@ -106,3 +106,15 @@ test("status shows the development sign-in accounts from the App area's data/acc
     path: "app/data/accounts.md", columns: ["Email", "Password", "Role"], rows: [["a@x.example", "Demo1234!", "HR Manager"]],
   });
 });
+
+// The Workbench serves several projects, so a prototype frontend started from the App view must
+// know the runtime's address and name its project on each call: both reach the scripts.
+test("the scripts are told the runtime's address and their project (with VITE_ copies)", async () => {
+  const dir = project({ "mde:build": "node -e \"console.log('url=' + process.env.MDE_RUNTIME_URL + ' vite=' + process.env.VITE_MDE_RUNTIME_URL + ' project=' + process.env.MDE_PROJECT + ' vproject=' + process.env.VITE_MDE_PROJECT)\"" });
+  const service = new AppRunService({ appConfigDir: dir });
+  service.run("build", { runtimeUrl: "http://localhost:3091" });
+  await until(() => runOf(service, "build").status !== "running");
+  const out = service.output("build").output;
+  assert.match(out, /url=http:\/\/localhost:3091 vite=http:\/\/localhost:3091 /);
+  assert.ok(out.includes(`project=${dir} vproject=${dir}`), out);
+});

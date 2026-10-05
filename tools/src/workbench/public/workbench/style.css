@@ -5288,6 +5288,13 @@ a.spec-header-icon-type:hover .spec-header-type {
   margin-bottom: 10px;
 }
 
+/* The selected record's related records, under the list. */
+.profile-children:not(:empty) {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 .profile-section > summary {
   cursor: pointer;
   font-weight: 600;

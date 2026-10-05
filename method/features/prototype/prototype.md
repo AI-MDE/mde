@@ -36,7 +36,13 @@ The prototype is built in four steps, in this order. Each step is shown to the u
    | `POST /api/<entity>/<operation>` | a domain operation (submit, approve, …), with the record's `id` in the body |
    | `POST /use-cases/<name>/run` | run a use case |
 
-   Each request sends `x-role` and `x-actor` for the role the user is acting as (a simple chooser in the page header), and the runtime enforces that role's permissions as the entity's Authorization table states them; authorization written only as prose is not enforced, so everyone may do everything. The runtime accepts calls from local development origins, so a frontend on its own development server (a Vite app on `localhost:5173`) calls it directly; its address is configuration (for example `VITE_RUNTIME_URL`), never hard-coded. The user tries the pages against the same JSON data as step 2. The question: is this the right interaction?
+   Each request sends `x-role` and `x-actor` for the role the user is acting as (a simple chooser in the page header), and the runtime enforces that role's permissions as the entity's Authorization table states them; authorization written only as prose is not enforced, so everyone may do everything. The runtime accepts calls from local development origins, so a frontend on its own development server (a Vite app on `localhost:5173`) calls it directly.
+
+   - **Where the runtime is.** The paths above are from the Workbench's root (`http://localhost:3091/data/Customer`), with no prefix of their own. The address is configuration, never hard-coded: `MDE_RUNTIME_URL` (in a Vite app, `VITE_MDE_RUNTIME_URL`), defaulting to `http://localhost:3091`.
+   - **Which application.** One Workbench serves several applications, so every request names its own: `folder=<the application's folder>` in the query string, from `MDE_PROJECT` (in a Vite app, `VITE_MDE_PROJECT`). A request that names none is served for whichever application the Workbench last opened, or none.
+   - **Its home in the Workbench.** The App area's `package.json` (`app/package.json`) has an `mde:start` script that starts the pages' development server (for example `npm --prefix frontend run dev`) and declares its address as `"mde": { "url": "http://localhost:5173" }`. The Workbench's App view starts it (Start) and opens it (Launch), and sets `MDE_RUNTIME_URL` and `MDE_PROJECT` (and their `VITE_` copies) for it. Install the frontend's dependencies, so Start works the first time.
+
+   The user tries the pages against the same JSON data as step 2. The question: is this the right interaction?
 
 Everything behind the pages comes from the Specs and the JSON data: a correction about meaning (an attribute, a relationship, a rule, who may do what) goes into the Specs, and the runtime shows it; a correction about the pages goes into the generated frontend. Write no backend code, SQL, or migrations for a prototype. When the runtime cannot do something the pages need, say so and record it as a limitation; do not work around it with backend code.
 
@@ -46,5 +52,5 @@ Everything behind the pages comes from the Specs and the JSON data: a correction
 - Does each primary entity have a data profile and connected, fictional sample data in the runtime's JSON data, browsable from its list to a record and its related records?
 - Does the navigation diagram cover the page set, with an entry for each role?
 - For role-based behavior: is each entity's Authorization written as the operation-by-role table (prose authorization is not enforced)?
-- When pages were generated: was the frontend generated from the agreed page set, in the stack's frontend technology and UI profile (or plain pages when none is chosen), calling only the runtime's API, with the role sent on every request?
+- When pages were generated: was the frontend generated from the agreed page set, in the stack's frontend technology and UI profile (or plain pages when none is chosen), calling only the runtime's API from the Workbench's root, with the role and the application (`folder`) on every request, both addresses from configuration? Does the App area's `mde:start` start it, with its address declared, so the Workbench's App view starts and opens it?
 - Was each step shown to the user and confirmed before the next began, and does the prototype contain no backend code, SQL, or migrations?
