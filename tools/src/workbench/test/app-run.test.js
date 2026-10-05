@@ -118,3 +118,18 @@ test("the scripts are told the runtime's address and their project (with VITE_ c
   assert.match(out, /url=http:\/\/localhost:3091 vite=http:\/\/localhost:3091 /);
   assert.ok(out.includes(`project=${dir} vproject=${dir}`), out);
 });
+
+// Ports are set once, in the project's .env: the scripts see it, and Launch's declared address
+// may name its port from it (or the .env's WEB_PORT alone gives the address).
+test("the project's .env reaches the scripts and sets the Launch address's port", async () => {
+  const dir = project({ "mde:build": "node -e \"console.log('web=' + process.env.WEB_PORT)\"" });
+  fs.writeFileSync(path.join(dir, ".env"), "WEB_PORT=4123\nAPI_PORT=4124\n");
+  const service = new AppRunService({ appConfigDir: dir });
+  assert.equal(service.status().launchUrl, "http://localhost:4123", "WEB_PORT alone gives the address");
+  const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ ...pkg, mde: { url: "http://localhost:${WEB_PORT}/app" } }));
+  assert.equal(service.status().launchUrl, "http://localhost:4123/app", "the declared address's ${WEB_PORT} comes from .env");
+  service.run("build");
+  await until(() => runOf(service, "build").status !== "running");
+  assert.match(service.output("build").output, /web=4123/);
+});

@@ -297,6 +297,22 @@ function gitignoreContents() {
   return [
     '# Runtime-generated (created on first save/request; see framework/workbench context.ts)',
     '/logs/', '',
+    '# This machine\'s configuration; .env.example is committed',
+    '.env', '',
+  ].join('\n');
+}
+
+// The project's ports, in one place: the Workbench reads MDE_WORKBENCH_PORT, the App view's
+// Launch WEB_PORT, and the application's own servers and tool configuration read theirs.
+function envContents() {
+  return [
+    '# Every port the project uses. Change them here, never in source or tool configuration.',
+    '# The Workbench (mde workbench) for this project',
+    'MDE_WORKBENCH_PORT=3091',
+    '# The web pages (the frontend\'s server)',
+    'WEB_PORT=5173',
+    '# The API (the backend\'s server)',
+    'API_PORT=3000', '',
   ].join('\n');
 }
 
@@ -399,8 +415,13 @@ ${agentsMdContents()}`);
   write('work/current/questions.md', questionsMdContents());
   write('specs/requirements/domain.md', domainMdContents(name, opts.requirements));
   if (opts.architecture || opts.stack) write('specs/architecture/overview.md', architectureOverviewContents(opts.architecture, opts.stack, opts.strategy?.id));
+  // Every port is set in the project's .env (see the Method's configuration contract);
+  // .env.example is the committed list of them with their defaults, .env this machine's copy.
+  if (!isFile(path.join(project, '.env.example'))) write('.env.example', envContents());
+  if (!isFile(path.join(project, '.env'))) write('.env', envContents());
   const gitignorePath = path.join(project, '.gitignore');
   if (!isFile(gitignorePath)) write('.gitignore', gitignoreContents());
+  else if (!/^\/?\.env\s*$/m.test(fs.readFileSync(gitignorePath, 'utf8'))) fs.appendFileSync(gitignorePath, '\n# This machine\'s configuration; .env.example is committed\n.env\n');
 
   let committed = false;
   if (opts.gitOptions?.commit !== false && opts.gitOptions?.mode !== 'none') {

@@ -315,9 +315,10 @@ async function cmdStartWorkbench(opts) {
   const project = path.resolve(opts.project || process.cwd());
   const envFile = path.join(project, '.env');
   if (isFile(envFile)) process.loadEnvFile(envFile);
-  const port = Number(opts.port || process.env.PORT || 3091);
+  // The Workbench's own names: an application's .env sets PORT/HOST for its own servers.
+  const port = Number(opts.port || process.env.MDE_WORKBENCH_PORT || 3091);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be an integer from 1 to 65535');
-  const host = opts.host || process.env.HOST || '0.0.0.0';
+  const host = opts.host || process.env.MDE_WORKBENCH_HOST || '0.0.0.0';
   const mode = opts.mode || process.env.MDE_WORKBENCH_MODE || 'execution';
   if (!['knowledge', 'execution'].includes(mode)) throw new Error('--mode must be knowledge or execution');
   log(`Workbench: project=${project}, host=${host}, port=${port}, mode=${mode} (runtime loads on demand)`);

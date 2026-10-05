@@ -6,6 +6,7 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { parseEnv } from "node:util";
 import { findScriptsDir } from "../../../cli/verify.mjs";
 
 export const APP_ACTIONS = { build: "mde:build", test: "mde:test", start: "mde:start" } as const;
@@ -69,13 +70,18 @@ export class AppRunService {
   }
 
   // Where the Launch button opens the application: the address declared as `"mde": { "url": ... }`
-  // in the scripts' package.json, else the one the running mde:start printed. A dev server's
-  // "Local:" line (Vite, Next, CRA) wins over other addresses, which may be the API's.
+  // in the scripts' package.json (its ${VAR}s from the project's .env, so a port is set in one
+  // place), else the web port the .env sets (WEB_PORT), else the one the running mde:start
+  // printed. A dev server's "Local:" line (Vite, Next, CRA) wins over other addresses, which may
+  // be the API's.
   private launchUrl(dir: string): string | null {
+    const own = this.dotEnv(), vars: Record<string, string | undefined> = { ...process.env, ...own };
     try {
       const declared = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"))?.mde?.url;
-      if (typeof declared === "string" && /^https?:\/\//.test(declared)) return declared;
+      const url = typeof declared === "string" ? declared.replace(/\$\{(\w+)\}/g, (whole: string, name: string) => vars[name] ?? whole) : null;
+      if (url && /^https?:\/\//.test(url) && !url.includes("${")) return url;
     } catch { /* no declared address */ }
+    if (/^\d+$/.test(own.WEB_PORT || "")) return `http://localhost:${own.WEB_PORT}`;
     const run = this.runs.get("start");
     if (run?.status !== "running") return null;
     const local = [...run.output.matchAll(/Local:\s*(https?:\/\/[^\s'"`)]+)/g)].pop()?.[1];
@@ -92,8 +98,14 @@ export class AppRunService {
   // The application's scripts are told where the MDE runtime is and which project is theirs: the
   // Workbench serves several projects, so a prototype frontend names its project on each call.
   // VITE_ copies, because a Vite app sees only variables with that prefix.
+  // The project's own .env (its ports: see the Method's configuration contract) applies to its
+  // scripts, whichever project the Workbench was launched with.
+  private dotEnv(): Record<string, string> {
+    try { return parseEnv(fs.readFileSync(path.join(this.project, ".env"), "utf8")) as Record<string, string>; } catch { return {}; }
+  }
+
   runEnv(runtimeUrl?: string): NodeJS.ProcessEnv {
-    const env: NodeJS.ProcessEnv = { ...process.env, MDE_PROJECT: this.project, VITE_MDE_PROJECT: this.project };
+    const env: NodeJS.ProcessEnv = { ...process.env, ...this.dotEnv(), MDE_PROJECT: this.project, VITE_MDE_PROJECT: this.project };
     if (runtimeUrl) { env.MDE_RUNTIME_URL = runtimeUrl; env.VITE_MDE_RUNTIME_URL = runtimeUrl; }
     return env;
   }

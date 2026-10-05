@@ -35,6 +35,7 @@ title: Verification — server
 ### Application configuration contract  `[feature: env-contract]`
 
 - Are required configuration values documented and validated, and are secrets kept out of source, browser payloads, and logs?
+- Is every port, and every address between tiers, set in the project-root `.env` and listed in `.env.example`, with no port hard-coded in source, scripts, or tool configuration?
 
 ### Logging  `[feature: logging]`
 

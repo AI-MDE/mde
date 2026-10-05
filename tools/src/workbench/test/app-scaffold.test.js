@@ -233,3 +233,21 @@ test("a project created inside another repository gets its own, not the enclosin
   assert.ok(fs.existsSync(path.join(project, ".git")), "git init ran in the project, though it sits inside another repository");
   assert.equal(detectGit(project).insideRepo, true);
 });
+
+// Every port is set in the project's .env: init writes the committed list (.env.example) and this
+// machine's copy (.env, ignored by git), keeping either when it already exists.
+test("createApp: writes .env.example and .env with the project's ports, and git ignores .env", () => {
+  const dir = makeScratchDir("mde-env-");
+  createApp({ project: dir, frameworkDir: FRAMEWORK_DIR, gitOptions: { mode: "none" } });
+  const example = fs.readFileSync(path.join(dir, ".env.example"), "utf8");
+  for (const line of ["MDE_WORKBENCH_PORT=3091", "WEB_PORT=5173", "API_PORT=3000"]) assert.ok(example.includes(line), line);
+  assert.equal(fs.readFileSync(path.join(dir, ".env"), "utf8"), example);
+  assert.match(fs.readFileSync(path.join(dir, ".gitignore"), "utf8"), /^\.env$/m);
+
+  const kept = makeScratchDir("mde-env-kept-");
+  fs.writeFileSync(path.join(kept, ".env"), "WEB_PORT=4000\n");
+  fs.writeFileSync(path.join(kept, ".gitignore"), "node_modules/\n");
+  createApp({ project: kept, frameworkDir: FRAMEWORK_DIR, gitOptions: { mode: "none" } });
+  assert.equal(fs.readFileSync(path.join(kept, ".env"), "utf8"), "WEB_PORT=4000\n", "an existing .env is kept");
+  assert.match(fs.readFileSync(path.join(kept, ".gitignore"), "utf8"), /node_modules\/[\s\S]*^\.env$/m, "an existing .gitignore gains .env");
+});

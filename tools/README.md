@@ -60,8 +60,8 @@ npm run dev -- /absolute/path/to/project --port 3091 --host 127.0.0.1 --mode kno
 | Option | Default | Meaning |
 | --- | --- | --- |
 | project folder | current directory | Project to open; empty folders show setup |
-| `--port` | `PORT` or `3091` | HTTP listening port |
-| `--host` | `HOST` or `0.0.0.0` | Network interface to bind |
+| `--port` | `MDE_WORKBENCH_PORT` (from the project's `.env` or the environment) or `3091` | HTTP listening port |
+| `--host` | `MDE_WORKBENCH_HOST` or `0.0.0.0` | Network interface to bind |
 | `--mode` | `MDE_WORKBENCH_MODE` or `execution` | `knowledge` disables runtime; `execution` permits lazy runtime loading |
 
 Flags accept `--port 3091` or `--port=3091`. Explicit flags override environment

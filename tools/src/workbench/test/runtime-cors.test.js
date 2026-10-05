@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import path from "node:path";
 import { makeTestApp, startTestServer } from "./support/test-server.js";
 import { allowedOrigin } from "../src/server/cors.ts";
 
@@ -61,4 +62,25 @@ test("a data list filters on the entity's attributes only; the page's ?folder= i
     const one = await (await fetch(`${server.baseUrl}/data/Widget?name=Gear&folder=x`)).json();
     assert.deepEqual(one.map((w) => w.name), ["Gear"]);
   } finally { await server.close(); app.cleanup(); }
+});
+
+// The Method's Use Case location allows use cases under their capability
+// (specs/requirements/capabilities/<capability>/use-cases/) as well as in
+// specs/requirements/use-cases/. The runtime read only the latter, so an application organized
+// by capability had no use cases in Live.
+test("use cases under a capability are read, as well as those in requirements/use-cases", async () => {
+  const app = makeTestApp({ withGit: false });
+  const write = (rel, title) => {
+    const file = path.join(app.appDir, rel);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `---\ntype: use-case\ntitle: ${title}\n---\n\n# ${title}\n\n## Goal\n\nDo it.\n\n## Flow\n\n1. Someone does it.\n`);
+  };
+  write("specs/requirements/capabilities/sales/use-cases/place-order.md", "Place Order");
+  write("specs/requirements/use-cases/cancel-order.md", "Cancel Order");
+  const server = await startTestServer(app.appDir);
+  try {
+    const res = await fetch(`${server.baseUrl}/use-cases`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(Object.keys(await res.json()).sort(), ["Cancel Order", "Place Order"]);
+  } finally { await server.close(); }
 });

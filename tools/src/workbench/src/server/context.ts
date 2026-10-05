@@ -195,7 +195,13 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
 
   const resolveAppPath = (value: string | undefined) => (value ? path.resolve(appConfigDir, value) : undefined) as string;
   const knowledgeDirs = resolveSliceDirs(resolveAppPath, specs.entities);
-  const useCaseDirs = resolveSliceDirs(resolveAppPath, specs.useCases);
+  // Use cases live in specs/requirements/use-cases/, or under their capability
+  // (specs/requirements/capabilities/<capability>/use-cases/) when the application is organized by
+  // capability: the Method's Use Case location allows both, so both are read (unless configured).
+  const useCaseDirs = configured.Application?.specs?.useCases ? resolveSliceDirs(resolveAppPath, specs.useCases) : [...new Set([
+    ...resolveSliceDirs(resolveAppPath, specs.useCases),
+    ...resolveSliceDirs(resolveAppPath, area(manifest.specs, "requirements/capabilities/*/use-cases")),
+  ])];
   const pageDirs = resolveSliceDirs(resolveAppPath, specs.pages);
   // A brand-new app may have only workbench.json: missing folders/files mean "nothing authored yet",
   // never a startup failure. Report what's missing and continue with empty knowledge; files are

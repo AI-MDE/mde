@@ -2,6 +2,15 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-04 — 0.3.50 — A busy port is an error, never a silent move.
+
+- **Busy ports.** In the [configuration contract](features/server/env-contract.md), a server whose port is busy now fails with that error and never moves to another port (a Vite app sets `strictPort`), so the address the Workbench opens is the one the server runs on. serviceProvider's pages had moved from 5173, held by an old hrDemo dev server, to 5179, and Launch opened hrDemo.
+
+2026-10-04 — 0.3.49 — Every port is set in the project's .env.
+
+- **Ports in one place.** The [configuration contract](features/server/env-contract.md) now puts every port in the `.env` at the project root, next to `mde.json`, with `.env.example` committed listing each one with its default. That covers the pages' server (`WEB_PORT`), the API (`API_PORT`), the database (`DB_PORT` or its connection URL), and the Workbench (`MDE_WORKBENCH_PORT`). Source, scripts, and tool configuration read them and never hard-code a port: a Vite config, a proxy target, a container file, and `package.json`'s `"mde": { "url": "http://localhost:${WEB_PORT}" }` all count. An address between tiers is built from them. A tier in its own folder loads the root `.env` (Vite: `envDir`). A new Check covers it. Ports had been scattered: in a backend `.env`, a Vite config, a proxy fallback, and `package.json`.
+- The Prototype's step 4 starts the pages' server on `WEB_PORT` and declares its address with `${WEB_PORT}`.
+
 2026-10-04 — 0.3.48 — A prototype's pages have a home in the Workbench and reach the right runtime.
 
 - **Prototype step 4** ([Prototype](features/prototype/prototype.md)) now says how the generated pages reach the runtime and how the user opens them:

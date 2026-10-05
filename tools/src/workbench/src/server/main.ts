@@ -15,8 +15,8 @@ import { servePageView } from "../routes/page-view.ts";
 export async function startWorkbench(cliArgs: CliArgs = {}) {
   const root = repositoryRoot;
 
-  const port = Number(cliArgs.port || process.env.PORT || 3091);
-  const host = (cliArgs.host as string) || process.env.HOST || "0.0.0.0";
+  const port = Number(cliArgs.port || process.env.MDE_WORKBENCH_PORT || 3091);
+  const host = (cliArgs.host as string) || process.env.MDE_WORKBENCH_HOST || "0.0.0.0";
 
   const pickerRoutes = createPickerRoutes();
   const accessLogFile = path.join(root, ".server.log");

@@ -2,6 +2,16 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-04 — 0.3.67 — Use cases under a capability run in Live.
+
+- **Use cases by capability.** The runtime now reads use cases under their capability (`specs/requirements/capabilities/<capability>/use-cases/`) as well as from `specs/requirements/use-cases/`, as the Method's Use Case location allows. An application organized by capability, like serviceProvider, had no use cases in Live. A use-case folder set in `workbench.json` still replaces both.
+
+2026-10-04 — 0.3.66 — Ports come from the project's .env.
+
+- **`mde init`** writes `.env.example` (committed) and `.env` (this machine's, now in `.gitignore`), each listing the project's ports: `MDE_WORKBENCH_PORT=3091`, `WEB_PORT=5173`, `API_PORT=3000`. An existing file is kept, and an existing `.gitignore` gains `.env`.
+- **The Workbench's port** is `--port`, else `MDE_WORKBENCH_PORT` (from the project's `.env` or the environment), else 3091. Likewise `MDE_WORKBENCH_HOST`. It no longer takes `PORT`/`HOST`: the project's `.env` it loads may set those for the application's own servers, which would start the Workbench on the API's port.
+- **The App view** gives an application's scripts its project's own `.env`, whichever project the Workbench was started with. Launch reads `"mde": { "url" }` with its `${VAR}`s from that `.env` (`http://localhost:${WEB_PORT}`), or uses `WEB_PORT` alone when no address is declared.
+
 2026-10-04 — 0.3.65 — The App view tells an application's scripts where the runtime is and which project is theirs.
 
 - **Runtime address and project for `mde:` scripts.** When the App view runs `mde:start`, `mde:build`, or `mde:test`, the script gets `MDE_RUNTIME_URL` (the Workbench's own address, as the browser reached it) and `MDE_PROJECT` (the application's folder), with `VITE_` copies so a Vite frontend sees them. A prototype frontend started from the App view thus calls the right runtime for the right project, as the Method's Prototype step 4 now requires.
