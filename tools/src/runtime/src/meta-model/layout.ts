@@ -67,15 +67,20 @@ export function validLayout(data, entities) {
   return checkCell(data.root);
 }
 
-// "list"/"split" kept for back-compat with entity-views.json files saved before the view picker
-// was trimmed to Grid/Profile (notes.txt #10) — still loadable/settable, just no longer offered
-// in the picker UI itself.
-export const ENTITY_VIEW_KINDS = new Set(["list", "split", "grid", "profile"]);
+// An entity's data is shown as a Profile (records beside the selected one, the default) or a Grid.
+export const ENTITY_VIEW_KINDS = new Set(["grid", "profile"]);
+
+// The views that were removed, as saved in older files and pages: a List (a plain table) is a
+// Grid now; a Split (records beside one record) is a Profile.
+export function normalizeEntityView(view) {
+  return view === "list" ? "grid" : view === "split" ? "profile" : view;
+}
 
 export function loadEntityViews(entityViewsFile) {
   if (!fs.existsSync(entityViewsFile)) return { defaultView: {} };
   const value = JSON.parse(fs.readFileSync(entityViewsFile, "utf8"));
-  return { defaultView: value.defaultView || {} };
+  const defaultView = Object.fromEntries(Object.entries(value.defaultView || {}).map(([entity, view]) => [entity, normalizeEntityView(view)]));
+  return { defaultView };
 }
 
 export function saveEntityViews(entityViewsFile, entityViews) {

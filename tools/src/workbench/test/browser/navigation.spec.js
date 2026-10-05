@@ -2,7 +2,7 @@
 // Types/Tags/Graph concept views (reached via the bottom nav-shortcut buttons) — everything
 // concerned with FINDING/reaching a document, as opposed to display.spec.js (rendering it once
 // reached) or annotations.spec.js (commenting on it).
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { bootWorkbench, collectPageErrors, fileUrl } from "./support.js";
 
 test.describe("navigation", () => {

@@ -149,7 +149,10 @@ async function promptGitOptions(project, nonInteractive) {
   if (!detected.gitAvailable) return { mode: 'none' };
   if (nonInteractive) return { mode: detected.insideRepo ? 'existing' : 'init', branch: detected.insideRepo ? undefined : 'main', commit: true };
   const defaultMode = detected.insideRepo ? '1' : '2';
-  process.stdout.write(`\nGit:\n  1. Use existing repository${detected.insideRepo ? ` (current branch: ${detected.currentBranch || '?'})` : ' (none found here)'}\n  2. Initialize new repository\n  3. Do not configure git\n\nSelection [${defaultMode}]: `);
+  const existing = detected.insideRepo ? ` (current branch: ${detected.currentBranch || '?'})`
+    : detected.enclosingRepo ? ` (the enclosing repository at ${detected.enclosingRepo}, branch ${detected.currentBranch || '?'}; its history would hold this project's)`
+    : ' (none found here)';
+  process.stdout.write(`\nGit:\n  1. Use existing repository${existing}\n  2. Initialize new repository${detected.enclosingRepo ? ' for this project (recommended)' : ''}\n  3. Do not configure git\n\nSelection [${defaultMode}]: `);
   const choice = (await promptAsync('')) || defaultMode;
   if (choice === '3') return { mode: 'none' };
   if (choice === '2') {
@@ -158,7 +161,7 @@ async function promptGitOptions(project, nonInteractive) {
     return { mode: 'init', branch, commit };
   }
   // "1" (use existing) — only meaningful if a repo actually exists; fall back to init otherwise.
-  if (!detected.insideRepo) return { mode: 'init', branch: 'main', commit: true };
+  if (!detected.insideRepo && !detected.enclosingRepo) return { mode: 'init', branch: 'main', commit: true };
   const branch = await promptAsync(`Branch [${detected.currentBranch || 'current'}] (Enter to keep, or type a new branch name to create): `);
   const commit = ((await promptAsync('Commit initial MDE setup? [Y/n]: ')) || 'y').toLowerCase() !== 'n';
   return { mode: 'existing', branch: branch || undefined, commit };
@@ -213,8 +216,8 @@ async function cmdInitApp(opts) {
   if (strategy) {
     log(`  Then, with your AI tool open in ${JSON.stringify(project)} — it already knows your Goal and Strategy — say: "define the requirements" (or /build).`);
   } else {
-    log(`  Then, with your AI tool open in ${JSON.stringify(project)}, say: /start <your goal>`);
-    log(`  (equivalent natural language works too — see mde/method/commands/start.md)`);
+    log(`  Then, with your AI tool open in ${JSON.stringify(project)}, say: /proceed <your goal>`);
+    log(`  (equivalent natural language works too — see mde/method/commands/proceed.md)`);
   }
   return 0;
 }

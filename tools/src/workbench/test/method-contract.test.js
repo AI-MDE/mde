@@ -139,3 +139,31 @@ test("each changelog has an entry for its current version", () => {
   const toolsVersion = JSON.parse(fs.readFileSync(path.join(packageRoot, "package.json"), "utf8")).version;
   assert.ok(entryFor(path.join(packageRoot, "CHANGELOG.md"), toolsVersion), `tools/CHANGELOG.md has an entry for ${toolsVersion}`);
 });
+
+// An application gets its own copy of method/ and nothing beside it, so every link in the Method
+// stays inside method/ and leads to a file or folder that is there (code spans and fences aside).
+test("every link in the Method stays inside method/ and resolves", () => {
+  const methodRoot = path.join(knowledgeRoot, "method");
+  const walk = (dir, out = []) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full, out); else if (entry.name.endsWith(".md")) out.push(full);
+    }
+    return out;
+  };
+  const problems = [];
+  for (const file of walk(methodRoot)) {
+    const text = fs.readFileSync(file, "utf8").replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "");
+    for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+      const href = match[1];
+      if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("#") || href.startsWith("/")) continue;
+      const rel = decodeURIComponent(href.split("#")[0]);
+      if (!rel) continue;
+      const target = path.resolve(path.dirname(file), rel);
+      const from = path.relative(methodRoot, file).split(path.sep).join("/");
+      if (path.relative(methodRoot, target).startsWith("..")) problems.push(`${from} -> ${href} (outside method/)`);
+      else if (!fs.existsSync(target)) problems.push(`${from} -> ${href} (missing)`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});

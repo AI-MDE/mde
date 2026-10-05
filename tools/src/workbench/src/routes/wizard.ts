@@ -15,7 +15,7 @@ import {
 } from "../../../cli/app-scaffold.mjs";
 
 export interface WizardContext {
-  root: string;          // repo root (mdex checkout)
+  root: string;          // the MDE tools root
   frameworkDir: string;  // root/framework
   project: string;       // the folder mde workbench was pointed at (app.json's future home)
   // Called once /wizard/create has actually written app.json to disk AND the success response

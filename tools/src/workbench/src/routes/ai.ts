@@ -19,7 +19,7 @@ export async function handleAiRoutes(req: IncomingMessage, res: ServerResponse, 
   if (req.method === "GET" && url.pathname === "/ai/ask-stream") {
     let payload: any;
     try { payload = JSON.parse(url.searchParams.get("payload") || "{}"); } catch { payload = {}; }
-    if (!payload?.question?.trim()) { send(res, 400, { error: "A question is required." }); return true; }
+    if (typeof payload?.question !== "string" || !payload.question.trim()) { send(res, 400, { error: "A question is required." }); return true; }
     const requestId = randomUUID();
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", "connection": "keep-alive" });
     sseWrite(res, "requestId", { requestId });
@@ -31,7 +31,7 @@ export async function handleAiRoutes(req: IncomingMessage, res: ServerResponse, 
     try {
       const result = await aiService.askStream({
         question: payload.question, mode: payload.mode === "designer" ? "designer" : "user",
-        page: payload.page || {}, history: Array.isArray(payload.history) ? payload.history : [],
+        page: payload.page && typeof payload.page === "object" && !Array.isArray(payload.page) ? payload.page : {}, history: Array.isArray(payload.history) ? payload.history : [],
         agent: payload.agent === "codex" ? "codex" : "claude",
         sessionId: typeof payload.sessionId === "string" && payload.sessionId ? payload.sessionId : null,
         model: typeof payload.model === "string" && payload.model ? payload.model : null,
@@ -64,20 +64,6 @@ export async function handleAiRoutes(req: IncomingMessage, res: ServerResponse, 
 
   if (req.method !== "POST") return false;
 
-  if (url.pathname === "/ai/interpret-rule") {
-    const data = await body(req);
-    if (typeof data.statement !== "string" || !data.statement.trim()) { send(res, 400, { error: "A business rule statement is required." }); return true; }
-    try { send(res, 200, await aiService.interpretRule({ entityName: typeof data.entityName === "string" ? data.entityName : "Entity", statement: data.statement, rule: data.rule || {} })); }
-    catch (e: any) { send(res, e.status || 502, { error: e.message }); }
-    return true;
-  }
-  if (url.pathname === "/ai/test-rule") {
-    const data = await body(req);
-    if (!data?.rule) { send(res, 400, { error: "A rule is required." }); return true; }
-    try { send(res, 200, await aiService.testRule({ entityName: typeof data.entityName === "string" ? data.entityName : "Entity", rule: data.rule })); }
-    catch (e: any) { send(res, e.status || 502, { error: e.message }); }
-    return true;
-  }
   if (url.pathname === "/ai/ask") {
     const data = await body(req);
     if (typeof data.question !== "string" || !data.question.trim()) { send(res, 400, { error: "A question is required." }); return true; }

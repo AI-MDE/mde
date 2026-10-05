@@ -1,14 +1,11 @@
 // Project registry: the list of application folders this Workbench process (or a previous one on
 // this machine) has ever served, so a picker page can list them and `?folder=`/the project cookie
-// can resolve a short id back to a real path. Modeled on workbench.old's registry.py (one JSONL
-// file per project id under a shared registry folder, last line of each file wins on read) — see
-// that file for the original this ports, and mde/method/README.md's "Migration status" for
-// why this repo still carries a retired-system precedent forward rather than reinventing the shape.
+// can resolve a short id back to a real path. One JSONL file per project id under a shared
+// registry folder; the last line of each file wins on read.
 //
-// Storage location: ~/.mdex/registry/ — a per-machine location independent of any one project or
-// repo checkout (this project can itself live anywhere, including outside any git repo — see
-// safe-path.ts's multi-root support), matching workbench.old's own "shared install root, not
-// inside any project" placement.
+// Storage location: ~/.mdex/registry/ (MDEX_REGISTRY_DIR overrides it; the name predates MDE and
+// is kept so existing registrations survive) — per machine, independent of any one project, since
+// a project can live anywhere (see safe-path.ts's multi-root support).
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -125,9 +122,11 @@ export function resolveRegisteredProject(token: string | null | undefined): Regi
   // unknown id like "not-a-real-id-and-not-a-path" must stay null, not resolve to cwd).
   if (!/[/\\]/.test(token) && !/^[a-zA-Z]:/.test(token)) return null;
   let candidate = path.resolve(token);
-  try {
-    if (fs.statSync(candidate).isDirectory()) candidate = path.join(candidate, "mde.json");
-  } catch { /* doesn't exist yet at all — resolveRegisteredProject can't help; caller decides */ }
+  const stat = fs.statSync(candidate, { throwIfNoEntry: false });
+  if (stat?.isDirectory()) candidate = path.join(candidate, "mde.json");
+  // Neither a folder nor a manifest's path: nothing to open (its parent folder having content
+  // must not make a missing folder look like a project).
+  else if (!stat && path.basename(candidate).toLowerCase() !== "mde.json") return null;
   // stillHasContent, not a bare fs.existsSync(candidate): a manifest-less folder with real
   // content (main.ts's own "browse as-is" case) must resolve here too, the same as a real
   // mde.json — otherwise main.ts's defaultProject fallback (resolveRegisteredProject(defaultProject),

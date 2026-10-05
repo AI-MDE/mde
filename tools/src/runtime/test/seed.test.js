@@ -31,3 +31,16 @@ test("a seed written for an application's own backend loads: notes, table-style 
   assert.equal(store.get("LeaveRequest", "r1").client, "c1", "clientId is the client reference");
   assert.match(warnings.join(), /skipped "user_accounts": no entity of that name/);
 });
+
+test("a seed record the model refuses is skipped with a warning; the rest still load", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "seed-bad-"));
+  fs.writeFileSync(path.join(dir, "client.md"), entity("Client", "| id | UUID | Yes | Id |\n| name | string | Yes | Name |"));
+  const seedFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "seed-bad-data-")), "seed.json");
+  fs.writeFileSync(seedFile, JSON.stringify({ Client: [{ id: "c1", name: "Acme" }, { id: "c2" }, { id: "c3", name: "Globex" }] }));
+  const store = new MemoryStore(await loadEntities(dir));
+  const warnings = [];
+  const warn = console.warn; console.warn = (m) => warnings.push(m);
+  try { loadSeed(store, seedFile); } finally { console.warn = warn; }
+  assert.deepEqual(store.list("Client").map((c) => c.id).sort(), ["c1", "c3"]);
+  assert.match(warnings.join(), /skipped 1 record the model refuses[\s\S]*Client c2: name is required/);
+});

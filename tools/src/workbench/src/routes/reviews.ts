@@ -9,6 +9,10 @@ export async function handleReviewsRoutes(req: IncomingMessage, res: ServerRespo
   if (!url.pathname.startsWith("/api/reviews")) return false;
 
   if (req.method === "GET" && url.pathname === "/api/reviews/commits") { send(res, 200, reviews.commits()); return true; }
+  if (req.method === "GET" && url.pathname === "/api/reviews/preview") {
+    send(res, 200, reviews.preview({ baselineCommit: url.searchParams.get("baseline"), targetCommit: url.searchParams.get("target"), scope: url.searchParams.get("scope") }));
+    return true;
+  }
 
   if (url.pathname === "/api/reviews") {
     if (req.method === "GET") { send(res, 200, reviews.list()); return true; }

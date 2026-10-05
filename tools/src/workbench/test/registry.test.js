@@ -145,3 +145,13 @@ test("listRegisteredProjects: sorted most-recently-seen first", async () => {
   assert.equal(listed[0].id, "second");
   assert.equal(listed[1].id, "first");
 });
+
+test("resolveRegisteredProject: a missing folder inside a project is not a project of its own", async () => {
+  const { resolveRegisteredProject, listRegisteredProjects } = await freshRegistry();
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), "mdex-reg-parent-"));
+  fs.writeFileSync(path.join(project, "mde.json"), "{}");
+  fs.writeFileSync(path.join(project, "readme.md"), "# Readme\n");
+  assert.equal(resolveRegisteredProject(path.join(project, "no-such-folder")), null);
+  assert.deepEqual(listRegisteredProjects(), [], "nothing was registered");
+  assert.ok(resolveRegisteredProject(project), "the project itself still resolves");
+});

@@ -29,7 +29,7 @@ Persistence behavior that depends on constraints, schema evolution, transactions
 
 Behavioral tests must trace to the use cases, business rules, or acceptance criteria they verify using semantic identifiers or specification paths. Requirements coverage is assessed against the requirements inventory; untested requirements are visible gaps.
 
-The test language, runner, and reporting tools are selected in project configuration. Projects choosing Gherkin and Cucumber may adopt the [Cucumber testing profile](../testing/cucumber.md).
+The test language, runner, and reporting tools are selected in project configuration. Projects choosing Gherkin and Cucumber follow the [Gherkin traceability](../features/testing/gherkin-traceability.md) Feature.
 
 ## UI operation coverage
 

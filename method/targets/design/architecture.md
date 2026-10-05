@@ -19,7 +19,7 @@ applies_when:
 
 What a good application architecture specification looks like, and how to check that it, and the code, hold to it. Its shape is defined by the [Architecture](../../metamodel/architecture/README.md) concept; the architecture a project chooses, and its technology-independent rules, are in the Method's [`architecture/`](../../architecture/README.md); technology choices are in the [stacks](../../stacks/README.md).
 
-It governs: [Architecture](../../metamodel/architecture/README.md) specifications and the [Architecture Diagram](../../metamodel/architecture/architecture-diagram.md).
+It governs: [Architecture](../../metamodel/architecture/README.md) specifications the [Architecture Diagram](../../metamodel/architecture/architecture-diagram.md), and the [Interaction Diagram](../../metamodel/architecture/interaction-diagram.md).
 
 ## Outputs
 
@@ -28,7 +28,8 @@ It governs: [Architecture](../../metamodel/architecture/README.md) specification
 | Architecture overview | `specs/architecture/overview.md` | always |
 | Topic specifications | `specs/architecture/<topic>.md` | when a topic outgrows the overview |
 | Targets in scope | in the overview | always |
-| Architecture diagram | `docs/diagrams/architecture.md` | always |
+| Architecture diagram | `specs/architecture/diagrams/architecture.md` | always |
+| Interaction diagram | `specs/architecture/diagrams/interactions.md` | with the architecture diagram; a scenario for each boundary that matters |
 
 ## Composed behavior
 
@@ -44,7 +45,8 @@ The code follows the resolved architecture: its layers, dependency direction, bo
 
 ### Diagrams  `[feature: architecture-diagrams]`
 
-- Create the architecture diagram with the first specification that introduces a component or layer, and the other diagrams the architecture relies on (use-case, logical and physical data model, interaction, state-transition) with the first specifications they depict. Update each whenever a change alters what it shows.
+- Create the architecture diagram with the first specification that introduces a component or layer, and the interaction diagram with it: how the layers communicate on the main request path, and in each key scenario that crosses another boundary (an integration, an event). Create the other diagrams the work relies on (use-case, logical and physical data model, state-transition, navigation) with the first specifications they depict. Update each whenever a change alters what it shows.
+- Each diagram lives with the section whose knowledge it shows, in that section's `diagrams/` folder ([Diagram](../../metamodel/diagram.md)): requirements, architecture, or design.
 - When a diagram disagrees with the specifications or the code, resolve it in the owning concept rather than only editing the diagram.
 
 ### Resolve selections into Specs  `[feature: architecture-resolve-selections-into-specs]`

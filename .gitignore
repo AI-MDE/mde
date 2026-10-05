@@ -3,6 +3,10 @@ tools/dist/
 tools/method/
 tools/docs/
 tools/test-results/
+tools/coverage-report/
+tools/.coverage-raw/
+tools/.acceptance/
+tools/acceptance-report/
 tools/playwright-report/
 tools/.server-version
 tools/.server.log

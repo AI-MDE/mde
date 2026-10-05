@@ -7,7 +7,6 @@ import { escapeHtml } from "../services/dom.js";
 import { getCurrentPath, setCurrentPath } from "../services/router.js";
 
 let exitDocEdit = () => {};
-let persistCurrentView = () => {};
 let syncBrowserHistory = () => {};
 let renderBreadcrumb = () => {};
 let clearTracePanel = () => {};
@@ -20,7 +19,7 @@ let getAnnotationApi = () => null;
 let openAnnotationEditor = () => {};
 
 export function init(deps) {
-  ({ exitDocEdit, persistCurrentView, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, applyNavSelection, getAnnotationState, scheduleAnnotationsRender, handleAppPositions, getAnnotationApi, openAnnotationEditor } = deps);
+  ({ exitDocEdit, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, applyNavSelection, getAnnotationState, scheduleAnnotationsRender, handleAppPositions, getAnnotationApi, openAnnotationEditor } = deps);
 }
 
 // ---- Live app view (SPIKE) -----------------------------------------------
@@ -102,7 +101,6 @@ async function loadApp(options = {}) {
   const historyMode = options.historyMode || "push";
   exitDocEdit({ discard: true });
   setCurrentPath("app");
-  persistCurrentView();
   syncBrowserHistory(getCurrentPath(), historyMode);
   document.getElementById("docTitle").textContent = "Live App";
   renderBreadcrumb("app/");

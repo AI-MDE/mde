@@ -76,3 +76,33 @@ test("without mde: scripts there is nothing to run", () => {
   assert.ok(status.actions.every((a) => !a.available));
   assert.equal(status.evidence, null);
 });
+
+test("Launch opens the address the running start printed (a dev server's Local: line first), or the declared one", async () => {
+  const dir = project({ "mde:start": "node -e \"console.log('API on http://localhost:3000');console.log('  ➜  Local:   http://localhost:5173/');setInterval(()=>{},1000)\"" });
+  const service = new AppRunService({ appConfigDir: dir });
+  assert.equal(service.status().launchUrl, null, "nothing to open before it starts");
+  service.run("start");
+  try {
+    await until(() => /5173/.test(service.output("start").output));
+    assert.equal(service.status().launchUrl, "http://localhost:5173/");
+  } finally {
+    service.stop("start");
+    await until(() => runOf(service, "start").status !== "running");
+  }
+  assert.equal(service.status().launchUrl, null, "nothing to open once stopped");
+
+  const declared = project({ "mde:start": "node -e \"\"" });
+  const pkg = JSON.parse(fs.readFileSync(path.join(declared, "package.json"), "utf8"));
+  fs.writeFileSync(path.join(declared, "package.json"), JSON.stringify({ ...pkg, mde: { url: "http://localhost:8080/app" } }));
+  assert.equal(new AppRunService({ appConfigDir: declared }).status().launchUrl, "http://localhost:8080/app");
+});
+
+test("status shows the development sign-in accounts from the App area's data/accounts.md", () => {
+  const dir = project({ "mde:start": "node -e \"\"" });
+  assert.equal(new AppRunService({ appConfigDir: dir }).status().accounts, null, "none without the file");
+  fs.mkdirSync(path.join(dir, "app", "data"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "app", "data", "accounts.md"), "# Accounts\r\n\r\n| Email | Password | Role |\r\n|---|---|---|\r\n| `a@x.example` | `Demo1234!` | HR Manager |\r\n");
+  assert.deepEqual(new AppRunService({ appConfigDir: dir }).status().accounts, {
+    path: "app/data/accounts.md", columns: ["Email", "Password", "Role"], rows: [["a@x.example", "Demo1234!", "HR Manager"]],
+  });
+});

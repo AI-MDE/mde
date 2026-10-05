@@ -1,11 +1,7 @@
 // Shared network/DOM primitives every view module depends on — extracted from app.js's
 // top-level functions of the same names. A real ES module (export/import), loaded via dynamic
-// import() from app.js/guide.js's classic-script scope (the same pattern annotation-core.mjs
-// already proved works here, with no build step and no <script type="module">) — necessary
-// because app.js and guide.js are loaded as classic scripts sharing one global scope, and
-// guide.js's own header comment already documents relying on app.js's copies of these
-// (getJson/projectApiUrl/escapeHtml/currentUserRequestHeaders); this module is the explicit
-// contract that relationship needed instead of implicit script-scope sharing.
+// import() from app.js's classic-script scope (the same pattern annotation-core.mjs uses, with no
+// build step and no <script type="module">).
 
 // x-actor/x-role headers, from a client-picked "current user" (see current-user.js) — every
 // data operation is role-gated server-side (see AGENTS.md's authorization rules), so every
@@ -38,7 +34,10 @@ export function projectApiUrl(url) {
   const projectRoot = currentProjectRootParam();
   if (!projectRoot) return url;
   const parsed = new URL(url, window.location.origin);
-  if (parsed.origin === window.location.origin && parsed.pathname.startsWith("/api/") && !parsed.searchParams.has("folder")) {
+  // Every project route names its project: the Workbench's own /api/* and the runtime's (/model,
+  // /data, /use-cases, /pages, /ai…). Without it the server falls back to the project cookie, which
+  // follows whichever tab opened a project last, so a page could read another project's data.
+  if (parsed.origin === window.location.origin && !parsed.pathname.startsWith("/picker") && !parsed.searchParams.has("folder")) {
     parsed.searchParams.set("folder", projectRoot);
   }
   return parsed.origin === window.location.origin

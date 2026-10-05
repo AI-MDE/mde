@@ -151,13 +151,14 @@ It contains current execution context such as:
 
 - the current Goal;
 - the selected Strategy reference;
-- current Activity or state;
+- the current stage and its status (passed, failed, or blocked on a question), with the recommended next step;
 - progress;
 - pending questions;
-- notes;
+- findings;
 - reviews;
-- evidence;
 - execution history.
+
+Evidence, the proof of the built application, is kept in `evidence/`, not in Work.
 
 Work therefore answers:
 
@@ -180,21 +181,15 @@ Examples include:
 - Verification
 - Review
 
-A Strategy may select or govern Activities, but MDE does not require a universal fixed sequence.
-
-For one Goal, the appropriate path may be:
+Work moves through a default sequence of stages:
 
 ```text
-Requirements → Design → Build → Verify
+Requirements → Architecture → Design → App skeleton and tooling → Backend → Frontend → Testing → Docs
 ```
 
-For another:
+The AI takes the stages the Goal needs and skips the rest: one Goal may go from Requirements to Docs, another start at Design for an architecture change, a third only touch the Frontend. Each stage reads Work, Specs, and App, produces Specs or App guided by its Targets, records the work, and reports its status. When verification runs, a failure gets one fix and is then reported. Moving to the next stage is the user's decision.
 
-```text
-Architecture impact → Design → Build → Review
-```
-
-The appropriate Activities depend on the Goal, current state, existing knowledge, and selected Strategy.
+The Strategies differ mainly in when verification happens: delayed (Prototype, Guided) or immediate, at the end of every stage (Controlled). Review is the user's feedback and corrections at any time, not a stage. See [Goals, Work, and Strategies](goals-and-strategies.md).
 
 ## How the concepts work together
 
@@ -253,9 +248,9 @@ During Design, the Strategy reads those Requirements and the existing Architectu
 
 During Build, the Strategy directs implementation according to the approved Design and Architecture.
 
-During Verification, the Strategy determines how the resulting App is checked against Specs and what evidence should be recorded.
+During Verification, the Strategy determines when the resulting App is checked against the Targets' Checks: after every stage, or when the user asks. A failure gets one fix; if it persists, the work stops and reports.
 
-Throughout the process, Work records current state, progress, questions, reviews, evidence, and history.
+Between stages the user decides whether to move on. Throughout the process, Work records the current stage and status, progress, questions, findings, reviews, and history. When the Goal looks achieved, the AI says so; the user decides.
 
 ## Ownership summary
 

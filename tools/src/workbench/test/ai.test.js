@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseClaudeStreamLine, parseCodexStreamLine, extractJson, cancelAiRequest } from "../src/ai.js";
+import { parseClaudeStreamLine, parseCodexStreamLine, cancelAiRequest } from "../src/ai.js";
 
 test("parseClaudeStreamLine: extracts a text_delta from a stream_event", () => {
   const line = JSON.stringify({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: "Hello" } } });
@@ -73,22 +73,26 @@ test("parseCodexStreamLine: a full realistic sequence reconstructs the answer wi
   assert.equal(answer, "The answer is 42.");
 });
 
-test("extractJson: parses a bare JSON object", () => {
-  assert.deepEqual(extractJson('{"a": 1}'), { a: 1 });
-});
-
-test("extractJson: parses JSON wrapped in a fenced code block", () => {
-  assert.deepEqual(extractJson('Here you go:\n```json\n{"a": 1}\n```\nDone.'), { a: 1 });
-});
-
-test("extractJson: parses a fenced block with no language tag", () => {
-  assert.deepEqual(extractJson('```\n{"a": 1}\n```'), { a: 1 });
-});
-
-test("extractJson: throws a clear error for unparseable text", () => {
-  assert.throws(() => extractJson("not json at all"), /Could not parse the AI response as JSON/);
-});
-
 test("cancelAiRequest: returns false for an unknown/already-finished requestId", () => {
   assert.equal(cancelAiRequest("does-not-exist"), false);
+});
+
+test("Designer mode works as the project's agent: it follows the Method and never sends the person to an editor", async () => {
+  const { askAI } = await import("../src/ai.js");
+  const designer = await askAI({ question: "Model a service request", mode: "designer", page: {}, history: [], aiAgentConfig: { mode: "demo" } });
+  assert.match(designer.prompt, /bootstrap/);
+  assert.match(designer.prompt, /Do the work yourself/);
+  assert.doesNotMatch(designer.prompt, /Entity Designer >|name the specific page\/tab/);
+  const user = await askAI({ question: "Where are my requests?", mode: "user", page: {}, history: [], aiAgentConfig: { mode: "demo" } });
+  assert.match(user.prompt, /Do not change the application's Specs/);
+});
+
+test("parseUsageLine: token use from claude's result and codex's turn.completed", async () => {
+  const { parseUsageLine } = await import("../src/ai.js");
+  assert.deepEqual(parseUsageLine(JSON.stringify({ type: "result", subtype: "success", total_cost_usd: 0.0421, usage: { input_tokens: 12, cache_read_input_tokens: 9000, cache_creation_input_tokens: 1000, output_tokens: 456 } })),
+    { input: 10012, cachedInput: 9000, output: 456, costUsd: 0.0421 });
+  assert.deepEqual(parseUsageLine(JSON.stringify({ type: "turn.completed", usage: { input_tokens: 8000, cached_input_tokens: 6000, output_tokens: 300 } })),
+    { input: 8000, cachedInput: 6000, output: 300 });
+  assert.equal(parseUsageLine(JSON.stringify({ type: "assistant", message: { content: [] } })), null);
+  assert.equal(parseUsageLine("not json"), null);
 });

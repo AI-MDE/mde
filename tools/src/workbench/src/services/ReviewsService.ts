@@ -1,10 +1,7 @@
 // ReviewsService: named review sessions (/api/reviews*) — a scoped, named review of what
 // changed between two commits, saved under work/reviews/<id>.json, with a per-page status +
-// note recorded as the reviewer works through the affected files. Ported from the retired
-// Python Workbench's routes/reviews.py (see
-// framework/workbench.old/src/workbench/routes/reviews.py for the original) — never previously
-// carried over to this Workbench, which left every /api/reviews* endpoint 404ing despite
-// public/workbench/views/review.js (built against this exact contract) calling them.
+// note recorded as the reviewer works through the affected files. The target may be the working
+// tree (WORKTREE), so work in progress is reviewed before it is committed.
 //
 // Distinct from PageAnnotationsService's element-anchored reviewer notes: a review session is a
 // whole-page assessment (status + note, no DOM target), grouped under one named, listable review
@@ -136,6 +133,8 @@ function sectionDiffs(baselineText: string, targetText: string): SectionDiff[] {
   return results;
 }
 
+const WORKTREE = "WORKTREE";
+
 export class ReviewsService {
   private readonly context: ReviewsServiceContext;
   constructor(context: ReviewsServiceContext) { this.context = context; }
@@ -152,7 +151,9 @@ export class ReviewsService {
     } catch { return null; }
   }
 
-  private resolveCommit(ref: string): string | null { return this.runGit(["rev-parse", ref]); }
+  // WORKTREE as a target is the working tree as it is now, uncommitted changes and new files
+  // included: work in progress is reviewed before (or without) a commit.
+  private resolveCommit(ref: string): string | null { return ref === WORKTREE ? WORKTREE : this.runGit(["rev-parse", ref]); }
 
   private commitTimestamp(ref: string): number | null {
     const out = this.runGit(["log", "-1", "--format=%ct", ref]);
@@ -165,6 +166,7 @@ export class ReviewsService {
   // Unresolvable refs are left for git to complain about elsewhere, not treated as an ordering
   // error here.
   private targetBeforeBaseline(baseline: string, target: string): boolean {
+    if (target === WORKTREE) return false;
     const baselineTs = this.commitTimestamp(baseline);
     const targetTs = this.commitTimestamp(target);
     if (baselineTs === null || targetTs === null) return false;
@@ -188,6 +190,9 @@ export class ReviewsService {
   // new/deleted file) or git failed. `git show` resolves <commit>:<path> relative to the repo
   // root, not cwd, so reproject pagePath onto the repo root first.
   private showFileAtCommit(commit: string, pagePath: string): string | null {
+    if (commit === WORKTREE) {
+      try { return fs.readFileSync(path.join(this.context.appConfigDir, pagePath), "utf8").replace(/\r\n/g, "\n").trimEnd(); } catch { return null; }
+    }
     const prefix = this.repoRootPrefix();
     const repoRelPath = prefix ? `${prefix}${pagePath}` : pagePath;
     return this.runGit(["show", `${commit}:${repoRelPath}`]);
@@ -197,7 +202,11 @@ export class ReviewsService {
   // (not an error) when git is unavailable or the diff itself fails — callers fall back to
   // scanning the scope root fresh.
   private changedFiles(baseline: string, target: string): string[] {
-    const out = this.runGit(["diff", "--name-only", `${baseline}..${target}`]);
+    // Against the working tree: tracked files that differ from the baseline (staged or not), and
+    // new files git does not ignore; both as repo-root paths, like a diff between two commits.
+    const out = target === WORKTREE
+      ? [this.runGit(["diff", "--name-only", baseline]), this.runGit(["ls-files", "--others", "--exclude-standard", "--full-name"])].filter((x) => x !== null).join("\n")
+      : this.runGit(["diff", "--name-only", `${baseline}..${target}`]);
     if (out === null) return [];
     const prefix = this.repoRootPrefix();
     const result: string[] = [];
@@ -260,7 +269,21 @@ export class ReviewsService {
     fs.renameSync(tmp, filePath);
   }
 
+  // A review against the working tree: which files differ is recomputed from the working tree as
+  // it is now, in memory only (saving would rewrite the review on every read).
+  private withCurrentChanges(doc: ReviewDoc): ReviewDoc {
+    if (doc.targetCommit !== WORKTREE || !doc.baselineCommit) return doc;
+    const allChanged = this.changedFiles(doc.baselineCommit, WORKTREE).sort();
+    const changedSet = new Set(allChanged);
+    const pages = doc.pages && typeof doc.pages === "object" ? doc.pages : {};
+    const scopePaths = this.scopePaths(doc.scope || []);
+    const current: Record<string, ReviewPage> = {};
+    for (const p of new Set([...Object.keys(pages), ...this.listScopeFiles(scopePaths)])) current[p] = { ...(pages[p] || { status: "Not reviewed", note: "" }), changed: changedSet.has(p) };
+    return { ...doc, pages: current, changedFiles: allChanged };
+  }
+
   private reviewSummary(doc: ReviewDoc) {
+    doc = this.withCurrentChanges(doc);
     const pages = doc.pages && typeof doc.pages === "object" ? doc.pages : {};
     const values = Object.values(pages);
     const reviewed = values.filter((p) => p?.status && p.status !== "Not reviewed").length;
@@ -292,6 +315,23 @@ export class ReviewsService {
     return { commits: this.listCommits() };
   }
 
+  // What a review would cover, before it is created: how many files differ between baseline and
+  // target, and how many of those (and how many pages in all) fall in the chosen scope.
+  preview(query: { baselineCommit?: string | null; targetCommit?: string | null; scope?: string | null }) {
+    const baseline = (query.baselineCommit || "").trim() || "HEAD";
+    const target = (query.targetCommit || "").trim() || WORKTREE;
+    const scope = String(query.scope || "").split(",").map((s) => s.trim()).filter((s) => s in SCOPE_ROOTS);
+    const scopePaths = this.scopePaths(scope);
+    const changed = this.changedFiles(baseline, target);
+    const changedInScope = changed.filter((p) => this.inScope(p, scopePaths));
+    return {
+      baselineCommit: baseline, targetCommit: target, scope,
+      changedCount: changed.length, changedInScopeCount: changedInScope.length,
+      pageCount: scope.length ? this.listScopeFiles(scopePaths).length : 0,
+      changedInScope: changedInScope.slice(0, 50),
+    };
+  }
+
   list() {
     const root = this.reviewsRoot();
     const summaries: ReturnType<ReviewsService["reviewSummary"]>[] = [];
@@ -311,7 +351,7 @@ export class ReviewsService {
     if (!scope.length) throw badRequest("scope is required (requirements, architecture, design, app)");
 
     const baselineRef = (typeof body.baselineCommit === "string" ? body.baselineCommit.trim() : "") || "HEAD";
-    const targetRef = (typeof body.targetCommit === "string" ? body.targetCommit.trim() : "") || "HEAD";
+    const targetRef = (typeof body.targetCommit === "string" ? body.targetCommit.trim() : "") || WORKTREE;
     const baselineCommit = this.resolveCommit(baselineRef) || baselineRef;
     const targetCommit = this.resolveCommit(targetRef) || targetRef;
     if (this.targetBeforeBaseline(baselineCommit, targetCommit)) throw badRequest("Target commit must be the same as or after the baseline commit");
@@ -354,7 +394,7 @@ export class ReviewsService {
       doc.changedFiles = doc.baselineCommit && doc.targetCommit ? this.changedFiles(doc.baselineCommit, doc.targetCommit).sort() : [];
       this.saveReview(filePath, doc);
     }
-    return doc;
+    return this.withCurrentChanges(doc);
   }
 
   // Edit a review's title/scope/baseline/target. Changing scope or either commit recomputes the
@@ -408,7 +448,7 @@ export class ReviewsService {
     }
 
     this.saveReview(filePath, doc);
-    return doc;
+    return this.withCurrentChanges(doc);
   }
 
   remove(reviewId: string): void {
@@ -450,7 +490,7 @@ export class ReviewsService {
     pages[pagePath] = { ...pages[pagePath], status, note, updatedAt: new Date().toISOString() };
     doc.pages = pages;
     this.saveReview(filePath, doc);
-    return doc;
+    return this.withCurrentChanges(doc);
   }
 
   // Section-by-section diff of one page between the review's baseline and target commits —

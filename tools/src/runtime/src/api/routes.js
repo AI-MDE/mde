@@ -58,6 +58,13 @@ export function createRoutes(ctx, designRoutes, { readBody = body } = {}) {
   } = ctx;
   // The Workbench's "Bypass authorization" (development) skips the role checks for its own requests.
   // A cross-origin frontend cannot send this header: the CORS response does not allow it.
+  // A list's filters are the query parameters that name one of the entity's attributes
+  // (?client=c1); any other (the Workbench's ?folder=, which names the project) is not a filter.
+  const listFilters = (entityName, url) => {
+    const attributes = entities.get(entityName)?.attributes || {};
+    const filters = Object.fromEntries([...url.searchParams].filter(([key]) => Object.hasOwn(attributes, key)));
+    return Object.keys(filters).length ? filters : undefined;
+  };
   const authorize = (req, entityName, operationName, record) => req.headers["x-mde-bypass-authorization"] === "1" ? undefined : assertAuthorized(entities.get(entityName), operationName, requestRole(req), record);
 
   async function handleRequest(req, res) {
@@ -138,7 +145,7 @@ export function createRoutes(ctx, designRoutes, { readBody = body } = {}) {
         const stat = fs.statSync(sourceFile);
         const referencedBy = kind === "entity" ? [...entities.entries()].filter(([n, e]) => n !== name && referencedTargets(e).has(name)).map(([n]) => n) : [];
         const derivesFrom = kind === "entity" ? [...referencedTargets(artifact)]
-          : [...new Set((artifact.steps || []).filter(step => step.invoke).map(step => step.invoke.entity.startsWith("$") ? artifact.inputs?.[step.invoke.entity.slice(1)]?.entity : step.invoke.entity).filter(Boolean))];
+          : [...new Set([...(artifact.steps || []).filter(step => step.invoke).map(step => step.invoke.entity.startsWith("$") ? artifact.inputs?.[step.invoke.entity.slice(1)]?.entity : step.invoke.entity), ...(artifact.operations || []).map(op => op.entity)].filter(Boolean))];
         // Each related name is always an entity (derivesFrom for a use case resolves to entity
         // names too, per the expression above) — its own file, when known, lets a caller like
         // File Viewer link straight to it instead of just showing a label. Kept as a sibling
@@ -157,6 +164,7 @@ export function createRoutes(ctx, designRoutes, { readBody = body } = {}) {
       }
       if (req.method === "POST" && url.pathname.startsWith("/use-cases/") && url.pathname.endsWith("/run")) {
         const name = decodeURIComponent(url.pathname.split("/")[2]), uc = useCases.get(name); if (!uc) return send(res, 404, { error: "Unknown use case" });
+        if (!uc.steps) return send(res, 400, { error: `"${name}" is a walkthrough: run its entity operations one by one` });
         const input = await readBody(req); let result; const results = [];
         for (let index = 0; index < uc.steps.length; index++) { const step = uc.steps[index]; if (step.invoke) { const inv = step.invoke, entityInput = inv.entity.startsWith("$") ? inv.entity.slice(1) : null;const entityName=entityInput?uc.inputs[entityInput].entity:inv.entity;const recordId=entityInput?input[entityInput]:input.id;const args={};for(const[k,v]of Object.entries(inv.arguments||{}))args[k]=typeof v==="string"&&v.startsWith("$")?input[v.slice(1)]:v;authorize(req,entityName,inv.operation,recordId?await store.get(entityName,recordId):args);result=await store.execute(entityName,inv.operation,{id:recordId,data:args,actor:requestActor(req)});results.push({step:index+1,title:step.title||inv.operation,result});} }
         saveData(); return send(res, 200, { useCase: name, outcome: uc.outcome, result, results });
@@ -167,7 +175,7 @@ export function createRoutes(ctx, designRoutes, { readBody = body } = {}) {
       if (parts[0] === "data") {
         const entity = entityFromPath(parts[1]), id = parts[2];
         if (!entity) return send(res, 404, { error: "Unknown entity" });
-        if (req.method === "GET" && !id) { authorize(req, entity, "list"); const rows=await store.list(entity,Object.fromEntries(url.searchParams));return send(res,200,rows[0]?._labels?rows:await Promise.all(rows.map(async row=>({...row,_labels:await store.resolveLabels(entity,row)})))); }
+        if (req.method === "GET" && !id) { authorize(req, entity, "list"); const rows=await store.list(entity,listFilters(entity,url));return send(res,200,rows[0]?._labels?rows:await Promise.all(rows.map(async row=>({...row,_labels:await store.resolveLabels(entity,row)})))); }
         if (req.method === "GET" && id) { const record=await store.get(entity,decodeURIComponent(id));authorize(req,entity,"get",record);return send(res,record?200:404,record?{...record,_labels:await store.resolveLabels(entity,record)}:{error:"Not found"}); }
         if (req.method === "POST" && !id) { const data=await readBody(req);authorize(req,entity,"create",data);const value=await store.execute(entity,"create",{data,actor:requestActor(req)});saveData();return send(res,201,value); }
         if (req.method === "PATCH" && id) {

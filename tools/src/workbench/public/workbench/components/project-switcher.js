@@ -2,13 +2,13 @@
 // "Open folder…" / "New folder…". Uses the same picker endpoints as the standalone /picker page
 // (GET /picker/projects, POST /picker/open, /new?folder=), which are reachable from a resolved
 // project too. A browser can't choose an absolute folder path, so both actions take a typed path.
+import { escapeHtml } from "../services/dom.js";
 
 const button = document.getElementById("projectSwitcherBtn");
 const menu = document.getElementById("projectSwitcherMenu");
 
 const normalize = (p) => String(p || "").replace(/\\/g, "/").replace(/\/mde\.json$/, "").replace(/\/+$/, "").toLowerCase();
 const folderUrl = (p) => `/?folder=${encodeURIComponent(String(p).replace(/\\/g, "/").replace(/\/mde\.json$/, ""))}`;
-const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function currentRoot() {
   return String(document.body.dataset.projectRoot || "");

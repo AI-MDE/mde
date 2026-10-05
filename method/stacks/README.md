@@ -17,7 +17,7 @@ A preset identifier alone is a starting selection. Resolved Specs govern subsequ
 - `cloudflare.yaml` — TypeScript-oriented Cloudflare deployment using Workers-compatible services.
 - `nest-carbon.yaml` — TypeScript, Node.js, NestJS, REST/JSON, PostgreSQL, React with IBM Carbon Design System.
 
-Each preset ends with `targets:`, the [Targets](../targets/README.md) in scope for an application on that stack. The application records them with its resolved stack and may drop what it does not use (for example `web-ui` for a service with no interface); the Strategy's step loop chooses from them.
+Each preset ends with `targets:`, the [Targets](../targets/README.md) in scope for an application on that stack. The application records them with its resolved stack and may drop what it does not use (for example `web-ui` for a service with no interface); each stage chooses from them.
 
 A stack may come with a UI profile, a short page the UI Targets defer to for component behavior and visual tokens: [Carbon](carbon-ui.md) for `ui: carbon`.
 

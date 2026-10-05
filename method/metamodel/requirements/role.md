@@ -17,6 +17,7 @@ One file per role, shared at the top level: `specs/requirements/roles/<role>.md`
 
 - Purpose
 - Responsibilities
+- Critical Success Factors: what the role must achieve to succeed, each with the measure that shows it, its target, and when it is in trouble ([role success factors](../../features/business-requirements/role-success-factors.md))
 - Permissions / Constraints
 - Related Capabilities
 - Related Use Cases

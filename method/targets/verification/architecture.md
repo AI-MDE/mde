@@ -19,6 +19,12 @@ title: Verification — architecture
 - Does the architecture reference the selected stack and keep its concerns separate?
 - Is each decision traceable to business needs, and is each technology choice resolved, supported, and consistent with it?
 
+### Diagrams  `[feature: architecture-diagrams]`
+
+- Does the architecture diagram show every layer and component the application has, and only those?
+- Does the interaction diagram show every layer of the architecture diagram, communicating as the code does (the same calls, requests, events, and order), including the paths that change the outcome?
+- Does each diagram live in the `diagrams/` folder of the section it depicts, and agree with the Specs it shows?
+
 ### Resolve selections into Specs  `[feature: architecture-resolve-selections-into-specs]`
 
 - Are the selections from `mde init` resolved into decisions, and are the Targets in scope recorded?

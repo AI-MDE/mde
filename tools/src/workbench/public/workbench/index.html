@@ -2,19 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <!-- Ported from the retired Python Workbench's src/templates/index.html (now
-       framework/workbench.old/src/templates/index.html), Jinja-templated ("{{ }}" / "{% %}")
-       in the original. Full template conversion is deferred (per instruction); this is the
-       minimum de-templating needed to load as static HTML. The multi-project "picker mode" the
-       original branched into here is instead its own separate page now (see
-       public/picker/index.html + src/routes/picker.ts) served only when no project resolves at
-       all — this shell always represents ONE already-resolved project, whichever one main.ts's
-       per-request resolution (registry.ts/request-project.ts) picked for this response; see
-       data-project-root below.
-       The real shell branch is kept, with its two Jinja loops (menus, nav_buttons) left as
-       empty/static containers since app.js populates #tree and the toolbar itself at runtime;
-       remaining {{ }} placeholders are replaced with plain static values. -->
-  <title>MDEX Workbench</title>
+  <!-- The Workbench shell for ONE resolved project (main.ts picks it per request; see
+       data-project-root below). app.js fills the menus, #tree, and the toolbar at runtime. When
+       no project resolves, the picker (public/picker/index.html) is served instead. -->
+  <title>MDE Workbench</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>
     // Apply the persisted theme preference before first paint, so there's no
@@ -42,12 +33,12 @@
   <header>
     <div class="header-left">
       <button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-expanded="true" title="Toggle navigation (Ctrl+B)">|||</button>
-      <svg class="app-logo" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="MDEX Workbench">
+      <svg class="app-logo" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="MDE Workbench">
         <rect width="32" height="32" rx="7" fill="#4f46e5"/>
         <path d="M7 23V9h3.2L16 17.2 21.8 9H25v14h-3.2v-8.4l-5.8 8.2-5.8-8.2V23z" fill="#fff"/>
       </svg>
       <div class="header-title-block">
-        <h1>MDEX Workbench</h1>
+        <h1>MDE Workbench</h1>
         <p></p>
       </div>
       <div class="project-switcher">
@@ -98,9 +89,7 @@
   <main>
     <aside class="left">
       <nav class="left-menu-toggle menu-toggle-group" aria-label="Workbench menus" role="tablist">
-        <!-- Populated from app.json's navigation config, not Jinja's `menus` loop — see this
-             Workbench's later reconciliation with the retired React/Carbon Workbench's
-             app.json-driven nav (NavTree.js's grammar). -->
+        <!-- Populated from workbench.json's navigation by app.js. -->
       </nav>
       <section id="leftWorkSection" class="left-dashboard-section" data-menu-scope="work" hidden>
         <button
@@ -146,7 +135,7 @@
         </div>
       </section>
       <section class="left-scroll-section">
-        <button id="annotationCountBtn" disabled class="annotation-tree-count" type="button" data-testid="annotation-count" title="Show all annotations">0 notes</button>
+        <button id="annotationCountBtn" disabled class="annotation-tree-count" type="button" data-testid="annotation-count" title="Show all annotations" data-annotations-ui>0 notes</button>
         <!-- nav_buttons (Jinja loop) dropped — same reasoning as the menus nav above. -->
         <div id="tree" class="tree"></div>
       </section>
@@ -207,7 +196,7 @@
           <nav id="docBreadcrumb" class="doc-breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
         <button id="docLiveBtn" type="button" class="doc-toolbar-icon-btn" title="Open the live version of this artifact" hidden>⚡ Live</button>
-        <button id="annotationMode" class="doc-toolbar-icon-btn annotation-bar-btn" type="button" data-testid="annotation-mode" title="Annotate">Annotate</button>
+        <button id="annotationMode" class="doc-toolbar-icon-btn annotation-bar-btn" type="button" data-testid="annotation-mode" title="Annotate" data-annotations-ui>Annotate</button>
         <button id="docEditToggle" type="button" class="doc-toolbar-icon-btn" title="Edit" hidden aria-label="Edit">✏️</button>
         <button id="docEditSave" type="button" class="doc-toolbar-text-btn doc-toolbar-text-btn-primary" hidden>Save</button>
         <button id="docEditCancel" type="button" class="doc-toolbar-text-btn" hidden>Cancel</button>
@@ -257,8 +246,7 @@
 
         <!-- This page's annotations (element-anchored notes on the current
              file only). The editor here is the SAME editor the old
-             Annotations tab had (same ids) -- moved, not duplicated.
-             Placed ABOVE the Review section per instruction. -->
+             Annotations tab had (same ids) -- moved, not duplicated. -->
         <section id="details-page-annotations-section" data-annotations-ui>
           <h3>Annotations on this page</h3>
           <div id="annotationSavedTo" class="annotation-saved-to" data-testid="annotation-saved-to" hidden></div>
@@ -339,7 +327,7 @@
       </div>
 
       <!-- System: server/runtime info (app name, persistence, current role, model
-           counts) -- notes.txt #3. Separate from Details (per-file metadata), which
+           counts). Separate from Details (per-file metadata), which
            it leaves untouched. -->
       <div id="right-pane-system" class="right-pane" data-right-pane="system" hidden>
         <section>
@@ -363,6 +351,7 @@
       <select id="reviewBaselineCommit" data-testid="review-baseline-commit"></select>
       <label for="reviewTargetCommit">Target commit</label>
       <select id="reviewTargetCommit" data-testid="review-target-commit"></select>
+      <p id="reviewPreview" class="review-preview" data-testid="review-preview" aria-live="polite"></p>
       <div class="review-create-actions">
         <button id="reviewCreateSubmit" type="button" data-testid="review-create-submit">Create</button>
         <button id="reviewCreateCancel" type="button">Cancel</button>
@@ -404,7 +393,6 @@
   </dialog>
 
   <script type="module" src="/components/project-switcher.js"></script>
-  <script src="/guide.js" defer></script>
   <script src="/app.js" defer></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // Real-browser tests for the Workbench UI (see playwright.config.js's own header for why these
 // exist alongside test/*.test.js). Each test boots its own server (test/browser/support.js) on an
 // isolated fixture and drives a real Chromium page against it.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { bootWorkbench, collectPageErrors } from "./support.js";
 
 test("the Workbench UI loads with no console errors and lists the fixture's own file", async ({ page }) => {

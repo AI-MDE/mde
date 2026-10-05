@@ -21,9 +21,9 @@ Each kind of diagram has its own definition, which says what it shows, who owns 
 - [Use-Case Diagram](requirements/use-case-diagram.md)
 - [Logical Data Model Diagram](requirements/logical-data-model-diagram.md)
 - [Physical Data Model Diagram](design/physical-data-model-diagram.md)
-- [Interaction Diagram](design/interaction-diagram.md)
+- [Interaction Diagram](architecture/interaction-diagram.md)
 - [State-Transition Diagram](requirements/state-transition-diagram.md)
 - [Use-Case Behavior Diagram](requirements/use-case-behavior-diagram.md)
 - [Navigation Diagram](design/navigation-diagram.md)
 
-Diagrams live under `docs/diagrams/`, not in `specs/`: they are views of Specs, and Specs stay the source of meaning. Each kind uses a text-based, version-controllable representation: a Mermaid fence in its Markdown page, or Graphviz DOT source rendered to SVG with `mde render-diagrams` where the kind says so (the data models and use-case behavior). Rendered SVGs are never edited by hand.
+A diagram lives with the section whose knowledge it shows, in that section's `diagrams/` folder, so it is read and reviewed with the Specs it depicts: `specs/requirements/diagrams/` (use cases and their behavior, the logical data model, the significant business lifecycles), `specs/architecture/diagrams/` (the architecture, and the interaction between its layers), `specs/design/diagrams/` (the physical data model, navigation, and every other state diagram). A diagram is a view: the concepts it depicts stay the source of meaning, and a disagreement is resolved in them. Each diagram is a page of its own, typed with its kind (`type: logical-data-model-diagram`): one diagram per page, never a page collecting several, so each is found, read, reviewed, and linked on its own. A diagram too large to read is split into several pages of the same kind, as its kind says (one per capability). Each kind uses a text-based, version-controllable representation: a Mermaid fence in its Markdown page, or Graphviz DOT source rendered to SVG with `mde render-diagrams` where the kind says so (use-case behavior). Rendered SVGs are never edited by hand.

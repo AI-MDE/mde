@@ -92,7 +92,9 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
     if (!link) continue;
     const target = resolveEntity(path.basename(link[2], ".md")) ?? resolveEntity(link[1]);
     if (!target || target === name) continue;
-    const rest = b.slice(b.indexOf(")") + 1).toLowerCase();
+    // The whole line but the link, without notes in parentheses: "Has one or more [Contact](…)
+    // records (one must be primary)" is a many-valued link, whatever the note says.
+    const rest = b.replace(link[0], " ").replace(/\([^)]*\)/g, " ").toLowerCase();
     // The target named in the plural ("requests" for LeaveRequest) also means many.
     const lastWord = target.replace(/([a-z])([A-Z])/g, "$1 $2").split(/\s+/).pop()!.toLowerCase();
     const many = /zero or more|one or more|\bmany\b|0\.\.\*|1\.\.\*|\*\)|collection|list of/.test(rest) || new RegExp(`\\b${lastWord}e?s\\b`).test(rest);
@@ -106,6 +108,12 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
   const key = Object.keys(attributes).find((a) => a.toLowerCase() === "id") ?? Object.keys(attributes).find((a) => attributes[a].type === "uuid");
   if (key) attributes[key].generated = true;
   else attributes.id = { type: "uuid", generated: true };
+  // A record's label: a naming attribute, else first and last name together, else the first
+  // required text attribute.
+  const attrNames = Object.keys(attributes);
+  const named = attrNames.find((a) => /^(name|title|label|full_?name|display_?name|code)$/i.test(a));
+  const first = attrNames.find((a) => /^first_?name$/i.test(a)), last = attrNames.find((a) => /^last_?name$/i.test(a));
+  const display = named ?? (first && last ? [first, last] : attrNames.find((a) => !attributes[a].generated && attributes[a].required && attributes[a].type === "string"));
 
   // States, the attribute that holds them, and transitions.
   const states = bullets(section(text, "States")).map(boldName).filter(Boolean) as string[];
@@ -168,6 +176,7 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
   }
 
   const def: EntityDefinition = { type: "entity", name, key: key ?? "id", attributes, operations, relationships: {}, rules: {}, transitions };
+  if (display) def.display = display;
   if (states.length) def.states = { initial: states[0], values: states };
   if (stateAttribute) def.stateAttribute = stateAttribute;
   if (Object.keys(authorization).length) def.authorization = authorization;

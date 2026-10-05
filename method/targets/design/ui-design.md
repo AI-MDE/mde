@@ -28,13 +28,20 @@ It governs: [Page](../../metamodel/design/page.md), [UI Catalog](../../metamodel
 |---|---|---|
 | Page | `specs/design/pages/<page>.md` | per page |
 | UI catalog | `specs/design/ui-catalog.md` | always |
-| Navigation diagram | `docs/diagrams/` | with the first pages |
+| Navigation diagram | `specs/design/diagrams/navigation.md` | with the first pages |
 
 ## Composed behavior
 
 ### Page baseline recommendations  `[feature: page-defaulting]`
 
 Understand the purpose, actors, inputs, actions and navigation before choosing patterns. Entity list/detail, parent-child, task, matching and dashboard pages are candidates, not a mandatory one-page-per-entity formula. Reuse existing pages and record the chosen baseline in Design.
+
+### Role success factors and dashboards  `[feature: role-success-factors]`
+
+- Each role with Critical Success Factors has a dashboard page ([Page](../../metamodel/design/page.md), Canvas `Dashboard`), its starting page after sign-in unless the Design says why not.
+- One panel per factor, in the role's order of importance: the measure's current value against its target, its status (on target, at risk, missed) shown by more than colour alone, and its trend over the measure's period when the business needs to see the direction.
+- Each panel leads to where the role acts: the records behind the measure (the list, filtered to those that put it at risk) and the factor's action. A panel the role can only look at is a report, not a dashboard panel.
+- A dashboard shows only that role's factors and the work waiting for it; it is not a catalogue of every count the data allows. Roles that share factors may share a dashboard.
 
 ### UI catalog  `[feature: ui-catalog]`
 

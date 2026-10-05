@@ -10,6 +10,12 @@ title: Verification — prototype
      HERE and nowhere else. targets/app\prototype.md holds the
      generation behavior; targets/audit/prototype.md holds the audit concerns. -->
 
+### Industry patterns  `[feature: industry-patterns]`
+
+- Was the catalog consulted for the domain, and is the pattern and variant used (or that none matched, or that it could not be reached) recorded in the Domain's `## Industry patterns`?
+- Is every concept taken from a pattern one the business needs, named in the business's own words?
+- Are the pattern's modeling questions that the requirements do not answer open Questions, each with a default?
+
 ### Prototype in four visuals  `[feature: prototype]`
 
 - Were the use-case and logical data model diagrams rendered from the current requirements, shown, and confirmed before data was written?

@@ -28,7 +28,7 @@ title: Verification — business-requirements
 
 ### Diagrams  `[feature: business-requirements-diagrams]`
 
-- **Diagrams:** Does every element in a diagram exist as a concept, and does every concept in scope appear? Is each SVG rendered from its current DOT source (`mde render-diagrams --check`)?
+- **Diagrams:** Does every element in a diagram exist as a concept, and does every concept in scope appear? Is each diagram its own page, typed with its kind, and readable (split by capability when it is not)? Is each SVG rendered from its current DOT source (`mde render-diagrams --check`)?
 
 ### Domain  `[feature: business-requirements-domain]`
 
@@ -97,3 +97,15 @@ title: Verification — business-requirements
 ### Governed values from specs  `[feature: governed-values-from-specs]`
 
 - **Governed values:** Does every categorical value used downstream resolve to one defined in the requirements?
+
+### Industry patterns  `[feature: industry-patterns]`
+
+- Was the catalog consulted for the domain, and is the pattern and variant used (or that none matched, or that it could not be reached) recorded in the Domain's `## Industry patterns`?
+- Is every concept taken from a pattern one the business needs, named in the business's own words?
+- Are the pattern's modeling questions that the requirements do not answer open Questions, each with a default?
+
+### Role success factors and dashboards  `[feature: role-success-factors]`
+
+- Does each role that owns outcomes state its Critical Success Factors, each with a measure defined from the model, a target, an at-risk threshold, and an action through a use case?
+- Does every entity, attribute, state, and event a measure names exist in the requirements?
+- Does each role with factors have a dashboard page with one panel per factor, showing value against target and status, and leading to the records behind it and the action?

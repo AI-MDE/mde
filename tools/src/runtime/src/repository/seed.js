@@ -41,17 +41,23 @@ function adapt(entity, record) {
 export function loadSeed(store, file) {
   const seed = JSON.parse(fs.readFileSync(file, "utf8"));
   const names = [...(store.entities?.keys?.() ?? [])];
-  const skipped = [];
+  const skipped = [], rejected = [];
   for (const [key, records] of Object.entries(seed)) {
     if (key === "$patch" || key.startsWith("_") || !Array.isArray(records)) continue;
     const name = entityFor(key, names);
     if (!name) { skipped.push(key); continue; }
     const entity = store.entities.get(name);
-    for (const record of records) store.create(name, adapt(entity, record));
+    // A record the model refuses (a required field missing, a bad reference) is skipped with a
+    // warning, so one bad record does not stop every entity's data from loading.
+    for (const record of records) {
+      try { store.create(name, adapt(entity, record)); }
+      catch (error) { rejected.push(`${name} ${record?.id ?? JSON.stringify(record).slice(0, 60)}: ${error.message}`); }
+    }
   }
   for (const [key, patches] of Object.entries(seed.$patch ?? {})) {
     const name = entityFor(key, names) ?? key;
     for (const patch of patches) store.update(name, patch.id, patch.data);
   }
+  if (rejected.length) console.warn(`[seed] skipped ${rejected.length} record${rejected.length === 1 ? "" : "s"} the model refuses (${file}):\n  ${rejected.slice(0, 20).join("\n  ")}${rejected.length > 20 ? ` \n  … and ${rejected.length - 20} more` : ""}`);
   if (skipped.length) console.warn(`[seed] skipped ${skipped.map((k) => `"${k}"`).join(", ")}: no entity of that name (${file})`);
 }

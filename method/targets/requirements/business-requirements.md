@@ -48,7 +48,7 @@ Open questions go to `work/current/questions.md`, not into the requirements. Bef
 
 Explore the [aspect catalog](../../metamodel/aspects.json) for every concept in scope; never wait to be asked. For the application, each entity, its attributes and relationships, its operations, and each use case, go through the catalog entries whose `appliesTo` includes that kind of object and decide, from the business need:
 
-- **Declare it** when the business needs it, with the options chosen, in the concept's `## Aspects` section (or the attribute table's `Aspects` column): an entity edited concurrently needs `versioning`; one whose changes need accountability needs `audit` (with `createdBy`, `updatedBy`, `history` as required); one that must not be physically deleted needs `softDelete`; a lifecycle needs `stateMachine`; a large collection needs `pagination` and `search`; an attribute that identifies a record to people is `display`; a business key is `unique`.
+- **Declare it** when the business needs it, with the options chosen, in the concept's `## Aspects` section (or the attribute table's `Aspects` column): an entity edited concurrently needs `versioning`; one whose changes need accountability needs `audit` (with `createdBy`, `updatedBy`, `history` as required); one that must not be physically deleted needs `softDelete`; a lifecycle needs `stateMachine`; a large collection needs `pagination` and `search`; children kept in an order the user sets (an order's line items) need `ordering`; an entity whose instances form a tree through a parent of the same kind needs `hierarchy`; instances users label freely to find them again need `tags`; an attribute that identifies a record to people is `display`; a business key is `unique`.
 - **Leave it out** when the business does not need it. Never declare an aspect to fill a checklist, or because the catalog has it.
 - **Ask** when the need is genuinely unclear (should approvals notify the requester; may employees be deleted, or only deactivated): add a question with the default assumed meanwhile ([Questions](../../metamodel/work/questions.md)).
 
@@ -73,7 +73,7 @@ A state change may produce a business event; it is not an event by itself. Selec
 
 ### Diagrams  `[feature: business-requirements-diagrams]`
 
-Diagrams are views; they never hold meaning the concepts lack. DOT is the source, rendered to SVG with `mde render-diagrams`; never edit an SVG by hand.
+Diagrams are views; they never hold meaning the concepts lack. Each diagram is its own page, typed with its kind; split one that grows unreadable into one page per capability, as its kind says. Where a kind is drawn in DOT, the DOT file is the source, rendered to SVG with `mde render-diagrams`; never edit an SVG by hand.
 
 - **Use-case diagram:** create it with the first use case; update it whenever a use case or role is added, renamed, removed, or changes actor.
 - **Use-case behavior diagram:** update it whenever the use case's steps, branches, or outcomes change.
@@ -139,6 +139,23 @@ Trigger, preconditions, flow, alternatives, objects, and outcome tell one causal
 ### Governed values from specs  `[feature: governed-values-from-specs]`
 
 Every categorical value (roles, statuses, enumerations, departments) is defined once in the requirements (entity attributes and states, roles, rules) and used from there by design, pages, and sample data; none is invented downstream.
+
+### Industry patterns  `[feature: industry-patterns]`
+
+- When eliciting the requirements of a new domain or capability, consult the catalog before proposing the model: read its `catalog.md`, then the pattern (or patterns) closest to the business (a field-service business is closest to the service-delivery and work-effort patterns; a rental business, to rental orchestration). Choose the variant the Goal needs: Simple for a focused application or a prototype, Standard for normal operation, Enterprise only when the business asks for its scale.
+- Take from the pattern what the business needs, and nothing because the pattern has it: its concepts and relationships the business confirms, its lifecycles and states, its baseline rules as candidate business rules, its roles. Each becomes the application's own concept, named in the business's words: a pattern informs the meaning, never the vocabulary (the business's "job" stays a Job, not the pattern's "Work Effort").
+- Use the pattern's modeling questions to find the policy the business has not stated, and add them to the Questions with the default the pattern suggests ([Questions](../../metamodel/work/questions.md)). Check the model against the pattern's anti-patterns.
+- Record what informed the model in the Domain's `## Industry patterns` section ([Domain](../../metamodel/requirements/domain.md)): each pattern and variant used, what was taken from it, and what was deliberately left out. When no pattern matches, say so there.
+- When the catalog cannot be reached (no network, no access), say so to the user, record it in the Domain, and elicit without it.
+
+### Role success factors and dashboards  `[feature: role-success-factors]`
+
+- For each role that owns outcomes (not one that only supplies information), elicit its Critical Success Factors in the role's `## Critical Success Factors` section ([Role](../../metamodel/requirements/role.md)): few (three to five), each stated as the outcome in the business's words.
+- Give each factor:
+  - **Measure:** the indicator that shows it, defined from the model: what is counted, summed, averaged, or timed, over which entity, in which states, and over what period (for example the share of urgent Service Requests assigned within 60 minutes of being raised, this week). Every entity, attribute, state, and event a measure names exists in the requirements; when it needs one that does not (the time a request was assigned), add it to the model, or the factor cannot be measured.
+  - **Target:** the value that means success, and the threshold at which the role is in trouble (for example 95%, at risk below 90%).
+  - **Action:** what the role does when the factor is at risk, and the use case it does it with (assign the waiting requests: Schedule and Assign Service Request). A factor the role cannot act on belongs to another role.
+- A factor whose target the business has not stated is an open question with the default assumed meanwhile ([Questions](../../metamodel/work/questions.md)).
 
 ## Validation checks
 

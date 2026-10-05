@@ -1,8 +1,7 @@
-// AI Assist panel + current-user popover — ported from the retired React/Carbon Workbench's
-// shell.js. A page-agnostic Q&A helper reachable from every page via the header's ✨ icon (a
-// floating drawer — this Workbench has no docked property-panel-tab concept to host it in),
-// plus the "Set user"/x-actor,x-role popover
-// every RBAC-gated request depends on (see api-client.js's currentUserRequestHeaders).
+// AI Assist panel + current-user popover. AI Assist is reachable from every page via the
+// header's ✨ icon, as a floating drawer or popped out into its own window; the "Set user"
+// popover sets the x-actor/x-role headers every role-checked request sends (see
+// api-client.js's currentUserRequestHeaders), and the development-only authorization bypass.
 //
 // setAssistContext({...}) is the one export other parts of the app (app.js's own loadFile, and
 // every extracted view module) call to say what's currently on screen, so an AI Assist question
@@ -10,7 +9,7 @@
 // (not just used internally) because app.js needs the SAME reference back — see its own
 // loadViewModules()/init() wiring, which threads it into every view module's init(deps) the
 // same way this module receives its own dependencies below.
-import { getJson, postJson } from "../services/api-client.js";
+import { getJson, postJson, projectApiUrl } from "../services/api-client.js";
 import { escapeHtml } from "../services/dom.js";
 import { loadCurrentUser, saveCurrentUser } from "../services/api-client.js";
 import { applyActivity, settleActivity, activityListHtml, toolCount } from "./ai-activity.js";
@@ -69,7 +68,31 @@ const assistModelLoads = {};
 // makes sense for its own prior session, so switching agents starts a fresh CLI session rather
 // than handing one agent's id to the other's binary.
 let assistSessionIds = { claude: null, codex: null };
-export function setAssistContext(context) { assistContext = context || {}; }
+// The AI Assist window: the panel popped out into its own browser window (index.html?assist=window),
+// showing only the panel. The main Workbench window and it talk over a BroadcastChannel scoped to
+// the project: the main window sends what is on screen as it changes; the conversation moves to
+// the popped-out window when it opens and back when it closes; a command link in a page is sent
+// to it when it is open.
+const isAssistWindow = new URLSearchParams(location.search).get("assist") === "window";
+const ASSIST_WINDOW_NAME = "mde-ai-assist";
+let assistChannel = null;
+let assistWindowOpen = false; // main window: a popped-out window is open for this project
+function channel() {
+  if (!assistChannel && typeof BroadcastChannel === "function") assistChannel = new BroadcastChannel(`mde-ai-assist:${document.body?.dataset.projectRoot || location.pathname}`);
+  return assistChannel;
+}
+const pageContext = () => ({ title: document.title, url: location.pathname + location.search, ...assistContext });
+const conversation = () => ({ history: assistHistory, sessionIds: assistSessionIds, mode: assistMode });
+function adoptConversation(state) {
+  if (!state) return;
+  assistHistory = Array.isArray(state.history) ? state.history : [];
+  assistSessionIds = state.sessionIds || { claude: null, codex: null };
+  if (state.mode === "designer" || state.mode === "user") assistMode = state.mode;
+}
+export function setAssistContext(context) {
+  assistContext = context || {};
+  if (!isAssistWindow && assistWindowOpen) channel()?.postMessage({ type: "context", context: pageContext() });
+}
 function assistMessageHtml(message, index) {
   const promptToggle = message.role === "assistant" && message.prompt
     ? `<button type="button" class="ai-assist-show-prompt" data-msg-index="${index}">Show prompt</button>
@@ -82,6 +105,21 @@ function assistMessageHtml(message, index) {
     ? `<details class="ai-assist-activity"><summary>Activity${steps ? ` · ${steps} tool call${steps === 1 ? "" : "s"}` : ""}</summary>${activityListHtml(message.activity, escapeHtml)}</details>`
     : "";
   return `<div class="ai-assist-msg ai-assist-msg-${message.role}">${demoBadge}${activity}${escapeHtml(message.text)}${meta}${promptToggle}</div>`;
+}
+// Token use under an answer: this answer's, and the conversation's so far (every answer's input and
+// output, as the CLIs report them; a resumed session's input includes the earlier turns again).
+const tokens = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}k` : String(n));
+function usageText(usage, history) {
+  if (!usage) return "";
+  const parts = [`${tokens(usage.input)} in${usage.cachedInput ? ` (${tokens(usage.cachedInput)} cached)` : ""}`, `${tokens(usage.output)} out`];
+  if (typeof usage.costUsd === "number") parts.push(`$${usage.costUsd.toFixed(usage.costUsd < 1 ? 3 : 2)}`);
+  const all = history.filter((m) => m.usage).map((m) => m.usage).concat(usage);
+  if (all.length > 1) {
+    const total = all.reduce((sum, u) => sum + u.input + u.output, 0);
+    const cost = all.some((u) => typeof u.costUsd === "number") ? all.reduce((sum, u) => sum + (u.costUsd || 0), 0) : null;
+    parts.push(`chat ${tokens(total)} tokens${cost != null ? `, $${cost.toFixed(cost < 1 ? 3 : 2)}` : ""}`);
+  }
+  return parts.join(" · ");
 }
 function assistElapsedSeconds() { return Math.max(0, Math.round((Date.now() - assistLive.startedAt) / 1000)); }
 function assistPendingInnerHtml() {
@@ -139,6 +177,9 @@ function assistPanelHtml() {
     <div class="ai-assist-head">
       <strong>AI Assist</strong>
       <button type="button" id="aiAssistNewChat" class="ai-assist-new-chat" title="Start a new conversation">New chat</button>
+      ${isAssistWindow
+        ? `<button type="button" id="aiAssistDock" class="ai-assist-new-chat" title="Move AI Assist back into the Workbench window">Dock</button>`
+        : `<button type="button" id="aiAssistPopOut" class="ai-assist-new-chat" title="Open AI Assist in its own window">Pop out ⧉</button>`}
       <button type="button" id="aiAssistClose" class="ai-assist-close" title="Close" aria-label="Close">×</button>
     </div>
     <div class="ai-assist-agent-row">
@@ -178,8 +219,15 @@ function wireAssistPanel(panel) {
   // on its outer #aiAssistPanel wrapper (which also now hosts the resize handle as a sibling of
   // this body), so Close has to reach for that ancestor by id rather than toggling `panel` itself.
   panel.querySelector("#aiAssistClose")?.addEventListener("click", () => {
+    if (isAssistWindow) { window.close(); return; } // closing hands the conversation back (pagehide)
     const outer = document.getElementById("aiAssistPanel");
     if (outer) outer.hidden = true;
+  });
+  panel.querySelector("#aiAssistPopOut")?.addEventListener("click", () => popOutAssist());
+  panel.querySelector("#aiAssistDock")?.addEventListener("click", () => {
+    if (assistPending) { window.alert("Wait for the current answer, or cancel it, before docking."); return; }
+    channel()?.postMessage({ type: "dock", state: conversation(), open: true });
+    window.close();
   });
   panel.querySelector("#aiAssistAgent")?.addEventListener("change", (event) => {
     assistAgent = event.target.value === "codex" ? "codex" : "claude";
@@ -249,13 +297,18 @@ function wireAssistPanel(panel) {
       if (assistPending && elapsed) elapsed.textContent = `${assistElapsedSeconds()}s`;
     }, 1000);
 
-    const page = { title: document.title, url: location.pathname + location.search, ...assistContext };
+    const page = isAssistWindow ? { ...assistContext } : pageContext();
     const sessionId = assistSessionIds[agent] || null;
-    const payload = { question, mode: assistMode, agent, model: model || undefined, page, history: assistHistory.slice(0, -1).slice(-10), sessionId };
+    // The payload travels in the URL (EventSource is GET only), and a server rejects a URL past its
+    // header limit (Node: 16 KB) before the request is ever handled, which the browser reports as a
+    // lost connection. So the history carries only what the server uses, each turn's role and text,
+    // capped, and none at all once the CLI session already holds the conversation.
+    const history = sessionId ? [] : assistHistory.slice(0, -1).slice(-6).map((m) => ({ role: m.role, text: String(m.text || "").slice(0, 1500) }));
+    const payload = { question, mode: assistMode, agent, model: model || undefined, page, history, sessionId };
     let settled = false;
-    const es = new EventSource(`/ai/ask-stream?payload=${encodeURIComponent(JSON.stringify(payload))}`);
+    const es = new EventSource(projectApiUrl(`/ai/ask-stream?payload=${encodeURIComponent(JSON.stringify(payload))}`));
     assistEventSource = es;
-    const metaFor = (result) => [result?.agent || agent, result?.model || model || "default model", `${assistElapsedSeconds()}s`].join(" · ");
+    const metaFor = (result) => [result?.agent || agent, result?.model || model || "default model", `${assistElapsedSeconds()}s`, usageText(result?.usage, assistHistory)].filter(Boolean).join(" · ");
 
     // Ends this request exactly once, whichever way it ends: answered, failed, or cancelled.
     const finish = ({ message, cancelled } = {}) => {
@@ -295,7 +348,7 @@ function wireAssistPanel(panel) {
       // result.answer as the displayed message — they should be identical, but the stream is
       // what was actually shown, so use it as the source of truth for what gets saved to history.
       const text = assistLive.partialText.trim() || result.answer;
-      finish({ message: { role: "assistant", text, prompt: result.prompt, demo: result.demo || false, activity: settleActivity(assistLive.activity), meta: result.demo ? "" : metaFor(result) } });
+      finish({ message: { role: "assistant", text, prompt: result.prompt, demo: result.demo || false, activity: settleActivity(assistLive.activity), meta: result.demo ? "" : metaFor(result), ...(result.usage ? { usage: result.usage } : {}) } });
     });
     es.addEventListener("error", (event) => {
       // EventSource's own "error" fires both for a real server-sent error event AND for a
@@ -343,12 +396,78 @@ function initAiAssistResizer(panel) {
     document.addEventListener("pointerup", onUp);
   });
 }
+// Main window: open (or focus) the popped-out window, handing it the conversation.
+function popOutAssist() {
+  if (assistPending) { window.alert("Wait for the current answer, or cancel it, before popping out."); return; }
+  const url = new URL(location.href);
+  url.search = "";
+  for (const [key, value] of new URLSearchParams(location.search)) if (key === "folder") url.searchParams.set(key, value);
+  url.searchParams.set("assist", "window");
+  // Opening by name finds an already open AI Assist window instead of opening a second one.
+  const win = window.open("", ASSIST_WINDOW_NAME, "popup,width=480,height=820");
+  if (!win) { window.alert("The browser blocked the pop-up window; allow pop-ups for the Workbench."); return; }
+  let blank = true;
+  try { blank = win.location.href === "about:blank"; } catch { /* another origin: treat as new */ }
+  if (blank) win.location.href = url.toString();
+  win.focus();
+  const panel = document.getElementById("aiAssistPanel");
+  if (panel) panel.hidden = true;
+}
+
+// The popped-out window: only the panel, filling the window.
+function initAssistWindow(panel, body) {
+  document.body.classList.add("assist-window");
+  document.title = "AI Assist";
+  const render = () => { body.innerHTML = assistPanelHtml(); wireAssistPanel(body); };
+  render();
+  panel.hidden = false;
+  const ch = channel();
+  if (!ch) return;
+  ch.addEventListener("message", (event) => {
+    const msg = event.data || {};
+    if (msg.type === "context") assistContext = msg.context || {};
+    else if (msg.type === "state") { adoptConversation(msg.state); assistContext = msg.context || assistContext; if (!assistPending) render(); }
+    else if (msg.type === "ping") ch.postMessage({ type: "here" });
+    else if (msg.type === "command") {
+      window.focus();
+      const input = document.getElementById("aiAssistInput");
+      if (!input || assistPending) return;
+      input.value = msg.text;
+      document.getElementById("aiAssistForm")?.requestSubmit();
+    }
+  });
+  ch.postMessage({ type: "hello" });
+  // Closing the window, however it closes, hands the conversation back to the main window.
+  window.addEventListener("pagehide", () => {
+    if (assistPending) assistFinish?.({ cancelled: true });
+    ch.postMessage({ type: "dock", state: conversation(), open: false });
+  });
+}
+
 export function initAiAssist() {
   const toggle = document.getElementById("aiAssistToggle");
   const panel = document.getElementById("aiAssistPanel");
   const body = document.getElementById("aiAssistBody");
-  if (!toggle || !panel || !body) return;
+  if (!panel || !body) return;
+  if (isAssistWindow) { initAssistWindow(panel, body); return; }
+  if (!toggle) return;
   initAiAssistResizer(panel);
+  const ch = channel();
+  ch?.addEventListener("message", (event) => {
+    const msg = event.data || {};
+    if (msg.type === "hello") {
+      // The popped-out window takes the conversation and what is on screen.
+      assistWindowOpen = true;
+      ch.postMessage({ type: "state", state: conversation(), context: pageContext() });
+      panel.hidden = true;
+    } else if (msg.type === "here") assistWindowOpen = true;
+    else if (msg.type === "dock") {
+      assistWindowOpen = false;
+      adoptConversation(msg.state);
+      if (msg.open) openPanel(); else if (!panel.hidden) { body.innerHTML = assistPanelHtml(); wireAssistPanel(body); }
+    }
+  });
+  ch?.postMessage({ type: "ping" }); // a window popped out before this page (re)loaded answers "here"
   const openPanel = () => {
     body.innerHTML = assistPanelHtml();
     wireAssistPanel(body);
@@ -356,6 +475,7 @@ export function initAiAssist() {
     document.getElementById("aiAssistInput")?.focus();
   };
   toggle.addEventListener("click", () => {
+    if (assistWindowOpen) { popOutAssist(); return; } // focuses the open AI Assist window
     if (!panel.hidden) { panel.hidden = true; return; }
     openPanel();
   });
@@ -366,6 +486,7 @@ export function initAiAssist() {
     if (!link) return;
     event.preventDefault();
     const command = link.dataset.aiCommand || "/release";
+    if (assistWindowOpen) { ch?.postMessage({ type: "command", text: command }); popOutAssist(); return; }
     if (panel.hidden) openPanel();
     const input = document.getElementById("aiAssistInput");
     if (!input) return;

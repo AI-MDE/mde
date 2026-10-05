@@ -2,7 +2,7 @@
 // pages (/pages/*, fields/panels/operations over one entity, wrapping runtime's own PageStore),
 // plus which saved page is an entity's default view. Extracted from routes.js's inline /layout
 // and /pages/* handlers.
-import { validLayout, ENTITY_VIEW_KINDS, pageFields, pagePanels } from "../../../runtime/meta-model.ts";
+import { validLayout, ENTITY_VIEW_KINDS, normalizeEntityView, pageFields, pagePanels } from "../../../runtime/meta-model.ts";
 
 interface Page { id: string; type: string; entity: string; name: string; view: string; fields?: unknown; panels?: unknown; layout?: { regions: unknown[] }; }
 interface PageStoreLike { pages: Page[]; save(page: Page): void; remove(id: string): boolean; }
@@ -40,6 +40,7 @@ export class PagesService {
   }
 
   setDefaultView(entitySegment: string, view: string) {
+    view = normalizeEntityView(view);
     const name = this.context.entityFromPath(entitySegment);
     if (!name) throw notFound("Unknown entity");
     if (!ENTITY_VIEW_KINDS.has(view)) throw badRequest("View must be one of: " + [...ENTITY_VIEW_KINDS].join(", "));
@@ -52,6 +53,7 @@ export class PagesService {
     const { entities, entityFromPath, pages } = this.context;
     const name = data.entity ? entityFromPath(data.entity) : undefined;
     if (!name) throw badRequest("Unknown entity");
+    if (data.view !== undefined) data.view = normalizeEntityView(data.view);
     if (!data.name?.trim()) throw badRequest("Page name is required");
     if (!ENTITY_VIEW_KINDS.has(data.view!)) throw badRequest("View must be one of: " + [...ENTITY_VIEW_KINDS].join(", "));
     if (pages.pages.some((p) => p.entity === name && p.name === data.name!.trim())) throw conflict("A page named " + data.name!.trim() + " already exists for " + name);
@@ -69,6 +71,7 @@ export class PagesService {
     if (!page) throw notFound("Page not found");
     const fields = pageFields(entities, page.entity, data.fields);
     const panels = pagePanels(entities, entityFromPath, data.panels);
+    if (data.view !== undefined) data.view = normalizeEntityView(data.view);
     if (data.view !== undefined && !ENTITY_VIEW_KINDS.has(data.view)) throw badRequest("View must be one of: " + [...ENTITY_VIEW_KINDS].join(", "));
     if (data.name !== undefined) {
       if (!data.name?.trim()) throw badRequest("Page name is required");

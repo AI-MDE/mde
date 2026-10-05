@@ -4,7 +4,7 @@
 // inside markdown-rendered content and is fragile to drive reliably; these tests instead seed
 // annotations through the real API (the same one the UI itself calls) and assert the DISPLAY side
 // — the count badge and list view — which is the part most likely to silently break.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { bootWorkbench, collectPageErrors, fileUrl } from "./support.js";
 
 async function createPageAnnotation(baseUrl, { destination = "", pagePath, note }) {

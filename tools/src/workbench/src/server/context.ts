@@ -237,8 +237,6 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   if (specs.architecture) configuredPaths.push(["specs > architecture", specs.architecture]);
   const missing = configuredPaths.filter(([, value]) => !value.includes("*") && !fs.existsSync(path.resolve(appConfigDir, value)));
   if (missing.length) warn(`workbench.json paths not found (not created yet, or a typo):\n${missing.map(([label, value]) => `    ${label}: ${value}`).join("\n")}`);
-//  if (!fs.existsSync(notesFile)) console.log(`Notes file not found yet (${notesFile}); it is created on the first note`);
-//  else console.log("Notes file found: " + notesFile);
 
   // Page-anchored annotations — a different concept from notes.jsonl's entity/use-case-targeted
   // notes (an element-anchored comment on a rendered page), so it gets its own sibling file. Both

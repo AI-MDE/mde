@@ -25,7 +25,7 @@ It governs: [Data Model](../../metamodel/design/data-model.md), the Storage View
 | Output | Where | When |
 |---|---|---|
 | Storage View | on each persisted entity (`## Storage View`) | per persisted entity |
-| Physical data model diagram | `docs/diagrams/pdm.dot`, rendered to SVG, drawn from the Storage Views | with the first Storage View |
+| Physical data model diagram | `specs/design/diagrams/pdm.md` (a Mermaid `erDiagram`; one page per capability when large), drawn from the Storage Views | with the first Storage View |
 
 ## Composed behavior
 

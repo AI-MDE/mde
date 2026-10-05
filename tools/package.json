@@ -1,6 +1,6 @@
 {
   "name": "@ai-mde/mde",
-  "version": "0.3.37",
+  "version": "0.3.62",
   "description": "MDE CLI, Workbench, Method, and runtime tooling",
   "type": "module",
   "bin": {
@@ -22,8 +22,11 @@
     "prepare": "npm run build",
     "start": "node bin/mde.mjs workbench",
     "dev": "node src/cli/index.mjs workbench",
+    "start:watch": "node --watch --watch-preserve-output bin/mde.mjs workbench",
     "test": "node --env-file-if-exists=../../app/specs/.env --test src/workbench/test/*.test.js src/runtime/test/*.test.js",
     "test:browser": "playwright test --config src/workbench/playwright.config.js",
+    "test:coverage": "node scripts/coverage.mjs",
+    "test:method": "node scripts/method-acceptance.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -33,6 +36,7 @@
   "devDependencies": {
     "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.3",
+    "monocart-coverage-reports": "^2.13.0",
     "typescript": "^7.0.2"
   },
   "license": "MIT",

@@ -3,7 +3,7 @@
 // ES module dynamically imported rather than a classic-script global.
 
 export function escapeHtml(s) {
-  return String(s || "").replace(/[&<>"']/g, (ch) => ({
+  return String(s ?? "").replace(/[&<>"']/g, (ch) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;",
   }[ch]));
 }

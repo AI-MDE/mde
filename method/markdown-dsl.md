@@ -144,7 +144,7 @@ Recommended outline:
 - `(required)` marks the required minimum for that type.
 - Outline order is the recommended section order.
 
-Tools, including the shared [Markdown DSL library](../tools/src/markdown-dsl), must read grammars from these outlines rather than keep their own copy. To add or change a concept's sections, edit its meta-model outline.
+Tools, including the shared Markdown DSL library (the MDE tools' `src/markdown-dsl`), must read grammars from these outlines rather than keep their own copy. To add or change a concept's sections, edit its meta-model outline.
 
 ## Addressing
 

@@ -1,5 +1,4 @@
-// Roles editor (ported from the retired React/Carbon Workbench's roles.js) and Notes editor
-// (ported from that same Workbench's notes.js) — both small, self-contained in-app views (not
+// Roles editor and Notes editor — both small, self-contained in-app views (not
 // new HTML pages) reached via the tree's "roles:"/"notes:" pseudo-leaves rather than their own
 // nav entries. A note here is a request/review comment attached to a knowledge target (entity,
 // use case, architecture) — a different concept from this Workbench's own page-anchored
@@ -10,7 +9,6 @@ import { escapeHtml } from "../services/dom.js";
 import { setCurrentPath } from "../services/router.js";
 
 let hideAppHost = () => {};
-let persistCurrentView = () => {};
 let syncBrowserHistory = () => {};
 let renderBreadcrumb = () => {};
 let clearTracePanel = () => {};
@@ -20,7 +18,7 @@ let setDocTabState = () => {};
 let loadFile = () => {};
 
 export function init(deps) {
-  ({ hideAppHost, persistCurrentView, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, applyNavSelection, setDocTabState, loadFile } = deps);
+  ({ hideAppHost, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, applyNavSelection, setDocTabState, loadFile } = deps);
 }
 
 async function loadRolesView(options = {}) {
@@ -28,7 +26,6 @@ async function loadRolesView(options = {}) {
   hideAppHost();
   const path = "roles:";
   const view = setCurrentPath(path);
-  persistCurrentView(path);
   syncBrowserHistory(path, historyMode);
   document.getElementById("docTitle").textContent = "Roles";
   renderBreadcrumb("");
@@ -87,7 +84,6 @@ async function loadNotesView(options = {}) {
   hideAppHost();
   const path = "notes:";
   const view = setCurrentPath(path);
-  persistCurrentView(path);
   syncBrowserHistory(path, historyMode);
   document.getElementById("docTitle").textContent = "Notes";
   renderBreadcrumb("");

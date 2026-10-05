@@ -36,4 +36,4 @@ When the application is organized by capability, `specs/design/capabilities/<cap
 - [API Contract](api-contract.md)
 - [Integration](integration.md)
 - [Data Model](data-model.md)
-- Diagrams: [Interaction](interaction-diagram.md), [Navigation](navigation-diagram.md), [Physical Data Model](physical-data-model-diagram.md)
+- Diagrams: [Navigation](navigation-diagram.md), [Physical Data Model](physical-data-model-diagram.md)

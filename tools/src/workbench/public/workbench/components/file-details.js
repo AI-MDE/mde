@@ -111,9 +111,14 @@ function _rescueDetailsPersistentNodes() {
 // DOM at all once a newer call has superseded it.
 let _detailsRenderToken = 0;
 
+// A view's own path (an entity's Live data, a use case's run, Roles, Notes, a named view, the App
+// view) is not a file: there are no file details to fetch for it.
+const VIEW_PATH = /^(entity-data|use-case-run|roles|notes):|^__.+__$|^app$/;
+
 async function loadFileDetails(path, options = {}) {
   const panel = document.getElementById("detailsPanel");
   if (!panel) return;
+  if (path && VIEW_PATH.test(path)) path = "";
   if (!options.force && path && path === _detailsLoadedForPath) return;
   const token = ++_detailsRenderToken;
   if (!path) {
@@ -226,7 +231,7 @@ async function loadFileDetails(path, options = {}) {
   const hasTrace = path.toLowerCase().endsWith(".md") || path.toLowerCase().endsWith(".markdown");
   if (hasTrace) _renderFileTrace(path, document.getElementById("detailsDerivesFrom"));
 
-  // Annotations ABOVE Review, per instruction -- append order below is the
+  // Annotations ABOVE Review -- append order below is the
   // resulting DOM/visual order.
   const reviewSlot = document.getElementById("detailsReviewSlot");
   const pageReviewEl = document.getElementById("pageReview");

@@ -34,6 +34,7 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 
 - [🏗️ Architecture](architecture/README.md) — A durable engineering decision or constraint affecting multiple features, components, or future changes.
 - [🏗️ Architecture Diagram](architecture/architecture-diagram.md) — The system's components or layers and the dependencies between them.
+- [🔄 Interaction Diagram](architecture/interaction-diagram.md) — How the architecture's layers and components communicate, in order, for the main request path and each key scenario.
 
 ## [Design](design/README.md)
 
@@ -43,7 +44,6 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 - [🔌 API Contract](design/api-contract.md) — A design contract defining a system operation exposed to consumers.
 - [🔗 Integration](design/integration.md) — A design concept defining interaction with an external system.
 - [🗄️ Data Model](design/data-model.md) — The physical realization of business entities and relationships in the selected persistence technology.
-- [🔄 Interaction Diagram](design/interaction-diagram.md) — The sequence or flow of a key use-case scenario across the relevant system boundaries.
 - [🗄️ Physical Data Model Diagram](design/physical-data-model-diagram.md) — The persisted representation of the business entities in the selected persistence technology.
 - [🗺️ Navigation Diagram](design/navigation-diagram.md) — The page-to-page map of the user interface, from entry points to the pages they lead to.
 

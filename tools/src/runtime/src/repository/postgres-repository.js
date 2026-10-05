@@ -141,7 +141,7 @@ export class PostgresStore extends MemoryStore {
       if (!target) return { column: null };
       const alias = nextAlias();
       joins.push(`LEFT JOIN ${this.#table(spec.entity)} ${alias} ON ${fromAlias}.${quoteIdentifier(snakeCase(field))} = ${alias}.${this.#keyColumn(target)}`);
-      const targetDisplayField = target.display || "name";
+      const targetDisplayField = [].concat(target.display || "name")[0];
       const targetDisplaySpec = target.attributes[targetDisplayField];
       if (targetDisplaySpec?.type === "reference") {
         const deeper = chainFor(alias, target, targetDisplayField, depth + 1);
@@ -179,7 +179,7 @@ export class PostgresStore extends MemoryStore {
 
   async businessLabel(entityName, record, client = this.pool, depth = 0) {
     const entity = this.#entity(entityName);
-    const field = entity.display || "name", spec = entity.attributes[field], value = record?.[field];
+    const field = [].concat(entity.display || "name")[0], spec = entity.attributes[field], value = record?.[field];
     if (spec?.type === "reference" && value) {
       if (depth >= MAX_LABEL_DEPTH) return "Unknown";
       const target = await this.get(spec.entity, value, client);

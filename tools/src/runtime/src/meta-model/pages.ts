@@ -1,6 +1,7 @@
 import type { EntityMap, PageDefinition } from "../../model-types.ts";
 import fs from "node:fs";
 import path from "node:path";
+import { normalizeEntityView } from "./layout.ts";
 
 export function pageSlug(name) { return String(name).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "page"; }
 
@@ -57,6 +58,8 @@ export class PageStore {
       for (const file of fs.readdirSync(directory).filter(f => f.endsWith(".json")).sort()) {
         const artifact = JSON.parse(fs.readFileSync(path.join(directory, file), "utf8"));
         if (artifact.type !== "page" || !artifact.id || !artifact.entity || !artifact.name || !artifact.view) throw new Error("Invalid page artifact: " + path.join(directory, file));
+        artifact.view = normalizeEntityView(artifact.view);
+        if (artifact.layout?.displayStyle) artifact.layout.displayStyle = normalizeEntityView(artifact.layout.displayStyle);
         if (ids.has(artifact.id)) throw new Error("Duplicate page id: " + artifact.id);
         ids.add(artifact.id);
         this.sourceFiles.set(artifact.id, path.join(directory, file));
@@ -95,7 +98,7 @@ export class PageStore {
     const architecture = this.getArchitecture();
     const rootEntity = this.entities.get(page.entity);
     const visibleFields = entityName => Object.entries(this.entities.get(entityName)?.attributes || {}).filter(([, spec]) => !(architecture.constraints?.hideGeneratedKeys && spec.generated)).map(([name]) => name);
-    const panels = (page.panels?.length ? page.panels : (page.view === "split" ? [{ id: "list", label: "List", kind: "list", entity: page.entity, fields: visibleFields(page.entity) }, { id: "detail", label: "Detail", kind: "detail", entity: page.entity, fields: visibleFields(page.entity) }] : [{ id: page.view, label: page.view === "grid" ? "Grid" : "List", kind: page.view, entity: page.entity, fields: visibleFields(page.entity) }])).map(panel => ({ ...panel, kind: panel.kind || (panel.id === "list" ? "list" : panel.id === "detail" ? "detail" : panel.id.startsWith("relation:") ? "related-list" : "panel") }));
+    const panels = (page.panels?.length ? page.panels : (page.view === "profile" ? [{ id: "list", label: "List", kind: "list", entity: page.entity, fields: visibleFields(page.entity) }, { id: "detail", label: "Detail", kind: "detail", entity: page.entity, fields: visibleFields(page.entity) }] : [{ id: page.view, label: page.view === "grid" ? "Grid" : "List", kind: page.view, entity: page.entity, fields: visibleFields(page.entity) }])).map(panel => ({ ...panel, kind: panel.kind || (panel.id === "list" ? "list" : panel.id === "detail" ? "detail" : panel.id.startsWith("relation:") ? "related-list" : "panel") }));
     for (const [key, child] of Object.entries(rootEntity.relationships || {})) if (!panels.some(panel => panel.id === "relation:" + key)) panels.push({ id: "relation:" + key, label: child.label || key, kind: "related-list", entity: child.entity, relationship: key, fields: visibleFields(child.entity).filter(field => field !== child.foreignKey) });
     const entityNames = [...new Set<string>(panels.map(panel => panel.entity))], fieldDefinitions = {}, operations = [];
     for (const entityName of entityNames) {

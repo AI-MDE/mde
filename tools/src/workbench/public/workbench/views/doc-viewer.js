@@ -1,6 +1,6 @@
 // Document panel — extracted from app.js: loadFile() rendering into #doc, the breadcrumb, the
 // in-place markdown editor, [Live]/Definition toggle, file history, in-doc link binding, the
-// table of contents, the {{agent:panel}} launcher, and the (currently uncalled) rule-category list.
+// and the table of contents.
 
 import { getJson, putJson, postJson } from "../services/api-client.js";
 import { escapeHtml } from "../services/dom.js";
@@ -8,9 +8,7 @@ import { getCurrentPath, setCurrentPath } from "../services/router.js";
 
 let loadRolesView = async () => {};
 let loadNotesView = async () => {};
-let closeGuidePanel = () => {};
 let setSystemTabRecord = () => {};
-let persistCurrentView = () => {};
 let syncBrowserHistory = () => {};
 let hideAppHost = () => {};
 let setAssistContext = () => {};
@@ -26,43 +24,7 @@ let loadEntityDataView = async () => {};
 let loadUseCaseRunView = async () => {};
 
 export function init(deps) {
-  ({ loadRolesView, loadNotesView, closeGuidePanel, setSystemTabRecord, persistCurrentView, syncBrowserHistory, hideAppHost, setAssistContext, bindKnownObjectLinks, renderMermaid, renderPanelInventory, impactDetailForPath, renderImpactDiffPreview, loadFileDetails, applyNavSelection, normalizeNavPath, loadEntityDataView, loadUseCaseRunView } = deps);
-}
-
-// "Execute Here" agent launcher ({{agent:panel}} in views/work.md): the AI
-// agent is invoked only through its own CLI (claude/codex), never through
-// the Workbench's own /api/* surface — that surface exists for the
-// Workbench's browser frontend, not to mediate an agent run. Clicking
-// Launch makes exactly one POST to /api/agent/launch, whose entire job is
-// opening a real terminal window running the CLI; the Workbench takes no
-// further part once that window exists — no streamed output, no run status,
-// nothing to reconcile on reload, because the Workbench never has that
-// information to begin with. The panel only exists in the DOM while the
-// Work view's {{agent:panel}} block is the current page — this function is
-// a safe no-op when it isn't (elements simply absent).
-async function launchAgentPanel() {
-  const select = document.getElementById("agentPanelSelect");
-  const promptEl = document.getElementById("agentPanelPrompt");
-  const status = document.getElementById("agentPanelStatus");
-  const prompt = (promptEl?.value || "").trim();
-  if (!prompt) return;
-  if (status) { status.hidden = false; status.textContent = "Opening terminal…"; }
-  try {
-    await postJson("/api/agent/launch", { agent: select?.value || "claude", prompt });
-    if (status) status.textContent = "Opened in a new terminal window.";
-  } catch (err) {
-    if (status) status.textContent = `Failed to open terminal: ${err}`;
-  }
-}
-
-// {{agent:panel}} is re-injected fresh into #doc on every loadFile render (it
-// is server-rendered markup, not a persistent DOM node), so its Launch
-// button needs a click listener rebound each time — same pattern as
-// bindWorkbenchFileLinks/bindKnownObjectLinks for the same reason.
-function bindAgentPanel(root) {
-  const runBtn = root.querySelector("#agentPanelRun");
-  if (!runBtn) return;
-  runBtn.addEventListener("click", launchAgentPanel);
+  ({ loadRolesView, loadNotesView, setSystemTabRecord, syncBrowserHistory, hideAppHost, setAssistContext, bindKnownObjectLinks, renderMermaid, renderPanelInventory, impactDetailForPath, renderImpactDiffPreview, loadFileDetails, applyNavSelection, normalizeNavPath, loadEntityDataView, loadUseCaseRunView } = deps);
 }
 
 // Per-file traceability, computed live from the files themselves — no
@@ -141,13 +103,11 @@ async function loadFile(path, options = {}) {
   if (path === "roles:") { await loadRolesView(options); return; }
   if (path === "notes:") { await loadNotesView(options); return; }
 
-  closeGuidePanel();   // navigating away → no Guide panel shown
   setSystemTabRecord(null, null); // leaving entity data (if we were there) — System tab is record-scoped
   exitDocEdit({ discard: true }); // before the await below, not just via hideAppHost() after it
   const historyMode = options.historyMode || "push";
   const view = setCurrentPath(path);
   view.canReload = () => !_docEditState.editing;
-  persistCurrentView();
   syncBrowserHistory(getCurrentPath(), historyMode);
   let data;
   try {
@@ -212,7 +172,6 @@ async function loadFile(path, options = {}) {
   renderDocToc(doc);
   renderMermaid(doc);
   renderPanelInventory(doc, path);
-  bindAgentPanel(doc);
   const impactDiff = renderImpactDiffPreview(impactDetailForPath(path), { panel: true });
   if (impactDiff) doc.prepend(impactDiff);
   renderedDocument = { path, signature, node: doc.firstChild };
@@ -407,11 +366,47 @@ function bindMarkdownRelativeLinks(root, currentPath) {
     if (a.dataset.workbenchFile || a.dataset.objectId) return;
     const href = a.getAttribute("href") || "";
     if (!href || href.startsWith("#") || href.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(href)) return;
+    // "glossary.md#order": the file, then the heading in it.
+    const hash = href.indexOf("#");
+    const target = hash < 0 ? href : href.slice(0, hash);
+    const anchor = hash < 0 ? "" : href.slice(hash + 1);
     const baseDir = currentPath.includes("/") ? currentPath.slice(0, currentPath.lastIndexOf("/")) : "";
-    const resolved = normalizeNavPath(baseDir ? `${baseDir}/${href}` : href);
+    const resolved = resolveRelativePath(baseDir, target);
+    if (!resolved) return;
     a.dataset.workbenchFile = resolved;
-    a.addEventListener("click", (e) => { e.preventDefault(); loadFile(resolved); });
+    a.addEventListener("click", async (e) => {
+      e.preventDefault();
+      await loadFile(resolved);
+      if (anchor && getCurrentPath() === resolved) scrollToHeading(document.getElementById("doc"), anchor);
+    });
   });
+}
+
+// A link's target against the folder of the document it is in: "." and ".." resolved, %-escapes
+// decoded, so the path is the file's own (the tree selects it, the URL names it). "" when the link
+// climbs above the project.
+function resolveRelativePath(baseDir, href) {
+  let decoded = href;
+  try { decoded = decodeURIComponent(href); } catch { /* keep it as written */ }
+  const parts = [];
+  for (const segment of `${baseDir}/${decoded}`.replace(/\\/g, "/").split("/")) {
+    if (!segment || segment === ".") continue;
+    if (segment === "..") { if (!parts.length) return ""; parts.pop(); continue; }
+    parts.push(segment);
+  }
+  return normalizeNavPath(parts.join("/"));
+}
+
+// Scrolls to the element with that id, or the heading whose slug it is (the same rule as an
+// in-page link). Returns whether it found one.
+function scrollToHeading(root, id) {
+  if (!root || !id) return false;
+  let decoded = id;
+  try { decoded = decodeURIComponent(id); } catch { /* keep it as written */ }
+  const target = root.querySelector(`[id="${CSS.escape(decoded)}"], [name="${CSS.escape(decoded)}"]`)
+    || [...root.querySelectorAll("h1,h2,h3,h4,h5,h6")].find((h) => _headingSlug(h.textContent) === decoded.toLowerCase());
+  if (target) target.scrollIntoView({ block: "start" });
+  return Boolean(target);
 }
 
 // In-page anchor links (TOC → section, "↑ Contents" → top) in rendered markdown.
@@ -482,83 +477,8 @@ function renderDocToc(doc) {
 function bindAnchorLinks(root) {
   root.querySelectorAll('a[href^="#"]').forEach((a) => {
     a.addEventListener("click", (e) => {
-      const id = decodeURIComponent(a.getAttribute("href").slice(1));
-      if (!id) return;
-      // match an explicit id, or a heading whose GitHub-style slug matches.
-      let target = root.querySelector(`#${CSS.escape(id)}, [id="${id}"], [name="${id}"]`);
-      if (!target) {
-        target = [...root.querySelectorAll("h1,h2,h3,h4")].find(
-          (h) => h.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") === id
-        );
-      }
-      if (target) {
-        e.preventDefault();
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    });
-  });
-}
-
-// Quick-access "View" card: running app, built prototypes, docs — each shown
-// only when available. App/docs URLs are detected server-side (/api/dashboard
-// .views); prototypes come from /api/prototypes.
-
-function prettyCategory(slug) {
-  // governance → Governance
-  // optional-rules → Optional Rules
-  // reverse-engineering → Reverse Engineering
-  return String(slug || "")
-    .split(/[-_]/)
-    .map((w) => w ? w[0].toUpperCase() + w.slice(1) : w)
-    .join(" ");
-}
-
-async function loadRuleCategory(category) {
-  exitDocEdit({ discard: true });
-  setCurrentPath(null);
-  document.getElementById("docTitle").textContent = `Rules · ${prettyCategory(category)}`;
-  renderBreadcrumb(`.mde/method/rules/${category}/`);
-
-  const doc = document.getElementById("doc");
-  doc.innerHTML = `<p class="empty-state">Loading ${escapeHtml(prettyCategory(category))} rules…</p>`;
-
-  let byCat;
-  try {
-    byCat = await getJson("/api/method/rules");
-  } catch (err) {
-    doc.innerHTML = `<p class="empty-state">Failed to load rules: ${escapeHtml(String(err))}</p>`;
-    return;
-  }
-
-  const rules = byCat[category] || [];
-  if (!rules.length) {
-    doc.innerHTML = `
-      <h2 class="category-heading">${escapeHtml(prettyCategory(category))} rules <span class="muted">(0)</span></h2>
-      <div class="empty-state">No rules in this category.</div>
-    `;
-    return;
-  }
-
-  const rows = rules.map((r) => `
-    <li class="rule-row">
-      <a href="#" class="rule-link" data-workbench-file="${escapeHtml(r.path)}">
-        <span class="rule-id">${escapeHtml(r.id)}</span>
-        <span class="rule-title">${escapeHtml(r.title)}</span>
-      </a>
-      <span class="rule-status ${escapeHtml((r.status || "").toLowerCase())}">${escapeHtml(r.status || "")}</span>
-    </li>
-  `).join("");
-
-  doc.innerHTML = `
-    <h2 class="category-heading">${escapeHtml(prettyCategory(category))} rules <span class="muted">(${rules.length})</span></h2>
-    <p class="category-note muted">Click any rule to read its source file (rendered markdown).</p>
-    <ul class="rule-list">${rows}</ul>
-  `;
-
-  doc.querySelectorAll("[data-workbench-file]").forEach((a) => {
-    a.addEventListener("click", (e) => {
-      e.preventDefault();
-      loadFile(a.dataset.workbenchFile);
+      // an explicit id, or a heading whose GitHub-style slug matches
+      if (scrollToHeading(root, a.getAttribute("href").slice(1))) e.preventDefault();
     });
   });
 }
@@ -581,4 +501,4 @@ function initDocToolbar() {
   });
 }
 
-export { loadFile, setDocTabState, clearTracePanel, renderBreadcrumb, exitDocEdit, bindWorkbenchFileLinks, loadRuleCategory, initDocToolbar };
+export { loadFile, setDocTabState, clearTracePanel, renderBreadcrumb, exitDocEdit, bindWorkbenchFileLinks, initDocToolbar };

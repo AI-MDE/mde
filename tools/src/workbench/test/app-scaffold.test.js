@@ -84,7 +84,7 @@ test("createApp: a minimal call (no stack/strategy/architecture/requirements/goa
   const result = createApp({ project: dir, frameworkDir: FRAMEWORK_DIR, gitOptions: { mode: "none" } });
   assert.equal(result.ok, true);
   assert.equal(result.name, path.basename(dir), "defaults the name to the folder's own name");
-  for (const relPath of ["mde.json", "bootstrap.md", "AGENTS.md", ".gitignore", "work/goal.md", "work/current/README.md", "work/current/status.md", "work/current/questions.md", "work/current/findings.md", "specs/README.md", "evidence/README.md"]) {
+  for (const relPath of ["mde.json", "bootstrap.md", "AGENTS.md", "CLAUDE.md", ".claude/commands/proceed.md", ".claude/commands/verify.md", ".gitignore", "work/goal.md", "work/current/README.md", "work/current/status.md", "work/current/questions.md", "work/current/findings.md", "specs/README.md", "evidence/README.md"]) {
     assert.ok(fs.existsSync(path.join(dir, relPath)), `expected ${relPath} to exist`);
   }
   for (const sub of ["work/current/notes", "work/current/reviews", "work/current/logs"]) {
@@ -216,4 +216,20 @@ test("createApp: gitOptions.commit false leaves everything created but uncommitt
   assert.throws(() => execFileSync("git", ["log"], { cwd: dir, stdio: "pipe" }), /does not have any commits yet/i);
   const status = execFileSync("git", ["status", "--porcelain"], { cwd: dir, encoding: "utf8" }).trim();
   assert.ok(status.length > 0, "created files remain uncommitted");
+});
+
+test("a project created inside another repository gets its own, not the enclosing one's history", () => {
+  const parent = makeScratchDir("enclosing-");
+  execFileSync("git", ["init", "-q", "-b", "main"], { cwd: parent });
+  execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: parent });
+  execFileSync("git", ["config", "user.name", "Test"], { cwd: parent });
+  const project = path.join(parent, "serviceProvider");
+  fs.mkdirSync(project);
+  const detected = detectGit(project);
+  assert.equal(detected.insideRepo, false, "not its own repository");
+  assert.equal(path.resolve(detected.enclosingRepo).toLowerCase(), path.resolve(parent).toLowerCase());
+
+  createApp({ project, frameworkDir: FRAMEWORK_DIR, gitOptions: { mode: "init", branch: "main", commit: false } });
+  assert.ok(fs.existsSync(path.join(project, ".git")), "git init ran in the project, though it sits inside another repository");
+  assert.equal(detectGit(project).insideRepo, true);
 });

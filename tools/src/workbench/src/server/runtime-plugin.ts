@@ -16,7 +16,7 @@ export async function createRuntimePlugin(core: CoreCtx) {
   const ctx = { ...core, ...model };
   try {
     const dispatchers = buildPluginDispatchers(ctx);
-    const files = new Files({ publicDirectory: path.join(workbenchRoot, "public", "workbench"), appTestFile: path.join(core.appConfigDir, "connectivity-test.html"), pages: model.pages, projectRoot: core.appConfigDir });
+    const files = new Files({ publicDirectory: path.join(workbenchRoot, "public", "workbench"), appTestFile: path.join(core.appConfigDir, "connectivity-test.html"), projectRoot: core.appConfigDir });
     const handleRequest = createRoutes(ctx, async (req: IncomingMessage, res: ServerResponse) => {
       const url = new URL(req.url!, "http://localhost");
       if (url.pathname === "/features") { send(res, 200, ctx.featureCatalog); return true; }

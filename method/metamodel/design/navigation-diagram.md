@@ -12,7 +12,7 @@ Shows the user interface as a map: entry points, primary pages, and the navigati
 
 ## Owner and location
 
-Design owns it. Place it in `docs/diagrams/navigation.md`, under `## Navigation`.
+Design owns it. Place it in `specs/design/diagrams/navigation.md`, under `## Navigation`.
 
 ## Content
 

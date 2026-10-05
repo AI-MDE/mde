@@ -13,9 +13,8 @@
 // Graph edges come from each document's own outgoing "links" — but a link means something
 // different depending on how the document is authored, and this scanner reads both kinds so
 // Graph works the same regardless:
-//  - Markdown documents: real in-document [text](path) links (mirroring the old reference
-//    Workbench's own concept_graph() in workbench.old/src/workbench/index.py, which scraped
-//    markdown_links between documents — never a parsed schema's structured fields).
+//  - Markdown documents: real in-document [text](path) links between documents, never a parsed
+//    schema's structured fields.
 //  - JSON documents: a JSON-authored entity has no prose to link FROM — its cross-references are
 //    its own `attributes`/`relationships` reference specs (`{"type":"reference","entity":"X"}`),
 //    naming a target by entity NAME, not path. This scanner records those as raw name references

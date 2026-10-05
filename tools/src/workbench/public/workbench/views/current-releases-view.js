@@ -6,7 +6,6 @@ import { escapeHtml, formatIsoDate as _formatIsoDate } from "../services/dom.js"
 import { getCurrentPath, setCurrentPath } from "../services/router.js";
 
 let hideAppHost = () => {};
-let persistCurrentView = () => {};
 let syncBrowserHistory = () => {};
 let renderBreadcrumb = () => {};
 let clearTracePanel = () => {};
@@ -17,7 +16,7 @@ let bindWorkbenchFileLinks = () => {};
 let vcsApiUrl = (suffix = "") => suffix;
 
 export function init(deps) {
-  ({ hideAppHost, persistCurrentView, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, setDocTabState, applyNavSelection, bindWorkbenchFileLinks, vcsApiUrl } = deps);
+  ({ hideAppHost, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, setDocTabState, applyNavSelection, bindWorkbenchFileLinks, vcsApiUrl } = deps);
 }
 
 // "Current" (Work tree): the project's uncommitted + not-yet-packaged
@@ -30,7 +29,6 @@ async function loadCurrentChangesView(options = {}) {
   const historyMode = options.historyMode || "push";
   hideAppHost();
   setCurrentPath("__current__");
-  persistCurrentView(getCurrentPath());
   syncBrowserHistory(getCurrentPath(), historyMode);
   document.getElementById("docTitle").textContent = "Current";
   renderBreadcrumb("");
@@ -91,7 +89,6 @@ async function loadReleasesView(options = {}) {
   const historyMode = options.historyMode || "push";
   hideAppHost();
   setCurrentPath("__releases__");
-  persistCurrentView(getCurrentPath());
   syncBrowserHistory(getCurrentPath(), historyMode);
   document.getElementById("docTitle").textContent = "Releases";
   renderBreadcrumb("");

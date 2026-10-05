@@ -35,7 +35,13 @@ function getTreeScrollContainer() {
   return document.querySelector(".left-scroll-section") || document.getElementById("tree");
 }
 
+// A viewport waiting to be restored (loadTree restores it on the next frame). A second loadTree
+// before that frame (the startup build arriving right after the first load) must keep it, not
+// capture the not-yet-restored 0 and save that over the stored position.
+let pendingViewport = null;
+
 function captureTreeViewport() {
+  if (pendingViewport) return pendingViewport;
   const container = getTreeScrollContainer();
   if (!container) return null;
   return {
@@ -92,7 +98,9 @@ function collectNodeIds(nodes, parentId) {
 
 async function loadTree() {
   const root = document.getElementById("tree");
-  const hasExistingTree = !!(root && root.children.length);
+  // The "Loading…" placeholder is not a tree: a second load arriving while the first is still
+  // fetching (the startup rebuild's notice) would capture its scroll of 0 and restore that last.
+  const hasExistingTree = !!(root && [...root.children].some((el) => !el.classList.contains("tree-loading")));
   // On a full browser refresh there is no live tree yet, so prefer the
   // stored viewport over the fresh 0,0 scroll position.
   const viewport = hasExistingTree
@@ -142,7 +150,10 @@ async function loadTree() {
   // Keep the selected file/plan visible after auto-refresh by expanding its
   // ancestor folders in the rebuilt tree.
   revealSelectedTreePath();
+  pendingViewport = viewport;
   requestAnimationFrame(() => {
+    if (pendingViewport !== viewport) return; // a later load restores its own
+    pendingViewport = null;
     restoreTreeViewport(viewport);
     saveTreeViewport(viewport);
   });
@@ -157,20 +168,6 @@ const EXPAND_KEY = "mde-workbench:tree-expanded";
 function expandKey() {
   const project = (document.body && document.body.dataset.projectRoot) || "";
   return `${EXPAND_KEY}:${project}:${getActiveMenu() || "default"}`;
-}
-
-function expandAll() {
-  const set = new Set();
-  document.querySelectorAll(".folder-toggle[data-node-id]").forEach(el => set.add(el.dataset.nodeId));
-  saveExpandedSet(set);
-  document.querySelectorAll(".folder-children").forEach(el => el.style.display = "");
-  document.querySelectorAll(".chevron").forEach(el => el.textContent = "▾");
-}
-
-function collapseAll() {
-  saveExpandedSet(new Set());
-  document.querySelectorAll(".folder-children").forEach(el => el.style.display = "none");
-  document.querySelectorAll(".chevron").forEach(el => el.textContent = "▸");
 }
 
 function loadExpandedSet() {
@@ -287,7 +284,16 @@ function applyNavSelection() {
       el.classList.add("selected");
     }
   });
+  // Whatever the user opened stays in sight: its folders open, wherever it was opened from (a deep
+  // link, a link in a document, back/forward). Not the landing page, which opens by itself: on a
+  // first visit every folder stays collapsed.
+  if (revealSuppressed) revealSuppressed = false;
+  else revealSelectedTreePath();
 }
+
+let revealSuppressed = false;
+// The next selection is not revealed (the landing page opening the tree's first file).
+function suppressNextReveal() { revealSuppressed = true; }
 
 function firstFilePathFromTree(nodes) {
   for (const node of nodes || []) {
@@ -374,14 +380,17 @@ function renderTreeNode(node, parentId) {
   // stripLeadingDotSlash (not normalizeNavPath alone, which leaves "./" as-is) so
   // "./specs/requirements" (as /api/tree reports node.path) and "specs/requirements" (as
   // workbench.json declares its "views" keys) compare equal.
-  const viewPath = node.path ? currentTreeViews[stripLeadingDotSlash(node.path)] : undefined;
+  // A folder without a view opens its own README.md, when it has one (the Evidence folder's
+  // README.md is its Evidence Package summary).
+  const readme = (node.files || []).find((f) => /(^|\/)readme\.md$/i.test(f.path || ""));
+  const viewPath = (node.path ? currentTreeViews[stripLeadingDotSlash(node.path)] : undefined) || readme?.path;
   header.addEventListener("click", () => {
     toggleCollapse();
     if (viewPath) loadFile(viewPath);
   });
   if (viewPath) {
     header.classList.add("folder-has-view");
-    header.title = `Click for the ${node.label} overview`;
+    header.title = readme && viewPath === readme.path ? `Click for ${node.label}'s README` : `Click for the ${node.label} overview`;
   }
 
   wrap.appendChild(header);
@@ -508,4 +517,4 @@ const REVIEW_STATUS_ICONS = {
 function getCurrentTree() { return currentTree; }
 function getCurrentDefaultFile() { return currentDefaultFile; }
 
-export { loadTree, applyNavSelection, updateTreeReviewIcons, normalizeNavPath, firstFilePathFromTree, getTreeScrollContainer, saveTreeViewport, expandAll, collapseAll, getCurrentTree, getCurrentDefaultFile };
+export { loadTree, applyNavSelection, suppressNextReveal, updateTreeReviewIcons, normalizeNavPath, firstFilePathFromTree, getTreeScrollContainer, saveTreeViewport, getCurrentTree, getCurrentDefaultFile };

@@ -83,7 +83,11 @@ export class LiveReloadService {
         if (!absPath || excluded.has(absPath) || skip?.(absPath)) return;
         onKnowledgeChange?.();
         if (absPath === appConfigPath) onAppConfigChange?.();
-        changed.add(path.relative(appConfigDir, absPath).split(path.sep).join("/"));
+        // A folder's own event (a file added or removed in it) still refreshes, but only files are
+        // listed as changed: a folder is not something to open.
+        let isFolder = false;
+        try { isFolder = fs.statSync(absPath, { throwIfNoEntry: false })?.isDirectory() ?? false; } catch { /* gone: a removed file */ }
+        if (!isFolder) changed.add(path.relative(appConfigDir, absPath).split(path.sep).join("/"));
       }
       const now = Date.now();
       if (!burstStarted) burstStarted = now;

@@ -10,7 +10,7 @@ Use this Strategy when the current Goal is to discover, demonstrate, or refine a
 
 ## How a prototype is made
 
-By default a prototype runs on the MDE runtime, in the Workbench, against JSON data, with no backend code and no SQL. It follows the [Prototype](../targets/app/prototype.md) Target, which this Strategy always applies, in four steps, each shown to the user and corrected before the next:
+By default a prototype runs on the MDE runtime, in the Workbench, against JSON data, with no backend code and no SQL. It follows the [Prototype](../targets/app/prototype.md) Target, which this Strategy always applies, in four steps, each shown to the user and corrected before the next. The steps are this Strategy's stages: Status names the step the work is in, and moving on from one is the user's approval, as for any stage:
 
 1. **Use cases and the logical data model**, as diagrams.
 2. **The data, with navigation**: the primary entities, each with a data profile and connected sample data the user browses, from a list to a record to its related records.
@@ -24,6 +24,23 @@ Everything behind the pages comes from the Specs and the JSON data; a correction
 Choosing a stack is optional during a prototype. Steps 1 to 3 do not depend on it; for step 4 the pages are written in the chosen stack's frontend technology and UI profile (for example React with Carbon), or as plain pages with a neutral style when none is chosen yet. With a stack chosen, the generated frontend can be carried into the build, its calls moved from the runtime's API to the real one.
 
 When the user chooses a full stack instead (for example to try the real technology), the prototype is built as the application itself; see [On a full stack](#on-a-full-stack).
+
+## Stages in a prototype
+
+A prototype takes the [stages](guided.md#stages) of the build, each named by its outcome; on the runtime, the runtime stands in for most of them:
+
+| Stage | On the runtime | On a full stack |
+|---|---|---|
+| Requirements | entities (with their Authorization), roles, use cases: step 1 | the same |
+| Architecture | minimal: the runtime and JSON data | minimal: languages and frameworks per tier, the database, how it runs |
+| Design | minimal: the four visuals (steps 1 and 3) | minimal: the page set and each entity's Storage View |
+| App skeleton and tooling | none: the Workbench hosts the prototype | generated, runnable with one command |
+| Backend | the runtime, and the seed data: step 2 | generated |
+| Frontend | the Workbench's Live view, or an AI-generated frontend calling the runtime's API: step 4 | generated |
+| Testing | none required; informal checks welcome | none required; the run before reporting |
+| Docs | optional | optional |
+
+Moving from one step to the next is the user's decision, as in every Strategy. Verification is delayed and optional: when a check is run and fails, fix it once and check again, then stop and report.
 
 ## Working light
 

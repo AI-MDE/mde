@@ -12,7 +12,7 @@ Shows the lifecycle of an [Entity](entity.md) or [Workflow](workflow.md) that ha
 
 ## Owner and location
 
-Requirements owns the business lifecycle. Place it in `docs/diagrams/state-<entity>.md`, one per entity or workflow. Reference it from Architecture or Design instead of keeping a duplicate copy there. Technical component lifecycles are separate and belong to Architecture or Design according to the concern they describe.
+Requirements owns the significant business lifecycles: the entities and workflows whose states the business reasons about (an order, a leave request, an approval). Place each in `specs/requirements/diagrams/state-<entity>.md`. Every other state diagram (a lifecycle that matters only to how the application works: a page, a job, a connection, a sync) belongs to Design, in `specs/design/diagrams/state-<name>.md`. Reference a diagram instead of keeping a copy of it in another section.
 
 ## Content
 

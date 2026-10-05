@@ -1,27 +1,8 @@
 // Rendered views over UI-catalog panel-inventory tables and single page specs (## Composition),
-// with page screenshots from /api/status/project — extracted from app.js. Called by
+// extracted from app.js. Called by
 // doc-viewer.js after a file renders into #doc.
 
-import { getJson, projectRawUrl } from "../services/api-client.js";
 import { escapeHtml } from "../services/dom.js";
-
-// Page name -> project-relative screenshot path (from projectStatus.ui.screenshots).
-// Fetched lazily by renderPanelInventory; read by the UI catalog page view (draw()).
-let _pageScreenshots = {};
-let _pageScreenshotsLoaded = false;
-
-// Screenshot HTML for a page (by name), or "" when none is available.
-function pageScreenshotHtml(pageName) {
-  const key = String(pageName || "").replace(/\.md$/, "").trim();
-  const rel = _pageScreenshots && _pageScreenshots[key];
-  if (!rel) return "";
-  const url = projectRawUrl(rel);
-  return `<figure class="pi-screenshot">
-    <a href="${url}" target="_blank" rel="noopener">
-      <img src="${url}" alt="Screenshot of ${escapeHtml(key)}" loading="lazy">
-    </a>
-  </figure>`;
-}
 
 // Panel inventory visualizer (Level 1): when a rendered doc contains a panel-inventory
 // table (one row per panel, with Page / Canvas / Panel / Kind / Source / Purpose / Services),
@@ -37,13 +18,6 @@ async function renderPanelInventory(doc, path) {
   const isPageSpecDoc = headings.includes("page id") && headings.includes("composition");
   const isPageSpec = /\/ui\/pages\/[^/]+\.md$/.test(p) || isPageSpecDoc;
   if (!isPageSpec && !/ui-catalog\.md$|ui-design-summary\.md$/.test(p)) return;
-  // Page screenshots live in the project status payload; fetch it once, lazily,
-  // on the first UI view that can actually show them.
-  if (!_pageScreenshotsLoaded) {
-    _pageScreenshotsLoaded = true;
-    const status = await getJson("/api/status/project").catch(() => null);
-    _pageScreenshots = (status && !status.indexing && status.ui?.screenshots) || {};
-  }
   // At a page spec: render just that one page. Use both the conventional path
   // and the template headings so moved/imported page specs still render.
   if (isPageSpec) { renderSinglePageSpec(doc, path); return; }
@@ -188,7 +162,6 @@ async function renderPanelInventory(doc, path) {
             ${pg.route ? `<span class="pi-sep">|</span><span class="pi-hd"><span class="pi-hd-k">Route:</span> <code>${escapeHtml(pg.route)}</code></span>` : ""}
             ${(pg.roles && pg.roles.length) ? `<span class="pi-sep">|</span><span class="pi-hd"><span class="pi-hd-k">Roles:</span> ${escapeHtml(pg.roles.join(", "))}</span>` : ""}
           </div>
-          ${pageScreenshotHtml(pg.page)}
           <div class="pi-panels">${rows || `<div class="pi-pageset-note">Page-set view — panel detail appears once the panel inventory is generated.${pg.capability ? ` Capability: <b>${escapeHtml(pg.capability)}</b>.` : ""}</div>`}</div>
         </div>`;
     };

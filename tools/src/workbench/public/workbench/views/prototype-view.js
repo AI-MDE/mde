@@ -5,7 +5,6 @@ import { escapeHtml } from "../services/dom.js";
 import { getCurrentPath, setCurrentPath } from "../services/router.js";
 
 let exitDocEdit = () => {};
-let persistCurrentView = () => {};
 let syncBrowserHistory = () => {};
 let renderBreadcrumb = () => {};
 let clearTracePanel = () => {};
@@ -13,7 +12,7 @@ let loadFileDetails = () => {};
 let applyNavSelection = () => {};
 
 export function init(deps) {
-  ({ exitDocEdit, persistCurrentView, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, applyNavSelection } = deps);
+  ({ exitDocEdit, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, applyNavSelection } = deps);
 }
 
 // ---- Prototype launcher --------------------------------------------------
@@ -22,7 +21,6 @@ async function loadPrototype(protoId, options = {}) {
   const historyMode = options.historyMode || "push";
   exitDocEdit({ discard: true });
   setCurrentPath(`prototype/${protoId}`);
-  persistCurrentView();
   syncBrowserHistory(getCurrentPath(), historyMode);
   document.getElementById("docTitle").textContent = protoId;
   renderBreadcrumb(`prototype/${protoId}/`);

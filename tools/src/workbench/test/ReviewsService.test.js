@@ -229,3 +229,46 @@ test("pageDiff() reports unavailable for a review with no baseline/target, and f
     assert.match(diff.reason, /added\/removed file/);
   } finally { repo.cleanup(); }
 });
+
+test("a review against the working tree sees uncommitted and new files, recomputed as the work goes on", () => {
+  const { repo, service } = setup("nested-app");
+  try {
+    repo.writeFile("specs/requirements/a.md", "# A\n\n## Goal\n\nBefore\n");
+    repo.writeFile("specs/requirements/b.md", "# B\n");
+    repo.commitAll("committed");
+    repo.writeFile("specs/requirements/a.md", "# A\n\n## Goal\n\nAfter\n"); // uncommitted change
+    repo.writeFile("specs/requirements/c.md", "# C\n");                     // new, untracked
+    const review = service.create({ title: "Work in progress", scope: ["requirements"], baselineCommit: "HEAD" });
+    assert.equal(review.targetCommit, "WORKTREE", "the working tree is the default target");
+    assert.equal(review.pages["specs/requirements/a.md"].changed, true);
+    assert.equal(review.pages["specs/requirements/b.md"].changed, false);
+    assert.equal(review.pages["specs/requirements/c.md"].changed, true);
+    assert.equal(service.list().reviews[0].changedCount, 2);
+    const diff = service.pageDiff(review.id, "specs/requirements/a.md");
+    assert.equal(diff.available, true);
+    assert.equal(diff.unchanged, false);
+
+    repo.writeFile("specs/requirements/b.md", "# B changed\n"); // later work shows without editing the review
+    assert.equal(service.get(review.id).pages["specs/requirements/b.md"].changed, true);
+    assert.equal(service.list().reviews[0].changedCount, 3);
+  } finally { repo.cleanup(); }
+});
+
+test("preview() counts the files a review would cover before it is created", () => {
+  const { repo, service } = setup();
+  try {
+    repo.writeFile("specs/requirements/a.md", "# A\n");
+    repo.writeFile("specs/requirements/b.md", "# B\n");
+    repo.writeFile("specs/design/p.md", "# P\n");
+    repo.commitAll("committed");
+    repo.writeFile("specs/requirements/a.md", "# A changed\n");
+    repo.writeFile("specs/design/p.md", "# P changed\n");
+    const p = service.preview({ baselineCommit: "HEAD", targetCommit: null, scope: "requirements" });
+    assert.equal(p.targetCommit, "WORKTREE");
+    assert.equal(p.changedCount, 2);
+    assert.equal(p.changedInScopeCount, 1);
+    assert.equal(p.pageCount, 2);
+    assert.deepEqual(p.changedInScope, ["specs/requirements/a.md"]);
+    assert.equal(service.list().reviews.length, 0, "nothing is created");
+  } finally { repo.cleanup(); }
+});

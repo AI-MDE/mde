@@ -12,7 +12,7 @@ The Physical Data Model (PDM) shows how the business entities are persisted in t
 
 ## Owner and location
 
-Design owns it. Author it in `docs/diagrams/pdm.dot`, render it to `pdm.svg`, and embed the SVG in `docs/diagrams/pdm.md`.
+Design owns it, in `specs/design/diagrams/pdm.md`. Split it as the [logical data model](../requirements/logical-data-model-diagram.md) is split, one page per capability (`pdm-<capability>.md`), when one diagram would be unreadable.
 
 ## Content
 
@@ -22,6 +22,6 @@ Design owns it. Author it in `docs/diagrams/pdm.dot`, render it to `pdm.svg`, an
 
 ## Representation
 
-Graphviz DOT source, rendered to SVG with `mde render-diagrams`. The DOT file is the source; never edit the SVG by hand.
+A Mermaid `erDiagram` in a Markdown fence: each table with its columns (`type name`), marked `PK`, `FK`, or `UK`, and a line for each foreign key with its cardinality.
 
 When to create and update it, and its checks, are in the [persistence-design](../../targets/design/persistence-design.md) Target.

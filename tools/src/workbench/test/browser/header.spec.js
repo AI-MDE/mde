@@ -1,6 +1,6 @@
 // Header: app icon, folder (project) switcher dropdown, review picker placed right before search,
 // and the user/role avatar.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { bootWorkbench, collectPageErrors } from "./support.js";
 
 test.describe("header", () => {

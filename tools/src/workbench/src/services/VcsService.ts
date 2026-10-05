@@ -1,10 +1,6 @@
 // VcsService: git status and "Create Pull Request Package" (/api/vcs/*) — bundles everything
 // since the LAST package — any commits made manually in between, plus whatever is still
-// uncommitted — into one reviewable unit. Ported
-// from the retired Python Workbench's routes/vcs.py (see framework/workbench.old/src/workbench/
-// routes/vcs.py for the original), never previously carried over to this Workbench, which left
-// GET /api/vcs/status and POST /api/vcs/commit 404ing for every app despite app.js's PR-package
-// UI (and prPackageState) calling them since app.js was written.
+// uncommitted — into one reviewable unit.
 //
 // No branch creation, no push, no GitHub API calls: packaging never leaves the current branch
 // and never touches the remote, so it is safe to use offline and never surprises the user with

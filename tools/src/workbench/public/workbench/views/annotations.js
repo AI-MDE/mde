@@ -15,7 +15,6 @@ import { escapeHtml } from "../services/dom.js";
 import { getCurrentPath, setCurrentPath } from "../services/router.js";
 
 let hideAppHost = () => {};
-let persistCurrentView = () => {};
 let syncBrowserHistory = () => {};
 let renderBreadcrumb = () => {};
 let clearTracePanel = () => {};
@@ -34,7 +33,7 @@ let getAppFrameContext = () => ({ appBaseUrl: null });
 
 export function init(deps) {
   ({
-    hideAppHost, persistCurrentView, syncBrowserHistory, renderBreadcrumb, clearTracePanel,
+    hideAppHost, syncBrowserHistory, renderBreadcrumb, clearTracePanel,
     loadFileDetails, setDocTabState, applyNavSelection, loadFile, loadHome, loadPrototype,
     projectApiUrl, normalizeNavPath, getReviewState, loadPageReviewIntoForm,
     updateTreeReviewIcons, getAppFrameContext,
@@ -92,10 +91,6 @@ export function annotationPagePath() {
   return pagePath;
 }
 
-function annotationCssEscape(value) {
-  return annotationCore.cssEscape(value);
-}
-
 let _annotationStatusClearTimer = null;
 
 function setAnnotationStatus(message, isError = false) {
@@ -144,20 +139,10 @@ async function postAnnotation(annotation) {
   await annotationApi.create(annotation);
 }
 
+// Only this annotation's changed fields are sent: an annotation someone else added or removed
+// meanwhile is left as it is.
 async function updateAnnotation(annotationId, patch) {
-  const nextAnnotations = annotationState.annotations.map((annotation) => {
-    if (!annotation || annotation.id !== annotationId) return annotation;
-    return {
-      ...annotation,
-      ...patch,
-      updatedAt: new Date().toISOString(),
-    };
-  });
-  await annotationApi.replaceDocument({
-    schemaVersion: 1,
-    app: "mde-workbench",
-    annotations: nextAnnotations,
-  });
+  await annotationApi.update(annotationId, patch);
 }
 
 async function deleteAnnotation(annotationId) {
@@ -186,14 +171,6 @@ function sortedAnnotations() {
     if (pageCompare) return pageCompare;
     return String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
   });
-}
-
-function annotationContextSummary(annotation) {
-  const target = annotation?.target || {};
-  const liveTarget = annotation?.pagePath === annotationPagePath()
-    ? resolveAnnotationTarget(target)
-    : null;
-  return annotationCore.contextSummary(target, liveTarget, document.querySelector("main"));
 }
 
 export function scheduleAnnotationsRender() {
@@ -242,12 +219,14 @@ export function renderAnnotationsForPage() {
     return;
   }
   document.querySelectorAll(".annotation-marker").forEach((marker) => marker.remove());
-  // The current page (annotationPagePath()) may have changed since this was
-  // last called — this fires on every page swap via the <main> mutation
-  // observer, so it is the right place to refresh the review form for the
-  // new page rather than leaving the previous page's status/note showing.
-  if (getReviewState().activeReview) loadPageReviewIntoForm();
-  setAnnotationStatus("");
+  // A new page: the review form shows that page's status/note. Only then: reloading it on every
+  // render would overwrite what the reviewer is typing. (The status line is not cleared here either:
+  // a render follows any change on the page, and a message must outlive it.)
+  const pagePath = annotationPagePath();
+  if (pagePath !== annotationState.renderedPagePath) {
+    annotationState.renderedPagePath = pagePath;
+    if (getReviewState().activeReview) loadPageReviewIntoForm();
+  }
   const onPage = annotationsForCurrentPage();
   const allAnnotations = sortedAnnotations();
   updateAnnotationCountBadge(allAnnotations.length);
@@ -290,7 +269,8 @@ export function renderAnnotationsForPage() {
 function updateAnnotationCountBadge(total) {
   const btn = document.getElementById("annotationCountBtn");
   if (!btn) return;
-  btn.textContent = `${total} note${total === 1 ? "" : "s"}`;
+  const text = `${total} note${total === 1 ? "" : "s"}`;
+  if (btn.textContent !== text) btn.textContent = text;
 }
 
 // "Annotations on this page" in the Details tab: this page's annotations,
@@ -300,7 +280,7 @@ function updateAnnotationCountBadge(total) {
 function renderDetailsPageAnnotations(onPage) {
   const list = document.getElementById("detailsPageAnnotationList");
   if (!list) return;
-  list.innerHTML = onPage.length
+  const html = onPage.length
     ? onPage.map((annotation) => {
         const id = escapeHtml(annotation.id || "");
         const isDone = Boolean(annotation.done);
@@ -317,6 +297,7 @@ function renderDetailsPageAnnotations(onPage) {
         </li>`;
       }).join("")
     : `<li class="annotation-empty">No annotations on this page.</li>`;
+  if (list.dataset.rendered !== html) { list.innerHTML = html; list.dataset.rendered = html; }
 }
 
 // Shared marker builder (used by both doc markers and app/iframe markers).
@@ -475,11 +456,12 @@ export function openAnnotationEditor(target, annotation = null) {
   if (meta) {
     const path = annotation?.pagePath || annotationPagePath() || "";
     meta.innerHTML = `<span class="annotation-meta-path">${escapeHtml(path || "dashboard")}</span>`
-      + `<span class="annotation-meta-target">target: ${escapeHtml(target?.strategy || "")} · ${escapeHtml(target?.tagName || "")}</span>`;
+      + `<span class="annotation-meta-target">${escapeHtml(target?.tag ? `<${target.tag}>` : "")}${target?.text ? ` “${escapeHtml(target.text.slice(0, 60))}”` : ""}</span>`;
   }
   annotationState.screenshot = annotation?.screenshot || null;
   renderAnnotationScreenshotPreview();
   syncAnnotationEditorActions();
+  setAnnotationStatus("");
 }
 
 function closeAnnotationEditor(options = {}) {
@@ -503,7 +485,7 @@ function closeAnnotationEditor(options = {}) {
 // /api/annotation-screenshot to become a loadable <img src>.
 function screenshotSrc(value) {
   if (!value) return "";
-  return value.startsWith("data:") ? value : `/api/annotation-screenshot?path=${encodeURIComponent(value)}`;
+  return value.startsWith("data:") ? value : projectApiUrl(`/api/annotation-screenshot?path=${encodeURIComponent(value)}`);
 }
 
 function renderAnnotationScreenshotPreview() {
@@ -585,11 +567,6 @@ function setAnnotationMode(enabled) {
   }
 }
 
-function findAnnotationEditNoteInput(annotationId) {
-  const item = document.querySelector(`[data-annotation-edit="${annotationId}"]`)?.closest("li");
-  return item?.querySelector("textarea") || null;
-}
-
 // "Annotations" full list view: every annotation across the whole project, in the main #doc
 // panel — reached by clicking the header Annotation Bar's count badge, or by direct navigation
 // to __annotations__.
@@ -597,7 +574,6 @@ export async function loadAnnotationsView(options = {}) {
   const historyMode = options.historyMode || "push";
   hideAppHost();
   setCurrentPath("__annotations__");
-  persistCurrentView(getCurrentPath());
   syncBrowserHistory(getCurrentPath(), historyMode);
   document.getElementById("docTitle").textContent = "Annotations";
   renderBreadcrumb("");
@@ -657,48 +633,6 @@ export async function initAnnotations() {
   document.getElementById("detailsPageAnnotationList")?.addEventListener("click", async (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const saveButton = target.closest("[data-annotation-save]");
-    if (saveButton) {
-      event.preventDefault();
-      event.stopPropagation();
-      const annotationId = saveButton.dataset.annotationSave;
-      const input = findAnnotationEditNoteInput(annotationId || "");
-      const note = input instanceof HTMLTextAreaElement ? input.value.trim() : "";
-      if (!annotationId) {
-        setAnnotationStatus("Cannot save annotation: missing annotation id.", true);
-        return;
-      }
-      if (!note) {
-        setAnnotationStatus("Enter a note before saving.", true);
-        input?.focus();
-        return;
-      }
-      saveButton.disabled = true;
-      setAnnotationStatus("Saving annotation...");
-      try {
-        await updateAnnotation(annotationId, { note });
-        annotationState.editing = null;
-        annotationState.editingAnnotationId = null;
-        await fetchAnnotations();
-        setAnnotationStatus("Annotation saved.");
-      } catch (err) {
-        console.error("[workbench] annotation inline save failed", err);
-        setAnnotationStatus(`Annotation save failed: ${String(err)}`, true);
-      } finally {
-        saveButton.disabled = false;
-      }
-      return;
-    }
-    const cancelButton = target.closest("[data-annotation-cancel]");
-    if (cancelButton) {
-      event.preventDefault();
-      event.stopPropagation();
-      annotationState.editing = null;
-      annotationState.editingAnnotationId = null;
-      annotationState.listRenderKey = "";
-      renderAnnotationsForPage();
-      return;
-    }
     const editButton = target.closest("[data-annotation-edit]");
     if (editButton) {
       event.preventDefault();

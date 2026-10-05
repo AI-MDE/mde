@@ -1,4 +1,4 @@
-// Right-panel System tab — corrected against wp's actual SystemTab.js: shows whatever entity
+// Right-panel System tab: shows whatever entity
 // DATA RECORD is currently selected (Show/Split/Profile view with an id) — its own system
 // fields (key, audit created/updated by/at, other Key/System/Audit-purposed attributes), change
 // history, and a Notes-to-designer widget for that entity. Nothing else (a document, a use-case

@@ -1,5 +1,3 @@
-const APP_JS_VERSION = "v11-review-worktree-untangled-2026-09-24";
-
 // Shared modules (services/api-client.js, services/dom.js, services/router.js) — real ES
 // modules loaded via dynamic import() since this file is a classic script (see those modules'
 // own header comments for why). Assigned once, awaited at the very top of init() before
@@ -24,7 +22,7 @@ async function loadSharedModules() {
 // it hands back) now live in services/plugins.js — the client-side counterpart to
 // server/plugins.ts's per-group Ctx contracts. loadComponentModules()/loadViewModules() build the
 // one `shell` object each plugin's contract reads from (this file's own callback functions —
-// persistCurrentView, loadHome, …, plain function declarations so they're hoisted/available
+// loadHome, syncBrowserHistory, …, plain function declarations so they're hoisted/available
 // regardless of call order) and write each plugin's returned bindings back onto this file's own
 // script-scope `let`s — same net effect as the inline code this replaced, just with each module's
 // dependency shape declared once, centrally, instead of spread across this function's body.
@@ -43,7 +41,7 @@ async function loadComponentModules() {
   ({ setAssistContext, initAiAssist, initCurrentUser, setSystemTabRecord, loadSystemInfo, initThemeToggle,
      initNavToggle, initPanelControls, bindKnownObjectLinks, renderMermaid, loadObject,
      impactStatusForPath, impactDetailForPath, impactChangeSummary, impactStatusLabel, renderImpactDiffPreview,
-     loadTree, applyNavSelection, updateTreeReviewIcons, normalizeNavPath, firstFilePathFromTree,
+     loadTree, applyNavSelection, suppressNextReveal, updateTreeReviewIcons, normalizeNavPath, firstFilePathFromTree,
      getTreeScrollContainer, saveTreeViewport, getCurrentTree, getCurrentDefaultFile, loadFileDetails,
      vcsApiUrl, refreshPrPackageSummary, showPrPackageDialog, initPrPackage, initSearch, applyUiModes } = shell);
 }
@@ -51,11 +49,10 @@ async function loadComponentModules() {
 async function loadViewModules() {
   const { loadViewPlugins } = await import("./services/plugins.js");
   const shell = {
-    setAssistContext, setSystemTabRecord, loadFileDetails, applyNavSelection, persistCurrentView, syncBrowserHistory, loadHome,
+    setAssistContext, setSystemTabRecord, loadFileDetails, applyNavSelection, syncBrowserHistory, loadHome,
     normalizeNavPath, updateTreeReviewIcons, bindKnownObjectLinks, renderMermaid, impactDetailForPath, renderImpactDiffPreview,
     showPrPackageDialog, vcsApiUrl, setRightTab,
     projectApiUrl: (p) => projectApiUrl(p),
-    closeGuidePanel: () => { _guidePanelOpen = false; _guideView = null; },
     getReviewState: () => reviewState, loadPageReviewIntoForm: (...a) => loadPageReviewIntoForm(...a),
     getAnnotationState: () => annotationState,
     // Lazy wrappers for bindings a later view plugin supplies (see plugins.js's header comment).
@@ -89,9 +86,7 @@ let impactDetailForPath = () => null;
 let impactChangeSummary = () => "";
 let impactStatusLabel = () => "";
 let renderImpactDiffPreview = () => null;
-const CURRENT_VIEW_KEY = "mde-workbench:current-view";
 const ACTIVE_MENU_KEY = "mde-workbench:active-menu";
-const MENU_VIEW_KEY_PREFIX = "mde-workbench:menu-view";
 // Theme toggle — extracted to components/theme.js. Dynamically imported and bound once in
 // init() (see loadComponentModules()).
 let initThemeToggle = () => {};
@@ -111,6 +106,7 @@ let _dashboardReloadPending = false;
 // loadComponentModules()).
 let loadTree = async () => {};
 let applyNavSelection = () => {};
+let suppressNextReveal = () => {};
 let updateTreeReviewIcons = () => {};
 let normalizeNavPath = (p) => p;
 let firstFilePathFromTree = () => "";
@@ -136,24 +132,6 @@ function setIndexStatus({ version = null, indexing = false, error = false } = {}
     if (error) text.textContent = "index error";
     else if (version !== null && version !== undefined) text.textContent = `v${version}`;
     else if (indexing) text.textContent = "indexing";
-  }
-}
-
-function persistCurrentView(path = router.getCurrentPath()) {
-  const normalized = normalizeNavPath(path);
-  try {
-    sessionStorage.setItem(currentViewStorageKey(), normalized);
-    sessionStorage.setItem(menuViewStorageKey(activeMenu), normalized);
-  } catch (_) {
-    // ignore storage failures
-  }
-}
-
-function clearStoredCurrentView() {
-  try {
-    sessionStorage.removeItem(currentViewStorageKey());
-  } catch (_) {
-    // ignore storage failures
   }
 }
 
@@ -200,14 +178,6 @@ function syncBrowserHistory(path = router.getCurrentPath(), mode = "push") {
   }
 }
 
-function loadStoredCurrentView() {
-  try {
-    return normalizeNavPath(sessionStorage.getItem(currentViewStorageKey()) || "");
-  } catch (_) {
-    return "";
-  }
-}
-
 function projectStorageScope() {
   const root = document.body ? (document.body.dataset.projectRoot || "") : "";
   return root || window.location.pathname || "default";
@@ -215,10 +185,6 @@ function projectStorageScope() {
 
 function activeMenuStorageKey() {
   return `${ACTIVE_MENU_KEY}:${projectStorageScope()}`;
-}
-
-function currentViewStorageKey() {
-  return `${CURRENT_VIEW_KEY}:${projectStorageScope()}`;
 }
 
 async function restoreOrReloadCurrentView(historyMode = "replace", { reloadDashboard = true } = {}) {
@@ -282,7 +248,7 @@ function _showChanges() {
     const badge = impacted ? `<span class="changes-impact-badge changes-impact-badge-${status}">${escapeHtml(impactStatusLabel(status))}</span>` : "";
     const summary = impactChangeSummary(detail);
     const change = summary ? `<span class="plan-impact-change">${escapeHtml(summary)}</span>` : "";
-    return `<li class="${cls}"><span class="changes-path">${escapeHtml(p)}</span>${badge}${change}</li>`;
+    return `<li class="${cls}"><a href="#" class="changes-path" data-path="${escapeHtml(p)}" title="Open ${escapeHtml(p)}">${escapeHtml(p)}</a>${badge}${change}</li>`;
   }).join("");
   section.hidden = false;
 }
@@ -340,23 +306,9 @@ function connectSSE() {
       if (paths.some((p) => /(^|\/)plans\/[^/]+\/status\.md$/.test(p))) {
         _dashboardReloadPending = true;
       }
-      // Re-render the OPEN guide panel when it's the onboarding or STATUS view (their
-      // plan/next may change) whenever goal.md, the live run-status file, or any plan
-      // status.md changes. The SETUP and RUN panels manage their own state — never
-      // clobber them (that yanked the user off the form / the live monitor).
-      if (paths.some((p) => /(^|\/)plans\/(goal\.md|goal-run-status\.json)$/.test(p) || /(^|\/)plans\/[^/]+\/status\.md$/.test(p))) {
-        if (_guidePanelOpen && (_guideView === "onboarding" || _guideView === "status")) openGuidePanel();
-      }
     } else if (d.type === "rebuilt") {
       setIndexStatus({ version: d.version, indexing: false });
       if (d.initial && !workbenchInitialized) {
-        return;
-      }
-      // A Guide sub-panel (onboarding / setup) owns #doc but is NOT a navPath — so
-      // restoreOrReloadCurrentView would yank the user back to their previous file.
-      // While a Guide panel is open, keep it rather than restoring.
-      if (_guidePanelOpen) {
-        _dashboardReloadPending = false;
         return;
       }
       // Reload the dashboard only when a status.md changed since the last
@@ -386,18 +338,8 @@ function connectSSE() {
 
 // el(): now provided by services/dom.js.
 
+// Switching menus opens the menu's first file (or Home for Knowledge).
 async function restoreMenuView(menuId, historyMode = "replace") {
-  _guidePanelOpen = false; _guideView = null;   // switching menu view → no Guide panel
-  const stored = loadStoredMenuView(menuId);
-  if (stored) {
-    router.setCurrentPath(stored);
-    try {
-      await reloadCurrentView({ historyMode });
-      return;
-    } catch (err) {
-      console.warn("[workbench] restoreMenuView: stored view failed", menuId, stored, err);
-    }
-  }
   const firstPath = menuId === "knowledge" ? "" : firstFilePathFromTree(getCurrentTree());
   if (firstPath) {
     await loadFile(firstPath, { historyMode });
@@ -438,11 +380,11 @@ async function loadHome(options = {}) {
   // falling back to the first file in the tree.
   const target = (activeMenu === "knowledge" && getCurrentDefaultFile()) || firstFilePathFromTree(getCurrentTree());
   if (target) {
+    suppressNextReveal(); // opened by itself, not by the user: its folders stay as they are
     await loadFile(target, { historyMode });
     return;
   }
   router.setCurrentPath(null);
-  persistCurrentView("");
   syncBrowserHistory("", historyMode);
   document.getElementById("docTitle").textContent = activeMenu === "mde-docs" ? "Docs" : "Walkthrough";
   renderBreadcrumb("");
@@ -572,6 +514,16 @@ async function reloadCurrentView(options = {}) {
     await loadPrototype(normalized.slice("prototype/".length), { historyMode });
     return;
   }
+  // A Live view (an entity's data, a use case's run) is not a file. A rebuild (any file changed,
+  // including the data file a save just wrote) leaves it as it is, so a form being filled in is
+  // never replaced; it is opened afresh only when nothing is on screen.
+  const live = /^(entity-data|use-case-run):(.+)$/.exec(router.getCurrentPath() || "");
+  if (live) {
+    if (document.getElementById("doc")?.children.length) return;
+    if (live[1] === "entity-data") await loadEntityDataView(live[2]);
+    else await loadUseCaseRunView(live[2]);
+    return;
+  }
   await loadFile(router.getCurrentPath(), { historyMode });
 }
 
@@ -689,6 +641,8 @@ let applyUiModes = async () => {};
     initNavToggle();
     initCurrentUser();
     initAiAssist();
+    // The popped-out AI Assist window (?assist=window) shows only the panel: no tree, views, or live reload.
+    if (new URLSearchParams(location.search).get("assist") === "window") return;
     initPanelControls();
     initWorkTreeFolders();
     initReviewPickerHeader();
@@ -739,15 +693,6 @@ let applyUiModes = async () => {};
       await loadLandingPage();
     }
     workbenchInitialized = true;
-    // If auto-pilot is running (a detached loop survives page refresh), land back on the
-    // run monitor rather than the dashboard — so refreshing doesn't "lose" the run view.
-    try {
-      const onDashboard = !normalizeNavPath(router.getCurrentPath());
-      if (onDashboard && !currentUrlViewPath()) {
-        const rs = await getJson("/api/setup/run-status");
-        if (rs && (rs.running || rs.now)) openRunPanel();
-      }
-    } catch { /* ignore */ }
     await checkVersion();
   } catch (err) {
     console.error("[workbench] init: FAILED", err);
@@ -766,6 +711,14 @@ let applyUiModes = async () => {};
 
   const dismissBtn = document.getElementById("changesDismiss");
   if (dismissBtn) dismissBtn.addEventListener("click", _clearChanges);
+
+  // A changed file opens when clicked: the list is the files changed while you watch, newest first.
+  document.getElementById("changesList")?.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest("a.changes-path[data-path]") : null;
+    if (!link) return;
+    event.preventDefault();
+    loadFile(link.dataset.path);
+  });
 
   initPrPackage();
 

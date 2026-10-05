@@ -14,6 +14,12 @@ title: Verification — ui-design
 
 - Does each page serve a real scoped outcome, with the required operations covered and omissions visible, and no unnecessary pages or duplicate interactions?
 
+### Role success factors and dashboards  `[feature: role-success-factors]`
+
+- Does each role that owns outcomes state its Critical Success Factors, each with a measure defined from the model, a target, an at-risk threshold, and an action through a use case?
+- Does every entity, attribute, state, and event a measure names exist in the requirements?
+- Does each role with factors have a dashboard page with one panel per factor, showing value against target and status, and leading to the records behind it and the action?
+
 ### UI catalog  `[feature: ui-catalog]`
 
 - Does the UI catalog list one row per panel, each matching a panel in its page's composition?

@@ -5,9 +5,8 @@ import path from "node:path";
 // inside an allowed root before it's touched, so "../../../etc/passwd"-style traversal from a
 // client-supplied `path` query param can't escape it.
 //
-// There can be more than one allowed root: the MDEX repository (framework docs, method, shared
-// views) AND the application's own folder, which need not live inside the repository (an app
-// kept in its own folder/repo next to it, e.g. C:\mde\sampleNest beside C:\mde\mdex).
+// There can be more than one allowed root: the MDE tools (docs, method, shared views) AND the
+// application's own folder, which need not live inside them (an app in its own folder/repo).
 
 type Roots = string | string[];
 

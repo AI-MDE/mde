@@ -12,7 +12,7 @@ Shows what happens inside one [Use Case](use-case.md): its steps in order, who a
 
 ## Owner and location
 
-Requirements owns it. Place it in `docs/diagrams/use-cases/<use-case>.dot`, rendered to `<use-case>.svg`, and embed the SVG in `docs/diagrams/use-cases/<use-case>.md`.
+Requirements owns it. Place it in `specs/requirements/diagrams/use-cases/<use-case>.dot`, rendered to `<use-case>.svg`, and embed the SVG in `specs/requirements/diagrams/use-cases/<use-case>.md`.
 
 ## Content
 

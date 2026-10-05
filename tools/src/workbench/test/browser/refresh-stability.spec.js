@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { bootWorkbench, fileUrl } from "./support.js";
 
 test("unchanged refresh preserves document and details nodes; changed content still renders", async ({ page }) => {

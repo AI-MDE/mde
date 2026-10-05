@@ -1,4 +1,4 @@
-// MDEX Start Wizard — the browser front-end for creating a new application when the Workbench
+// MDE Start Wizard — the browser front-end for creating a new application when the Workbench
 // is started against a folder with no mde.json (see routes/wizard.ts, which shares its actual
 // file-writing logic with `mde init`'s terminal prompts via framework/scripts/
 // app-scaffold.mjs). Vanilla JS, no build step, no framework — same convention as the rest of
@@ -214,10 +214,10 @@ function renderGitStep() {
     <div class="wiz-field">
       <div class="wiz-field-label">Repository</div>
       <div class="wiz-radio-list">
-        <label class="wiz-radio-row"><input type="radio" name="wizGitMode" value="existing" ${opts.mode === "existing" ? "checked" : ""} ${!g.insideRepo ? "disabled" : ""}>
-          <span>Use existing Git repository${g.insideRepo ? ` (current branch: ${esc(g.currentBranch || "?")})` : " — none found here"}</span></label>
+        <label class="wiz-radio-row"><input type="radio" name="wizGitMode" value="existing" ${opts.mode === "existing" ? "checked" : ""} ${!g.insideRepo && !g.enclosingRepo ? "disabled" : ""}>
+          <span>Use existing Git repository${g.insideRepo ? ` (current branch: ${esc(g.currentBranch || "?")})` : g.enclosingRepo ? ` — the enclosing repository at ${esc(g.enclosingRepo)}; its history would hold this project's` : " — none found here"}</span></label>
         <label class="wiz-radio-row"><input type="radio" name="wizGitMode" value="init" ${opts.mode === "init" ? "checked" : ""}>
-          <span>Initialize new Git repository</span></label>
+          <span>Initialize new Git repository${g.enclosingRepo ? " for this project (recommended)" : ""}</span></label>
         <label class="wiz-radio-row"><input type="radio" name="wizGitMode" value="none" ${opts.mode === "none" ? "checked" : ""}>
           <span>Do not configure Git</span></label>
       </div>
@@ -229,7 +229,7 @@ function renderGitStep() {
       <div class="wiz-hint">${opts.mode === "init" ? "Initial branch name (default main)." : "Leave blank to stay on the current branch, or name a new branch to create."}</div>
     </div>
     <div class="wiz-field">
-      <label class="wiz-radio-row"><input type="checkbox" id="wizGitCommit" ${opts.commit ? "checked" : ""}> <span>Commit initial MDEX setup</span></label>
+      <label class="wiz-radio-row"><input type="checkbox" id="wizGitCommit" ${opts.commit ? "checked" : ""}> <span>Commit initial MDE setup</span></label>
     </div>` : ""}
     <div class="wiz-actions">
       <button class="wiz-btn" data-action="back">← Back</button>
@@ -268,7 +268,7 @@ function renderReviewStep() {
     <dl class="wiz-review-section"><dt>Architecture</dt><dd>${a.architecture ? `✓ ${esc(a.architecture.name || a.architecture.id)}` : "None selected"}</dd></dl>
     <dl class="wiz-review-section"><dt>Technology</dt><dd>${a.stack ? `✓ ${esc(a.stack.id)}` : "None selected"}</dd></dl>
     <dl class="wiz-review-section"><dt>Git</dt><dd>${gitSummary}</dd></dl>
-    <div class="wiz-field-label" style="margin-top:8px">What MDEX will create/configure</div>
+    <div class="wiz-field-label" style="margin-top:8px">What MDE will create/configure</div>
     <div class="wiz-tree">${esc(fileTreeHtml())}</div>
     ${state.error ? `<div class="wiz-banner wiz-banner-error" style="margin-top:16px">${esc(state.error)}</div>` : ""}
     <div class="wiz-actions">
@@ -333,7 +333,7 @@ function renderDone() {
   const hasStrategy = d.created.includes("work/current/README.md");
   const nextStep = hasStrategy
     ? `it already knows your Goal and Strategy from what you just entered — say: <code>define the requirements</code> (or <code>/build</code>)`
-    : `say: <code>/start</code> to confirm a Strategy and pick up from your Goal`;
+    : `say: <code>/proceed</code> to confirm a Strategy and pick up from your Goal`;
   return `<div class="wiz-done">
     <h2>✓ ${esc(d.name)} is ready</h2>
     <p class="wiz-hint">Created ${d.created.length} files${d.freshRepo ? " and a new git repository" : ""}${d.committed ? " (committed)" : ""}.</p>

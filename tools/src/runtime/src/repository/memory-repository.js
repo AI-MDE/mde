@@ -252,14 +252,27 @@ export class MemoryStore {
   // A record's business label: its declared `display` attribute, recursing through that
   // attribute if it is itself a reference (e.g. an Assignment displays its Employee, which
   // displays its own name) — mirrors the same fallback the client used to compute per-row.
+  // `display` may list several attributes (first and last name), joined with a space.
   businessLabel(entityName, record) {
     const entity = this.#entity(entityName);
-    const field = entity.display || "name", spec = entity.attributes[field], value = record?.[field];
+    const fields = [].concat(entity.display || "name");
+    if (fields.length > 1) return fields.map((f) => record?.[f]).filter(Boolean).join(" ");
+    const field = fields[0], spec = entity.attributes[field], value = record?.[field];
     if (spec?.type === "reference" && value) {
       const target = this.get(spec.entity, value);
       return target ? this.businessLabel(spec.entity, target) : "Unknown";
     }
-    return value || record?.name || "";
+    return value || record?.name || this.#fallbackLabel(entity, record);
+  }
+
+  // No naming attribute (a transaction, an assignment): the record's first two plain values,
+  // "Sale · 2026-01-15", rather than nothing.
+  #fallbackLabel(entity, record) {
+    if (!record) return "";
+    const plain = Object.entries(entity.attributes || {})
+      .filter(([name, spec]) => !spec.generated && name !== entity.key && ["string", "enum", "date", "datetime", "number"].includes(spec.type) && record[name] != null && record[name] !== "")
+      .slice(0, 2).map(([name]) => String(record[name]));
+    return plain.join(" · ");
   }
 
   // Resolves every reference-typed attribute on a record to its target's business label, so a

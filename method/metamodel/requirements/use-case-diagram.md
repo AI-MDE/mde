@@ -12,13 +12,15 @@ Shows the actors and the [Use Cases](use-case.md) they perform. It depicts the R
 
 ## Owner and location
 
-Requirements owns it. Place it in `docs/diagrams/use-cases.md`.
+Requirements owns it. Place it in `specs/requirements/diagrams/use-cases.md`.
 
 ## Content
 
 - Actors, named as the [Roles](role.md) they represent, including external systems that trigger a use case.
 - Use cases, named exactly as their Use Case concepts.
-- Which actor performs which use case. Group by [Capability](capability.md) when that keeps a large diagram readable.
+- Which actor performs which use case, grouped by [Capability](capability.md).
+
+When one diagram would show more than about fifteen use cases, split it, one page per capability: `use-cases-<capability>.md`, each a Use-Case Diagram of its own showing the capability's use cases and the actors that perform them. `use-cases.md` then shows the actors and the capabilities they use, and links each capability's page.
 
 ## Representation
 

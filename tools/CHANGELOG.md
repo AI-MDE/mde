@@ -2,6 +2,152 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-04 — 0.3.62 — The tree keeps its scroll position across a reload.
+
+- **Tree scroll after a reload.** After a browser refresh the tree sometimes came back scrolled to the top. The startup rebuild's notice could start a second tree load while the first was still fetching; the second took the first's "Loading…" placeholder for a tree, captured its scroll of 0, and restored and saved that after the first had restored the real position. The placeholder no longer counts as a tree. The browser test of it failed about one run in eight under load; it passed 32 of 32 after the fix.
+
+2026-10-04 — 0.3.61 — The acceptance test reads more ways of naming a stage's state.
+
+- **Acceptance scoring.** The Status check now accepts a stage awaiting the user's review ("Showing to user for review"), not only passed, failed, blocked, in progress, or done.
+
+2026-10-04 — 0.3.60 — A Method acceptance test; new projects send Claude Code to the bootstrap.
+
+- **Method acceptance test** (`npm run test:method [scenario…]`): each scenario in `acceptance/scenarios/` creates a fresh project with `mde init`'s createApp, says its turns (`/proceed`, …) to the Claude CLI in that project in one headless session, and scores what the agent left: `method/` untouched; `work/` holding only what the Method allows; Status naming the stage and recording the approvals; entity specs that declare their type, that the runtime reads, with every attribute written read as one; the seed loading every record; diagrams in their sections' `diagrams/` folders, rendered and current. It writes `acceptance-report/<run>/<scenario>/` (report.md, results.json, each turn's transcript, cost and time) and keeps the project in `.acceptance/`. It runs a real agent, so it is not part of `npm test`. `MDE_ACCEPTANCE_MODEL` chooses the model. The first scenario: a field-service prototype in three `/proceed` turns.
+- **The Method's commands work in Claude Code.** Typing `/proceed` in a new project answered "Unknown skill: proceed": the commands were pages in `method/commands/`, not commands Claude Code knows. `mde init` now installs each as a Claude Code command (`.claude/commands/<name>.md`) that sends the agent to its page in the Method, with what the user typed after it. The acceptance test's first run found this.
+- **CLAUDE.md.** `mde init` wrote AGENTS.md, which tells an agent to read the bootstrap, but Claude Code reads CLAUDE.md, so it could start work without the Method. New projects get a CLAUDE.md too (one the folder already has is kept, with the bootstrap line added).
+
+2026-10-04 — 0.3.59 — `mde init` and the setup wizard name `/proceed`.
+
+After creating a project, `mde init` and the setup wizard tell you to say `/proceed` (the Method's one command for starting and moving the work forward, which replaces `/start`), and point at `method/commands/proceed.md`.
+
+2026-10-04 — 0.3.58 — Annotations: a render loop, lost edits, and wrong-project deletes fixed; tested end to end.
+
+Fixes:
+- **A render loop.** With an annotation on the page, the Workbench rebuilt its markers about every 80 ms, forever: rendering rewrote the note count (outside the annotation UI), which the page's change observer took for a change, which rendered again. Rendering now writes only what changed, and the count is part of the annotation UI. With a review open, the same loop reloaded the page-review form, overwriting what the reviewer typed; the form now loads when the page changes.
+- **Edits that erased others' annotations.** Editing, closing, or reopening an annotation replaced the whole annotations document with the tab's own copy, erasing any annotation another tab (or the AI) had added meanwhile, and bringing back one deleted meanwhile. A change now updates that one annotation (`PATCH /api/annotations/<id>`: only the fields sent; a replaced or removed screenshot takes its old image file with it). Replacing the whole document is still accepted.
+- **Deletes in the wrong project.** A delete (and a screenshot's image) did not name its project, so with two projects open in two tabs it went to the one the project cookie named. Every annotation request names its project.
+- **Messages that vanished.** Every render cleared the annotation status line, so "Screenshot captured.", "not supported", and save errors disappeared at once; they now last (an error until the next action).
+- **Annotate annotated itself.** Clicking Annotate to turn annotation mode off was taken as the element to annotate, opening the editor on the button.
+- **The editor named no target.** It read fields a target does not have; it shows the element and its text ("<h3> “Scope”").
+- Removed dead code: the Details list's inline save/cancel handlers (it renders no inline editor) and an unused helper in annotation-core.
+
+Tests: a Node suite for /api/annotations (create, update one field at a time, validation, screenshots stored, replaced, removed, and served, removal, persistence across a restart) and a browser suite that annotates through the UI: clicking an element, the editor (save, empty note, cancel, edit, close/reopen, delete), markers placed at their element and surviving a reload, the Details list and the list view, screenshots (with a fake screen capture; cancelled and unsupported capture), a refused save, two tabs editing at once, two projects, and the page staying quiet when idle.
+
+2026-10-04 — 0.3.57 — Core browser tests and coverage; the bugs they found.
+
+Testing:
+- `npm run test:coverage` runs the Node tests and the browser tests with V8 coverage and writes one report (coverage-report/: index.html, coverage-summary.json/.md, lcov.info): Chromium's coverage of the Workbench client and Node's of the server, runtime, and CLI, merged per file (monocart-coverage-reports, a dev dependency). Specs import `test` from test/browser/fixtures.js, which takes each page's coverage.
+- New browser suites for the core: the tree, the viewer, navigation between nodes, the Changed files panel, the project selector and picker (on the real multi-project server), and a "real project" suite that runs against a full project (the test bed, C:/mde/ws/hr-testbed or MDE_TESTBED, copied per test): every document opens, every link leads to a file, every folder opens.
+- The Live data tests are written but deferred (`test.describe.fixme`) until the data views settle. A request the browser abandons (net::ERR_ABORTED) no longer counts as a page error.
+
+Fixes:
+- Links in documents: a link to a heading in another file (`glossary.md#order`) failed to open; it opens the file at the heading. A link up a folder (`../design/x.md`) kept its `..`, so the tree did not select the file and the URL was wrong; links are resolved, `%`-escapes decoded.
+- The tree: its scroll position was lost on reload (a second load at startup saved 0 over it); a file opened by a deep link, a document link, or back/forward is now revealed, its folders opened (the landing page still leaves every folder collapsed on a first visit).
+- A file of an unknown kind that holds binary data is shown as a binary file, not decoded into garbage.
+- Changed files: an entry opens its file when clicked; a folder is no longer listed as a changed file.
+- The Live view: a rebuild (any file change, including the data file a save writes) replaced it with "Could not open file"; it is left as it is. A data list filtered on the page's `?folder=` and came back empty; lists filter only on the entity's attributes. A view no longer asks for file details it cannot have (404s).
+- The project picker and switcher: a missing folder inside a project was registered as a project of its own; it is refused.
+- Removed dead code with no way in: the tree's expandAll/collapseAll, the viewer's agent-panel launcher and rules-category view, and page screenshots from `/api/status/project` (no such endpoint; every UI catalog view logged a 404).
+
+2026-10-04 — 0.3.56 — The Guide and auto-pilot are removed; switching menus works again.
+
+- **Guide and auto-pilot removed.** `guide.js` (the Guide strip, the onboarding story panel, the setup and run monitor) called thirteen endpoints (`/api/guide`, `/api/goals`, `/api/onboarding/*`, `/api/setup/*`) that no longer exist on the server, so none of it could work; every page load also asked for an auto-pilot status that always failed. It is deleted with its hooks in the shell and its styles (73 classes).
+- **Switching menus.** Choosing another menu (Work, Specs…) called `loadStoredMenuView`, a function that did not exist, so the menu's view never opened. A menu switch now opens the menu's first file, or Home.
+
+2026-10-04 — 0.3.55 — The List and Split data views are gone.
+
+An entity's data is shown as a Profile (the default) or a Grid. The List view (a plainer Grid) and the Split view (a Profile with tabs) are removed, with their code and styles. A saved page, an entity's default view, or a link that still names one opens its successor: a List as a Grid, a Split as a Profile; the runtime normalizes them on load (`normalizeEntityView`), and a page created or changed with an old name is stored with the new one. A Profile page gets the list and detail panels a Split page had.
+
+2026-10-04 — 0.3.54 — Workbench review, continued: the business-rule AI endpoints are gone.
+
+- `POST /ai/interpret-rule` and `POST /ai/test-rule`, with their service methods and `extractJson`, served the retired designer's Business Rules tab; nothing calls them any more.
+- AI Assist's stream answers a question that is not text with 400 instead of failing, and takes the page context only when it is an object.
+
+2026-10-04 — 0.3.53 — Workbench code review and cleanup.
+
+Fixes:
+- A project's editor could save over the MDE tools' own files (the Method, docs, shared views it can read). Saving (`PUT /api/file`) now writes only the project's own files; the tools' files stay readable and answer 403 to a save.
+- A replaced annotations document named each screenshot file after the annotation's id as sent, so a crafted id could write outside the screenshots folder; ids are now limited to safe file-name characters.
+- Opening a saved page's route (`/pages/<slug>`) served `entity-views.html`, a file that no longer exists, and failed with a 500; the leftover branch is gone. A malformed `%`-escape in an asset path is no longer an error.
+- `escapeHtml` turned the number 0 into an empty string.
+
+Cleanup:
+- Dead code removed: the view state written to sessionStorage that nothing read back (`persistCurrentView`, threaded through eleven modules; it also called a function that did not exist), `clearStoredCurrentView`, `loadStoredCurrentView`, `clearProjectCookie`, `registerAndResolve`, `showReviewPicker`, two unused annotation helpers, two unused constants, and commented-out code.
+- style.css: 219 rules for 145 classes no markup or script uses (the old JSON tree, trace panel, agent panel, project-picker cards, scenario metrics, …), about 1,000 lines.
+- Two modules used their own copy of the HTML escaper instead of the shared one.
+- "MDEX" in what users see (page titles, headers, the wizard, the picker, the startup log) is now "MDE". The `MDEX_*` environment variables, the `mdex-project` cookie, and `~/.mdex/registry` keep their names so existing settings and registrations still work.
+- Comments that told the code's history (ported from the retired Python and React Workbenches, `workbench.old` paths, working-note numbers) now say what the code does.
+
+2026-10-04 — 0.3.52 — Every project request names its project.
+
+The page added its project (`?folder=`) only to `/api/*` requests; the runtime's (`/model`, `/data`, `/use-cases`, `/pages`) and AI Assist's stream went without it, so the server answered them for the project in the cookie, which follows whichever tab opened a project last. With the cookie on another project (the Workbench's own folder, with no entities), Live data came back empty. `projectApiUrl` now names the project on every same-origin request but the picker's, and AI Assist's stream goes through it.
+
+2026-10-04 — 0.3.51 — Live data view: read-only first, Profile by default, a tidier layout.
+
+- **Read-only until you edit.** The entity data view opens read-only; a ✏️ Edit toggle in its head (✓ Done to leave) shows the editing controls: create, edit, delete, the operations, page actions, and the Actions columns. Double-clicking a Grid row edits only in edit mode. The choice is remembered. Profile's record pane now shows Delete and the operations in edit mode, and no longer repeats a back link.
+- **Profile is the default view** (a saved page's or the application's own default still wins).
+- **Layout.** Buttons size to their content (at most 200px) instead of stretching; the head and the spacing between sections are compact; a record's fields are two columns, label then value, instead of pushed to opposite edges; column headers and field names are readable ("customerId" shows as "Customer", "isPrimary" as "Is primary").
+- **Labels.** A record with no naming attribute (a transaction) is labelled by its first two plain values ("Sale · 2026-01-15") instead of "Unknown", in references and in its own header.
+
+2026-10-04 — 0.3.50 — Live data view: Create and Edit are icon buttons.
+
+In the entity data view, "+ Create" and "+ Add" are now a ＋ icon button and "Edit" a ✏️ icon button (the record's header, the split view, and each related record), each with a tooltip and accessible label naming the action.
+
+2026-10-04 — 0.3.49 — Live data: a relationship's cardinality is read from the whole line; one bad seed record no longer stops the model.
+
+- An entity spec's relationship line was read only after its link, so "Has one or more [Contact](contact.md) records (one must be primary)" missed "one or more" and took the note's "one" for "exactly one": Customer got a required `contact` reference, and the seed (rightly without one) failed to load. The cardinality is now read from the whole line but the link, notes in parentheses aside.
+- A seed record the model refuses (a required field missing, a bad reference) is now skipped with a warning naming it, instead of failing the whole model with "Internal error" for every entity.
+
+2026-10-04 — 0.3.48 — `mde init` gives a project inside another repository its own; the review form counts modified files first.
+
+- **Its own repository.** Initializing a project in a folder that sits inside another repository (a project under a samples folder that is itself a repository) skipped `git init`, since git reported the folder as "inside a work tree", and the baseline and every later commit went into the enclosing repository. `detectGit` now tells the project's own repository (`insideRepo`, the folder is its root) from an enclosing one (`enclosingRepo`, its path). "Initialize new repository" now initializes the project's own even there, and is the default; using the enclosing repository is still offered, by name, as an explicit choice (CLI and wizard).
+- **The review form counts first.** Before a review is created, the form shows how many files are modified between the chosen baseline and target, how many of them are in the chosen scope, and how many pages the review covers (the in-scope files on hover), updated as the scope or commits change (`GET /api/reviews/preview`).
+
+2026-10-04 — 0.3.47 — Review the working tree: uncommitted changes count as modified.
+
+A review compared two commits only, so work not yet committed showed "0 modified". A review's target can now be **Working tree (uncommitted changes)**, the new default: modified pages are the files that differ from the baseline commit, staged or not, plus new files git does not ignore, and a page's diff compares the baseline with the file as it is on disk. The changes are recomputed whenever the review is read (never saved, as the working tree keeps changing), so later work shows up without editing the review.
+
+2026-10-04 — 0.3.46 — AI Assist: no more "connection lost" from the second question on.
+
+Each question carried the earlier conversation in its URL (the stream is an EventSource, GET only), including every past answer's full prompt and activity log. From the second question on, the URL passed Node's 16 KB header limit and the server answered `431` before handling it, which the browser reports as a lost connection. The history sent now holds only each turn's role and text (the last six, each capped at 1,500 characters), and nothing once the CLI session already holds the conversation (the server ignores it then).
+
+2026-10-04 — 0.3.45 — AI Assist shows token use under each answer.
+
+Each answer's line now ends with its token use, as the CLI reports it at the end of the run: input (and how much of it was cached), output, and cost when claude reports one; from the second answer on, the conversation's total so far. claude's final `result` event and codex's `turn.completed` are parsed (`parseUsageLine`) and returned with the answer as `usage`.
+
+2026-10-04 — 0.3.44 — AI Assist's Designer mode is the project's agent, not a guide to editors.
+
+Designer mode's instructions came from the retired MDEX designer: they told the AI to "name the specific page/tab to use (Entity Designer > Rules tab…)", so it answered a modeling request with steps to click through an Entity Designer. Designer mode now reads the project's AGENTS.md and the Method's bootstrap, follows the selected Strategy and the Meta-model, and does the work itself (Specs, seed data, App, Work): it says what it will change, changes it, and says what to look at; it never sends the person to an editor. End-User mode no longer mentions MDEX and still never changes the application.
+
+2026-10-03 — 0.3.43 — AI Assist pops out into its own window; a folder without a view opens its README.
+
+- **Pop out ⧉** in the AI Assist panel opens it in its own browser window, showing only the panel (`?assist=window`, which loads no tree, views, or live reload). The conversation moves with it; it follows what the main Workbench window shows; a command link in a page (Release Current) is sent to it; ✨ focuses it. **Dock**, or closing the window, hands the conversation back to the main window. The windows talk over a BroadcastChannel scoped to the project.
+- Clicking a folder in the tree that has no view of its own opens its README.md, when it has one: the Evidence folder now shows its Evidence Package summary.
+
+2026-10-03 — 0.3.42 — App view: the development sign-in accounts.
+
+Below the status, the App view shows the application's development sign-in accounts from the App area's `data/accounts.md` (its first table, with a link to the file), as the runnable-migrate-seed Feature now asks applications with sign-in to keep it.
+
+2026-10-03 — 0.3.41 — App view: a Launch button opens the running application.
+
+Next to Start, **↗ Launch** opens the application in a new browser tab. Its address is the one declared as `"mde": { "url": "..." }` in the package.json holding the `mde:` scripts, else the one the running `mde:start` printed: a dev server's `Local:` line (Vite, Next, CRA) before any other local address, which may be the API's. Without either (not started, nothing declared) the button is disabled and says why.
+
+2026-10-03 — 0.3.40 — Use-case Live view: walk a Markdown use case against live data.
+
+The runtime reads Markdown use case specs (`type: use-case`) as well as executable JSON ones, keyed by title. A Markdown use case's Flow is prose, so it is not run: its Live view shows the goal, actors, preconditions, flow, alternatives, and outcome, and turns each Invoked Entity Operation into a control. Create opens the entity's form, Read its records, Update a chosen record's form; a transition (Approve, End, Close…) runs on a record chosen from those in a state it applies to, as the current user and role. An operation split by target state (Close → closeCompleted, closeCancelled) shows both. Running a Markdown use case as a whole is refused with a message.
+
+2026-10-03 — 0.3.39 — Live data view: a reference link in the Grid opens the linked record.
+
+The Grid view (the default) rendered reference links without binding them, so a click followed the link's `href="#"`; the browser's history event then took the Workbench Home (an application's home page, such as its requirements diagram), leaving the title changed. Links are now bound after every view renders, once each.
+
+2026-10-03 — 0.3.38 — Live data view: labels, working links, an entity picker.
+
+- A reference shows its record's label, not its id, in every view (the Profile list showed ids). An entity read from Markdown takes its label from a naming attribute (name, title, label, code…), else first and last name together, else its first required text attribute; `display` may now list several attributes.
+- A link to a related record opens it: clicking a link inside a row no longer also selects the row. A related record in a relationship panel opens when clicked.
+- The heading is a picker to switch to another entity (unless a saved page is shown).
+- A generated (system) key is never shown.
+- Command buttons are at most 200px wide.
+
 2026-10-03 — 0.3.37 — Bypass authorization from the Workbench's user profile.
 
 The current-user popover has a "Bypass authorization (development)" switch, saved with the user. When it is on, the Workbench's requests carry `x-mde-bypass-authorization: 1` and the runtime skips its role checks, so a role the Authorization tables do not name (or no role at all) can still browse and change the data; the user button shows a "bypass" badge. The header is not in the runtime's CORS allow list, so a generated frontend on another origin cannot send it.

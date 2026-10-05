@@ -50,3 +50,15 @@ test("the Workbench's bypass skips the runtime's role checks; a cross-origin fro
     assert.doesNotMatch(preflight.headers.get("access-control-allow-headers"), /bypass/);
   } finally { await server.close(); app.cleanup(); }
 });
+
+test("a data list filters on the entity's attributes only; the page's ?folder= is not a filter", async () => {
+  const app = makeTestApp();
+  const server = await startTestServer(app.appDir);
+  try {
+    for (const name of ["Sprocket", "Gear"]) await fetch(`${server.baseUrl}/data/Widget`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
+    const all = await (await fetch(`${server.baseUrl}/data/Widget?folder=${encodeURIComponent(app.appDir)}`)).json();
+    assert.deepEqual(all.map((w) => w.name).sort(), ["Gear", "Sprocket"]);
+    const one = await (await fetch(`${server.baseUrl}/data/Widget?name=Gear&folder=x`)).json();
+    assert.deepEqual(one.map((w) => w.name), ["Gear"]);
+  } finally { await server.close(); app.cleanup(); }
+});

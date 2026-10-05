@@ -68,7 +68,7 @@ The fuller guidance behind what the Targets compile from this Feature, with exam
 
 Design is the bridge from requirements to code, not a new source of truth.
 
-- Every design artifact traces to the requirement it realizes: a capability, entity, use case, or business rule. Design entities match the business entities they implement; business logic stays in the domain, not in the UI or persistence. All design diagrams live under `docs/diagrams/` (never `specs/`), each a view tracing to its source.
+- Every design artifact traces to the requirement it realizes: a capability, entity, use case, or business rule. Design entities match the business entities they implement; business logic stays in the domain, not in the UI or persistence. Each diagram lives in the `diagrams/` folder of the section it depicts (requirements, architecture, or design), a view tracing to its source.
 - A "traces to" line is not traceability: the artifact must actually mirror what it cites (names, fields, operations, behavior).
 
 **Use-case trace.** The use case's ```usecase DSL block is the behavioural source of truth

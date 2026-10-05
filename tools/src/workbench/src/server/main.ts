@@ -172,7 +172,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
     registerProject(launchAppConfigPath);
     defaultProject = launchAppConfigPath;
     server.listen(port, host, () => {
-      logStartup(`MDEX Carbon Workbench listening on ${host}:${port} — default project: ${launchAppConfigPath}`);
+      logStartup(`MDE Workbench listening on ${host}:${port} — default project: ${launchAppConfigPath}`);
     });
   } else if ((cliArgs.app || cliArgs.project) && !isEffectivelyEmpty(path.dirname(launchAppConfigPath))) {
     // No mde.json, but the folder isn't empty either — browse it as-is (context.ts's own
@@ -183,7 +183,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
     registerProject(launchAppConfigPath);
     defaultProject = launchAppConfigPath;
     server.listen(port, host, () => {
-      logStartup(`MDEX Carbon Workbench listening on ${host}:${port} — browsing ${path.dirname(launchAppConfigPath)} (no mde.json yet)`);
+      logStartup(`MDE Workbench listening on ${host}:${port} — browsing ${path.dirname(launchAppConfigPath)} (no mde.json yet)`);
     });
   } else if (cliArgs.app || cliArgs.project) {
     // Explicitly pointed at a folder with no mde.json yet: run the setup wizard for JUST that one
@@ -203,7 +203,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
         await new Promise<void>((resolve) => wizardServer.close(() => resolve()));
         servers.delete(wizardServer);
         server.listen(port, host, () => {
-          logStartup(`MDEX Carbon Workbench listening on ${host}:${port} — default project: ${launchAppConfigPath}`);
+          logStartup(`MDE Workbench listening on ${host}:${port} — default project: ${launchAppConfigPath}`);
         });
       },
     });
@@ -219,12 +219,12 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
     });
     servers.add(wizardServer);
     wizardServer.listen(port, host, () => {
-      logStartup(`MDEX Setup Wizard listening on ${host}:${port} — no mde.json found at ${launchAppConfigPath}`);
+      logStartup(`MDE Setup Wizard listening on ${host}:${port} — no mde.json found at ${launchAppConfigPath}`);
       console.log(`Open http://${host === "0.0.0.0" ? "127.0.0.1" : host}:${port}/ to create the application.`);
     });
   } else {
     server.listen(port, host, () => {
-      logStartup(`MDEX Carbon Workbench listening on ${host}:${port} — no default project; open the picker to choose one.`);
+      logStartup(`MDE Workbench listening on ${host}:${port} — no default project; open the picker to choose one.`);
     });
   }
 

@@ -1,4 +1,4 @@
-# Build: frontend
+# Frontend
 
 Building the user interface: pages, navigation, and interactions, following the UI design, the resolved Architecture, and the stack's UI profile. A stage of the [Guided](../guided.md) and [Controlled](../controlled.md) Strategies.
 

@@ -1,5 +1,5 @@
 // Work view: shows work/current/status.md, and its "Release Current" button sends /release to the AI.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { makeTestApp, startTestServer } from "../support/test-server.js";
 
 // The Work summary is the config-declared view of the "work" folder: clicking that folder opens it.

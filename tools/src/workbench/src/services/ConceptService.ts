@@ -24,7 +24,7 @@ export class ConceptService {
     return { groups };
   }
 
-  // None of MDEX's artifacts declare tags today, so every item lands under "(untagged)" rather
+  // Most artifacts declare no tags, so every item lands under "(untagged)" rather
   // than the view coming back empty or erroring — matches how a real spec file with no
   // frontmatter tags would behave in the reference Workbench.
   tags() {

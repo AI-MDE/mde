@@ -2,8 +2,6 @@
 
 `/release [scope]`
 
-Expresses the intent to deliver or preserve a coherent result as a release.
+Releases the work: follow the [release instructions](../strategy/stages/release.md#release-instructions). In short: everything committed; verification run for the release scope (`mde verify` and the Targets' Checks); release notes prepared and the guides in step; the user shown what ships, what changed, and anything known to be broken, and their explicit go; the released commit tagged.
 
-Before release, inspect applicable Specs and available verification evidence and make material unresolved gaps visible. Release requirements come from the Specs, Active Strategy, and project governance.
-
-Equivalent natural-language intent is valid. The command does not impose a lifecycle.
+Nothing is released that the user has not seen and approved. Under the [Controlled](../strategy/controlled.md) Strategy, every applicable Check has passed or been waived first.

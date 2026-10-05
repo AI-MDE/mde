@@ -19,10 +19,8 @@ function cliEnv() {
   return env;
 }
 
-// Business Rules prototype (designer/entity-designer.js's AI Rules tab): turns a plain-language
-// rule statement into a method name, message, examples, and a JS implementation.
-// Shells out to the Claude Code CLI (already authenticated on this machine) rather than
-// calling the Anthropic API directly, so no API key needs to be configured here.
+// AI Assist shells out to the Claude Code (or Codex) CLI, already authenticated on this machine,
+// rather than calling an API directly, so no API key needs to be configured here.
 let claudeBin;
 function resolveClaudeBin() {
   if (claudeBin !== undefined) return claudeBin;
@@ -60,7 +58,7 @@ export function cancelAiRequest(requestId) {
   const child = RUNNING.get(requestId);
   if (!child) return false;
   log(requestId, "cancel requested — killing child");
-  child.mdexKillReason = "cancelled";
+  child.killReason = "cancelled";
   child.kill();
   return true;
 }
@@ -97,9 +95,9 @@ function runCli({ requestId, bin, args, promptText, label, cwd, idleTimeoutMs = 
     RUNNING.set(requestId, child);
     let out = "", err = "", settled = false;
     const stop = (reason, why) => {
-      if (settled || child.mdexKillReason) return;
+      if (settled || child.killReason) return;
       log(requestId, `${why} — killing child`);
-      child.mdexKillReason = reason;
+      child.killReason = reason;
       child.kill();
     };
     let idleTimer = setTimeout(() => stop("idle", `no output for ${idleTimeoutMs}ms`), idleTimeoutMs);
@@ -114,9 +112,9 @@ function runCli({ requestId, bin, args, promptText, label, cwd, idleTimeoutMs = 
     child.on("error", (e) => finish(() => { log(requestId, `spawn error: ${e.message}`); reject(e); }));
     child.on("close", (code, signal) => finish(() => {
       const elapsed = Date.now() - startedAt;
-      if (signal || child.mdexKillReason) {
-        log(requestId, `killed (${child.mdexKillReason || signal}) after ${elapsed}ms`);
-        return reject(new Error(killMessage(label, child.mdexKillReason, signal, { idleTimeoutMs, maxDurationMs })));
+      if (signal || child.killReason) {
+        log(requestId, `killed (${child.killReason || signal}) after ${elapsed}ms`);
+        return reject(new Error(killMessage(label, child.killReason, signal, { idleTimeoutMs, maxDurationMs })));
       }
       log(requestId, `closed with code ${code} after ${elapsed}ms`);
       try { onClose(code, out, err, resolve, reject); } catch (e) { reject(e); }
@@ -139,9 +137,9 @@ export function runCliStream({ requestId, bin, args, promptText, label, cwd, env
     RUNNING.set(requestId, child);
     let err = "", buffered = "", settled = false;
     const stop = (reason, why) => {
-      if (settled || child.mdexKillReason) return;
+      if (settled || child.killReason) return;
       log(requestId, `${why} — killing child`);
-      child.mdexKillReason = reason;
+      child.killReason = reason;
       child.kill();
     };
     let idleTimer = setTimeout(() => stop("idle", `no output for ${idleTimeoutMs}ms`), idleTimeoutMs);
@@ -163,9 +161,9 @@ export function runCliStream({ requestId, bin, args, promptText, label, cwd, env
     child.on("close", (code, signal) => finish(() => {
       const elapsed = Date.now() - startedAt;
       if (buffered.trim()) { try { onLine(buffered); } catch (e) { log(requestId, `onLine handler threw: ${e.message}`); } }
-      if (signal || child.mdexKillReason) {
-        log(requestId, `killed (${child.mdexKillReason || signal}) after ${elapsed}ms`);
-        return reject(new Error(killMessage(label, child.mdexKillReason, signal, { idleTimeoutMs, maxDurationMs })));
+      if (signal || child.killReason) {
+        log(requestId, `killed (${child.killReason || signal}) after ${elapsed}ms`);
+        return reject(new Error(killMessage(label, child.killReason, signal, { idleTimeoutMs, maxDurationMs })));
       }
       log(requestId, `closed with code ${code} after ${elapsed}ms`);
       try { onClose(code, err, resolve, reject); } catch (e) { reject(e); }
@@ -229,7 +227,7 @@ export function codexExecArgs(sessionId, { platform = process.platform, env = pr
 export function codexPrint(promptText, sessionId, requestId = randomUUID(), cwd, model) {
   const bin = resolveCodexBin();
   if (!bin) throw serviceUnavailable("The codex CLI was not found on PATH.");
-  const outFile = join(tmpdir(), `mdex-codex-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`);
+  const outFile = join(tmpdir(), `mde-codex-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`);
   const args = [...codexExecArgs(sessionId), "--output-last-message", outFile];
   if (model) args.push("-m", model);
   args.push("-");
@@ -352,6 +350,32 @@ export function parseCodexActivity(line, cwd) {
   return [{ kind: "tool-done", id: item.id, label, error: failed }];
 }
 
+// Token use reported at the end of a run, normalized to { input, cachedInput, output, costUsd? }
+// (input counts every input token, cached ones included). claude's final "result" event carries
+// `usage` (input, cache read, cache creation, output) and `total_cost_usd`; codex's
+// "turn.completed" carries `usage` (input, cached input, output). Returns null for any other line.
+export function parseUsageLine(line) {
+  let event;
+  try { event = JSON.parse(line); } catch { return null; }
+  const u = event.usage;
+  if (!u || typeof u !== "object") return null;
+  const n = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  if (event.type === "result") {
+    const cached = n(u.cache_read_input_tokens);
+    const usage = { input: n(u.input_tokens) + cached + n(u.cache_creation_input_tokens), cachedInput: cached, output: n(u.output_tokens) };
+    if (typeof event.total_cost_usd === "number") usage.costUsd = event.total_cost_usd;
+    return usage;
+  }
+  if (event.type === "turn.completed") return { input: n(u.input_tokens), cachedInput: n(u.cached_input_tokens), output: n(u.output_tokens) };
+  return null;
+}
+function addUsage(total, usage) {
+  if (!usage) return total;
+  const sum = { input: (total?.input || 0) + usage.input, cachedInput: (total?.cachedInput || 0) + usage.cachedInput, output: (total?.output || 0) + usage.output };
+  if (total?.costUsd != null || usage.costUsd != null) sum.costUsd = (total?.costUsd || 0) + (usage.costUsd || 0);
+  return sum;
+}
+
 export function codexPrintStream(promptText, sessionId, requestId = randomUUID(), cwd, onChunk, onActivity = (_activity) => {}, model) {
   const bin = resolveCodexBin();
   if (!bin) throw serviceUnavailable("The codex CLI was not found on PATH.");
@@ -360,7 +384,9 @@ export function codexPrintStream(promptText, sessionId, requestId = randomUUID()
   args.push("-");
   let threadId = sessionId || null;
   let answer = "";
+  let usage = null;
   return runCliStream({ requestId, bin, args, promptText, label: "codex", cwd }, (line) => {
+    usage = addUsage(usage, parseUsageLine(line));
     const { delta, threadId: newThreadId } = parseCodexStreamLine(line);
     if (newThreadId) threadId = newThreadId;
     // codex emits each agent_message item whole; separate consecutive messages (e.g. "I'll read
@@ -369,7 +395,7 @@ export function codexPrintStream(promptText, sessionId, requestId = randomUUID()
     for (const activity of parseCodexActivity(line, cwd)) onActivity(activity);
   }, (code, err, resolve, reject) => {
     if (code !== 0 && !answer) return reject(new Error(err.trim() || `codex CLI exited with code ${code}.`));
-    resolve({ answer, sessionId: threadId });
+    resolve({ answer, sessionId: threadId, usage });
   });
 }
 
@@ -501,7 +527,9 @@ export function claudePrintStream(promptText, sessionId, requestId = randomUUID(
   args.push(sessionId ? "--resume" : "--session-id", id);
   if (model) args.push("--model", model);
   let answer = "";
+  let usage = null;
   return runCliStream({ requestId, bin, args, promptText, label: "claude", cwd }, (line) => {
+    usage = addUsage(usage, parseUsageLine(line));
     // A run with tool use produces text in several separate assistant messages ("I'll read the
     // file." ... tool calls ... "The file says…"); separate them rather than gluing sentences.
     if (answer && !answer.endsWith("\n\n") && isClaudeTextBlockStart(line)) { answer += "\n\n"; onChunk("\n\n"); }
@@ -510,69 +538,29 @@ export function claudePrintStream(promptText, sessionId, requestId = randomUUID(
     for (const activity of parseClaudeActivity(line, cwd)) onActivity(activity);
   }, (code, err, resolve, reject) => {
     if (code !== 0 && !answer) return reject(new Error(err.trim() || `claude CLI exited with code ${code}.`));
-    resolve({ answer: answer.trim(), sessionId: id });
+    resolve({ answer: answer.trim(), sessionId: id, usage });
   });
 }
 
-export function extractJson(text) {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1] : text;
-  try { return JSON.parse(candidate); } catch { throw new Error("Could not parse the AI response as JSON."); }
-}
-
-export async function interpretRuleWithAI({ entityName, statement, rule }) {
-  const instructions = [
-    `You interpret a plain-language business rule for the entity "${entityName}" into a precise, testable specification.`,
-    `Respond with ONLY a JSON object (no prose, no markdown fences) with this shape:`,
-    `{`,
-    `  "interpretation": "one precise paragraph restating the rule unambiguously",`,
-    `  "method": "camelCaseMethodName",`,
-    `  "message": "the failure message a business user sees when the rule blocks them",`,
-    `  "examples": [{"data": {"field": "value"}, "expected": "pass or fail", "description": "what this demonstrates"}],`,
-    `  "implementation": "a self-contained JavaScript function 'function METHODNAME(ctx, data) { ... return {passed, message} }' implementing the rule"`,
-    `}`,
-    `Provide at least 2 examples (at least one pass, one fail). Keep the implementation self-contained and readable.`,
-    ``,
-    `Business rule statement: ${statement}`,
-    ``,
-    `Existing draft (may be partial): ${JSON.stringify(rule, null, 2)}`
-  ].join("\n");
-  const { answer: text } = await claudePrint(instructions);
-  return { ...extractJson(text), _debug: { prompt: instructions, rawResponse: text } };
-}
-
-export async function testRuleWithAI({ entityName, rule }) {
-  if (!rule.implementation && !rule.method) throw new Error("Interpret the rule before testing it.");
-  const instructions = [
-    `You are verifying a business rule's examples against its stated interpretation for the entity "${entityName}".`,
-    `For each example, decide whether the described implementation would actually produce the example's expected outcome ("pass" or "fail"), given the rule's interpretation.`,
-    `Respond with ONLY a JSON object (no prose, no markdown fences): {"results": [{"passed": boolean, "message": "short explanation"}]} — one entry per example, in order.`,
-    ``,
-    `Rule: ${JSON.stringify(rule, null, 2)}`
-  ].join("\n");
-  const { answer: text } = await claudePrint(instructions);
-  return { ...extractJson(text), _debug: { prompt: instructions, rawResponse: text } };
-}
-
-// Global "AI assist" panel (designer/shell.js, embedded in a page's Property panel when one
-// is open, or a floating drawer otherwise): a free-text Q&A helper available on every page.
+// The AI Assist panel (components/ai-assist.js): a free-text helper available on every page.
 // The person picks which of two roles they're asking as — this is plain conversational
 // help, not a structured extraction task like the rule functions above, so the response is
 // free text, not JSON.
 const ASSIST_SYSTEM_PROMPTS = {
-  // End-User: using the running application to get work done — entering data, searching,
-  // running operations/use cases. Should never suggest editing the schema/model.
+  // End-User: using the application to get work done (its Live views: entering and finding
+  // records, running operations, walking use cases). Never changes the application itself.
   user: [
-    `You are an in-app assistant for someone USING the MDEX Workbench as an end user — entering and looking up records, running an entity's operations, working through use cases.`,
-    `Help them get their task done: where to find something, what a field means, why an action might be unavailable (e.g. a rule blocking it), how to complete a workflow.`,
-    `Do not suggest editing the entity model, rules, authorization, or other design-time configuration — if their question is really about changing how the application works rather than using it, say so and suggest they switch this assistant to Designer mode (or ask someone with design access).`,
+    `You are an in-app assistant for someone USING this application in the MDE Workbench: entering and looking up records, running an entity's operations, walking through use cases in its Live views.`,
+    `Help them get their task done: where to find something, what a field means, why an action might be unavailable (a rule, a state, or their role blocking it), how to complete a workflow.`,
+    `Do not change the application's Specs or code. If the question is really about changing how the application works, say so and suggest switching this assistant to Designer mode.`,
   ].join(" "),
-  // Designer: editing the application itself — entities, attributes, operations, rules,
-  // states, authorization, roles, layouts. Should actively point at where to make changes.
+  // Designer: the project's AI agent. It does the work itself, as the project's Method says:
+  // the Workbench shows the Specs and the live application as they change, so it never sends the
+  // person to an editor to make a change by hand.
   designer: [
-    `You are an in-app assistant for someone DESIGNING the MDEX Workbench application — editing entities, attributes, operations, rules, states/transitions, authorization, roles, layouts, and use cases.`,
-    `Help them make the change they're describing: name the specific page/tab to use (e.g. "Entity Designer > Rules tab", "Authorization page, By Entity"), what to fill in, and any constraints (e.g. a rule needs a message, a Conditional authorization cell needs a rule or expression).`,
-    `Prefer expressing new behavior as data in the semantic model (entities/rules/operations) rather than suggesting custom code, consistent with this project's own approach: AI/tools manage knowledge, the runtime interprets it.`,
+    `You are the AI agent for this MDE project, working with the person who owns it. Before doing anything else, read the project's AGENTS.md and the Method's bootstrap (bootstrap.md, or method/bootstrap.md), and follow the selected Strategy (work/current/README.md) and the Meta-model's definitions for every Spec you write.`,
+    `Do the work yourself: write and change the Specs (entities, use cases, roles, rules, pages, diagrams), the seed data, and the App as the Strategy directs, and record the work in Work. Never tell the person to make a change by hand, and never send them to an editor, designer, tab, or form in the Workbench (there is no Entity Designer to use): the Workbench shows your changes as you make them.`,
+    `Infer, propose, and then act: state briefly what you will create or change, make the change, and say what changed and what the person can now look at (a diagram, an entity's Live data, a use case's walkthrough). Ask a question only when the answer is needed to proceed or the policy cannot safely be inferred, and record it in work/current/questions.md.`,
   ].join(" "),
 };
 
@@ -583,12 +571,12 @@ const ASSIST_SYSTEM_PROMPTS = {
 // aiAgentConfig (Application.ai_agent in app.json, see main.js): { mode: "demo"|"live", access:
 // "none"|"app only"|"full" }. access "none" refuses before ever constructing a prompt or
 // resolving a CLI binary. mode "demo" builds the exact same prompt a live call would send, but
-// returns it as the answer instead of spawning anything — "show the prompt only" (notes.txt).
+// returns it as the answer instead of spawning anything — "show the prompt only".
 //
 // The CLI always runs with the application's folder (appConfigDir) as its working directory,
 // whatever the access level: the assistant is asked about this app, so that is where its
 // relative paths must resolve. (It used to inherit the server's cwd unless access was
-// "app only", which meant e.g. framework/workbench when started from there.) "app only" also
+// "app only", which meant the folder the Workbench was started from.) "app only" also
 // tells the agent to stay inside that folder; "full" lets it look beyond it.
 function assistWorkingDirectory(appConfigDir) {
   return appConfigDir || undefined;
@@ -649,8 +637,8 @@ export async function askAIStream({ question, mode, page, history, agent, sessio
     return { answer: "[Demo mode] AI is not actually called — this is the prompt that would have been sent:", prompt: instructions, agent: resolvedAgent, model: resolvedModel ?? null, sessionId: null, demo: true };
   }
   onActivity({ kind: "status", label: `Starting ${resolvedAgent}${resolvedModel ? ` (${resolvedModel})` : ""}…` });
-  const { answer, sessionId: nextSessionId } = await printStreamWith(resolvedAgent, instructions, sessionId, requestId, cwd, onChunk, onActivity, resolvedModel);
-  return { answer: answer.trim(), prompt: instructions, agent: resolvedAgent, model: resolvedModel ?? null, sessionId: nextSessionId };
+  const { answer, sessionId: nextSessionId, usage } = await printStreamWith(resolvedAgent, instructions, sessionId, requestId, cwd, onChunk, onActivity, resolvedModel);
+  return { answer: answer.trim(), prompt: instructions, agent: resolvedAgent, model: resolvedModel ?? null, sessionId: nextSessionId, usage: usage ?? null };
 }
 
 // Models the AI Assist picker offers per agent. The claude CLI has no list command, so it gets its
@@ -701,7 +689,7 @@ function fetchCodexModels(timeoutMs = 20_000) {
         else if (message.id === 2) finish(parseCodexModelList(message));
       }
     });
-    child.stdin.write(JSON.stringify({ id: 1, method: "initialize", params: { clientInfo: { name: "mdex-workbench", title: "MDEX Workbench", version: "1" }, capabilities: { experimentalApi: true } } }) + "\n");
+    child.stdin.write(JSON.stringify({ id: 1, method: "initialize", params: { clientInfo: { name: "mde-workbench", title: "MDE Workbench", version: "1" }, capabilities: { experimentalApi: true } } }) + "\n");
   });
 }
 

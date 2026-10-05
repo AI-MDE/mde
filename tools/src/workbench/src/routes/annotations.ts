@@ -36,6 +36,15 @@ export async function handleAnnotationRoutes(
     }
     return false;
   }
+  if (req.method === "PATCH" && url.pathname.startsWith("/api/annotations/")) {
+    const id = decodeURIComponent(url.pathname.slice("/api/annotations/".length));
+    try {
+      const updated = pageAnnotations.update(id, await body(req));
+      if (!updated) { send(res, 404, { error: "Not found" }); return true; }
+      send(res, 200, updated);
+    } catch (e: any) { send(res, e.status || 500, { error: e.message }); }
+    return true;
+  }
   if (req.method === "DELETE" && url.pathname.startsWith("/api/annotations/")) {
     const id = decodeURIComponent(url.pathname.slice("/api/annotations/".length));
     if (!pageAnnotations.remove(id)) { send(res, 404, { error: "Not found" }); return true; }

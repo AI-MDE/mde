@@ -33,7 +33,7 @@ test("PageStore loads, saves, and removes pages, keeping .pages a flat array thr
     const store = new PageStore({ pagesDirectory: directory, entities, getArchitecture: () => architecture });
     assert.ok(Array.isArray(store.pages));
 
-    const page = { type: "page", id: "emp-list", entity: "Employee", name: "Employee List", view: "list" };
+    const page = { type: "page", id: "emp-list", entity: "Employee", name: "Employee List", view: "grid" };
     store.pages.push(page);
     store.save(page);
     assert.ok(Array.isArray(store.pages), "pages stays an array after save()");
@@ -51,5 +51,20 @@ test("PageStore loads, saves, and removes pages, keeping .pages a flat array thr
     assert.ok(Array.isArray(store.pages), "pages stays an array after remove()");
     assert.equal(store.pages.length, 0);
     assert.equal(store.remove("emp-list"), false, "removing a page twice returns false");
+  } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+});
+
+test("a saved page or default naming a removed view loads as its successor: List as Grid, Split as Profile", async () => {
+  const { loadEntityViews } = await import("../src/meta-model/layout.ts");
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "mde-pages-old-"));
+  try {
+    fs.writeFileSync(path.join(directory, "a.json"), JSON.stringify({ type: "page", id: "a", entity: "Employee", name: "A", view: "list" }));
+    fs.writeFileSync(path.join(directory, "b.json"), JSON.stringify({ type: "page", id: "b", entity: "Employee", name: "B", view: "split", layout: { displayStyle: "split" } }));
+    const store = new PageStore({ pagesDirectory: directory, entities, getArchitecture: () => architecture });
+    assert.deepEqual(store.pages.map((p) => [p.id, p.view]), [["a", "grid"], ["b", "profile"]]);
+    assert.equal(store.pages[1].layout.displayStyle, "profile");
+    const viewsFile = path.join(directory, "entity-views.json");
+    fs.writeFileSync(viewsFile, JSON.stringify({ defaultView: { Employee: "split", Project: "list" } }));
+    assert.deepEqual(loadEntityViews(viewsFile).defaultView, { Employee: "profile", Project: "grid" });
   } finally { fs.rmSync(directory, { recursive: true, force: true }); }
 });

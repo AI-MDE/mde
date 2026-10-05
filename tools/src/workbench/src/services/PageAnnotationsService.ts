@@ -3,8 +3,9 @@
 // named/targeted annotation on an entity or use case. Extracted from routes.js's inline
 // /api/annotations/* handlers. A different concept from Annotations.ts's
 // /notes (entity/use-case-targeted requests about knowledge): this is a comment anchored to a
-// specific rendered page + element, replaced wholesale per "destination" on save (matching
-// annotation-core.mjs's replaceDocument() contract) rather than individual-record PATCH.
+// specific rendered page + element. One annotation is created, updated (only the fields sent), or
+// removed at a time, so two people (or a person and the AI) editing different annotations never
+// overwrite each other; replacing a destination's whole document is still accepted.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -45,7 +46,9 @@ export class PageAnnotationsService {
     const [, ext, base64] = match;
     const { annotationScreenshotsDir, appConfigDir } = this.context;
     fs.mkdirSync(annotationScreenshotsDir, { recursive: true });
-    const absolute = path.join(annotationScreenshotsDir, `${id}.${ext}`);
+    // The id may come from the client (a replaced document): only safe file-name characters.
+    const safeId = String(id || "").replace(/[^A-Za-z0-9_-]/g, "") || crypto.randomUUID();
+    const absolute = path.join(annotationScreenshotsDir, `${safeId}.${ext}`);
     fs.writeFileSync(absolute, Buffer.from(base64, "base64"));
     return path.relative(appConfigDir, absolute).split(path.sep).join("/");
   }
@@ -70,6 +73,31 @@ export class PageAnnotationsService {
       screenshot: this.persistScreenshot(id, data.screenshot), done: false, destination, createdAt: new Date().toISOString(),
     };
     this.context.pageAnnotations.push(annotation);
+    this.context.savePageAnnotations();
+    return annotation;
+  }
+
+  // Changes one annotation: only the fields given (note, target, screenshot, done). A screenshot
+  // replaced or removed takes its old image file with it. Null when there is no such annotation.
+  update(id: string, patch: { note?: unknown; target?: unknown; screenshot?: unknown; done?: unknown }): Annotation | null {
+    const annotation = this.context.pageAnnotations.find((a) => a.id === id);
+    if (!annotation) return null;
+    if (patch.note !== undefined) {
+      if (typeof patch.note !== "string" || !patch.note.trim()) throw badRequest("note must be text");
+      annotation.note = patch.note.trim();
+    }
+    if (patch.target !== undefined) annotation.target = patch.target ?? null;
+    if (patch.done !== undefined) {
+      if (typeof patch.done !== "boolean") throw badRequest("done must be true or false");
+      annotation.done = patch.done;
+    }
+    if (patch.screenshot !== undefined) {
+      if (patch.screenshot !== null && typeof patch.screenshot !== "string") throw badRequest("screenshot must be an image or null");
+      const next = this.persistScreenshot(id, patch.screenshot as string | null);
+      if (annotation.screenshot && annotation.screenshot !== next) this.removeScreenshotFile(annotation.screenshot);
+      annotation.screenshot = next;
+    }
+    (annotation as Annotation & { updatedAt?: string }).updatedAt = new Date().toISOString();
     this.context.savePageAnnotations();
     return annotation;
   }

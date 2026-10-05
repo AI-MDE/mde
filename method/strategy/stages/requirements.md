@@ -20,10 +20,10 @@ This principle applies to every Strategy (the [Prototyping Strategy](../prototyp
 
 ## Control
 
-Requirements are ready for dependent design or building when the relevant ones are in Specs, the material open questions are in `work/current/questions.md`, and the user has reviewed or accepted them for the intended scope. They may keep evolving afterwards.
+Requirements are ready for dependent design or building when the relevant ones are in Specs, the material open questions are in `work/current/questions.md`, and the user has accepted them for the intended scope by moving on. They may keep evolving afterwards.
 
 Requirements may live in conversation at first and evolve informally. Capture them in Specs once they settle, or before code relies on them, whichever comes first. Do not hold up exploratory work to write Specs.
 
 **Controlled:** design and building for a scope wait until its requirements are captured and the user has accepted them. Controlled may require deeper elaboration, but it still proceeds from conceptual understanding toward detail rather than beginning with low-level interrogation.
 
-When Requirements are sufficiently defined for the current Goal, the user may choose to [visualize them](../../../docs/prototyping.md#visualize-requirements) before proceeding. Visualization is a capability, not a universal gate.
+When Requirements are sufficiently defined for the current Goal, the user may choose to visualize them (their entities, sample data, and use cases, as the [Prototype](../prototype.md) Strategy shows them) before proceeding. Visualization is a capability, not a universal gate.

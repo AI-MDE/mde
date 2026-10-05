@@ -6,7 +6,7 @@
 // rather than navigating to "/" and clicking through the tree — which file lands on "/" by
 // default, and therefore which tree folders start expanded/collapsed, isn't something a display
 // test should have to predict just to reach a known, different file.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { bootWorkbench, collectPageErrors, fileUrl } from "./support.js";
 
 test.describe("display", () => {

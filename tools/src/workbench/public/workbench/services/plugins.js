@@ -104,6 +104,7 @@ export const COMPONENT_PLUGINS = [
       mod.init(this.deps(shell));
       shell.loadTree = mod.loadTree;
       shell.applyNavSelection = mod.applyNavSelection;
+      shell.suppressNextReveal = mod.suppressNextReveal;
       shell.updateTreeReviewIcons = mod.updateTreeReviewIcons;
       shell.normalizeNavPath = mod.normalizeNavPath;
       shell.firstFilePathFromTree = mod.firstFilePathFromTree;
@@ -111,8 +112,6 @@ export const COMPONENT_PLUGINS = [
       shell.saveTreeViewport = mod.saveTreeViewport;
       shell.getCurrentTree = mod.getCurrentTree;
       shell.getCurrentDefaultFile = mod.getCurrentDefaultFile;
-      shell.expandAll = mod.expandAll;
-      shell.collapseAll = mod.collapseAll;
     },
   },
   {
@@ -175,8 +174,8 @@ export const VIEW_PLUGINS = [
     name: "doc-viewer",
     path: "../views/doc-viewer.js",
     deps: (shell) => ({
-      loadRolesView: shell.loadRolesView, loadNotesView: shell.loadNotesView, closeGuidePanel: shell.closeGuidePanel,
-      setSystemTabRecord: shell.setSystemTabRecord, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory,
+      loadRolesView: shell.loadRolesView, loadNotesView: shell.loadNotesView,
+      setSystemTabRecord: shell.setSystemTabRecord, syncBrowserHistory: shell.syncBrowserHistory,
       hideAppHost: shell.hideAppHost, setAssistContext: shell.setAssistContext, bindKnownObjectLinks: shell.bindKnownObjectLinks,
       renderMermaid: shell.renderMermaid, renderPanelInventory: shell.renderPanelInventory, impactDetailForPath: shell.impactDetailForPath,
       renderImpactDiffPreview: shell.renderImpactDiffPreview, loadFileDetails: shell.loadFileDetails, applyNavSelection: shell.applyNavSelection,
@@ -191,14 +190,13 @@ export const VIEW_PLUGINS = [
       shell.exitDocEdit = mod.exitDocEdit;
       shell.bindWorkbenchFileLinks = mod.bindWorkbenchFileLinks;
       shell.initDocToolbar = mod.initDocToolbar;
-      shell.loadRuleCategory = mod.loadRuleCategory;
     },
   },
   {
     name: "app-host",
     path: "../views/app-host.js",
     deps: (shell) => ({
-      exitDocEdit: shell.exitDocEdit, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory,
+      exitDocEdit: shell.exitDocEdit, syncBrowserHistory: shell.syncBrowserHistory,
       renderBreadcrumb: shell.renderBreadcrumb, clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails,
       applyNavSelection: shell.applyNavSelection, getAnnotationState: shell.getAnnotationState,
       scheduleAnnotationsRender: shell.scheduleAnnotationsRender, handleAppPositions: shell.handleAppPositions,
@@ -215,7 +213,7 @@ export const VIEW_PLUGINS = [
     name: "prototype-view",
     path: "../views/prototype-view.js",
     deps: (shell) => ({
-      exitDocEdit: shell.exitDocEdit, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory,
+      exitDocEdit: shell.exitDocEdit, syncBrowserHistory: shell.syncBrowserHistory,
       renderBreadcrumb: shell.renderBreadcrumb, clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails,
       applyNavSelection: shell.applyNavSelection,
     }),
@@ -228,7 +226,7 @@ export const VIEW_PLUGINS = [
     name: "timeline-view",
     path: "../views/timeline-view.js",
     deps: (shell) => ({
-      hideAppHost: shell.hideAppHost, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory,
+      hideAppHost: shell.hideAppHost, syncBrowserHistory: shell.syncBrowserHistory,
       renderBreadcrumb: shell.renderBreadcrumb, clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails,
       setDocTabState: shell.setDocTabState, applyNavSelection: shell.applyNavSelection, bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks,
       openReview: shell.openReview, setRightTab: shell.setRightTab, showPrPackageDialog: shell.showPrPackageDialog,
@@ -243,7 +241,7 @@ export const VIEW_PLUGINS = [
     name: "current-releases-view",
     path: "../views/current-releases-view.js",
     deps: (shell) => ({
-      hideAppHost: shell.hideAppHost, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory,
+      hideAppHost: shell.hideAppHost, syncBrowserHistory: shell.syncBrowserHistory,
       renderBreadcrumb: shell.renderBreadcrumb, clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails,
       setDocTabState: shell.setDocTabState, applyNavSelection: shell.applyNavSelection, bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks,
       vcsApiUrl: shell.vcsApiUrl,
@@ -293,7 +291,7 @@ export const VIEW_PLUGINS = [
     name: "roles-notes-view",
     path: "../views/roles-notes-view.js",
     deps: (shell) => ({
-      hideAppHost: shell.hideAppHost, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory, renderBreadcrumb: shell.renderBreadcrumb,
+      hideAppHost: shell.hideAppHost, syncBrowserHistory: shell.syncBrowserHistory, renderBreadcrumb: shell.renderBreadcrumb,
       clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails, applyNavSelection: shell.applyNavSelection, setDocTabState: shell.setDocTabState, loadFile: shell.loadFile,
     }),
     apply(mod, shell) {
@@ -306,7 +304,7 @@ export const VIEW_PLUGINS = [
     name: "concepts-view",
     path: "../views/concepts-view.js",
     deps: (shell) => ({
-      hideAppHost: shell.hideAppHost, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory, renderBreadcrumb: shell.renderBreadcrumb,
+      hideAppHost: shell.hideAppHost, syncBrowserHistory: shell.syncBrowserHistory, renderBreadcrumb: shell.renderBreadcrumb,
       clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails, applyNavSelection: shell.applyNavSelection, setDocTabState: shell.setDocTabState,
       bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks, loadFile: shell.loadFile,
     }),
@@ -327,7 +325,7 @@ export const VIEW_PLUGINS = [
     name: "annotations",
     path: "../views/annotations.js",
     deps: (shell) => ({
-      hideAppHost: shell.hideAppHost, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory, renderBreadcrumb: shell.renderBreadcrumb, clearTracePanel: shell.clearTracePanel,
+      hideAppHost: shell.hideAppHost, syncBrowserHistory: shell.syncBrowserHistory, renderBreadcrumb: shell.renderBreadcrumb, clearTracePanel: shell.clearTracePanel,
       loadFileDetails: shell.loadFileDetails, setDocTabState: shell.setDocTabState, applyNavSelection: shell.applyNavSelection, loadFile: shell.loadFile, loadHome: shell.loadHome, loadPrototype: shell.loadPrototype,
       projectApiUrl: shell.projectApiUrl, normalizeNavPath: shell.normalizeNavPath,
       getReviewState: shell.getReviewState, loadPageReviewIntoForm: shell.loadPageReviewIntoForm,
@@ -380,7 +378,7 @@ export const VIEW_PLUGINS = [
     name: "work-tree",
     path: "../views/work-tree.js",
     deps: (shell) => ({
-      hideAppHost: shell.hideAppHost, persistCurrentView: shell.persistCurrentView, syncBrowserHistory: shell.syncBrowserHistory, clearTracePanel: shell.clearTracePanel,
+      hideAppHost: shell.hideAppHost, syncBrowserHistory: shell.syncBrowserHistory, clearTracePanel: shell.clearTracePanel,
       loadFileDetails: shell.loadFileDetails, bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks, renderBreadcrumb: shell.renderBreadcrumb, setDocTabState: shell.setDocTabState,
       normalizeNavPath: shell.normalizeNavPath, loadHome: shell.loadHome,
     }),

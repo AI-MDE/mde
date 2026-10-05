@@ -17,18 +17,22 @@ applies_when:
 
 What a good prototype looks like, and how to check it: the application shown before it is built, in four visuals the user can correct (use cases and the logical data model, the data with its navigation, the site navigation, and the web pages), on the MDE runtime against JSON data: the pages are generated against the runtime's API, with no backend code and no SQL.
 
-It governs: the requirements and design Specs the prototype shows, the runtime's JSON data, and the diagrams under `docs/diagrams/`.
+It governs: the requirements and design Specs the prototype shows, the runtime's JSON data, and the diagrams under `specs/requirements/diagrams/` and `specs/design/diagrams/`.
 
 ## Outputs
 
 | Output | Where | When |
 |---|---|---|
-| Use-case and logical data model diagrams | `docs/diagrams/use-cases.md`, `docs/diagrams/erd.md` | step 1 |
+| Use-case and logical data model diagrams | `specs/requirements/diagrams/use-cases.md`, `specs/requirements/diagrams/erd.md` | step 1 |
 | Primary entities' data profiles and sample data | the entity specs, and the runtime's seed (`app/data/seed.json`) | step 2: the prototype is usable from here |
-| Page set and navigation diagram | `docs/diagrams/navigation.md` | step 3 |
+| Page set and navigation diagram | `specs/design/diagrams/navigation.md` | step 3 |
 | The pages, optional: a generated frontend calling the runtime's API | where the stack's frontend lives (for example `app/frontend/`), or `app/prototype/` with no stack | step 4, when the user wants them |
 
 ## Composed behavior
+
+### Industry patterns  `[feature: industry-patterns]`
+
+- The first step's conceptual model is proposed from the matching pattern's Simple variant, so the user corrects a plausible model rather than building one from nothing; the pattern's concepts the prototype leaves out stay listed in the Domain for later.
 
 ### Prototype in four visuals  `[feature: prototype]`
 
@@ -36,9 +40,9 @@ The prototype is built in four steps, in this order. Each step is shown to the u
 
 **The prototype is usable after step 2.** The runtime runs the entity specs as written, so once the sample data exists the user tries the application live in the Workbench, with no code: each entity's list, a record's profile and its related records, create and edit forms, state changes (Deactivate, Approve), and use cases run step by step. The Workbench serves the same as an API. Step 3 agrees the page set; step 4, generated pages, is optional.
 
-1. **Use cases and the logical data model.** From the conceptual requirements, render the [use-case diagram](../../metamodel/requirements/use-case-diagram.md) (`docs/diagrams/use-cases.md`) and the [logical data model diagram](../../metamodel/requirements/logical-data-model-diagram.md) (`docs/diagrams/erd.md`) with `mde render-diagrams`. The question for the user: are these the right actors, goals, things, and relationships?
+1. **Use cases and the logical data model.** From the conceptual requirements, render the [use-case diagram](../../metamodel/requirements/use-case-diagram.md) (`specs/requirements/diagrams/use-cases.md`) and the [logical data model diagram](../../metamodel/requirements/logical-data-model-diagram.md) (`specs/requirements/diagrams/erd.md`), each a page of its own in the form its concept gives (Mermaid: the use cases as a flowchart, the data model as an `erDiagram` with each entity's attributes), split by capability when one diagram would be unreadable. The question for the user: are these the right actors, goals, things, and relationships?
 2. **The data, with navigation.** Name the primary entities: the ones the business is about, where a user starts. For each, give a data profile: what identifies a record to people (its display label), its main attributes, its states, and the related entities it leads to. Write sample data for them in the runtime's seed file, `app/data/seed.json`: a small, connected, fictional set with realistic labels and the states and relationships the model supports. Its form: each entity's name, as its spec titles it, with a list of records (`{ "Employee": [ { "id": "e1", "fullName": "Ada Lovelace", "status": "Active" } ], "Assignment": [ { "employee": "e1" } ] }`). Give each record that others reference an `id`, and list an entity before the entities that reference it; required attributes must be present, and state values are the states the spec names. The seed is loaded on the first run into `app/data/data.json`, the live data; delete that file to reload the seed after changing it. The runtime reads the entity specs as written (see [Entity](../../metamodel/requirements/entity.md)), so the data needs no other model. The user browses it in the Workbench's live data view: a primary entity's list, one record's profile, and from there its related records. The question: is this the right information, and does it hang together?
-3. **The site navigation.** From the use cases and the primary entities, propose the page set (one line per page: its purpose, its main entity, the roles that use it) and draw the [navigation diagram](../../metamodel/design/navigation-diagram.md) (`docs/diagrams/navigation.md`). The question: can each role get from where it starts to what it needs?
+3. **The site navigation.** From the use cases and the primary entities, propose the page set (one line per page: its purpose, its main entity, the roles that use it) and draw the [navigation diagram](../../metamodel/design/navigation-diagram.md) (`specs/design/diagrams/navigation.md`). The question: can each role get from where it starts to what it needs?
 4. **The web pages (optional).** When the user wants to see the application's own look and page flow rather than the Workbench's generic views, generate the frontend directly from what the user has agreed: the requirements, the data profiles, and the page set and navigation of step 3. No page specs or UI catalog are written for a prototype; the pages are the design the user tries. Write them in the chosen stack's frontend technology and UI profile (a React app with Carbon for `nest-carbon`), where the stack's frontend lives in the App area (for example `app/frontend/`), so they can be carried into the build; with no stack chosen yet, plain static pages in `app/prototype/` with a neutral style. The pages call the MDE runtime's API, which the Workbench serves for the application (`mde workbench <app>`, by default `http://localhost:3091`), not a backend of their own:
 
    | Request | Does |

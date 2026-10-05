@@ -3,7 +3,7 @@
 // adding the one thing routes.js used to check inline before dispatching to any /ai/* handler:
 // Application.ai_agent.access === "none" disables AI entirely (503) before a prompt is ever
 // built or a CLI resolved.
-import { interpretRuleWithAI, testRuleWithAI, askAI, askAIStream, cancelAiRequest, listModels } from "../ai.js";
+import { askAI, askAIStream, cancelAiRequest, listModels } from "../ai.js";
 
 export interface AiActivity { kind: "status" | "tool" | "tool-done" | "done"; id?: string; label?: string; error?: boolean; }
 
@@ -22,16 +22,6 @@ export class AIService {
 
   private assertEnabled() {
     if (this.context.aiAgentConfig?.access === "none") throw serviceUnavailable("AI features are disabled for this application.");
-  }
-
-  interpretRule(args: { entityName: string; statement: string; rule?: unknown }) {
-    this.assertEnabled();
-    return interpretRuleWithAI({ ...args, rule: args.rule || {} });
-  }
-
-  testRule(args: { entityName: string; rule: unknown }) {
-    this.assertEnabled();
-    return testRuleWithAI(args);
   }
 
   ask(args: { question: string; mode?: string; page?: Record<string, unknown>; history?: unknown[]; agent?: string; sessionId?: string | null; model?: string | null }) {

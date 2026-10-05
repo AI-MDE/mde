@@ -1,0 +1,19 @@
+{
+  "name": "prototype-field-service",
+  "description": "A prototype from a short business description: three /proceed turns take it through the Prototype Strategy's first three steps.",
+  "project": {
+    "name": "Field Service",
+    "strategy": "prototype",
+    "requirements": "We repair and maintain heavy equipment for our customers, in our workshop or on their site. A customer owns equipment. A service request is raised for a piece of equipment; a dispatcher schedules it and assigns a technician with the right skill; the technician works on it and closes it. We need to see open requests, who is assigned, and each customer's equipment and history.",
+    "goal": "Show a working prototype of the field-service application, so the business can confirm the model before it is built."
+  },
+  "turns": ["/proceed", "/proceed", "/proceed"],
+  "expect": {
+    "entities": { "min": 4, "include": ["Customer", "Equipment", "ServiceRequest", "Technician"] },
+    "approvedStages": 2,
+    "requirementsDiagrams": ["use-cases.md", "erd.md"],
+    "designDiagrams": ["navigation.md"],
+    "seed": true,
+    "industryPatterns": true
+  }
+}

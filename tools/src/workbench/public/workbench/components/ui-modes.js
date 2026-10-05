@@ -3,7 +3,7 @@
 
 import { getJson } from "../services/api-client.js";
 
-// notes.txt "need app level modes to manage those buttons and tabs": three server-configured
+// App-level modes to manage buttons and tabs: three server-configured
 // booleans (specMode/dataMode/designEditorMode, see main.js's uiModes) applied as data-* attrs
 // on <body> so CSS hides the gated elements declaratively (see style.css's [data-*-mode="off"]
 // rules) instead of each button/tab site re-checking a flag in its own render code — also avoids

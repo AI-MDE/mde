@@ -49,7 +49,39 @@ export class AppRunService {
         };
       }),
       evidence: this.evidence(),
+      launchUrl: found ? this.launchUrl(found.dir) : null,
+      accounts: this.accounts(),
     };
+  }
+
+  // The development sign-in accounts, from the App area's data/accounts.md (the runnable-migrate-seed
+  // Feature): its first table, as the App view shows it.
+  private accounts() {
+    const manifest = this.manifest();
+    const app = typeof manifest.app === "string" && manifest.app.trim() ? manifest.app : "app";
+    const rel = posix(path.join(app, "data", "accounts.md")).replace(/^\.\//, "");
+    let text: string;
+    try { text = fs.readFileSync(path.join(this.project, rel), "utf8"); } catch { return null; }
+    const lines = text.split(/\r?\n/).filter((l) => /^\s*\|/.test(l));
+    const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim().replace(/^`|`$/g, ""));
+    if (lines.length < 2) return { path: rel, columns: [], rows: [] };
+    return { path: rel, columns: cells(lines[0]), rows: lines.slice(2).map(cells) };
+  }
+
+  // Where the Launch button opens the application: the address declared as `"mde": { "url": ... }`
+  // in the scripts' package.json, else the one the running mde:start printed. A dev server's
+  // "Local:" line (Vite, Next, CRA) wins over other addresses, which may be the API's.
+  private launchUrl(dir: string): string | null {
+    try {
+      const declared = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"))?.mde?.url;
+      if (typeof declared === "string" && /^https?:\/\//.test(declared)) return declared;
+    } catch { /* no declared address */ }
+    const run = this.runs.get("start");
+    if (run?.status !== "running") return null;
+    const local = [...run.output.matchAll(/Local:\s*(https?:\/\/[^\s'"`)]+)/g)].pop()?.[1];
+    const any = [...run.output.matchAll(/https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?[^\s'"`)]*/g)].pop()?.[0];
+    const url = local ?? any;
+    return url ? url.replace("0.0.0.0", "localhost").replace(/[.,;]+$/, "") : null;
   }
 
   output(action: string) {

@@ -10,4 +10,4 @@ The AI performs design for the requested scope. Missing business policy is surfa
 
 Design is thinking done before or while building the affected behavior, not a separate phase; it may evolve through a prototype. Record decisions as they settle.
 
-**Controlled:** before a concept is built, its requirements exist, its design is captured (on the owning concept or as a design concept), consequential decisions are explicit, and the user has reviewed or accepted the design for the scope. When design is reviewed, report it as grounded in its requirements, or name the drift.
+**Controlled:** before a concept is built, its requirements exist, its design is captured (on the owning concept or as a design concept), consequential decisions are explicit, and the user has accepted the design for the scope by moving on. When design is reviewed, report it as grounded in its requirements, or name the drift.

@@ -98,13 +98,6 @@
         "when": "when the application is organized by capability"
       },
       {
-        "output": "Interaction diagram",
-        "resolves": null,
-        "path": "",
-        "perEach": "",
-        "when": "for each key scenario crossing system boundaries"
-      },
-      {
         "output": "Sample data",
         "resolves": null,
         "path": "",
@@ -151,6 +144,13 @@
         "path": "",
         "perEach": "",
         "when": "always"
+      },
+      {
+        "output": "Interaction diagram",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "with the architecture diagram; a scenario for each boundary that matters"
       }
     ],
     "path": "design/architecture.md"

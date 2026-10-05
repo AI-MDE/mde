@@ -7,7 +7,6 @@ import { escapeHtml } from "../services/dom.js";
 import { setCurrentPath } from "../services/router.js";
 
 let hideAppHost = () => {};
-let persistCurrentView = () => {};
 let syncBrowserHistory = () => {};
 let renderBreadcrumb = () => {};
 let clearTracePanel = () => {};
@@ -18,7 +17,7 @@ let bindWorkbenchFileLinks = () => {};
 let loadFile = () => {};
 
 export function init(deps) {
-  ({ hideAppHost, persistCurrentView, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, applyNavSelection, setDocTabState, bindWorkbenchFileLinks, loadFile } = deps);
+  ({ hideAppHost, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, applyNavSelection, setDocTabState, bindWorkbenchFileLinks, loadFile } = deps);
 }
 
 // Shared list-item markup for Types/Tags groups: title + optional frontmatter description +
@@ -41,7 +40,6 @@ async function loadTypesView(options = {}) {
   hideAppHost();
   const path = "__types__";
   const view = setCurrentPath(path);
-  persistCurrentView(path);
   syncBrowserHistory(path, historyMode);
   document.getElementById("docTitle").textContent = "Types";
   renderBreadcrumb("");
@@ -106,7 +104,6 @@ async function loadTagsView(options = {}) {
   hideAppHost();
   const path = "__tags__";
   const view = setCurrentPath(path);
-  persistCurrentView(path);
   syncBrowserHistory(path, historyMode);
   document.getElementById("docTitle").textContent = "Tags";
   renderBreadcrumb("");
@@ -168,7 +165,6 @@ async function loadGraphView(options = {}) {
   hideAppHost();
   const path = "__graph__";
   const view = setCurrentPath(path);
-  persistCurrentView(path);
   syncBrowserHistory(path, historyMode);
   document.getElementById("docTitle").textContent = "Graph";
   renderBreadcrumb("");

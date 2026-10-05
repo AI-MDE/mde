@@ -22,11 +22,9 @@ const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
 };
 
-interface Page { route: string; slug: string; }
 interface FilesContext {
   publicDirectory: string;
   appTestFile: string;
-  pages?: { pages: Page[] };
   // The token this project resolves by in a multi-project process (its own appConfigDir —
   // resolveRegisteredProject/resolveProjectForRequest already accept a raw path, not just a
   // registry id, so Files/Ctx never need to import registry.ts to produce one) — stamped into
@@ -52,7 +50,7 @@ export class Files {
   /** Returns true and writes a response if this GET matches a static asset route, false otherwise. */
   serveAsset(req: any, res: any, url: URL): boolean {
     if (req.method !== "GET") return false;
-    const { publicDirectory, appTestFile, pages } = this.context;
+    const { publicDirectory, appTestFile } = this.context;
 
     if (url.pathname === "/" || url.pathname === "/workbench" || url.pathname === "/workbench/") {
       html(res, this.indexHtml());
@@ -62,13 +60,11 @@ export class Files {
       html(res, fs.readFileSync(appTestFile, "utf8"));
       return true;
     }
-    if (url.pathname.startsWith("/pages/")) {
-      const page = pages?.pages.find(item => item.route === url.pathname || item.slug === decodeURIComponent(url.pathname.split("/")[2]));
-      if (page) { html(res, fs.readFileSync(path.join(publicDirectory, "entity-views.html"), "utf8")); return true; }
-    }
 
     const workbenchPath = url.pathname.startsWith("/workbench/") ? url.pathname.slice("/workbench".length) : url.pathname;
-    const asset = path.resolve(publicDirectory, "." + decodeURIComponent(workbenchPath));
+    let decoded: string;
+    try { decoded = decodeURIComponent(workbenchPath); } catch { return false; } // a malformed %-escape is no asset
+    const asset = path.resolve(publicDirectory, "." + decoded);
     if (asset.startsWith(publicDirectory + path.sep) && fs.existsSync(asset) && fs.statSync(asset).isFile()) {
       res.statusCode = 200;
       res.setHeader("content-type", CONTENT_TYPES[path.extname(asset).toLowerCase()] || "application/octet-stream");

@@ -37,4 +37,4 @@ Checks require actual artifacts, execution or a recorded semantic review appropr
 
 The obsolete collector predicates have been removed from Feature definitions. Their source remains recoverable in Git and the migration source map. Future verifier implementation must be based on current concepts and explicit checks, not assumed from renamed fields.
 
-See [index](index.md) for all definitions and [cleanup record](../../work/current/feature-cleanup.md) for this revision.
+See [index](index.md) for all definitions.

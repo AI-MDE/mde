@@ -11,8 +11,12 @@ Status records where the current work stands, so a person or an AI can pick it u
 
 ## Content
 
+One section each, in this order: `## Stage`, `## Approved`, `## Progress`, `## Next`.
+
+- **Stage** — the stage the work is in, and its state: **passed**, **failed** (still failing after one fix), or **blocked** on a question.
 - **Progress** — what has been done, with the evidence for it.
-- **Next** — what the work should do next, and why.
+- **Next** — the recommended next step, and why: usually the next stage; the user decides whether to move on.
+- **Approved** — the stages the user moved on from, each with the date and its state at the time (passed, failed, or blocked, with what was left open). Moving on is the user's approval (see [Proceed](../../commands/proceed.md)); this is its record. Kept for the whole Goal.
 
 Keep it short and current: replace stale entries rather than appending forever. Durable application knowledge belongs in Specs, not here, and open questions belong in [Questions](questions.md).
 

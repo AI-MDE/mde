@@ -23,7 +23,6 @@ import {
 } from "./review.js";
 
 let hideAppHost = () => {};
-let persistCurrentView = () => {};
 let syncBrowserHistory = () => {};
 let clearTracePanel = () => {};
 let loadFileDetails = () => {};
@@ -36,7 +35,6 @@ let loadHome = async () => {};
 export function init(deps) {
   ({
     hideAppHost,
-    persistCurrentView,
     syncBrowserHistory,
     clearTracePanel,
     loadFileDetails,
@@ -224,7 +222,6 @@ export async function openWorkTreeItemDetail(kind, id) {
   await _ensureWorkTreeLoaded(kind);
   hideAppHost();
   setCurrentPath(`__work-item__${kind}__${id}__`);
-  persistCurrentView(getCurrentPath());
   syncBrowserHistory(getCurrentPath(), "push");
   clearTracePanel();
   loadFileDetails("", { force: true });

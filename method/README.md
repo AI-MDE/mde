@@ -59,11 +59,11 @@ A Strategy is the project's methodology and the Method's realization of behavior
 
 A Strategy may define activities, controls, gates, dependencies, warnings, review expectations, verification rigor, release conditions, and waiver behavior. It operates on knowledge through the applicable Meta-model rather than defining those knowledge types itself.
 
-Strategies do not need to prescribe a linear workflow. They may control events or activities by declaring what must or should be true when those activities occur.
+Work proceeds through a default sequence of stages (Requirements, Architecture, Design, App skeleton and tooling, Backend, Frontend, Testing, Docs), taking those the Goal needs. Each stage reads Work, Specs, and App, produces Specs or App guided by its Targets, records the work, and reports its status; when verification runs, a failure gets one fix and is then reported. Moving to the next stage is the user's decision. The Strategy decides how strictly, and when, each stage is verified.
 
 Architecture is the complementary structural realization: it records durable structural decisions and constraints. **Architecture constrains behavior; Strategy guides behavior.** A Strategy may discover or refine Architecture, but must not silently override an established architectural decision.
 
-`strategy/` offers three Strategies, one file each. [Prototype](strategy/prototype.md) permits direct creation without required Targets, formal design artifacts, or Evidence. [Guided](strategy/guided.md) works through stage pages (`strategy/stages/`) with advisory controls; verification is a dedicated activity, not an automatic end-of-step gate. [Controlled](strategy/controlled.md) is Guided with blocking controls, confirmed choices, review, and verified releases. Current Work links the selected Strategy.
+`strategy/` offers three Strategies, one file each. [Prototype](strategy/prototype.md) permits direct creation without required Targets, formal design artifacts, or Evidence. [Guided](strategy/guided.md) works through the stage pages (`strategy/stages/`) with advisory controls and delayed verification (when the user asks, and before a release). [Controlled](strategy/controlled.md) is Guided with immediate verification at the end of every stage, confirmed choices, and verified releases. Review is the user's feedback, at any time; it never gates the flow unless the user sets a review to wait on. Current Work links the selected Strategy.
 
 ## Architecture and stacks — choices to resolve
 
@@ -79,7 +79,7 @@ The Meta-model declares what knowledge and behavior mean; it does not impose pro
 
 ## Commands
 
-Commands such as `/start`, `/build`, `/verify`, `/review`, and `/release` are optional vocabulary for user intent. Equivalent intent may be expressed naturally.
+The commands `/proceed`, `/verify`, `/review`, and `/release` are optional vocabulary for user intent: `/proceed` starts, continues, or moves the work to its next stage, whichever it needs. Equivalent intent may be expressed naturally.
 
 A Command defines what the user is asking to do. How that intent is controlled is determined by the selected Method-owned Strategy.
 
@@ -102,11 +102,11 @@ MDE installation.
 
 ## Contents
 
-- `bootstrap.md` — minimal AI entry point that directs the AI to the project Strategy.
+- `bootstrap.md` — minimal AI entry point that directs the AI to the project Strategy, and what to read when.
 - `commands/` — optional named user intents.
 - `metamodel/` — definitions and structure of knowledge concepts.
-- `strategy/` — Prototyping and Guided Strategies; Guided has a core page and stage pages.
-- `targets/` — what each kind of output must produce and pass.
+- `strategy/` — the Prototype, Guided, and Controlled Strategies, and the stage pages they share.
+- `targets/` — what each kind of output must produce and pass, compiled from `features/` (an agent reads the Targets, not the Features).
 - `architecture/` — architecture guidance, and the architecture a project chooses.
 - `stacks/` — technology-stack presets, with their Targets in scope.
 - `markdown-dsl.md` — representation rules for Markdown specification concepts.

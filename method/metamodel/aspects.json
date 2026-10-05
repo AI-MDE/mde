@@ -189,11 +189,95 @@
     },
     {
       "name": "ordering",
-      "label": "Ordering",
+      "label": "Sorted Items",
       "appliesTo": [
         "relation"
       ],
-      "description": "Maintain explicit ordering of related child instances."
+      "description": "The related child instances form a list in an order the user sets and the business relies on, like a purchase order's line items: each item has its position, items are added at a position, moved, and removed, and the remaining positions close up. Read, printed, and totalled in that order.",
+      "options": {
+        "field": {
+          "type": "string",
+          "default": "position",
+          "description": "The child attribute that holds the item's position (for example lineNo)."
+        },
+        "reorder": {
+          "type": "boolean",
+          "default": true,
+          "description": "Users may move items to a new position; false fixes the order of entry."
+        },
+        "numbering": {
+          "type": "enum",
+          "values": [
+            "sequential",
+            "gapped"
+          ],
+          "default": "sequential",
+          "description": "sequential = positions 1, 2, 3 renumbered after every change; gapped = 10, 20, 30, so an inserted item takes a free number and the others keep theirs (line numbers others quote)."
+        }
+      }
+    },
+    {
+      "name": "hierarchy",
+      "label": "Hierarchy",
+      "appliesTo": [
+        "entity"
+      ],
+      "description": "Instances form a tree through a parent of the same entity (an organization's units, a product category, a bill of materials, an account chart): each has at most one parent, any number of children, and no instance is its own ancestor. Users browse the tree, move a branch to another parent, and see an instance's path from the root.",
+      "options": {
+        "parent": {
+          "type": "string",
+          "default": "parent",
+          "description": "The relationship to the parent instance."
+        },
+        "maxDepth": {
+          "type": "number",
+          "default": 0,
+          "description": "The deepest level allowed; 0 = no limit."
+        },
+        "leafOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "Only instances with no children may be used elsewhere (for example only a leaf category may be given to a product)."
+        },
+        "deleteWithChildren": {
+          "type": "enum",
+          "values": [
+            "refuse",
+            "cascade",
+            "reparent"
+          ],
+          "default": "refuse",
+          "description": "What deleting an instance with children does: refuse it, delete the branch, or give the children the deleted instance's parent."
+        }
+      }
+    },
+    {
+      "name": "tags",
+      "label": "Tags",
+      "appliesTo": [
+        "entity"
+      ],
+      "description": "Users attach any number of tags (short labels) to an instance and find instances by tag. A tag means only what its users mean by it; a classification the business defines, validates, or reasons about is an attribute or an entity, not a tag.",
+      "options": {
+        "vocabulary": {
+          "type": "enum",
+          "values": [
+            "free",
+            "controlled"
+          ],
+          "default": "free",
+          "description": "free = users type new tags as they go; controlled = tags are chosen from a list a role maintains."
+        },
+        "scope": {
+          "type": "enum",
+          "values": [
+            "shared",
+            "personal"
+          ],
+          "default": "shared",
+          "description": "shared = everyone sees an instance's tags; personal = each user's tags are their own."
+        }
+      }
     },
     {
       "name": "attachment",

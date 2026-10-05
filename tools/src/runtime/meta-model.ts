@@ -8,5 +8,5 @@ export { loadEntities } from "./src/meta-model/entity.ts";
 export { loadUseCases } from "./src/meta-model/use-case.ts";
 export { loadNotes, saveNotes } from "./src/meta-model/notes.ts";
 export { loadDiagram, saveDiagram, validDiagram } from "./src/meta-model/diagram.ts";
-export { loadLayout, saveLayout, loadEntityViews, saveEntityViews, validLayout, ENTITY_VIEW_KINDS } from "./src/meta-model/layout.ts";
+export { loadLayout, saveLayout, loadEntityViews, saveEntityViews, validLayout, ENTITY_VIEW_KINDS, normalizeEntityView } from "./src/meta-model/layout.ts";
 export { PageStore, pageFields, pagePanels } from "./src/meta-model/pages.ts";

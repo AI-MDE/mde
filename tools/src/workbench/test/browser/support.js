@@ -113,7 +113,12 @@ export function collectPageErrors(page) {
   page.on("console", (msg) => {
     if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
   });
-  page.on("requestfailed", (req) => errors.push(`requestfailed: ${req.method()} ${req.url()} (${req.failure()?.errorText})`));
+  // A request the browser itself abandons (a reload or a navigation cancelling one still in
+  // flight, net::ERR_ABORTED) is not a failure of the Workbench.
+  page.on("requestfailed", (req) => {
+    const reason = req.failure()?.errorText || "";
+    if (!/ERR_ABORTED/.test(reason)) errors.push(`requestfailed: ${req.method()} ${req.url()} (${reason})`);
+  });
   page.on("response", (res) => {
     if (res.status() >= 400) errors.push(`http ${res.status()}: ${res.request().method()} ${res.url()}`);
   });

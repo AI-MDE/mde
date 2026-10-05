@@ -3,13 +3,14 @@
 // src/services/AppRunService.ts). The server renders only the container; this module fills every
 // container that appears in the document, and polls while a run is in progress.
 import { getJson, postJson } from "../services/api-client.js";
+import { escapeHtml } from "../services/dom.js";
 
 let bindWorkbenchFileLinks = () => {};
 let selected = null;   // the action whose output is shown
 let pollTimer = null;
 
 const ACTION_LABELS = { build: "Build", test: "Test", start: "Application" };
-const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = escapeHtml;
 const time = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "");
 const seconds = (run) => (run?.startedAt && run?.endedAt ? `${((new Date(run.endedAt) - new Date(run.startedAt)) / 1000).toFixed(1)}s` : "");
 
@@ -56,6 +57,7 @@ function render(block, status, output) {
   const startButton = busy("start")
     ? `<button type="button" class="appstatus-button appstatus-stop" data-app-run-stop="start" title="Stop the application">■ Stop</button>`
     : button("start", "▶ Start", " appstatus-primary");
+  const launchButton = `<button type="button" class="appstatus-button" data-app-run-launch="${esc(status.launchUrl || "")}" ${status.launchUrl ? "" : "disabled"} title="${esc(status.launchUrl ? `Open ${status.launchUrl}` : "Start the application first, or declare its address as \"mde\": { \"url\": ... } in package.json")}">↗ Launch</button>`;
 
   const evidence = status.evidence;
   const evidenceCell = (row) => (row ? `${esc(row.status)}${row.result ? ` <span class="appstatus-muted">${esc(row.result)}</span>` : ""}` : `<span class="appstatus-muted">—</span>`);
@@ -85,17 +87,28 @@ function render(block, status, output) {
   const previous = block.querySelector(".appstatus-output pre");
   const stickToEnd = !previous || previous.scrollTop + previous.clientHeight >= previous.scrollHeight - 8;
   block.innerHTML = `
-    <div class="appstatus-actions">${button("build", "▶ Build")}${button("test", "▶ Test")}${startButton}
+    <div class="appstatus-actions">${button("build", "▶ Build")}${button("test", "▶ Test")}${startButton}${launchButton}
       <span class="appstatus-muted appstatus-where">scripts in <code>${esc(status.scriptsDir === "." ? "package.json" : `${status.scriptsDir}/package.json`)}</code></span></div>
     <table class="appstatus-table">
       <thead><tr><th></th><th>This session</th><th>Last verified</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     ${evidenceLine}
+    ${accountsHtml(status.accounts)}
     ${outputPanel}`;
   const pre = block.querySelector(".appstatus-output pre");
   if (pre) pre.scrollTop = stickToEnd ? pre.scrollHeight : previous.scrollTop;
   bindWorkbenchFileLinks(block);
+}
+
+// The development sign-in accounts (the App area's data/accounts.md), when the application has them.
+function accountsHtml(accounts) {
+  if (!accounts) return "";
+  const link = `<a href="?path=${encodeURIComponent(accounts.path)}" data-workbench-file="${esc(accounts.path)}">${esc(accounts.path)}</a>`;
+  if (!accounts.rows.length) return `<p class="appstatus-evidence appstatus-muted">No accounts listed in ${link}.</p>`;
+  return `<div class="appstatus-accounts"><strong>Sign-in accounts</strong> <span class="appstatus-muted">development only · ${link}</span>
+    <table class="appstatus-table"><thead><tr>${accounts.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
+    <tbody>${accounts.rows.map((row) => `<tr>${row.map((c) => `<td><code>${esc(c)}</code></td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 
 function runCell(name, run, available) {
@@ -115,6 +128,8 @@ async function onClick(event) {
   const run = target.closest("[data-app-run-action]");
   const stop = target.closest("[data-app-run-stop]");
   const show = target.closest("[data-app-run-show]");
+  const launch = target.closest("[data-app-run-launch]");
+  if (launch) { if (launch.dataset.appRunLaunch) window.open(launch.dataset.appRunLaunch, "_blank", "noopener"); return; }
   try {
     if (run) { selected = run.dataset.appRunAction; run.disabled = true; await postJson(`/api/app-run/${selected}`, {}); }
     else if (stop) { await postJson(`/api/app-run/${stop.dataset.appRunStop}/stop`, {}); }

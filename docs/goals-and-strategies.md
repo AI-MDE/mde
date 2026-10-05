@@ -1,32 +1,61 @@
 # Goals, Work, and Strategies
 
-For the broader relationship between Meta-model, Architecture, Goal, Strategy, Activities, and Work, see [MDE Operating Concepts](operating-concepts.md).
+How a project moves: the user sets a Goal and a Strategy, the work goes through stages, and each stage is recorded, checked, and reported. For the broader relationship between Meta-model, Architecture, Goal, Strategy, and Work, see [MDE Operating Concepts](operating-concepts.md).
+
+## The flow
+
+```text
+Goal (+ Strategy) → stages, each:
+  reads Work, Specs, App → plans its output and activity
+  AI activity guided by Targets (compiled from Features), shaped by the Meta-model
+    → output: Specs and/or App
+  → Work records it; what was created traces to the Specs it realizes
+  → verification against the Targets' Checks → Evidence
+      on a failure: one fix, verify again, then stop and report
+  → Status: passed / failed / blocked on a question, + recommended next step
+  → the user moves to the next stage (moving on is the approval)
+Goal looks achieved → the AI says so → the user decides, and sets the next Goal
+
+At any time, outside the flow:
+  the user corrects the flow
+  a Review: the user's feedback and corrections to the Specs
+```
 
 ## Goal
 
-A Goal describes the result the user wants to achieve. Record it in `work/goal.md`. Requirements describe the application; the Goal describes the work being pursued.
+A Goal describes the result the user wants to achieve. Record it in `work/goal.md`. Requirements describe the application; the Goal describes the work being pursued. The AI may say the Goal is achieved; the user decides.
 
-## Current Work
+## Stages
 
-`work/current/README.md` records current execution context and references the selected Strategy. Work also holds status, notes, reviews, evidence, and history. There is no required Objective, Phase, or Work Package layer.
+Every Strategy uses the same default sequence:
 
-Keep evidence status, including inferred and confirmed knowledge, in Work with a reference to the affected concept. Specs contain the resulting application knowledge, not work-source-status annotations.
+```text
+Requirements → Architecture → Design → App skeleton and tooling → Backend → Frontend → Testing → Docs
+```
+
+The AI takes the stages the Goal needs and skips the rest: a Goal to fix a page may start at Frontend. A stage names an outcome, not a kind of code. In a prototype the MDE runtime stands in for most of them: Backend is the runtime plus seed data, and there is no skeleton to generate (see [Prototyping](prototyping.md)).
+
+Moving from one stage to the next is the user's decision, and it is the approval of the stage before. A release follows the sequence when the user asks for one.
 
 ## Strategy
 
-The Strategy belongs to Method (`method/strategy/`): one file per Strategy ([Prototype](../method/strategy/prototype.md), [Guided](../method/strategy/guided.md), [Controlled](../method/strategy/controlled.md)), and the stage pages Guided and Controlled share in `stages/`. Work links the chosen Strategy rather than maintaining a copy.
+The Strategy belongs to Method (`method/strategy/`), one file per Strategy; Work links the chosen one. The Strategies differ mainly in when verification happens:
 
-The selected Strategy guides Activities: prerequisites before an Activity, guidance during it, and checks or evidence afterward. The user controls the Goal and Strategy selection. Existing user authorization remains relevant when deciding what can proceed.
+| Strategy | Verification | Use it to |
+|---|---|---|
+| [Prototype](../method/strategy/prototype.md) | delayed and optional | show the application before building it, on the runtime against JSON data |
+| [Guided](../method/strategy/guided.md) | delayed: when the user asks, and before a release | build with momentum; controls advisory |
+| [Controlled](../method/strategy/controlled.md) | immediate: at the end of every stage | build with rigor; choices confirmed, releases verified |
 
-The [Prototyping Strategy](../method/strategy/prototype.md) is intentionally lightweight: no Targets are selected by default, Requirements stay light and conceptual-first, and Phase 1 builds the application normally against the selected stack. The phased prototyping and visualization approach is documented in [Prototyping and Progressive Visualization](prototyping.md).
+Whatever the Strategy, a failed check gets one fix attempt; if it still fails, the work stops and reports, and the user decides.
 
-## Activities
+## Review
 
-The AI determines the appropriate Activity from the Goal, current state, and selected Strategy. Activities can include requirements analysis, architecture, design, implementation, verification, review, and visualization. Their presence here does not impose a fixed sequence.
+A Review is the user's feedback and corrections to the Specs, given at any time in the Workbench. It is not a step of the flow and does not hold it up. A formal review the work waits for happens only when the user asks for one, for example at a checkpoint in their own Strategy.
 
-Requirements define required features and behavior. Requirements work starts high and progressively elaborates rather than asking for every eventual detail at the beginning. Design determines how to realize the Requirements, including interactions, operations, rules, and representative sample data for viewing and prototyping. Verification compares the result with the relevant Specs and records evidence in Work.
+## Current Work
 
-Requirements and UI visualization are optional capabilities that may be used with Prototyping or Guided work. They do not, by themselves, create a new Strategy or mandatory stage.
+`work/current/README.md` records what is being worked on and links the selected Strategy. Beside it are the status, the open questions, and the findings; [Current Work](../method/metamodel/work/current-work.md#location) lists everything `work/` may hold. Proof of the built application is Evidence, in `evidence/`, not Work.
 
 ## Authority
 

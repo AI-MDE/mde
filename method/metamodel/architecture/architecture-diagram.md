@@ -12,7 +12,7 @@ Shows the system's components or layers and the direction of their dependencies.
 
 ## Owner and location
 
-Architecture owns it. Place it in `docs/diagrams/architecture.md`, under `## Architecture`. Technical component lifecycle diagrams belong to Architecture or Design according to the concern they describe.
+Architecture owns it. Place it in `specs/architecture/diagrams/architecture.md`, under `## Architecture`. How its layers communicate is the [Interaction Diagram](interaction-diagram.md)'s.
 
 ## Content
 

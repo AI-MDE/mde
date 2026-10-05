@@ -20,7 +20,7 @@ applies_when:
 
 What a good design looks like, and how to check it. Design turns the requirements into the realization the team builds from, within the selected architecture and stack, without being source code. Its shape is defined by the [Design](../../metamodel/design/README.md) concepts; the facets have their own Targets: [UI design](ui-design.md), [API design](api-design.md), [persistence design](persistence-design.md).
 
-It governs: [Design](../../metamodel/design/README.md) (design semantics on the owning concepts), the capability design index, use-case realization, the [Interaction Diagram](../../metamodel/design/interaction-diagram.md), design decisions, and sample data.
+It governs: [Design](../../metamodel/design/README.md) (design semantics on the owning concepts), the capability design index, use-case realization, design decisions, and sample data.
 
 ## Outputs
 
@@ -29,7 +29,6 @@ It governs: [Design](../../metamodel/design/README.md) (design semantics on the 
 | Design semantics | on the owning concept (`## Design Semantics`) | for each operation, rule, or use case whose realization needs deciding |
 | Design decisions | `specs/design/design-decisions.md` | when a significant choice is made |
 | Capability design index | `specs/design/capabilities/<capability>/overview.md` | when the application is organized by capability |
-| Interaction diagram | `docs/diagrams/` | for each key scenario crossing system boundaries |
 | Sample data | the project's sample or seed location | for the scope being designed |
 
 ## Composed behavior
@@ -49,10 +48,6 @@ Reference an existing shared design rather than duplicating it per entity. Check
 ### Capability design index  `[feature: application-design-capability-design-index]`
 
 It records the capability's primary entity, its module boundary (what it owns and what it consumes from other capabilities), and references to its entities, use cases, and pages. It is an index, not a re-narration: operations live on entities, behavior in use cases, contracts in API Contracts, pages in their own specs. Restating them creates two copies that drift apart.
-
-### Diagrams  `[feature: application-design-diagrams]`
-
-Create an interaction diagram with the design of the scenario it depicts, and update it whenever that design changes. It must agree with the use-case steps and the API Contracts and Integrations it passes through.
 
 ### Policy stays in Requirements  `[feature: application-design-policy-stays-in-requirements]`
 

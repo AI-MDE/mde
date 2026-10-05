@@ -220,3 +220,19 @@ test("{{workstatus:folder}} skips malformed JSON lines in status.jsonl rather th
     assert.match(html, /Good line/);
   } finally { cleanup(); }
 });
+
+test("putFile writes only the project's own files; the MDE tools' files are read-only", () => {
+  const tools = fs.mkdtempSync(path.join(os.tmpdir(), "mde-tools-"));
+  const appConfigDir = fs.mkdtempSync(path.join(os.tmpdir(), "mde-app-"));
+  fs.writeFileSync(path.join(tools, "shared.md"), "# Shared\n");
+  fs.writeFileSync(path.join(appConfigDir, "own.md"), "# Own\n");
+  const service = new FileService({ root: tools, appConfigDir, entities: emptyMap(), useCases: emptyMap(), rolesFile: path.join(appConfigDir, "roles.json") });
+  const toolsRel = path.relative(appConfigDir, path.join(tools, "shared.md")).split(path.sep).join("/");
+  const shared = service.getFile(toolsRel);
+  assert.equal(shared.mode, "markdown", "the tools' file is readable");
+  assert.equal(service.putFile(toolsRel, "# Changed\n", shared.version).error, 403);
+  assert.equal(fs.readFileSync(path.join(tools, "shared.md"), "utf8"), "# Shared\n");
+  const own = service.getFile("own.md");
+  assert.ok(!("error" in service.putFile("own.md", "# Own, edited\n", own.version)));
+  assert.equal(fs.readFileSync(path.join(appConfigDir, "own.md"), "utf8"), "# Own, edited\n");
+});

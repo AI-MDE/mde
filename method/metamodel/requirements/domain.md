@@ -20,3 +20,4 @@ One per application: `specs/requirements/domain.md`.
 - Capability Map
 - Glossary, when useful
 - Aspects (application-level, from the [catalog](../aspects.json))
+- Industry patterns: each pattern and variant from the [Industry Patterns](https://github.com/AI-MDE/Industry-Patterns) catalog that informed the model, what was taken from it and what was left out (or that none matched)

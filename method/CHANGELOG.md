@@ -2,6 +2,62 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-04 — 0.3.47 — Data models are drawn in Mermaid with their attributes; each diagram is a page of its own; large diagrams split by capability.
+
+- **Data models in Mermaid.** The [logical](metamodel/requirements/logical-data-model-diagram.md) and [physical](metamodel/design/physical-data-model-diagram.md) data models are now a Mermaid `erDiagram` in their page (`erd.md`, `pdm.md`), not Graphviz DOT rendered to SVG. The logical model shows each entity's business attributes with a logical type, identifier first, and crow's-foot cardinality with a verb label on each relationship. A many-to-many relationship is one line unless the business gives the association meaning of its own. The physical model shows columns with `PK`, `FK`, `UK`. The DOT drawings (bare boxes, junction diamonds, numbers at the line ends) were hard to read on a model of any size. Use-case behavior stays in DOT.
+- **One diagram per page.** Each diagram is a page of its own, typed with its kind, never a page collecting several ([Diagram](metamodel/diagram.md)).
+- **Large diagrams split by capability.** A logical data model of more than about a dozen entities, or a use-case diagram of more than about fifteen use cases, becomes one page per capability (`erd-<capability>.md`, `use-cases-<capability>.md`, likewise `pdm-<capability>.md`), each of the same kind. The overview page (`erd.md` with entities and relationships only, `use-cases.md` with actors and capabilities) links them.
+- The Prototype's first step draws both diagrams in Mermaid; the render step added in 0.3.45 is no longer needed there.
+
+2026-10-04 — 0.3.46 — Hierarchy and Tags aspects; Sorted Items; roles state their Critical Success Factors, and each gets a dashboard.
+
+- **New aspects.** `hierarchy` (entity): instances form a tree through a parent of the same entity, with no cycles; options for the parent relationship, maximum depth, leaf-only use, and what deleting a parent does. `tags` (entity): users attach any number of tags and find instances by them; free or controlled vocabulary, shared or personal. A classification the business reasons about stays an attribute or an entity.
+- **Sorted Items.** The `ordering` aspect (relation) is labelled Sorted Items and defined for line items: each child has its position, items are inserted, moved, and removed, and positions close up. New options: the position `field`, whether users may `reorder`, and `numbering` sequential or gapped. Its name is unchanged, so existing declarations stand.
+- **Critical Success Factors.** A new [Feature](features/business-requirements/role-success-factors.md), in the business-requirements and ui-design Targets. Each role that owns outcomes states three to five Critical Success Factors in its new `## Critical Success Factors` section ([Role](metamodel/requirements/role.md)). Each factor has a measure defined from the model, a target, an at-risk threshold, and the action the role takes through a use case. In Design, each such role gets a dashboard page, its starting page by default. The dashboard has one panel per factor, showing value against target and status, and each panel leads to the records behind the measure and to the action.
+
+2026-10-04 — 0.3.45 — The Prototype's first step renders its data model.
+
+- **Step 1 renders the logical data model.** The [Prototype](features/prototype/prototype.md)'s first step now says how each diagram is drawn: the use cases in Mermaid; the logical data model in Graphviz DOT (`erd.dot`), rendered to `erd.svg` with `mde render-diagrams` and embedded in `erd.md`, never redrawn in Mermaid. The step is shown only when `mde render-diagrams --check` passes. The Method acceptance test found an agent that wrote the DOT source, then drew the model again in Mermaid and never rendered it.
+
+2026-10-04 — 0.3.44 — Requirements start from industry patterns; Status has a fixed shape.
+
+- **Industry patterns.** A new [Feature](features/business-requirements/industry-patterns.md), in the business-requirements and Prototype Targets: when eliciting a domain, consult the [MDE Industry Patterns](https://github.com/AI-MDE/Industry-Patterns) catalog, take the closest pattern's concepts, relationships, lifecycles, baseline rules, and roles that the business needs (in the variant the Goal needs, Simple for a prototype), named in the business's own words; turn its modeling questions into Questions with defaults; check the model against its anti-patterns; and record what informed the model in the [Domain](metamodel/requirements/domain.md)'s new `## Industry patterns` section (or that none matched, or that the catalog could not be reached).
+- **Status's shape.** [Status](metamodel/work/status.md) has one section each, in order: `## Stage`, `## Approved`, `## Progress`, `## Next` (and `mde init` writes it so). The Prototype's four steps are its stages. The Method acceptance test found that an agent following the old template (Progress and Next only) never wrote the stage and its state.
+
+2026-10-04 — 0.3.43 — Diagrams live with their section; one command, `/proceed`, moves the work forward.
+
+- **Diagrams live with the section whose knowledge they show**, in its `diagrams/` folder, read and reviewed with the Specs they depict: `specs/requirements/diagrams/` holds the use cases and their behavior, the logical data model, and the significant business lifecycles; `specs/architecture/diagrams/` the architecture and the interaction between its layers; `specs/design/diagrams/` the physical data model, navigation, and every other state diagram. They were under `docs/diagrams/`, an area the manifest does not declare. The [Interaction Diagram](metamodel/architecture/interaction-diagram.md) moves from Design to Architecture: it shows how the layers and components communicate (who calls whom, by what means, in what order) on the main request path and in each key scenario that crosses another boundary, and is created with the architecture diagram. The architecture `diagrams` Feature takes its rules and gains Checks it lacked; the application-design `diagrams` Feature, which held only that rule, is gone.
+- **One command moves the work forward.** [`/proceed`](commands/proceed.md) replaces `/start`, `/next`, `/build`, and `/go`: from the state of the work, it starts (records the Goal and the Strategy), applies answered questions, continues the stage under way, or, when a stage is done, records the user's approval and starts the next; after the last, it says whether the Goal looks achieved. The commands are now `/proceed`, `/verify`, `/review`, and `/release`.
+
+2026-10-04 — 0.3.42 — What an agent reads, and commands that follow the flow.
+
+- **What to read.** The [bootstrap](bootstrap.md) has a reading map: what to read in every session, in a stage, for a kind of output (the matching Target and the Spec's concept), when verifying or choosing a stack, and for a command; and what an agent does not read unless asked: `features/` (the source the Targets are compiled from; the Target holds everything they require), `CHANGELOG.md`, and the Meta-model's tooling conventions (`metamodel/README.md`, `okf.md`, `metamodel-view.html`, `scripts/`). The Method is about 99,000 words; a stage needs a few thousand.
+- **Commands follow the flow.** `/next` is new: the user moves to the next stage, which is their approval of the stage before; it is recorded in [Status](metamodel/work/status.md) under the new **Approved** entry, with the stage's state at the time (a stage left failed or blocked is recorded so, not as a pass; under Controlled, an unmet check needs the user's waiver). `/start` records the Goal, the chosen Strategy, the stages the work takes, and the first one. `/build` works as a stage runs. `/verify` runs `mde verify`, assesses the Targets' Checks, fixes a failure once, and reports. `/review` acts on the user's Reviews and Annotations (the agent never writes them). `/release` follows the release instructions. `/go` continues the current stage; moving on is `/next`. The "workflow profile" `/verify` mentioned, which existed nowhere, is gone.
+
+2026-10-04 — 0.3.41 — Every link in the Method stays inside the Method.
+
+An application gets its own copy of `method/` and nothing beside it, so a link out of `method/` (to the MDE repository's docs, its tools, or a work file of its own) was dead in every application, and two links pointed at files that no longer exist. Fixed: the Cucumber profile link in [architecture/testing](architecture/testing.md) now names the Gherkin traceability Feature; requirements visualization in the Requirements stage points at the Prototype Strategy; the Markdown DSL library, the features cleanup record, and two changelog entries are named, not linked. The Method's contract test now fails on any link that leaves `method/` or leads nowhere.
+
+2026-10-03 — 0.3.40 — Development sign-in accounts are listed beside the seed.
+
+The [runnable migrate/seed](features/persistence/runnable-migrate-seed.md) Feature: when the application has sign-in, the seed's development accounts are listed in the App area's `data/accounts.md` (one table, `Email | Password | Role`, fictional, development only), kept in step with the seed. The Workbench's App view shows them. The persistence Target and its verification are recompiled with the new rule and check.
+
+2026-10-03 — 0.3.39 — A use case's Invoked Entity Operations have a readable form.
+
+The [Use Case](metamodel/requirements/use-case.md) concept gives the Invoked Entity Operations format: one entity per line: a link to the entity, a dash, and its operations (`— Approve, Reject`), each operation named as the entity declares it. The Workbench reads it to walk the use case against live data.
+
+2026-10-03 — 0.3.38 — One flow for every Strategy: stages in order, verified once-fixed, moved on by the user.
+
+- Every Strategy works through a default sequence of stages: Requirements, Architecture, Design, App skeleton and tooling, Backend, Frontend, Testing, Docs. The AI takes those the Goal needs and says which it skips. Two new stage pages: [App skeleton and tooling](strategy/stages/skeleton.md) (dev setup and run app, moved from Backend) and [Docs](strategy/stages/docs.md) (documentation, moved from Release). Release follows the sequence when the user asks for one.
+- [How a stage runs](strategy/guided.md#how-a-stage-runs) replaces the step loop: read Work, Specs, and App; plan; produce, guided by Targets and shaped by the Meta-model; record and trace; verify; report status (passed, failed, or blocked on a question) with the recommended next step.
+- A failed verification gets one fix and one more verification; if it still fails, the work stops and the user decides.
+- Moving to the next stage is the user's decision, and is the approval of the stage before.
+- The Strategies differ in when verification happens: delayed for Prototype and Guided, immediate (at the end of every stage) for Controlled. Controlled no longer requires a review before acceptance.
+- Review is the user's feedback and corrections to the Specs, at any time; it never holds up the work unless the user sets a review to wait on.
+- The [Prototype](strategy/prototype.md#stages-in-a-prototype) Strategy maps each stage to what it becomes on the runtime (Backend is the runtime plus seed data; no skeleton) and on a full stack.
+- [Status](metamodel/work/status.md) records the stage and its state; [Goal](metamodel/work/goal.md): the AI says when it looks achieved, the user decides and sets the next.
+- The docs (goals and strategies, workflow, operating concepts, prototyping) describe the same flow; the outdated prototype "phases" are gone.
+
 2026-10-03 — 0.3.37 — A reference type may be written `Client ref`.
 
 The [Entity](metamodel/requirements/entity.md) concept lists `Client ref` beside a bare entity name as a reference type, as specs commonly write it; the runtime reads both.
@@ -33,7 +89,7 @@ Step 4 now describes what the runtime supports today: each page spec's structure
 A prototype is the application shown to the user, and corrected, before it is built. It now has its own Target, Feature, and stack:
 
 - **The [Prototype](targets/app/prototype.md) Target**, compiled from the new [prototype](features/prototype/prototype.md) Feature, makes it in four steps, each shown to the user and corrected before the next: (1) the use-case and logical data model diagrams; (2) the data with navigation: the primary entities, each with a data profile and connected fictional sample data in the runtime's JSON data, browsed from a list to a record to its related records; (3) the site navigation: the page set and the navigation diagram; (4) the web pages, from page specs and the UI catalog, rendered live by the runtime against the same data. Everything shown comes from the Specs and the JSON data; no frontend or backend code, SQL, or migrations are written for a prototype.
-- **The [prototype stack](stacks/prototype.yaml)**: the MDE runtime, in the Workbench, against JSON data (`app/data/seed.json`), with the business-requirements, UI design, and Prototype Targets.
+- **The prototype stack** (`stacks/prototype.yaml`, since removed): the MDE runtime, in the Workbench, against JSON data (`app/data/seed.json`), with the business-requirements, UI design, and Prototype Targets.
 - **The [Prototyping Strategy](strategy/prototype.md)** always applies the Prototype Target and uses the prototype stack by default; the planned "prototype stack with simulated backend" phase is now how a prototype is made. When the user chooses a full stack instead, the prototype is the application itself, with the checkpoint, the runnable baseline, and running it before reporting it ready, as before. The prototype's Specs carry over as the starting point when the next Goal is to build.
 
 2026-10-02 — 0.3.30 — Page specs and the UI catalog are written so they can be checked.
@@ -90,7 +146,7 @@ The Feature catalog (`features/`), removed in 0.3.3 through 0.3.19 as its Featur
 
 - Requirements work starts conceptual and descends (conceptual, structural, behavioral, detailed, implementation) only as far as the Goal needs, whatever the Strategy. The [Requirements stage](strategy/stages/requirements.md#progressive-elaboration) states it for Guided and Controlled. Controlled may require more depth, but still starts conceptually.
 - The [Prototyping Strategy](strategy/prototype.md) describes its Phase 1 behavior (no Targets, light requirements, the whole application built normally on the selected stack, no simulated backend) and a phased roadmap: a prototype stack with a simulated backend is planned for Phase 2, and Phase 3 is reserved. It prefers infer, propose, visualize, and let the user correct over repeated questioning.
-- Requirements and UI visualization are optional capabilities, not Strategies or gates; see [Prototyping and Progressive Visualization](../docs/prototyping.md).
+- Requirements and UI visualization are optional capabilities, not Strategies or gates; see Prototyping and Progressive Visualization in the MDE documentation (`docs/prototyping.md`).
 
 2026-10-02 — 0.3.23 — Three Strategies, one file each.
 

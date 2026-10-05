@@ -5,7 +5,7 @@
 // an mde.json.
 import fs from "node:fs";
 import path from "node:path";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { bootWizard, collectPageErrors } from "./support.js";
 
 test.describe("start wizard", () => {

@@ -1,10 +1,7 @@
-// Entity instance-data CRUD (List, List+Details/Split, Grid, Profile, Show, Create/Edit) —
-// extracted from app.js's entity-views block (ported from wp's entity-views.js + profile-view.js:
-// Carbon markup swapped for plain HTML/CSS, shell.js's mountShell()/URLSearchParams-based
-// routing swapped for direct fetch() + in-memory state). Feature set kept intact through this
-// extraction too: List/Split/Grid/Profile view switching, child-relationship tabs, custom
-// operations, page actions, and saved-page layout support all carry over unchanged in behavior.
-// Reached via the [Live] header button on an entity document (see views/doc-viewer.js's openLiveView).
+// Entity instance data (the Live view of an entity): Profile (the default), Grid, Show, and
+// Create/Edit, with related records, operations, page actions, and saved-page layouts.
+// Read-only until the user turns editing on. Reached via the [Live] header button on an entity
+// document (see views/doc-viewer.js's openLiveView), or from a use case's walkthrough.
 //
 // Public surface is intentionally just loadEntityDataView() — every other function here
 // (entityNavigate, entityBindRefLinks, the render* family, …) is internal, called only from
@@ -16,12 +13,34 @@ import { getJson, putJson, postJson, currentUserRequestHeaders, projectApiUrl } 
 import { escapeHtml } from "../services/dom.js";
 import { setCurrentPath } from "../services/router.js";
 
-const entityEsc = escapeHtml; // entity-views.js's own name for the escaper, kept locally so the
-// ported body below reads the same as the source it was ported from.
+const entityEsc = escapeHtml;
 
 let entityViewState = { shellPages: null, model: {}, architecture: {}, useCases: {} };
 let entityGridEditingRow = null, entityGridColumnOrder = {}, entityGridColumnWidths = {};
 let entitySearchTimer, entitySearchFocus = null;
+// Read-only until the user turns editing on (the ✏️ toggle in the view's head); remembered across
+// pages. Every editing control carries .entity-edit-control and is hidden by CSS while it is off.
+const ENTITY_EDITING_KEY = "mde-workbench:entity-editing";
+let entityEditing = (() => { try { return localStorage.getItem(ENTITY_EDITING_KEY) === "1"; } catch { return false; } })();
+function entityRootClass(alwaysEditing = false) { return `types-view entity-data-view${entityEditing || alwaysEditing ? " editing" : ""}`; }
+function entityEditToggleHtml() {
+  return `<button type="button" class="entity-edit-toggle${entityEditing ? " active" : ""}" aria-pressed="${entityEditing}" title="${entityEditing ? "Done editing" : "Edit: show create, edit, delete, and operations"}">${entityEditing ? "✓ Done" : "✏️ Edit"}</button>`;
+}
+function entityWireEditToggle(doc) {
+  doc.querySelectorAll(".entity-edit-toggle").forEach((btn) => btn.addEventListener("click", () => {
+    entityEditing = !entityEditing;
+    try { localStorage.setItem(ENTITY_EDITING_KEY, entityEditing ? "1" : "0"); } catch { /* ignore */ }
+    if (!entityEditing) entityGridEditingRow = null;
+    renderEntityData();
+  }));
+}
+// An attribute's display name: "customerId" (a reference) -> "Customer", "isPrimary" -> "Is primary".
+function entityAttrLabel(e, a) {
+  const spec = e?.attributes?.[a];
+  const base = spec?.type === "reference" ? a.replace(/(_id|Id)$/, "") || a : a;
+  const words = base.replace(/_/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 // App-shell callbacks this view integrates with — bound once via init(), before
 // loadEntityDataView() can be called. Kept as plain module-scope bindings (not passed down
@@ -65,7 +84,8 @@ function entityCurrentTitle(name) { return entitySavedPage()?.name || name; }
 // ---- shared model helpers (ported verbatim from entity-views.js's logic) ----
 function entityVisibleAttributes(e) {
   const arch = entityViewState.architecture;
-  return Object.keys(e.attributes).filter((a) => !(arch?.constraints?.hideGeneratedKeys && e.attributes[a].generated) && !ENTITY_SYSTEM_PURPOSES.has(String(e.attributes[a].purpose || "").toLowerCase()));
+  // A generated key is the system's, not the user's: never shown (a natural key, typed in, is).
+  return Object.keys(e.attributes).filter((a) => !(e.attributes[a].generated || (a === e.key && arch?.constraints?.hideGeneratedKeys)) && !ENTITY_SYSTEM_PURPOSES.has(String(e.attributes[a].purpose || "").toLowerCase()));
 }
 const ENTITY_SYSTEM_PURPOSES = new Set(["key", "system", "audit"]);
 function entityEditableAttributes(e) { return entityVisibleAttributes(e).filter((a) => !e.attributes[a].readOnly); }
@@ -177,16 +197,22 @@ function entityDisplayValue(spec, value) {
   return entityEsc(value);
 }
 function entityBusinessLabel(entityName, r) {
-  const e = entityViewState.model[entityName], field = e.display || "name", spec = e.attributes[field], value = r?.[field];
+  const e = entityViewState.model[entityName], fields = [].concat(e.display || "name");
+  if (fields.length > 1) return fields.map((f) => r?.[f]).filter(Boolean).join(" ");
+  const field = fields[0], spec = e.attributes[field], value = r?.[field];
   if (spec?.type === "reference" && value) return entityRefLabel(r, field);
-  return value || r?.name || "";
+  if (value || r?.name) return value || r.name;
+  // No naming attribute: the record's first two plain values, as the runtime labels it.
+  return Object.entries(e.attributes || {})
+    .filter(([n, spec]) => !spec.generated && n !== e.key && ["string", "enum", "date", "datetime", "number"].includes(spec.type) && r?.[n] != null && r[n] !== "")
+    .slice(0, 2).map(([n]) => String(r[n])).join(" · ");
 }
 // The server resolves every reference field's target label into record._labels[field] (see
 // MemoryStore#resolveLabels), so this reads that instead of fetching the target record.
 function entityRefLabel(r, field) {
   const v = r?.[field];
   if (!v) return "";
-  return r._labels?.[field] ?? "Unknown";
+  return r._labels?.[field] || "Unknown";
 }
 function entityCellHtml(e, a, r) {
   const s = e.attributes[a], v = r[a];
@@ -194,8 +220,13 @@ function entityCellHtml(e, a, r) {
   return entityEsc(v);
 }
 function entityBindRefLinks(doc) {
+  // Every view's links are bound here once (renderEntityData binds after each render): an unbound
+  // href="#" would make the browser navigate, and the Workbench treat that as going Home.
   doc.querySelectorAll(".entity-ref-link, .entity-back-nav[data-entity]").forEach((a) => {
-    a.addEventListener("click", (e) => { e.preventDefault(); entityNavigate({ entity: a.dataset.entity, id: a.dataset.id || null, mode: a.dataset.id ? "show" : null }); });
+    if (a.dataset.bound) return;
+    a.dataset.bound = "1";
+    // stopPropagation: a link inside a clickable row opens the linked record, not the row's.
+    a.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); entityNavigate({ entity: a.dataset.entity, id: a.dataset.id || null, mode: a.dataset.id ? "show" : null }); });
   });
 }
 
@@ -207,17 +238,21 @@ async function entityApi(pathSuffix, options = {}) {
   return getJson(pathSuffix);
 }
 
-// notes.txt #10: List, Split (List + Details) removed — Grid and Profile cover the same ground
-// with fewer, more distinct choices (List was a plainer Grid; Split was an unlabeled-tabs
-// variant of Profile). Existing saved pages/links pointing at view=list or view=split still work
-// (see renderEntityData's fallback below), they just no longer appear as picker choices.
+// The heading names the entity; with no saved page it is a picker to switch to another entity.
+function entityTitleHtml(name) {
+  if (entitySavedPage()) return `<h1>${entityEsc(entityCurrentTitle(name))}</h1>`;
+  const names = Object.keys(entityViewState.model).sort((a, b) => a.localeCompare(b));
+  return `<h1><select class="entity-picker" aria-label="Entity">${names.map((n) => `<option value="${entityEsc(n)}"${n === name ? " selected" : ""}>${entityEsc(n)}</option>`).join("")}</select></h1>`;
+}
 function entityViewPickerHtml(active) {
   if (entitySavedPage()) return "";
   const views = [["grid", "Grid"], ["profile", "Profile"]];
   return `<div class="entity-view-picker">${views.map(([kind, label]) => `<button type="button" class="entity-view-picker-btn${kind === active ? " active" : ""}" data-view="${kind}">${entityEsc(label)}</button>`).join("")}</div>`;
 }
 function entityWireViewPicker(doc, name) {
+  entityWireEditToggle(doc);
   doc.querySelectorAll(".entity-view-picker-btn").forEach((btn) => btn.addEventListener("click", () => entityNavigate({ entity: name, view: btn.dataset.view })));
+  doc.querySelector(".entity-picker")?.addEventListener("change", (event) => entityNavigate({ entity: event.currentTarget.value, view: _entityRoute.view || undefined, id: null }));
 }
 function entityWireSearch(doc, name, view) {
   const input = doc.getElementById ? null : doc.querySelector("#entityQ");
@@ -258,7 +293,10 @@ async function renderEntityData() {
   const page = entitySavedPage();
   const name = currentEntityName() || page?.entity;
   if (!name || !entityViewState.model[name]) { doc.innerHTML = `<p class="empty-state">Unknown entity.</p>`; return; }
-  const view = page?.layout?.displayStyle || page?.view || _entityRoute.view || entityViewState.shellPages?.defaultView?.[name] || "grid";
+  // An older saved page, default, or link may still name a removed view: a List shows as a Grid,
+  // a Split as a Profile.
+  const named = page?.layout?.displayStyle || page?.view || _entityRoute.view || entityViewState.shellPages?.defaultView?.[name] || "profile";
+  const view = named === "list" || named === "grid" ? "grid" : "profile";
   const id = _entityRoute.id, mode = _entityRoute.mode;
   setCurrentPath(`entity-data:${name}`);
   document.getElementById("docTitle").textContent = entityCurrentTitle(name);
@@ -271,88 +309,12 @@ async function renderEntityData() {
   try {
     if (mode === "edit") await entityRenderEdit(doc, name, id);
     else if (mode === "show" && id) await entityRenderShow(doc, name, id);
-    else if (view === "split") await entityRenderSplit(doc, name, _entityRoute.q || "", id);
     else if (view === "grid") await entityRenderGrid(doc, name, _entityRoute.q || "", id);
-    else if (view === "profile") await entityRenderProfile(doc, name, _entityRoute.q || "", id);
-    else await entityRenderList(doc, name, _entityRoute.q || "");
+    else await entityRenderProfile(doc, name, _entityRoute.q || "", id);
+    entityBindRefLinks(doc);
   } catch (err) {
     doc.innerHTML = `<p class="empty-state">Error: ${escapeHtml(String(err))}</p>`;
   }
-}
-
-// ---- List ----
-async function entityRenderList(doc, name, q) {
-  let rows = await entityApi(`/data/${encodeURIComponent(name)}`);
-  if (q) { const query = q.toLowerCase(); rows = rows.filter((r) => Object.values(r).some((v) => String(v).toLowerCase().includes(query))); }
-  const e = entityViewState.model[name], attrs = entityDisplayAttributes(e, "list");
-  const body = rows.map((r) => `<tr data-id="${entityEsc(r[e.key])}" class="clickable-row">${attrs.map((a) => `<td>${entityCellHtml(e, a, r)}</td>`).join("")}</tr>`);
-  doc.innerHTML = `
-    <div class="types-view">
-      <div class="entity-view-head"><h1>${entityEsc(entityCurrentTitle(name))}</h1>${entityViewPickerHtml("list")}</div>
-      <div class="roles-toolbar">
-        ${entityPanelControlAllowed("list", "search") ? `<input type="search" class="roles-actor-name" style="max-width:260px" id="entityQ" aria-label="Search ${entityEsc(name)}" placeholder="Search ${entityEsc(name)}" value="${entityEsc(q)}">` : ""}
-        ${entityPanelControlAllowed("list", "create") && entityPageOperationAllowed(name, "create", "list") ? `<button type="button" class="command-run-btn" id="entityCreateBtn">+ Create</button>` : ""}
-      </div>
-      <p class="muted">${rows.length} records</p>
-      <table class="roles-table" style="max-width:none;width:100%"><thead><tr>${attrs.map((a) => `<th>${entityEsc(a)}</th>`).join("")}</tr></thead>
-        <tbody>${body.join("") || `<tr><td colspan="${attrs.length}" class="muted">No records</td></tr>`}</tbody></table>
-    </div>`;
-  entityWireViewPicker(doc, name);
-  doc.querySelector("#entityCreateBtn")?.addEventListener("click", () => entityNavigate({ entity: name, mode: "edit", id: null }));
-  entityWireSearch(doc, name);
-  doc.querySelectorAll("tr.clickable-row").forEach((row) => row.addEventListener("click", () => entityNavigate({ entity: name, id: row.dataset.id, mode: "show" })));
-  entityBindRefLinks(doc);
-}
-
-// ---- List + Details (split) ----
-async function entityRenderSplit(doc, name, q, selectedId) {
-  let rows = await entityApi(`/data/${encodeURIComponent(name)}`);
-  if (q) { const query = q.toLowerCase(); rows = rows.filter((r) => Object.values(r).some((v) => String(v).toLowerCase().includes(query))); }
-  const e = entityViewState.model[name], attrs = entityDisplayAttributes(e, "list"), relationships = entityRelationshipPanels(name);
-  const [masterSize, detailSize] = entitySplitPanelSizes(), resizable = Boolean(entitySavedPage());
-  selectedId = selectedId && rows.some((r) => String(r[e.key]) === String(selectedId)) ? selectedId : rows[0]?.[e.key];
-  const rowsHtml = rows.map((r) => `<tr data-id="${entityEsc(r[e.key])}" class="clickable-row ${String(r[e.key]) === String(selectedId) ? "selected" : ""}">${attrs.map((a) => `<td>${entityEsc(r[a])}</td>`).join("")}</tr>`).join("");
-  doc.innerHTML = `
-    <div class="types-view">
-      <div class="entity-view-head"><h1>${entityEsc(entityCurrentTitle(name))}</h1>${entityViewPickerHtml("split")}</div>
-      <div class="roles-toolbar">
-        ${entityPanelControlAllowed("list", "search") ? `<input type="search" class="roles-actor-name" style="max-width:260px" id="entityQ" aria-label="Search ${entityEsc(name)}" placeholder="Search ${entityEsc(name)}" value="${entityEsc(q)}">` : ""}
-        ${entityPanelControlAllowed("list", "create") && entityPageOperationAllowed(name, "create", "list") ? `<button type="button" class="command-run-btn" id="entityCreateBtn">+ Create</button>` : ""}
-      </div>
-      <div class="split-view" style="display:grid;grid-template-columns:${resizable ? `minmax(0,${masterSize}fr) 8px minmax(0,${detailSize}fr)` : "minmax(0,1fr) minmax(0,1fr)"};gap:12px">
-        <div class="split-list"><p class="muted">${rows.length} records</p><table class="roles-table" style="max-width:none;width:100%"><thead><tr>${attrs.map((a) => `<th>${entityEsc(a)}</th>`).join("")}</tr></thead><tbody>${rowsHtml || `<tr><td colspan="${attrs.length}" class="muted">No records</td></tr>`}</tbody></table></div>
-        ${resizable ? `<div class="split-gutter" role="separator" aria-label="Resize List and Detail panels" style="cursor:col-resize;background:var(--border)"></div>` : ""}
-        <div class="split-detail" id="entitySplitDetail"><div id="entitySplitRecordContent">${selectedId ? "" : `<p class="muted">Select a record.</p>`}</div>${relationships.length ? `<div class="entity-tabs" role="tablist" aria-label="${entityEsc(entityCurrentTitle(name))} panels">${relationships.map((child) => `<button type="button" role="tab" class="entity-tab-btn" data-key="${entityEsc(child.relationship)}">${entityEsc(child.label)}</button>`).join("")}</div><div id="entitySplitChildContent" class="muted">${selectedId ? "Select a tab." : "Select a record."}</div>` : ""}</div>
-      </div>
-    </div>`;
-  entityWireViewPicker(doc, name);
-  entityWireSplitResize(doc);
-  doc.querySelector("#entityCreateBtn")?.addEventListener("click", () => entityNavigate({ entity: name, mode: "edit", id: null }));
-  entityWireSearch(doc, name, "split");
-  doc.querySelectorAll("tr.clickable-row").forEach((row) => row.addEventListener("click", () => entityNavigate({ entity: name, view: "split", q, id: row.dataset.id })));
-  if (selectedId) await entityRenderSplitDetail(doc, name, selectedId, q);
-}
-async function entityRenderSplitDetail(doc, name, id, q) {
-  const panel = doc.querySelector("#entitySplitDetail"), recordPanel = doc.querySelector("#entitySplitRecordContent");
-  if (!panel) return;
-  const r = await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`), e = entityViewState.model[name], relationships = entityRelationshipPanels(name);
-  const custom = Object.entries(e.operations || {}).filter(([operation, spec]) => (spec.action === "custom" || spec.action === "transition") && entityPanelControlAllowed("detail", "operation:" + operation) && entityPageOperationAllowed(name, operation, "detail"));
-  const fields = entityDisplayAttributes(e, "detail").map((a) => {
-    const s = e.attributes[a];
-    const value = s.type === "reference" && r[a] ? `<a href="#" class="entity-ref-link" data-entity="${entityEsc(s.entity)}" data-id="${entityEsc(r[a])}">${entityEsc(entityRefLabel(r, a))} →</a>` : entityDisplayValue(s, r[a]);
-    return `<div class="field"><strong>${entityEsc(a)}</strong><span>${value}</span></div>`;
-  });
-  recordPanel.innerHTML = `<div class="roles-toolbar"><h3>${entityEsc(entityBusinessLabel(name, r))}</h3>${entityPanelControlAllowed("detail", "update") && entityPageOperationAllowed(name, "update", "detail") ? `<button type="button" class="command-run-btn" id="entitySplitEditBtn">Edit</button>` : ""}${entityPanelControlAllowed("detail", "delete") && entityPageOperationAllowed(name, "delete", "detail") ? `<button type="button" class="command-run-btn" id="entitySplitDeleteBtn">Delete</button>` : ""}${custom.map(([operation, spec]) => `<button type="button" class="command-run-btn entity-op-btn" data-op="${entityEsc(operation)}">${entityEsc(spec.label || operation)}</button>`).join("")}</div>${fields.join("")}`;
-  doc.querySelector("#entitySplitEditBtn")?.addEventListener("click", () => entityNavigate({ entity: name, id, mode: "edit" }));
-  doc.querySelector("#entitySplitDeleteBtn")?.addEventListener("click", async () => {
-    if (!confirm(`Delete this ${name}?`)) return;
-    try { await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`, { method: "DELETE" }); entityNavigate({ entity: name, view: "split", q }); }
-    catch (err) { alert(String(err)); }
-  });
-  recordPanel.querySelectorAll(".entity-op-btn").forEach((button) => button.addEventListener("click", () => entityOperate(name, id, button.dataset.op)));
-  panel.querySelectorAll(".entity-tab-btn").forEach((btn) => btn.addEventListener("click", () => entityRenderChildTab(doc, name, id, btn.dataset.key, "split")));
-  entityBindRefLinks(doc);
-  if (relationships.length) await entityRenderChildTab(doc, name, id, relationships[0].relationship, "split");
 }
 
 // ---- Grid ----
@@ -371,16 +333,16 @@ async function entityRenderGrid(doc, name, q, selectedId) {
   selectedId = selectedId && rows.some((r) => String(r[e.key]) === String(selectedId)) ? selectedId : undefined;
   const widths = entityGridColumnWidths[name] || {};
   const cols = `<colgroup>${attrs.map((a) => `<col${widths[a] ? ` style="width:${widths[a]}px"` : ""}>`).join("")}<col style="width:64px"></colgroup>`;
-  const head = attrs.map((a, i) => `<th draggable="true" data-col="${entityEsc(a)}" data-col-index="${i}">${entityEsc(a)}${e.attributes[a].readOnly || a === e.key ? " 🔒" : ""}<span class="entity-grid-col-resize" data-resize-col="${entityEsc(a)}"></span></th>`).join("") + "<th></th>";
+  const head = attrs.map((a, i) => `<th draggable="true" data-col="${entityEsc(a)}" data-col-index="${i}">${entityEsc(entityAttrLabel(e, a))}${e.attributes[a].readOnly || a === e.key ? " 🔒" : ""}<span class="entity-grid-col-resize" data-resize-col="${entityEsc(a)}"></span></th>`).join("") + `<th class="entity-edit-control"></th>`;
   const body = (await Promise.all(rows.map((r) => entityGridRowHtml(e, attrs, r, refs, String(r[e.key]) === String(selectedId), r[e.key] === entityGridEditingRow)))).join("");
   doc.innerHTML = `
-    <div class="types-view">
-      <div class="entity-view-head"><h1>${entityEsc(entityCurrentTitle(name))}</h1>${entityViewPickerHtml("grid")}</div>
+    <div class="${entityRootClass()}">
+      <div class="entity-view-head">${entityTitleHtml(name)}<div class="entity-view-head-tools">${entityEditToggleHtml()}${entityViewPickerHtml("grid")}</div></div>
       <div class="roles-toolbar">
         ${entityPanelControlAllowed("grid", "search") ? `<input type="search" class="roles-actor-name" style="max-width:260px" id="entityQ" aria-label="Search ${entityEsc(name)}" placeholder="Search ${entityEsc(name)}" value="${entityEsc(q)}">` : ""}
-        ${entityPanelControlAllowed("grid", "create") && entityPageOperationAllowed(name, "create", "grid") ? `<button type="button" class="command-run-btn" id="entityCreateBtn">+ Create</button>` : ""}
+        ${entityPanelControlAllowed("grid", "create") && entityPageOperationAllowed(name, "create", "grid") ? `<button type="button" class="command-run-btn entity-edit-control entity-icon-btn" id="entityCreateBtn" title="Create ${entityEsc(name)}" aria-label="Create ${entityEsc(name)}">＋</button>` : ""}
       </div>
-      <p class="muted">${rows.length} records — click a row to select it, double-click to edit, drag a header to reorder or its edge to resize</p>
+      <p class="muted">${rows.length} records — click a row to select it${entityEditing ? ", double-click to edit" : ""}, drag a header to reorder or its edge to resize</p>
       <table class="roles-table entity-grid-table" style="max-width:none;width:100%">${cols}<thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${attrs.length + 1}" class="muted">No records</td></tr>`}</tbody></table>
     </div>`;
   entityWireViewPicker(doc, name);
@@ -400,8 +362,8 @@ async function entityGridRowHtml(e, attrs, r, refs, selected, editing) {
     ? await Promise.all(attrs.map((a) => entityGridCellInputHtml(e, a, r, refs[a])))
     : attrs.map((a) => `<td class="entity-grid-cell${e.attributes[a].readOnly || a === e.key ? " locked" : ""}">${entityCellHtml(e, a, r)}</td>`);
   const actionCell = editing
-    ? `<td class="entity-grid-cell"><button type="button" class="command-run-btn entity-grid-save-btn" data-id="${entityEsc(r[e.key])}">Save</button><button type="button" class="command-run-btn entity-grid-cancel-btn">Cancel</button></td>`
-    : `<td class="entity-grid-cell"><button type="button" class="roles-remove-btn entity-grid-delete-btn" data-id="${entityEsc(r[e.key])}" title="Delete">×</button></td>`;
+    ? `<td class="entity-grid-cell"><button type="button" class="command-run-btn entity-edit-control entity-grid-save-btn" data-id="${entityEsc(r[e.key])}">Save</button><button type="button" class="command-run-btn entity-edit-control entity-grid-cancel-btn">Cancel</button></td>`
+    : `<td class="entity-grid-cell entity-edit-control"><button type="button" class="roles-remove-btn entity-edit-control entity-grid-delete-btn" data-id="${entityEsc(r[e.key])}" title="Delete">×</button></td>`;
   return `<tr data-row="${entityEsc(r[e.key])}" class="${selected ? "selected" : ""}${editing ? " editing" : ""}">${cells.join("")}${actionCell}</tr>`;
 }
 async function entityGridCellInputHtml(e, a, r, refRows) {
@@ -424,7 +386,7 @@ function entityWireGridRows(doc, name, e, attrs, refs, rows, q) {
       entityNavigate({ entity: name, view: "grid", q, id });
     });
     row.addEventListener("dblclick", (ev) => {
-      if (row.classList.contains("editing") || ev.target.closest(".entity-grid-delete-btn")) return;
+      if (!entityEditing || row.classList.contains("editing") || ev.target.closest(".entity-grid-delete-btn")) return;
       entityGridEditingRow = id;
       renderEntityData();
     });
@@ -477,26 +439,27 @@ function entityWireGridColumns(doc, name, q, selectedId) {
 }
 
 // ---- Show ----
-function entityDetailHeaderHtml(name, id, r, e, { readOnly = false } = {}) {
+function entityDetailHeaderHtml(name, id, r, e, { readOnly = false, back = true } = {}) {
   const custom = readOnly ? [] : Object.entries(e.operations || {}).filter(([operation, o]) => (o.action === "custom" || o.action === "transition") && entityPanelControlAllowed("detail", "operation:" + operation) && entityPageOperationAllowed(name, operation, "detail"));
   const semanticActions = readOnly ? [] : entityPageActions("detail");
   const fields = entityDisplayAttributes(e, "detail").map((a) => {
     const s = e.attributes[a];
     const value = s.type === "reference" && r[a] ? `<a href="#" class="entity-ref-link" data-entity="${entityEsc(s.entity)}" data-id="${entityEsc(r[a])}">${entityEsc(entityRefLabel(r, a))} →</a>` : entityDisplayValue(s, r[a]);
-    return `<div class="field"><strong>${entityEsc(a)}</strong><span>${value}</span></div>`;
+    return `<div class="field"><strong>${entityEsc(entityAttrLabel(e, a))}</strong><span>${value}</span></div>`;
   });
-  return `<p><a href="#" class="entity-back-nav" data-entity="${entityEsc(name)}">← ${entityEsc(name)}</a></p>
+  return `${back ? `<p class="entity-back-row"><a href="#" class="entity-back-nav" data-entity="${entityEsc(name)}">← ${entityEsc(name)}</a>${entityEditToggleHtml()}</p>` : ""}
     <h1>${entityEsc(entityBusinessLabel(name, r))}</h1>
     <div class="roles-toolbar">
-      ${entityPanelControlAllowed("detail", "update") && entityPageOperationAllowed(name, "update", "detail") ? `<button type="button" class="command-run-btn" id="entityShowEditBtn">Edit</button>` : ""}
-      ${!readOnly && entityPanelControlAllowed("detail", "delete") && entityPageOperationAllowed(name, "delete", "detail") ? `<button type="button" class="command-run-btn" id="entityShowDeleteBtn">Delete</button>` : ""}
-      ${custom.map(([n, o]) => { const blocked = entityBlockedReason(e, r, o); return blocked ? `<button type="button" class="command-run-btn" disabled title="${entityEsc(blocked)}">${entityEsc(o.label || n)}</button>` : `<button type="button" class="command-run-btn entity-op-btn" data-op="${entityEsc(n)}">${entityEsc(o.label || n)}</button>`; }).join("")}
-      ${semanticActions.map(([n, a]) => `<button type="button" class="command-run-btn entity-page-action-btn" data-action="${entityEsc(n)}">${entityEsc(a.label || n)}</button>`).join("")}
+      ${entityPanelControlAllowed("detail", "update") && entityPageOperationAllowed(name, "update", "detail") ? `<button type="button" class="command-run-btn entity-edit-control entity-icon-btn" id="entityShowEditBtn" title="Edit" aria-label="Edit">✏️</button>` : ""}
+      ${!readOnly && entityPanelControlAllowed("detail", "delete") && entityPageOperationAllowed(name, "delete", "detail") ? `<button type="button" class="command-run-btn entity-edit-control" id="entityShowDeleteBtn">Delete</button>` : ""}
+      ${custom.map(([n, o]) => { const blocked = entityBlockedReason(e, r, o); return blocked ? `<button type="button" class="command-run-btn entity-edit-control" disabled title="${entityEsc(blocked)}">${entityEsc(o.label || n)}</button>` : `<button type="button" class="command-run-btn entity-edit-control entity-op-btn" data-op="${entityEsc(n)}">${entityEsc(o.label || n)}</button>`; }).join("")}
+      ${semanticActions.map(([n, a]) => `<button type="button" class="command-run-btn entity-edit-control entity-page-action-btn" data-action="${entityEsc(n)}">${entityEsc(a.label || n)}</button>`).join("")}
     </div>
     ${entityLifecycleHtml(e, r)}
     ${fields.join("")}`;
 }
 function entityWireDetailHeader(doc, name, id) {
+  if (!doc.querySelector(".entity-view-head .entity-edit-toggle")) entityWireEditToggle(doc);
   doc.querySelector("#entityShowEditBtn")?.addEventListener("click", () => entityNavigate({ entity: name, id, mode: "edit" }));
   doc.querySelector("#entityShowDeleteBtn")?.addEventListener("click", async () => {
     if (!confirm(`Delete this ${name}?`)) return;
@@ -507,7 +470,7 @@ function entityWireDetailHeader(doc, name, id) {
   doc.querySelectorAll(".entity-page-action-btn").forEach((btn) => btn.addEventListener("click", () => entityRunPageAction(doc, btn.dataset.action, { entity: name, id })));
   entityBindRefLinks(doc);
 }
-// notes.txt #10: relationship panels used to be a shared tab strip (click a tab, one pane's
+// Relationship panels used to be a shared tab strip (click a tab, one pane's
 // content swaps) — converted to an accordion (each relationship is its own always-present
 // <details>, loaded independently), matching Profile's entityProfileSectionHtml pattern below
 // rather than introducing a third, different multi-panel convention.
@@ -515,7 +478,7 @@ async function entityRenderShow(doc, name, id) {
   const r = await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`), e = entityViewState.model[name];
   const relationships = entityRelationshipPanels(name);
   const sections = relationships.map((child) => entityProfileSectionHtml(child.label, `<div id="entityChildContent-${entityEsc(child.relationship)}" class="muted">Loading…</div>`)).join("");
-  doc.innerHTML = `<div class="types-view">
+  doc.innerHTML = `<div class="${entityRootClass()}">
     ${entityDetailHeaderHtml(name, id, r, e)}
     ${sections}
   </div>`;
@@ -558,9 +521,8 @@ async function entityRunPageAction(doc, actionName, context = {}) {
   } catch (err) { alert(String(err)); }
 }
 
-// ---- Profile: a record list alongside a detail pane (like Split), but every child
-// relationship in the detail pane is its own expandable <details> section instead of a shared
-// tab pane — all sections load and stay open at once.
+// ---- Profile: a record list alongside a detail pane, where every child relationship is its
+// own expandable <details> section — all sections load and stay open at once.
 function entityProfileSectionHtml(label, bodyHtml) {
   return `<details class="profile-section" open><summary>${entityEsc(label)}</summary><div>${bodyHtml}</div></details>`;
 }
@@ -570,16 +532,16 @@ async function entityRenderProfile(doc, name, q, selectedId) {
   const e = entityViewState.model[name], attrs = entityDisplayAttributes(e, "list");
   const [masterSize, detailSize] = entitySplitPanelSizes(), resizable = Boolean(entitySavedPage());
   selectedId = selectedId && rows.some((r) => String(r[e.key]) === String(selectedId)) ? selectedId : rows[0]?.[e.key];
-  const rowsHtml = rows.map((r) => `<tr data-id="${entityEsc(r[e.key])}" class="clickable-row ${String(r[e.key]) === String(selectedId) ? "selected" : ""}">${attrs.map((a) => `<td>${entityEsc(r[a])}</td>`).join("")}</tr>`).join("");
+  const rowsHtml = rows.map((r) => `<tr data-id="${entityEsc(r[e.key])}" class="clickable-row ${String(r[e.key]) === String(selectedId) ? "selected" : ""}">${attrs.map((a) => `<td>${entityCellHtml(e, a, r)}</td>`).join("")}</tr>`).join("");
   doc.innerHTML = `
-    <div class="types-view">
-      <div class="entity-view-head"><h1>${entityEsc(entityCurrentTitle(name))}</h1>${entityViewPickerHtml("profile")}</div>
+    <div class="${entityRootClass()}">
+      <div class="entity-view-head">${entityTitleHtml(name)}<div class="entity-view-head-tools">${entityEditToggleHtml()}${entityViewPickerHtml("profile")}</div></div>
       <div class="roles-toolbar">
         ${entityPanelControlAllowed("list", "search") ? `<input type="search" class="roles-actor-name" style="max-width:260px" id="entityQ" aria-label="Search ${entityEsc(name)}" placeholder="Search ${entityEsc(name)}" value="${entityEsc(q)}">` : ""}
-        ${entityPanelControlAllowed("list", "create") && entityPageOperationAllowed(name, "create", "list") ? `<button type="button" class="command-run-btn" id="entityCreateBtn">+ Create</button>` : ""}
+        ${entityPanelControlAllowed("list", "create") && entityPageOperationAllowed(name, "create", "list") ? `<button type="button" class="command-run-btn entity-edit-control entity-icon-btn" id="entityCreateBtn" title="Create ${entityEsc(name)}" aria-label="Create ${entityEsc(name)}">＋</button>` : ""}
       </div>
       <div class="split-view" style="display:grid;grid-template-columns:${resizable ? `minmax(0,${masterSize}fr) 8px minmax(0,${detailSize}fr)` : "minmax(0,1fr) minmax(0,1fr)"};gap:12px">
-        <div class="split-list"><p class="muted">${rows.length} records</p><table class="roles-table" style="max-width:none;width:100%"><thead><tr>${attrs.map((a) => `<th>${entityEsc(a)}</th>`).join("")}</tr></thead><tbody>${rowsHtml || `<tr><td colspan="${attrs.length}" class="muted">No records</td></tr>`}</tbody></table></div>
+        <div class="split-list"><p class="muted">${rows.length} records</p><table class="roles-table" style="max-width:none;width:100%"><thead><tr>${attrs.map((a) => `<th>${entityEsc(entityAttrLabel(e, a))}</th>`).join("")}</tr></thead><tbody>${rowsHtml || `<tr><td colspan="${attrs.length}" class="muted">No records</td></tr>`}</tbody></table></div>
         ${resizable ? `<div class="split-gutter" role="separator" aria-label="Resize List and Detail panels" style="cursor:col-resize;background:var(--border)"></div>` : ""}
         <div class="split-detail profile-view" id="entityProfileDetail">${selectedId ? "" : `<p class="muted">Select a record.</p>`}</div>
       </div>
@@ -596,7 +558,7 @@ async function entityRenderProfileDetail(doc, name, id) {
   if (!panel) return;
   const r = await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`), e = entityViewState.model[name], relationships = entityRelationshipPanels(name);
   const sections = relationships.map((child) => entityProfileSectionHtml(child.label, `<div id="entityChildContent-${entityEsc(child.relationship)}" class="muted">Loading…</div>`)).join("");
-  panel.innerHTML = entityDetailHeaderHtml(name, id, r, e, { readOnly: true }) + sections;
+  panel.innerHTML = entityDetailHeaderHtml(name, id, r, e, { back: false }) + sections;
   entityWireDetailHeader(doc, name, id);
   await Promise.all(relationships.map((child) => entityRenderChildTab(doc, name, id, child.relationship, "profile", "entityChildContent-" + child.relationship)));
 }
@@ -623,33 +585,35 @@ async function entityOperate(name, id, opName) {
 
 // ---- Child tabs (relationship records under a parent record) ----
 async function entityRenderChildTab(doc, parent, id, key, context = "show", contentId) {
-  contentId ||= context === "split" ? "entitySplitChildContent" : "entityChildContent";
-  const container = context === "split" ? doc.querySelector("#entitySplitDetail") : doc;
-  container?.querySelectorAll(".entity-tab-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.key === key));
+  contentId ||= "entityChildContent";
   const p = entityViewState.model[parent], child = p.relationships[key], ce = entityViewState.model[child.entity];
   const rows = await entityApi(`/data/${encodeURIComponent(child.entity)}?${encodeURIComponent(child.foreignKey)}=${encodeURIComponent(id)}`);
   const attrs = entityDisplayAttributes(ce, "relation:" + key).filter((a) => a !== child.foreignKey);
   let body = "";
   for (const r of rows) {
     let cells = "";
-    for (const a of attrs) { const s = ce.attributes[a]; const v = r[a]; let html; if (s.type === "reference") html = entityEsc(entityRefLabel(r, a)); else if (s.type === "date" || s.type === "datetime") html = entityDisplayValue(s, v); else html = entityEsc(v); cells += `<td>${html}</td>`; }
-    body += `<tr>${cells}<td>${entityPanelControlAllowed("relation:" + key, "update") && entityPageOperationAllowed(child.entity, "update", "relation:" + key) ? `<button type="button" class="command-run-btn entity-child-edit-btn" data-id="${entityEsc(r[ce.key])}">Edit</button>` : ""}${entityPanelControlAllowed("relation:" + key, "delete") && entityPageOperationAllowed(child.entity, "delete", "relation:" + key) ? `<button type="button" class="roles-remove-btn entity-child-remove-btn" data-id="${entityEsc(r[ce.key])}" title="Remove">×</button>` : ""}</td></tr>`;
+    for (const a of attrs) { const s = ce.attributes[a]; const v = r[a]; let html; if (s.type === "reference") html = entityCellHtml(ce, a, r); else if (s.type === "date" || s.type === "datetime") html = entityDisplayValue(s, v); else html = entityEsc(v); cells += `<td>${html}</td>`; }
+    body += `<tr class="clickable-row entity-child-row" data-entity="${entityEsc(child.entity)}" data-id="${entityEsc(r[ce.key])}">${cells}<td class="entity-edit-control">${entityPanelControlAllowed("relation:" + key, "update") && entityPageOperationAllowed(child.entity, "update", "relation:" + key) ? `<button type="button" class="command-run-btn entity-edit-control entity-icon-btn entity-child-edit-btn" data-id="${entityEsc(r[ce.key])}" title="Edit" aria-label="Edit">✏️</button>` : ""}${entityPanelControlAllowed("relation:" + key, "delete") && entityPageOperationAllowed(child.entity, "delete", "relation:" + key) ? `<button type="button" class="roles-remove-btn entity-edit-control entity-child-remove-btn" data-id="${entityEsc(r[ce.key])}" title="Remove">×</button>` : ""}</td></tr>`;
   }
   const contentEl = doc.querySelector(`#${contentId}`);
   // If the user navigated away while the /data fetch above was in flight, the tab pane this
   // call was rendering into no longer exists — bail out rather than crash on a null element.
   if (!contentEl) return;
   const semanticActions = entityPageActions("relation:" + key);
-  contentEl.innerHTML = `<div class="roles-toolbar"><strong>${entityEsc(child.label || key)}</strong><span class="muted">${rows.length} records</span>${entityPanelControlAllowed("relation:" + key, "create") && entityPageOperationAllowed(child.entity, "create", "relation:" + key) ? `<button type="button" class="command-run-btn entity-child-add-btn">+ Add</button>` : ""}${semanticActions.map(([actionName, action]) => `<button type="button" class="command-run-btn entity-child-page-action-btn" data-action="${entityEsc(actionName)}">${entityEsc(action.label || actionName)}</button>`).join("")}</div>
-    <table class="roles-table" style="max-width:none;width:100%"><tr>${attrs.map((a) => `<th>${entityEsc(a)}</th>`).join("")}<th>Actions</th></tr>${body}</table>`;
+  contentEl.innerHTML = `<div class="roles-toolbar"><strong>${entityEsc(child.label || key)}</strong><span class="muted">${rows.length} records</span>${entityPanelControlAllowed("relation:" + key, "create") && entityPageOperationAllowed(child.entity, "create", "relation:" + key) ? `<button type="button" class="command-run-btn entity-edit-control entity-icon-btn entity-child-add-btn" title="Add ${entityEsc(child.entity)}" aria-label="Add ${entityEsc(child.entity)}">＋</button>` : ""}${semanticActions.map(([actionName, action]) => `<button type="button" class="command-run-btn entity-edit-control entity-child-page-action-btn" data-action="${entityEsc(actionName)}">${entityEsc(action.label || actionName)}</button>`).join("")}</div>
+    <table class="roles-table" style="max-width:none;width:100%"><tr>${attrs.map((a) => `<th>${entityEsc(entityAttrLabel(ce, a))}</th>`).join("")}<th class="entity-edit-control">Actions</th></tr>${body}</table>`;
+  contentEl.querySelectorAll(".entity-child-row").forEach((row) => row.addEventListener("click", (event) => {
+    if (event.target.closest("button")) return;
+    entityNavigate({ entity: row.dataset.entity, id: row.dataset.id, mode: "show" });
+  }));
+  entityBindRefLinks(contentEl);
   contentEl.querySelector(".entity-child-add-btn")?.addEventListener("click", () => entityRenderChildForm(doc, parent, id, key, undefined, context, contentId));
   contentEl.querySelectorAll(".entity-child-page-action-btn").forEach((btn) => btn.addEventListener("click", () => entityRunPageAction(doc, btn.dataset.action, { entity: parent, id })));
   contentEl.querySelectorAll(".entity-child-edit-btn").forEach((btn) => btn.addEventListener("click", async () => { const record = rows.find((r) => String(r[ce.key]) === btn.dataset.id); entityRenderChildForm(doc, parent, id, key, record, context, contentId); }));
   contentEl.querySelectorAll(".entity-child-remove-btn").forEach((btn) => btn.addEventListener("click", async () => {
     if (!confirm("Remove this related record?")) return;
     await entityApi(`/data/${encodeURIComponent(child.entity)}/${encodeURIComponent(btn.dataset.id)}`, { method: "DELETE" });
-    if (context === "split") await entityRenderSplitDetail(doc, parent, id);
-    else if (context === "profile") await entityRenderChildTab(doc, parent, id, key, context, contentId);
+    if (context === "profile") await entityRenderChildTab(doc, parent, id, key, context, contentId);
     else await entityRenderShow(doc, parent, id);
   }));
 }
@@ -658,10 +622,10 @@ async function entityRenderChildForm(doc, parent, parentId, key, record, context
   for (const [a, s] of Object.entries(e.attributes)) if (s.type === "reference" && a !== child.foreignKey) refs[a] = await entityApi(`/data/${encodeURIComponent(s.entity)}`);
   const attrs = entityEditableAttributes(e).filter((a) => a !== child.foreignKey);
   const fields = await Promise.all(attrs.map((a) => entityFieldHtml(e, a, record || {}, refs)));
-  contentId ||= context === "split" ? "entitySplitChildContent" : "entityChildContent";
+  contentId ||= "entityChildContent";
   const contentEl = doc.querySelector(`#${contentId}`);
   if (!contentEl) return; // navigated away while the reference-option/field lookups above were in flight
-  contentEl.innerHTML = `<p><a href="#" class="entity-child-form-cancel">← Cancel</a></p><h2>${record ? "Edit" : "Add"} ${entityEsc(name)}</h2><form id="entityChildForm" class="notes-card">${fields.join("")}<button type="submit" class="command-run-btn">Save</button></form>`;
+  contentEl.innerHTML = `<p><a href="#" class="entity-child-form-cancel">← Cancel</a></p><h2>${record ? "Edit" : "Add"} ${entityEsc(name)}</h2><form id="entityChildForm" class="notes-card">${fields.join("")}<button type="submit" class="command-run-btn entity-edit-control">Save</button></form>`;
   contentEl.querySelector(".entity-child-form-cancel").addEventListener("click", (e2) => { e2.preventDefault(); entityRenderChildTab(doc, parent, parentId, key, context, contentId); });
   contentEl.querySelector("#entityChildForm").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -691,7 +655,7 @@ async function entityRenderEdit(doc, name, id) {
   const e = entityViewState.model[name], r = id ? await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`) : {}, refs = {};
   for (const [a, s] of Object.entries(e.attributes)) if (s.type === "reference") refs[a] = await entityApi(`/data/${encodeURIComponent(s.entity)}`);
   const fields = await Promise.all(entityEditableAttributes(e).map((a) => entityFieldHtml(e, a, r, refs)));
-  doc.innerHTML = `<div class="types-view"><p><a href="#" class="entity-edit-cancel">← Cancel</a></p><h1>${id ? "Edit" : "Create"} ${entityEsc(name)}</h1><form id="entityForm" class="notes-card">${fields.join("")}<button type="submit" class="command-run-btn">Save</button></form></div>`;
+  doc.innerHTML = `<div class="${entityRootClass(true)}"><p><a href="#" class="entity-edit-cancel">← Cancel</a></p><h1>${id ? "Edit" : "Create"} ${entityEsc(name)}</h1><form id="entityForm" class="notes-card">${fields.join("")}<button type="submit" class="command-run-btn entity-edit-control">Save</button></form></div>`;
   doc.querySelector(".entity-edit-cancel").addEventListener("click", (e2) => { e2.preventDefault(); entityNavigate(id ? { entity: name, id, mode: "show" } : { entity: name, id: null }); });
   doc.querySelector("#entityForm").addEventListener("submit", async (event) => {
     event.preventDefault();

@@ -16,6 +16,27 @@ This is the entry point for an AI agent working with an MDE initiative.
 6. Update the owning area: durable knowledge in Specs, executable realization in App, and execution context in Work. Produce Evidence only when the selected Strategy calls for it. Never present an unrun or missing check as passed.
 7. Reassess the Goal and, when it changes, select and record the Strategy appropriate to the new Goal.
 
+## What to read
+
+Read only what the work in hand needs. Most of the Method is source material for its tools; an agent reads the compiled guidance, a few files at a time.
+
+| When | Read |
+|---|---|
+| Every session | this file; `work/goal.md`; `work/current/README.md` and `work/current/status.md`; the selected Strategy |
+| Working in a stage | its page in `strategy/stages/` |
+| Producing or changing a kind of output | the Target in `targets/` whose *Applies when* matches it (the stage page names them); before writing a Spec, its concept in `metamodel/` (`metamodel/index.md` lists them) |
+| Writing a Markdown DSL block | `markdown-dsl.md` |
+| Verifying | the Checks in `targets/verification/` for the Targets in scope |
+| Judging the running application, when the user asks for an audit | `targets/audit/` |
+| Choosing or changing the architecture or the stack | `architecture/`, `stacks/` |
+| The user names a command (`/proceed`, `/verify`, `/review`, `/release`) | its page in `commands/` |
+
+Do not read these unless the user asks about them:
+
+- `features/`: the source the Targets are compiled from. Everything they require is in the compiled Target, in one place.
+- `CHANGELOG.md`: the Method's history. Read it only to tell the user what changed, after `mde update-app`.
+- `metamodel/README.md`, `metamodel/okf.md`, `metamodel/metamodel-view.html`, `scripts/`: conventions for tools that read the Meta-model, not for doing the work.
+
 ## Authority and boundaries
 
 The user remains in control of the Initiative and may select a new Strategy for a new Goal or waive a control.

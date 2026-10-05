@@ -84,9 +84,13 @@ async function fetchCommits() {
   reviewState.commitsLoaded = true;
 }
 
-function commitOptionsHtml(selectedHash) {
-  const headSelected = !selectedHash || selectedHash === "HEAD" ? " selected" : "";
-  const options = [`<option value="HEAD"${headSelected}>HEAD (current)</option>`];
+// worktree: the target select also offers the working tree (uncommitted changes and new files),
+// its default for a new review.
+function commitOptionsHtml(selectedHash, { worktree = false } = {}) {
+  const options = [];
+  if (worktree) options.push(`<option value="WORKTREE"${!selectedHash || selectedHash === "WORKTREE" ? " selected" : ""}>Working tree (uncommitted changes)</option>`);
+  const headSelected = (!selectedHash && !worktree) || selectedHash === "HEAD" ? " selected" : "";
+  options.push(`<option value="HEAD"${headSelected}>HEAD (current)</option>`);
   for (const c of reviewState.commits) {
     const isSelected = selectedHash && (selectedHash === c.hash || selectedHash === c.shortHash) ? " selected" : "";
     options.push(
@@ -97,7 +101,7 @@ function commitOptionsHtml(selectedHash) {
   // return (older than the fetch limit, or from a branch not reachable from
   // HEAD) still needs to show as the current selection rather than silently
   // reverting to HEAD.
-  if (selectedHash && selectedHash !== "HEAD" && !reviewState.commits.some((c) => c.hash === selectedHash || c.shortHash === selectedHash)) {
+  if (selectedHash && selectedHash !== "HEAD" && selectedHash !== "WORKTREE" && !reviewState.commits.some((c) => c.hash === selectedHash || c.shortHash === selectedHash)) {
     options.push(`<option value="${escapeHtml(selectedHash)}" selected>${escapeHtml(selectedHash)} (not in recent history)</option>`);
   }
   return options.join("");
@@ -107,7 +111,7 @@ function populateCommitSelects(baselineHash, targetHash) {
   const baselineSelect = document.getElementById("reviewBaselineCommit");
   const targetSelect = document.getElementById("reviewTargetCommit");
   if (baselineSelect) baselineSelect.innerHTML = commitOptionsHtml(baselineHash);
-  if (targetSelect) targetSelect.innerHTML = commitOptionsHtml(targetHash);
+  if (targetSelect) targetSelect.innerHTML = commitOptionsHtml(targetHash, { worktree: true });
 }
 
 async function fetchActiveReview() {
@@ -168,15 +172,6 @@ function renderReviewScopeOptions(selected = []) {
     </label>`).join("");
 }
 
-// The reviews list stays visible at all times the panel is open; only the
-// create form and the active-review detail toggle. This also removes the
-// need for a "switch review" action — the list to pick a different one is
-// always right there above the active review's detail.
-function showReviewPicker() {
-  document.getElementById("reviewCreateForm")?.setAttribute("hidden", "");
-  renderReviewList();
-}
-
 // The same dialog serves both Create and Edit. Pass an existing review doc
 // (or summary) to pre-fill it and switch the submit action to update that
 // review instead of creating a new one.
@@ -192,9 +187,44 @@ export async function showReviewCreateForm(existing = null) {
   renderReviewScopeOptions(existing?.scope || []);
   await fetchCommits();
   populateCommitSelects(existing?.baselineCommit, existing?.targetCommit);
+  wireReviewPreview();
+  updateReviewPreview();
 
   const dialog = document.getElementById("reviewCreateDialog");
   if (dialog && typeof dialog.showModal === "function" && !dialog.open) dialog.showModal();
+}
+
+// The form shows what the review would cover before it is created: files modified between the
+// chosen baseline and target, and how many of them are in the chosen scope.
+let reviewPreviewSeq = 0;
+async function updateReviewPreview() {
+  const out = document.getElementById("reviewPreview");
+  if (!out) return;
+  const scope = [...document.querySelectorAll("[data-review-scope-option]:checked")].map((node) => node.value);
+  const baseline = document.getElementById("reviewBaselineCommit")?.value || "HEAD";
+  const target = document.getElementById("reviewTargetCommit")?.value || "WORKTREE";
+  const seq = ++reviewPreviewSeq;
+  out.textContent = "Counting modified files…";
+  try {
+    const res = await fetch(reviewsApiUrl(`/preview?baseline=${encodeURIComponent(baseline)}&target=${encodeURIComponent(target)}&scope=${encodeURIComponent(scope.join(","))}`));
+    const p = await res.json();
+    if (seq !== reviewPreviewSeq) return; // a later change superseded this count
+    const files = (n) => `${n} file${n === 1 ? "" : "s"}`;
+    out.textContent = !scope.length
+      ? `${files(p.changedCount)} modified. Select a scope to see how many pages the review covers.`
+      : `${files(p.changedCount)} modified, ${p.changedInScopeCount} in scope · ${p.pageCount} page${p.pageCount === 1 ? "" : "s"} to review`;
+    out.title = (p.changedInScope || []).join("\n");
+  } catch {
+    if (seq === reviewPreviewSeq) out.textContent = "";
+  }
+}
+function wireReviewPreview() {
+  const form = document.getElementById("reviewCreateForm");
+  if (!form || form.dataset.previewWired) return;
+  form.dataset.previewWired = "1";
+  form.addEventListener("change", (event) => {
+    if (event.target.closest("#reviewBaselineCommit, #reviewTargetCommit, [data-review-scope-option]")) updateReviewPreview();
+  });
 }
 
 function hideReviewCreateForm() {
@@ -573,7 +603,7 @@ async function submitReviewForm() {
   const title = document.getElementById("reviewTitle")?.value.trim();
   const scope = [...document.querySelectorAll("[data-review-scope-option]:checked")].map((node) => node.value);
   const baselineCommit = document.getElementById("reviewBaselineCommit")?.value.trim() || "HEAD";
-  const targetCommit = document.getElementById("reviewTargetCommit")?.value.trim() || "HEAD";
+  const targetCommit = document.getElementById("reviewTargetCommit")?.value.trim() || "WORKTREE";
   if (!scope.length) {
     alert("Select at least one scope.");
     return;

@@ -1,10 +1,11 @@
 // Small self-contained Markdown-to-HTML renderer — no library, same "no build step" convention
-// as the rest of the Workbench. Handles the subset MDEX's own knowledge docs actually use:
+// as the rest of the Workbench. Handles the subset MDE's knowledge docs actually use:
 // YAML-style --- frontmatter, #/##/###/#### headings, "- " bullet lists, fenced ``` code blocks,
 // `inline code`, plain paragraphs, and GFM-style pipe tables (required by requirements.md's own
 // entity/rule authoring format — Attributes/Features/Source tables). Not a general CommonMark
 // implementation.
 
+// Not services/dom.js's escapeHtml: apostrophes stay as written in rendered prose.
 const esc = v => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function inlineHtml(text) {
@@ -98,7 +99,7 @@ function tableDelimiterRow(line) {
 // Viewing rule for a parsed .json file (see file-viewer.js): check the artifact's own `type`
 // field, and if a viewer is registered for that type, use it — otherwise fall back to the
 // generic JSON viewer. This is an open registry, not a closed if/else on specific type names —
-// entity and use-case are registered below because they're the two shapes MDEX ships with
+// entity and use-case are registered below because they're the two shapes the runtime runs
 // today, not because the file-viewing rule itself knows anything about entities or use cases.
 // Adding a third viewable type means one more registerArtifactViewer call, not editing this file.
 const artifactViewers = new Map();
@@ -112,11 +113,11 @@ export function registerArtifactViewer(type, toMarkdown, icon, metamodelRef) {
 export function isArtifactJson(parsed) { return artifactViewers.has(parsed?.type); }
 export function artifactJsonToMarkdown(parsed, name) { return artifactViewers.get(parsed?.type)(parsed, name); }
 // Icon for a known artifact type (entity/use-case/...), used by the nav tree and File Viewer's
-// header to show "[icon] name-without-extension" instead of a raw filename (notes.txt #9/#10b) —
+// header to show "[icon] name-without-extension" instead of a raw filename —
 // same open-registry shape as the viewers themselves, keyed on the artifact's own `type` field,
 // not on filename/extension.
 export function artifactIcon(type) { return artifactIcons.get(type) || ""; }
-// Where a type's own concept is defined in MDEX's meta-model docs (mde/method/metamodel/)
+// Where a type's own concept is defined in the Meta-model (mde/method/metamodel/)
 // — clicking the "Entity"/"Use Case"/"Page" label in File Viewer's header jumps there, same as
 // the reference Workbench's _metamodel_view_url(). { path, anchor } rather than a prebuilt URL,
 // since File Viewer builds the actual href (?path=...#...) itself.

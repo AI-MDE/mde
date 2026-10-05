@@ -1,6 +1,6 @@
 # Prototyping and Progressive Visualization
 
-This document records MDE's current prototyping approach and the planned rollout.
+This document records MDE's prototyping approach.
 
 ## Principle: start high, then elaborate
 
@@ -61,35 +61,22 @@ It answers:
 
 This is distinct from Requirements visualization. The first validates the model and behavior being described; the second validates pages, navigation, controls, and interaction.
 
-## Backend mode
+## How a prototype runs
 
-For UI visualization, backend execution is an implementation choice:
+By default a prototype runs on the MDE runtime, in the Workbench, against JSON data: no backend code, no SQL. The runtime reads the entity specs as written (attributes, operations, states and transitions, the Authorization table), so the prototype is usable as soon as the seed data exists. The user browses it live in the Workbench, from a list to a record to its related records.
 
-- **normal backend** — build the selected stack normally, including its API, services, repository, and database;
-- **simulated backend** — use the existing Runtime with replaceable persistence such as JSON/seed data or an in-memory repository.
+The [Prototype Strategy](../method/strategy/prototype.md) works in four steps, each shown to the user and corrected before the next:
 
-The simulated option should preserve the same application-facing semantics so it can be replaced by the normal backend without throwing away the UI.
+1. use cases and the logical data model, as diagrams;
+2. the data, with navigation: the primary entities, each with a data profile and connected sample data;
+3. the site navigation: the page set and the navigation diagram;
+4. optionally, the web pages: a frontend the AI generates in the chosen stack's frontend technology, calling the runtime's API against the same data.
 
-## Implementation phases
+In terms of the [stages](goals-and-strategies.md#stages), the runtime stands in for most of the build: Backend is the runtime plus the seed data, there is no skeleton to generate, and the Frontend is the Workbench's Live view or the generated pages.
 
-### Phase 1 — current
+A user may instead choose a full stack, for example to try the real technology; the prototype is then built as the application itself, with its own backend and database, and run before it is reported.
 
-The Prototype Strategy itself is the implementation:
-
-- no Targets selected by default;
-- minimal Method guidance;
-- lightweight, conceptual-first Requirements;
-- normal full-app generation;
-- selected Architecture and stack remain authoritative;
-- no prototype-specific simulation.
-
-### Phase 2 — planned
-
-Introduce a prototype-oriented stack that uses the existing Runtime with simulated persistence. This makes UI exploration faster without creating a separate semantic model or a disposable UI architecture.
-
-### Phase 3 — pending definition
-
-The project intentionally leaves Phase 3 undefined until its scope is explicitly agreed.
+When the next Goal is to build the application, the prototype's Specs and pages carry over as its starting point.
 
 ## Relationship to Strategy
 

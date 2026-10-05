@@ -33,5 +33,5 @@ Each decision or topic:
   - [Use-case diagram](../requirements/use-case-diagram.md) — actors and the use cases they perform.
   - [Logical data model](../requirements/logical-data-model-diagram.md) — business entities and relationships.
   - [Physical data model](../design/physical-data-model-diagram.md) — the persisted representation.
-  - [Interaction diagrams](../design/interaction-diagram.md) — key use-case scenarios across system boundaries.
+  - [Interaction diagrams](interaction-diagram.md) — how the layers and components communicate.
   - [State-transition diagrams](../requirements/state-transition-diagram.md) — lifecycles of entities or workflows.

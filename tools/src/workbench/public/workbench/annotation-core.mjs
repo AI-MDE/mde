@@ -1,14 +1,10 @@
-// annotation-core.mjs — dynamically imported by initAnnotations() in app.js
-// (`await import("/annotation-core.mjs")`). This file never existed anywhere in the retired
-// Python Workbench either (confirmed by search across the whole repo before writing this),
-// so the annotations feature has been silently disabled since this Workbench was scaffolded —
-// this is a real implementation of the five functions app.js actually calls
-// (createAnnotationApi, cssEscape, describeTarget, resolveTarget, contextSummary), not a stub.
+// annotation-core.mjs — imported by views/annotations.js's initAnnotations(): the annotations
+// REST client and how a clicked element is described and found again.
 
-// Thin REST client over GET/POST/PUT DELETE /api/annotations (see routes.js). `baseUrl` may
-// already carry a "?destination=" query string (see buildAnnotationApi() in app.js) — remove()
-// appends the id as a path segment under the un-queried base, matching routes.js's
-// "/api/annotations/<id>" DELETE route.
+// Thin REST client over /api/annotations (see routes/annotations.ts). `baseUrl` carries the
+// project (?folder=, see views/annotations.js's buildAnnotationApi) and any ?destination=; every
+// request keeps that query, the per-annotation ones (/api/annotations/<id>) included, so an
+// annotation is always read and written in its own project.
 export function createAnnotationApi(baseUrl) {
   const url = new URL(baseUrl, location.origin);
   const basePath = url.pathname; // "/api/annotations", independent of the ?destination= query
@@ -25,7 +21,8 @@ export function createAnnotationApi(baseUrl) {
     fetchDocument: () => request("GET", url.pathname + url.search),
     create: (annotation) => request("POST", url.pathname + url.search, annotation),
     replaceDocument: (doc) => request("PUT", url.pathname + url.search, doc),
-    remove: (id) => request("DELETE", `${basePath}/${encodeURIComponent(id)}`),
+    update: (id, patch) => request("PATCH", `${basePath}/${encodeURIComponent(id)}${url.search}`, patch),
+    remove: (id) => request("DELETE", `${basePath}/${encodeURIComponent(id)}${url.search}`),
   };
 }
 
@@ -67,16 +64,4 @@ export function resolveTarget(target, doc = document) {
   const scope = doc.querySelector("#doc") || doc.body || doc;
   try { return scope.querySelector(target.selector); }
   catch { return null; }
-}
-
-// Short human-readable line describing where an annotation is anchored — shown in the editor
-// while composing/reviewing a note. Falls back to the saved snapshot text (target.text) when
-// the live element can no longer be found (content changed since the annotation was made).
-export function contextSummary(target, liveTarget, mainEl) {
-  if (liveTarget instanceof Element) {
-    const text = (liveTarget.textContent || "").trim().slice(0, 140);
-    return text || `<${liveTarget.tagName.toLowerCase()}>`;
-  }
-  if (target && target.text) return `${target.text} (element not found on current page)`;
-  return "Element not found on current page.";
 }

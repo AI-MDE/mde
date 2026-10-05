@@ -15,7 +15,7 @@ The "Diagrams" rules of the business-requirements Target that no other Feature s
 
 ## Impact on business-requirements
 
-Diagrams are views; they never hold meaning the concepts lack. DOT is the source, rendered to SVG with `mde render-diagrams`; never edit an SVG by hand.
+Diagrams are views; they never hold meaning the concepts lack. Each diagram is its own page, typed with its kind; split one that grows unreadable into one page per capability, as its kind says. Where a kind is drawn in DOT, the DOT file is the source, rendered to SVG with `mde render-diagrams`; never edit an SVG by hand.
 
 - **Use-case diagram:** create it with the first use case; update it whenever a use case or role is added, renamed, removed, or changes actor.
 - **Use-case behavior diagram:** update it whenever the use case's steps, branches, or outcomes change.
@@ -24,4 +24,4 @@ Diagrams are views; they never hold meaning the concepts lack. DOT is the source
 
 ## Checks
 
-- **Diagrams:** Does every element in a diagram exist as a concept, and does every concept in scope appear? Is each SVG rendered from its current DOT source (`mde render-diagrams --check`)?
+- **Diagrams:** Does every element in a diagram exist as a concept, and does every concept in scope appear? Is each diagram its own page, typed with its kind, and readable (split by capability when it is not)? Is each SVG rendered from its current DOT source (`mde render-diagrams --check`)?

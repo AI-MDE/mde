@@ -139,15 +139,30 @@ function gitOut(cwd, args) {
   return result.status === 0 ? result.stdout.trim() : null;
 }
 
-// What the git step needs to show/decide BEFORE the user commits to an answer: is this folder
-// already inside a repository, and if so, what's its current branch. Both the CLI (which only
-// ever auto-detects) and the wizard (which shows this as the pre-selected radio/branch state)
-// call this with the same result.
+// The repository whose root is this folder, or null: a folder inside another repository (a
+// project created under a folder of samples that is itself a repository) is not its own.
+const samePath = (a, b) => {
+  const norm = (p) => path.resolve(p).replace(/[\\/]+$/, '');
+  return process.platform === 'win32' ? norm(a).toLowerCase() === norm(b).toLowerCase() : norm(a) === norm(b);
+};
+function repoRoot(project) {
+  const top = gitOut(project, ['rev-parse', '--show-toplevel']);
+  return top ? path.resolve(top) : null;
+}
+
+// What the git step needs to show/decide BEFORE the user commits to an answer. insideRepo: the
+// folder is the root of its own repository (then currentBranch is its branch). enclosingRepo: the
+// path of a repository the folder merely sits inside (a parent folder's), or null; using it is a
+// choice the user makes explicitly, never the default, since git would otherwise silently record
+// the project's history in that other repository. Both the CLI and the wizard call this.
 export function detectGit(project) {
-  if (!haveGit()) return { gitAvailable: false, insideRepo: false, currentBranch: null };
-  const insideRepo = git(project, ['rev-parse', '--is-inside-work-tree']).status === 0;
-  const currentBranch = insideRepo ? gitOut(project, ['branch', '--show-current']) : null;
-  return { gitAvailable: true, insideRepo, currentBranch };
+  if (!haveGit()) return { gitAvailable: false, insideRepo: false, enclosingRepo: null, currentBranch: null };
+  const root = fs.existsSync(project) ? repoRoot(project) : null;
+  const own = Boolean(root) && samePath(root, project);
+  return {
+    gitAvailable: true, insideRepo: own, enclosingRepo: root && !own ? root : null,
+    currentBranch: root ? gitOut(project, ['branch', '--show-current']) : null,
+  };
 }
 
 // gitOptions: { mode: "existing" | "init" | "none", branch?: string, commit?: boolean }.
@@ -162,7 +177,10 @@ function applyGitOptions(project, gitOptions) {
   const mode = gitOptions?.mode || 'none';
   if (mode === 'none') return { freshRepo: false, branchCreated: null };
   if (mode === 'init') {
-    if (git(project, ['rev-parse', '--is-inside-work-tree']).status === 0) return { freshRepo: false, branchCreated: null }; // already a repo — never double-init
+    // Never double-init the project's own repository; inside another repository, the project
+    // still gets its own (git nests it), so its history is not recorded in the enclosing one.
+    const root = repoRoot(project);
+    if (root && samePath(root, project)) return { freshRepo: false, branchCreated: null };
     const branch = gitOptions?.branch?.trim() || 'main';
     const result = git(project, ['init', '-q', '-b', branch]);
     return { freshRepo: result.status === 0, branchCreated: result.status === 0 ? branch : null };
@@ -196,7 +214,7 @@ function goalMdContents(name, requirements, goalText) {
 }
 
 export function statusMdContents() {
-  return `---\ntype: status\n---\n\n# Status\n\n## Progress\n\nNot started.\n\n## Next\n\nRead the Goal and Specs, then begin.\n`;
+  return `---\ntype: status\n---\n\n# Status\n\n## Stage\n\nNot started.\n\n## Approved\n\nNone yet.\n\n## Progress\n\nNothing yet.\n\n## Next\n\nRead the Goal and Specs, then begin.\n`;
 }
 
 // work/current/ is the Current Work concept: its semantic README.md references the selected Strategy.
@@ -253,6 +271,22 @@ export function architectureOverviewContents(architecture, stack, strategy = nul
 
 function bootstrapMdContents(name) {
   return `# ${name}\n\nRead mde.json to locate Specs, App, Work, and Method. Follow the bootstrap.md in the referenced Method directory.\n`;
+}
+
+// The Method's commands, by name (method/commands/<name>.md).
+export function claudeCommandNames(commandsDir) {
+  try { return fs.readdirSync(commandsDir).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).sort(); } catch { return []; }
+}
+
+export function claudeCommandContents(command) {
+  return `---
+description: The MDE Method's /${command} command (method/commands/${command}.md).
+---
+
+Read \`bootstrap.md\` if you have not yet in this session, then follow \`method/commands/${command}.md\` for this project.
+
+$ARGUMENTS
+`;
 }
 
 function agentsMdContents() {
@@ -344,6 +378,17 @@ export function createApp(opts) {
   fs.mkdirSync(path.join(project, 'specs'), { recursive: true });
   write('bootstrap.md', bootstrapMdContents(name));
   write('AGENTS.md', agentsMdContents());
+  // Claude Code reads CLAUDE.md (other agents read AGENTS.md): both send the agent to the bootstrap.
+  // A CLAUDE.md the folder already has is kept, with the bootstrap line added to it.
+  const claudeMd = path.join(project, 'CLAUDE.md');
+  if (!isFile(claudeMd)) write('CLAUDE.md', agentsMdContents());
+  else if (!fs.readFileSync(claudeMd, 'utf8').includes('bootstrap.md')) fs.appendFileSync(claudeMd, `
+${agentsMdContents()}`);
+  // The Method's commands as Claude Code slash commands (/proceed, /verify, /review, /release):
+  // each sends the agent to the command's page in the Method, with what the user typed after it.
+  for (const command of claudeCommandNames(path.join(knowledgeDir, 'method', 'commands'))) {
+    write(`.claude/commands/${command}.md`, claudeCommandContents(command));
+  }
   write('work/goal.md', goalMdContents(name, opts.requirements, opts.goal));
   const strategyLink = strategyLine(opts.strategy?.id);
   write('work/current/README.md', currentWorkMdContents(strategyLink));

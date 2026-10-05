@@ -55,6 +55,18 @@ const IMAGE_CONTENT_TYPES: Record<string, string> = {
   ".webp": "image/webp", ".bmp": "image/bmp", ".ico": "image/x-icon", ".svg": "image/svg+xml",
 };
 
+// A file with an extension the list does not know is binary when its first 8 KB hold a NUL byte,
+// which text never does: shown as a binary file, not decoded into garbage.
+function looksBinary(file: string): boolean {
+  let fd: number | null = null;
+  try {
+    fd = fs.openSync(file, "r");
+    const buffer = Buffer.alloc(8192);
+    const read = fs.readSync(fd, buffer, 0, buffer.length, 0);
+    return buffer.subarray(0, read).includes(0);
+  } catch { return false; } finally { if (fd !== null) fs.closeSync(fd); }
+}
+
 const BINARY_EXTENSIONS = new Set([
   ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".svg",
   ".pdf", ".zip", ".gz", ".tar",
@@ -65,13 +77,9 @@ const BINARY_EXTENSIONS = new Set([
 const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 const LIST_BLOCK_RE = /\{\{list:([a-z0-9-]+)\}\}/gi;
 const LIST_BLOCK_MAX_DEPTH = 8;
-// {{workstatus:<folder>}} (folder defaults to "work") — a Work Package glance strip composed
-// from goal.md/questions.md/status.jsonl, ported from the retired Python Workbench's
-// _render_workstatus_block (see framework/workbench.old/src/workbench/rendering.py). Distinct
-// from {{list:type}}: that scans for concept files; this composes one specific work/ folder's
-// state. {{agent:panel}} ("Execute Here", a terminal-spawning AI launcher) is deliberately not
-// ported — this Workbench's in-panel AI Assist drawer (components/ai-assist.js) already covers
-// that need without spawning an external process.
+// {{workstatus:<folder>}} (folder defaults to "work") — a glance strip composed from one work
+// folder's goal.md/questions.md/status.jsonl. Distinct from {{list:type}}, which scans for
+// concept files.
 const WORKSTATUS_BLOCK_RE = /\{\{workstatus:([^}]*)\}\}/gi;
 // {{appstatus}} — the App view's status and Build/Test/Start buttons. Live state (a run in
 // progress, its output), so the server emits only the container; views/app-run-view.js fills it
@@ -240,8 +248,8 @@ export class FileService {
   }
 
   // One line summarizing a work/goal.md for the collapsed workstatus strip. goal.md's own H1 is
-  // "Work Package" (see /start's Work Package template) — that title names the artifact, not the
-  // outcome — so prefer the first line of its "## Goal" section, which is where /start records
+  // "Work Package" (see /proceed, which records the Goal) — that title names the artifact, not the
+  // outcome — so prefer the first line of its "## Goal" section, which is where /proceed records
   // the specific result the Work Package should achieve. Falls back to the H1 (or "Goal") when
   // there is no such section.
   private goalSummaryLine(goalText: string): string {
@@ -329,7 +337,7 @@ export class FileService {
       );
     }
 
-    // Questions (method/metamodel/work/questions.md, /go): <work>/current/questions.md, with the older
+    // Questions (method/metamodel/work/questions.md, /proceed): <work>/current/questions.md, with the older
     // <work>/questions.md still honored. Only surfaced while a question is genuinely still open.
     const questionsPath = [`${folder}/current/questions.md`, `${folder}/questions.md`]
       .find((candidate) => this.safeProjectText(candidate) !== null) ?? `${folder}/current/questions.md`;
@@ -463,11 +471,8 @@ export class FileService {
   // already made for the Graph view (ConceptService.graph()) and for the same reason: the old
   // fileDetails()/references() only ever looked at entities, so a Markdown-authored entity/use-case
   // (or ANY other concept type — a role, a rule, a workflow) showed no links at all whenever
-  // runtime was absent or simply hadn't parsed that file. Mirrors the old reference Workbench's own
-  // derives_from()/referenced_by() (workbench.old/src/workbench/index.py): every concept document
-  // is a candidate, not just entities, and links are read from the files themselves, not a parsed
-  // schema. relatedWithPaths() above stays as-is for runtime-execution-facing callers that still
-  // need a real Entity object (there are none among the two below any more).
+  // runtime was absent or simply hadn't parsed that file. Every concept document is a candidate,
+  // not just entities, and links are read from the files themselves, not a parsed schema.
   private scannedLinksFor(relPath: string): { self: { path: string; title: string; type: string } | null; scanned: Map<string, import("./ConceptScanner.ts").ConceptEntry[]> } {
     const scanned = this.scanner.scan();
     for (const entries of scanned.values()) {
@@ -558,7 +563,7 @@ export class FileService {
       const html = `<figure class="doc-image"><img src="${escAttr(src)}" alt="${escAttr(path.basename(resolved))}"><figcaption>${escHtml(path.basename(resolved))} · ${escHtml(ext)} · ${stat.size.toLocaleString()} bytes</figcaption></figure>`;
       return { path: requested, mode: "image", title, html, raw: "", hasSpecHeader: false, specHeaderHtml: null, references: [], artifactType: null, artifactName: null };
     }
-    if (BINARY_EXTENSIONS.has(ext)) {
+    if (BINARY_EXTENSIONS.has(ext) || looksBinary(resolved)) {
       const stat = fs.statSync(resolved);
       const html = `<p class="empty-state">This is a binary file (${escHtml(ext)}, ${stat.size.toLocaleString()} bytes) and can't be shown as text.</p>`;
       return { path: requested, mode: "binary", title, html, raw: "", hasSpecHeader: false, specHeaderHtml: null, references: [], artifactType: null, artifactName: null };
@@ -632,7 +637,10 @@ export class FileService {
       else if (kind === "page") target = this.sourceFor("page", name);
       else if (kind === "roles") target = this.sourceFor("role", name) || rolesFile;
     } else {
-      target = resolveWithin([root, appConfigDir], appConfigDir, requested);
+      // Read from the project or the MDE tools (the Method, docs, shared views), but write only
+      // the project's own files: a project's editor never changes the installed tools.
+      target = resolveWithin(appConfigDir, appConfigDir, requested);
+      if (!target && resolveWithin(root, appConfigDir, requested)) return { error: 403, message: "Only the project's own files can be edited here" };
     }
     if (!target || !fs.existsSync(target)) return { error: 404, message: "Not found" };
     // Entity/use-case saves must still be valid, loadable artifacts — a malformed edit would

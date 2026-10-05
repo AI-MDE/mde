@@ -6,7 +6,6 @@ import { escapeHtml, el } from "../services/dom.js";
 import { getCurrentPath, setCurrentPath } from "../services/router.js";
 
 let hideAppHost = () => {};
-let persistCurrentView = () => {};
 let syncBrowserHistory = () => {};
 let renderBreadcrumb = () => {};
 let clearTracePanel = () => {};
@@ -20,7 +19,7 @@ let showPrPackageDialog = async () => {};
 let showReviewCreateForm = async () => {};
 
 export function init(deps) {
-  ({ hideAppHost, persistCurrentView, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, setDocTabState, applyNavSelection, bindWorkbenchFileLinks, openReview, setRightTab, showPrPackageDialog, showReviewCreateForm } = deps);
+  ({ hideAppHost, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, setDocTabState, applyNavSelection, bindWorkbenchFileLinks, openReview, setRightTab, showPrPackageDialog, showReviewCreateForm } = deps);
 }
 
 const TIMELINE_KIND_META = {
@@ -200,7 +199,6 @@ async function loadTimelineView(options = {}) {
   const historyMode = options.historyMode || "push";
   hideAppHost();
   setCurrentPath("__timeline__");
-  persistCurrentView(getCurrentPath());
   syncBrowserHistory(getCurrentPath(), historyMode);
   document.getElementById("docTitle").textContent = "Timeline";
   renderBreadcrumb("");

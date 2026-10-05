@@ -16,10 +16,6 @@ title: Verification — application-design
 - For each required aspect: is the mechanism specified, and is its support in the stack checked rather than assumed?
 - Is each capability design index a thin set of references rather than a copy of the detail?
 
-### Diagrams  `[feature: application-design-diagrams]`
-
-- Does each interaction diagram agree with the use case and the contracts it crosses?
-
 ### Use-case realization  `[feature: application-design-use-case-realization]`
 
 - Are actor context, rule enforcement, transaction boundaries, and waits resolved where relevant?
