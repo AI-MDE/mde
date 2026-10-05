@@ -180,7 +180,23 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
   if (states.length) def.states = { initial: states[0], values: states };
   if (stateAttribute) def.stateAttribute = stateAttribute;
   if (Object.keys(authorization).length) def.authorization = authorization;
+  const description = entityDescription(text);
+  if (description) def.description = description;
   return def;
+}
+
+/**
+ * A brief description of the entity, for people: the frontmatter `description`, else the first
+ * paragraph of its Purpose (or Description) section, as plain text.
+ */
+export function entityDescription(text: string): string {
+  text = text.replace(/\r\n/g, "\n");
+  const fm = text.match(/^---\n([\s\S]*?)\n---/)?.[1] || "";
+  const declared = fm.match(/^description:\s*(.+)$/m)?.[1].trim().replace(/^["']|["']$/g, "");
+  if (declared) return declared;
+  const body = section(text, "Purpose") ?? section(text, "Description") ?? "";
+  const paragraph = body.split(/\n\s*\n/).map((p) => p.trim()).find((p) => p && !/^[|#\-*>]/.test(p)) || "";
+  return paragraph.replace(/\s*\n\s*/g, " ").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/`|\*\*/g, "").trim();
 }
 
 /** Each parent gets the relationships its children's references imply. */

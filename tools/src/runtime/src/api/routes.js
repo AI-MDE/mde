@@ -54,7 +54,7 @@ export function createRoutes(ctx, designRoutes, { readBody = body } = {}) {
   const {
     root, appConfigDir, packageInfo, instanceId, startupNumber, persistence, dataFile, accessLogFile,
     entities, useCases, store,
-    entityFromPath, modelObject, saveData,
+    entityFromPath, modelObject, saveData, capabilities = () => [],
   } = ctx;
   // The Workbench's "Bypass authorization" (development) skips the role checks for its own requests.
   // A cross-origin frontend cannot send this header: the CORS response does not allow it.
@@ -74,6 +74,7 @@ export function createRoutes(ctx, designRoutes, { readBody = body } = {}) {
       if (req.method === "GET" && url.pathname === "/version") return send(res, 200, { version: packageInfo.version, startupNumber, instanceId });
       if (req.method === "GET" && url.pathname === "/database/status") return send(res, 200, persistence === "postgres" ? store.status() : { mode: "json", file: dataFile, version: null, lastSql: null, lastSqlAt: null });
       if (req.method === "GET" && url.pathname === "/model") return send(res, 200, modelObject());
+      if (req.method === "GET" && url.pathname === "/capabilities") return send(res, 200, capabilities());
       if (req.method === "GET" && url.pathname === "/use-cases") return send(res, 200, Object.fromEntries(useCases));
       // Shared by every /files/* route: resolves a request path against appConfigDir and
       // confirms it stays within the repository root OR the app's own folder (navigation

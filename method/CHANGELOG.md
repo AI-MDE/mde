@@ -2,6 +2,22 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-04 — 0.3.52 — Use-case wizards: every role starts from what it wants to do.
+
+- **Use-case wizards.** A new [Feature](features/ui-design/use-case-wizards.md), in the ui-design, web-ui, and Prototype Targets. It applies to every application with a UI, not only prototypes.
+  - Each role has a **use-case launcher**: the use cases whose actors include it, grouped by capability. It updates when the role changes, and is in the navigation diagram.
+  - Each use case a user performs is a **wizard**, with steps derived from its Spec: choose a subject that meets the preconditions, enter the inputs, review, act through the declared operations, show the outcome.
+  - Each step **reuses** an existing list, detail, or form component, never a copy. The use cases come **from the Specs** (the runtime's `GET /use-cases`, or generated at build time), never from a hand-written list.
+  - Nothing is written before the Act step, a failed operation shows the server's message there, and Back keeps what was entered.
+  - It came from serviceProvider. Asked for this, its AI produced a hand-copied catalog of tiles linking to list pages, with hints, filtered by role only on load.
+
+2026-10-04 — 0.3.51 — A prototype's pages always name their application, and show their errors.
+
+- **Prototype step 4** ([Prototype](features/prototype/prototype.md)):
+  - When the pages' server is started other than by the Workbench's App view, their build configuration defaults the application to the project folder it sits in, and the runtime address to `MDE_WORKBENCH_PORT`.
+  - A failed call is shown with the runtime's message, never as an empty list.
+  - Why: serviceProvider's pages, on a server started before the App view set these, sent no application. The Workbench answered "Unknown entity", and the pages showed no data and no error.
+
 2026-10-04 — 0.3.50 — A busy port is an error, never a silent move.
 
 - **Busy ports.** In the [configuration contract](features/server/env-contract.md), a server whose port is busy now fails with that error and never moves to another port (a Vite app sets `strictPort`), so the address the Workbench opens is the one the server runs on. serviceProvider's pages had moved from 5173, held by an old hrDemo dev server, to 5179, and Launch opened hrDemo.

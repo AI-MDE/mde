@@ -1,0 +1,80 @@
+# The Workbench
+
+The Workbench is the browser view of a project: its Specs, its Work, its Evidence, and the Method it follows, and, once there is data, the application itself running live. You and the AI work on the same files; the Workbench is where you read them, try the result, and give feedback.
+
+Start it from the project folder, or name the folder:
+
+```sh
+mde workbench                 # the current folder
+mde workbench path/to/app     # another one
+```
+
+It opens on `http://localhost:3091`, or the port in the project's `.env` (`MDE_WORKBENCH_PORT`; see [Ports](#ports)). One Workbench serves several projects: switch with the project selector at the top left, or open `/picker`.
+
+## The screen
+
+| Where | What |
+|---|---|
+| Top bar | the project selector; the active review; search (scoped to All, Specs, App, Method, …); **Set user** (who you are acting as, see [Live](#live-the-application-running)); ✨ AI Assist |
+| Left | the tree of the project's areas (Specs, App, Work, Evidence, Method); below it, the changed files, and Types, Tags, and Graph |
+| Middle | the open document, with its toolbar: ⚡ **Live**, **Annotate**, ✏️ **Edit**, and the table of contents |
+| Right | Details of the open file (path, dates, relationships), and the review form when a review is active |
+
+Ctrl+B hides the tree. The theme (Auto, Light, Dark) is at the bottom left.
+
+## Reading the project
+
+Click a file in the tree to read it. Links between Specs work as links: an entity's relationship opens the related entity, a use case's actor opens the role. Clicking a **folder** opens its view, or its README when it has none:
+
+- **Specs → requirements, architecture, design**: an overview of that area.
+- **Work**: the Goal, the current stage and its status, open questions, and progress.
+- **App**: the application's own home (see [The App view](#the-app-view-start-and-launch)).
+
+**Changed files** lists what changed on disk while you were watching (the AI's edits as they happen); click one to open it. The Workbench refreshes on its own as files change.
+
+## Live: the application running
+
+The MDE runtime runs the entity and use-case Specs as written, against the project's JSON data (`app/data/`), with no code. Open an entity or a use case and click ⚡ **Live**.
+
+- **An entity** opens as a **Profile**: the record list on the left with the selected record's related records beneath it, and the record itself on the right. **Grid** shows the list alone. The entity name at the top is a picker for moving to another entity.
+- The page starts **read-only**; the ✏️ toggle shows the Create, Edit, and operation buttons (Deactivate, Approve, …).
+- **A use case** opens as a walkthrough: its actors, preconditions, and flow, with each operation it invokes ready to run against the live data.
+
+What you may see and do follows the entity's Authorization table for the role you act as. Choose it with **Set user** in the top bar. For development, **Bypass authorization** there skips the role checks for the Workbench's own requests (a *bypass* badge shows while it is on).
+
+## The App view: Start and Launch
+
+Click **App** in the tree. The App view runs the application's own scripts (`mde:build`, `mde:test`, `mde:start`, declared in `app/package.json` or the project root's):
+
+- **Start** starts the application and shows its output; **Stop** ends it.
+- **Launch** opens it in the browser, at the address the project declares (for a prototype's pages, `http://localhost:${WEB_PORT}`).
+- **Build** and **Test** run the build and the tests; their results are kept for the session. `mde verify` records them as Evidence.
+- The development **sign-in accounts**, when the application has a sign-in, are listed from `app/data/accounts.md`.
+
+A prototype's generated pages live here. They have no sign-in: choose the role from the **Role** menu in the pages' header.
+
+## Feedback
+
+There are three ways to tell the AI what is wrong, none of which holds the work up.
+
+- **Annotate** a page: click **Annotate** in the document toolbar, then click the part of the page you mean, write a note, and optionally attach a screenshot. Notes are kept in `work/notes/`; the count beside the tree shows them all.
+- **Review** a set of Specs: from the review menu in the top bar, create a review of Requirements, Architecture, Design, or App. By default it reviews the working tree against the last commit, and shows how many files changed before you create it. Then step through its concepts (◀ ▶ in the right panel), giving each a status (Looks correct, Needs change, Needs clarification, Not applicable) and a note. Reviews are kept in `work/reviews/`.
+- **Ask** with ✨ **AI Assist**, about the page on screen. **End-User** explains the application; **Designer** answers about the model and how to change it. **Pop out** moves the conversation to its own window, and **Dock** brings it back. Each answer shows the tokens it used.
+
+## Ports
+
+Every port is set in the `.env` at the project root (`mde init` writes it, with a committed `.env.example`):
+
+```sh
+MDE_WORKBENCH_PORT=3091   # the Workbench for this project
+WEB_PORT=5173             # the web pages (a prototype's, or the application's frontend)
+API_PORT=3000             # the API
+```
+
+Change a port there, never in source or tool configuration. A server whose port is busy stops with that error rather than moving to another, so Launch always opens the right application. Give each project on the machine its own ports.
+
+## When something looks wrong
+
+- **A page stays blank or "Failed to fetch"**: the Workbench process has stopped; start it again.
+- **Launch opens a different application**: two projects use the same `WEB_PORT`, or an old development server still holds it. Give the project its own port in `.env`, or stop the old server.
+- **Live shows no records**: the role you act as may not see them. Check **Set user**, or turn on **Bypass authorization**.

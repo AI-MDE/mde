@@ -136,6 +136,13 @@ Drive the running application in a browser, and for each mutating control click 
 
 - Empty, loading, error, success, and access-denied states are represented where relevant, each reachable and rendered.
 
+### Use-case wizards  `[feature: use-case-wizards]`
+
+- **From the Specs, not copied.** The launcher's use cases, their actors, and their steps come from the use-case Specs: read at run time (from the MDE runtime's `GET /use-cases`) or generated from the Specs at build time. A hand-written list of use cases in the page is not allowed: it drifts from the Specs.
+- **Filtered by role.** The launcher shows the use cases the current user's role may perform, and updates when the role changes (a role switch in a prototype, a sign-in in the application). Each step enforces the same authorization as the page it reuses; the server is the authority, the filter is a convenience.
+- **Reused, not duplicated.** Each step renders the existing list, detail, or form component, configured for the step (a list filtered to the precondition's state), never a copy of its markup.
+- **Behavior.** The wizard shows its steps and the current one; Back keeps what was entered; Cancel leaves no change behind; nothing is written before the Act step. A failed operation is shown on the Act step with the server's message, and the user can correct and retry. Finishing goes to the Outcome step and from there to the record's page.
+
 ### User profile in header (avatar, top-right)  `[feature: user-profile-header]`
 
 - The shell shows who is acting: a user-profile control at the top right of the header on every page (in the shell, not per page), with an avatar (image, or initials as fallback) and the user's display label, and a menu with sign out and, where the role switcher applies, switch user. It shows the current identity; it is not authentication.

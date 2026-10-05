@@ -45,7 +45,7 @@ export async function buildModelContext(core: CoreCtx) {
     loadNotes, saveNotes: saveNotesFile,
     loadDiagram, saveDiagram: saveDiagramFile,
     loadLayout, saveLayout: saveLayoutFile, loadEntityViews, saveEntityViews: saveEntityViewsFile,
-    PageStore,
+    PageStore, loadCapabilities,
   } = await import("../../../runtime/meta-model.ts");
   const { EntityDesignService } = await import("../entity-design.ts");
 
@@ -97,6 +97,11 @@ export async function buildModelContext(core: CoreCtx) {
       return [...entities.keys()].find((name: string) => name.toLowerCase() === wanted || `${name.toLowerCase()}s` === wanted);
     }
     function modelObject() { return Object.fromEntries(entities); }
+    // Read on each call: capability overviews and data model pages are edited while the Workbench runs.
+    function capabilities() {
+      const requirementsDir = core.knowledgeDirs[0] ? path.dirname(core.knowledgeDirs[0]) : null;
+      return requirementsDir ? loadCapabilities(requirementsDir, entities.sourceFiles, core.appConfigDir) : [];
+    }
 
     const entityDesign = new EntityDesignService({ entities, useCases, architecture: () => architecture, roles: () => roles, entityFeatures });
     const pages = new PageStore({ pagesDirectories: core.pageDirs, entities, getArchitecture: () => architecture });
@@ -104,7 +109,7 @@ export async function buildModelContext(core: CoreCtx) {
     return {
       entities, useCases, entityDesign, pages, store, saveData, entityFeatures, featureCatalog,
       executionEnabled,
-      entityFromPath, modelObject,
+      entityFromPath, modelObject, capabilities,
       dispose: async () => { if (store instanceof PostgresStore) await store.close(); store = null; },
       architecture, roles, architectureFindings,
       notes, saveNotes, diagram, saveDiagram, applicationLayout, saveLayout, entityViews, saveEntityViews,

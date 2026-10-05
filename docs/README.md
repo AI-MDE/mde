@@ -4,34 +4,37 @@ MDE helps people and AI maintain application knowledge and carry out engineering
 
 ## Start here
 
-- [Installation](installation.md): target workstation installation and application initialization model.
-- [Quick start](quickstart.md): current source-build path, initiative initialization, and Workbench startup.
-- [Product summary](product-summary.md): purpose, value, and ways of working.
-- [Goals and Strategies](goals-and-strategies.md): the flow of work: Goal, Strategy, stages, verification, and status.
-- [Prototyping and Progressive Visualization](prototyping.md): conceptual-first requirements, requirements/UI visualization, and prototypes on the MDE runtime.
+- [Quick start](quickstart.md): build from source, create a project, and start the work with `/proceed`.
+- [The Workbench](workbench.md): reading the project, running it live, the App view (Start, Launch), feedback, and ports.
+- [Goals and Strategies](goals-and-strategies.md): the flow of work: Goal, Strategy, stages, verification, status, and the commands.
+- [Prototyping and Progressive Visualization](prototyping.md): conceptual-first requirements, and prototypes on the MDE runtime.
 - [Entering business requirements](guides/entering-business-requirements.md): describe business intent in plain language.
+- [Product summary](product-summary.md): purpose, value, and ways of working.
+- [Operating concepts](operating-concepts.md): how Meta-model, Architecture, Goal, Strategy, and Work fit together.
+- [Installation](installation.md): the workstation installation model, and keeping a project's Method up to date (`mde update-app`).
 
 ## Current Method
 
 The [Method bootstrap](../method/bootstrap.md) is the AI entry point. Follow its references to the [Method model](../method/README.md), [Meta-model](../method/metamodel/overview.md), and the selected Strategy in [`method/strategy/`](../method/strategy/guided.md). Documentation does not add mandatory activities or approval gates beyond the Strategy and user instructions.
 
-An initiative uses `mde.json` to locate Specs, App, Work, Evidence, and Method. Requirements state what is needed; architecture and design describe its realization; App contains implementation and instance data; Work records the Goal, Strategy selection, progress, evidence, and history.
+A project uses `mde.json` to locate Specs, App, Work, Evidence, and Method. Requirements state what is needed; architecture and design describe its realization; App contains the implementation and its data; Work records the Goal, the Strategy selection, progress, and history; Evidence holds the proof that the built application works.
 
 ## Technical references
 
-- [Entity Class](entity-class.md): runtime behavior and extension concepts.
-- [Layout editor](mdex-layout-editor-spec.md): layout model and editing operations.
 - [UI patterns](ui-patterns.md) and [design-system profile](ui-design-system.md): visual design references.
 - [Tools README](../tools/README.md): package layout and development commands.
-
-The Entity Class and layout documents retain MDEX terminology and describe the runtime/Workbench experiment. They are not requirements imposed on every application.
+- [Developer guide](developer/README.md): building, testing, and publishing MDE itself.
 
 ## Background and earlier experiments
 
-These documents preserve rationale, proposals, or earlier experiments. Their historical paths, terminology, and workflow descriptions are not current setup instructions; use the Method links above for current guidance.
+These documents preserve rationale, proposals, working records, or earlier experiments. Their paths, terminology (including MDEX, the product's earlier name), and workflow descriptions are not current instructions; use the links above for current guidance.
 
 - [Architecture principles](architecture-principles.md)
 - [MDEX architecture](mdex-architecture.md)
+- [Entity Class](entity-class.md): runtime behavior and extension concepts, as first designed.
+- [Layout editor](mdex-layout-editor-spec.md): the layout model and editing operations, as first designed.
+- [Aspects compared with the earlier model](aspects-comparison.md): a working record of the Aspect catalog's introduction.
+- [Feature catalog review](feature-catalog-reference-review.md): a working record from before the Feature cleanup; many of its links no longer resolve.
 - [Brownfield review guide](brownfield-review-guide.md)
 - [Greenfield walkthrough](walkthroughs/greenfield.md)
 - [Project-assignment proof-of-concept review](project-assignment-poc-review.md)

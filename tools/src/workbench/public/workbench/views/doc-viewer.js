@@ -216,9 +216,20 @@ async function loadFile(path, options = {}) {
 // button to them; see this file's own history for why it was calling an undefined function
 // (setDocLiveButtonMode) before this.
 function openLiveView(artifactType, artifactName, definitionPath) {
-  if (artifactType === "entity") loadEntityDataView(artifactName);
-  else if (artifactType === "use-case") loadUseCaseRunView(artifactName);
+  // An entity's data opens in its own window (entity-data.html, the project's entities on its
+  // left), named so every Live click reuses that one window; the spec stays open here.
+  if (artifactType === "entity") { openEntityDataWindow(artifactName); return; }
+  if (artifactType === "use-case") loadUseCaseRunView(artifactName);
   setDocLiveButtonMode("live", artifactType, artifactName, definitionPath);
+}
+
+function openEntityDataWindow(entity) {
+  const url = new URL("/entity-data.html", window.location.origin);
+  const folder = document.body.dataset.projectRoot || "";
+  if (folder) url.searchParams.set("folder", folder);
+  url.searchParams.set("entity", entity);
+  const win = window.open(url.toString(), "mde-entity-data");
+  win?.focus();
 }
 
 function setDocLiveButtonMode(mode, artifactType, artifactName, definitionPath) {
@@ -229,8 +240,9 @@ function setDocLiveButtonMode(mode, artifactType, artifactName, definitionPath) 
     liveBtn.title = "Back to the definition (spec/schema) document";
     liveBtn.onclick = () => loadFile(definitionPath);
   } else {
-    liveBtn.textContent = "⚡ Live";
-    liveBtn.title = "Open the live version of this artifact";
+    const ownWindow = artifactType === "entity";
+    liveBtn.textContent = ownWindow ? "⚡ Live ↗" : "⚡ Live";
+    liveBtn.title = ownWindow ? "Open this entity's data in the Entity Data window" : "Open the live version of this artifact";
     liveBtn.onclick = () => openLiveView(artifactType, artifactName, definitionPath);
   }
 }

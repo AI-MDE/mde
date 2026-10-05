@@ -76,11 +76,11 @@ The relationship can be summarized as:
 
 MDE does not attempt to make engineering methodology disappear. It makes the method AI-facilitated, adaptable, and easier to apply consistently.
 
-## Optional Workbench
+## The Workbench
 
-The MDE Workbench is an optional visual companion available alongside the framework. It is not required to use MDE.
+The [MDE Workbench](workbench.md) is the visual companion to the framework. A team can do its engineering through its AI agent, commands, repository, and existing development environment; the Workbench provides a richer way to navigate and understand the same knowledge and work, useful particularly for exploration, review, impact understanding, history, and governance.
 
-A team can use MDE through its AI agent, commands, repository, and existing development environment. The Workbench provides a richer visual way to navigate and understand the same knowledge and work: useful particularly for exploration, review, impact understanding, history, and governance.
+It is also where an application runs before it is built: a prototype runs on the MDE runtime in the Workbench, against sample data, and its generated pages start from the Workbench's App view.
 
 The Workbench enhances the framework; it does not own it.
 

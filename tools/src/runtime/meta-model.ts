@@ -6,6 +6,7 @@
 export { loadArchitecture, loadRoles, validateArchitecture, loadAspectCatalog, aspectsFor, loadFeatureCatalog, featuresFor } from "./src/meta-model/knowledge.ts";
 export { loadEntities } from "./src/meta-model/entity.ts";
 export { loadUseCases } from "./src/meta-model/use-case.ts";
+export { loadCapabilities } from "./src/meta-model/capability.ts";
 export { loadNotes, saveNotes } from "./src/meta-model/notes.ts";
 export { loadDiagram, saveDiagram, validDiagram } from "./src/meta-model/diagram.ts";
 export { loadLayout, saveLayout, loadEntityViews, saveEntityViews, validLayout, ENTITY_VIEW_KINDS, normalizeEntityView } from "./src/meta-model/layout.ts";

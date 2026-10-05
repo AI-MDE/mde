@@ -24,3 +24,9 @@ title: Verification — prototype
 - For role-based behavior: is each entity's Authorization written as the operation-by-role table (prose authorization is not enforced)?
 - When pages were generated: was the frontend generated from the agreed page set, in the stack's frontend technology and UI profile (or plain pages when none is chosen), calling only the runtime's API from the Workbench's root, with the role and the application (`folder`) on every request, both addresses from configuration? Does the App area's `mde:start` start it, with its address declared, so the Workbench's App view starts and opens it?
 - Was each step shown to the user and confirmed before the next began, and does the prototype contain no backend code, SQL, or migrations?
+
+### Use-case wizards  `[feature: use-case-wizards]`
+
+- Does each role have a use-case launcher listing exactly the use cases whose actors include it, read from the Specs and updated when the role changes?
+- Does each use case a user performs have a wizard whose steps follow its Spec (choose a subject meeting the preconditions, enter its inputs, review, act through its declared operations, show the outcome), with each step reusing an existing page, panel, or component?
+- Does the wizard write nothing before its Act step, show a failed operation's message on that step, and keep entered values on Back?

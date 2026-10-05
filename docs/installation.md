@@ -1,6 +1,6 @@
 # Installation model
 
-> **Status:** Target user installation model. This is the intended MDE distribution model and is not yet fully implemented. Until packaging is completed, use the current source-build instructions in [Quick start](quickstart.md) or [Tools README](../tools/README.md).
+> **Status:** The packaging is in place (see [Release packaging requirements](#release-packaging-requirements)), but MDE is not yet published to npm. Until it is, use the source-build instructions in [Quick start](quickstart.md) or the [Tools README](../tools/README.md).
 
 ## Objective
 
@@ -54,7 +54,7 @@ workstation
     ├── insurance-app
     │   ├── method                           application-owned copy
     │   ├── specs
-    │   ├── verification
+    │   ├── evidence
     │   ├── work
     │   ├── app
     │   └── mde.json
@@ -62,7 +62,7 @@ workstation
     └── hr-app
         ├── method                           application-owned copy
         ├── specs
-        ├── verification
+        ├── evidence
         ├── work
         ├── app
         └── mde.json
@@ -135,7 +135,7 @@ Application repository
     meta-model customizations
     specifications
     architecture and design knowledge
-    verification
+    evidence
     work history
     generated / maintained application
 ```
@@ -197,15 +197,20 @@ It never calls an AI. When something changed it prints a prompt to give your AI 
 
 Before this installation model becomes the README default, the product packaging must provide all of the following:
 
-1. Publishable package metadata using the MDE product name rather than obsolete MDEX naming.
-2. A package such as `@ai-mde/mde` with an `mde` executable exposed through `package.json` `bin`.
-3. Compiled CLI, Workbench, and runtime output included in the published package.
-4. The canonical `method/` tree included in the published package.
-5. `mde init` changed to copy the complete Method into the application.
-6. Runtime path resolution changed so application work uses the application's Method rather than the central package Method.
-7. Version/provenance information recorded in the initialized application.
-8. Installation and initialization tests on supported operating systems.
-9. Upgrade behavior verified not to overwrite application-owned Method content.
+| Requirement | Status |
+|---|---|
+| Publishable package metadata using the MDE product name, not the earlier MDEX naming | done: `@ai-mde/mde` |
+| An `mde` executable exposed through `package.json` `bin` | done |
+| Compiled CLI, Workbench, and runtime output in the published package | done: `dist/` |
+| The canonical `method/` tree (and `docs/`) in the published package | done |
+| `mde init` copies the complete Method into the application | done |
+| Application work uses the application's Method, not the package's | done |
+| Version and provenance recorded in the initialized application | done: `method/VERSION.md`, `mde.json` `createdWith`, `method/.mde-method.json` |
+| Upgrades never overwrite application-owned Method content | done: `mde update-app`, with tests |
+| Installation and initialization tested on each supported operating system | open |
+| Published to npm, and installed from the registry on a clean workstation | open |
+
+`mde update-app` does not yet bring everything a newer `mde init` creates to an existing application: it does not install the Claude Code commands (`.claude/commands/`), write `CLAUDE.md` or `.env`, or move diagrams from the old `specs/diagrams/` or `docs/diagrams/` into their sections.
 
 Once these conditions are satisfied, the top-level README should replace the clone/build/global-install instructions with the two-command user model:
 

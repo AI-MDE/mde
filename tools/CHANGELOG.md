@@ -2,6 +2,56 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-05 — 0.3.72 — Entity Data: entities by capability, each led by its data model; a description under each entity.
+
+- **Grouped by capability.** The Entity Data window's list groups entities under the capabilities that name them, from each capability overview's `## Entities` links. An entity in several capabilities appears in each, and one in none is under Other. Each group starts with **◇ Logical data model**, which shows the capability's data model in the middle (its `erd-<capability>.md`, else `erd.md`), with its Mermaid diagram drawn. The URL then carries `?diagram=`.
+- **Descriptions.** Each entity's title is followed by a brief description: the spec's frontmatter `description`, else the first paragraph of its Purpose.
+- **Runtime.** `/model` gives each entity its `description`. A new `GET /capabilities` lists each capability's id, title, purpose, entities, and data model page, read fresh on every call.
+- New test: `src/runtime/test/capability.test.js`.
+
+2026-10-05 — 0.3.71 — The Entity Data window uses its width, shows System, and drops the entity dropdown.
+
+- **Width.** The record pages now fill the window's middle column. They had been squeezed into a narrow column by the Workbench's own `main` layout rule.
+- **System panel** on the right: the selected record's key, audit fields, history, and designer notes. It is the Workbench's System tab, without its tabs, and it follows the record shown, including the one Profile selects by itself.
+- **No entity dropdown.** The heading now just names the entity; the window's entity list moves between entities. The deferred live-data tests use the list.
+
+2026-10-04 — 0.3.70 — Entity Data opens in its own window.
+
+- **The Entity Data window** (`/entity-data.html?folder=…&entity=…`), the first step in separating the runtime's views from the Workbench.
+  - ⚡ **Live ↗** on an entity opens the entity's data in a window of its own, and every Live click reuses that window. The spec stays open in the Workbench.
+  - Its left side lists the project's entities, with the current one marked. Its right side is the Workbench's own entity data view (Profile/Grid, related records, read-only/edit, operations).
+  - Its URL follows the entity, view, record, and mode, so it can be reloaded or bookmarked.
+  - It acts as the user and role set in the Workbench, shown at the top left and updated when they change.
+- Use cases keep their in-place walkthrough for now.
+- The entity data view can now be hosted outside the Workbench: its hooks are optional, and it reports each route (`onRoute`) and can be told to move (`navigateEntity`).
+- Browser tests: display.spec checks the window (its URL, the marked entity, the records). The deferred live-data.spec follows the window.
+
+2026-10-04 — 0.3.69 — Docs: one index, stale material retired, installation and developer guides current.
+
+- **Index.** `docs/README.md` now lists operating-concepts and the developer guide. The MDEX-era Entity Class and layout-editor documents, and two working records (the aspects comparison and the Feature catalog review), move under Background.
+- **Removed.** `docs/workflow.md`, which restated goals-and-strategies, and its old diagram (`workflow.png`). Goals and Strategies gains a Commands section: the AI commands (`/proceed`, `/verify`, `/review`, `/release`) as distinct from the CLI. `docs/to-do.txt`, which held working notes, moves to `work/`.
+- **Installation.** Projects have `evidence/`, not `verification/`. The release requirements are a status table: everything is done except testing on each operating system and publishing to npm. A note lists what `mde update-app` does not yet bring to an existing project: the Claude Code commands, `CLAUDE.md`, `.env`, and moving old diagrams.
+- **Developer guide.** It gains:
+  - the `node --watch` Workbench loop, and why a build stops a running Workbench;
+  - `MDE_WORKBENCH_PORT`;
+  - `test:coverage` and `test:method` (a real agent, real cost);
+  - the tests' own registry;
+  - recompiling the Targets after a Feature changes.
+
+2026-10-04 — 0.3.68 — Docs: a Workbench guide; the quick start and prototyping brought up to date.
+
+- **[The Workbench](../docs/workbench.md)**, new. It covers:
+  - the screen;
+  - reading the project, and the folder views;
+  - Live (Profile and Grid, read-only and edit, use-case walkthroughs, Set user and Bypass authorization);
+  - the App view (Start, Launch, Build, Test, accounts), which is a prototype's home;
+  - feedback (Annotate, Reviews, AI Assist with Pop out and Dock);
+  - ports in `.env`;
+  - what to do when something looks wrong.
+- **Quick start.** It now lists what `mde init` creates (including `CLAUDE.md`/`AGENTS.md`, the Claude Code commands, and `.env`), starts the work with `/proceed`, and puts proof in Evidence rather than Work.
+- **Prototyping.** Step 1 now draws on the industry patterns, and its diagrams are one page each. After step 2 you try the prototype in Live, acting as each role. Step 4's pages are started from the App view and use a role menu instead of a sign-in.
+- **Product summary.** The Workbench is no longer called optional: a prototype runs in it.
+
 2026-10-04 — 0.3.67 — Use cases under a capability run in Live.
 
 - **Use cases by capability.** The runtime now reads use cases under their capability (`specs/requirements/capabilities/<capability>/use-cases/`) as well as from `specs/requirements/use-cases/`, as the Method's Use Case location allows. An application organized by capability, like serviceProvider, had no use cases in Live. A use-case folder set in `workbench.json` still replaces both.

@@ -101,6 +101,20 @@ Patterns are proven page shapes, not a substitute for business analysis: the use
 
 MDE decides page purpose, pattern, canvas intent, panel sources, selection, relationships, actions, terminal scope, rules, and business effects. The selected UI profile (from the stack) decides standard component behavior, layout mechanics, responsive rules, accessibility, states, action hierarchy, and visual tokens.
 
+### Use-case wizards  `[feature: use-case-wizards]`
+
+- The page set has a **use-case launcher** for each role (a page, or a panel of the role's start page or dashboard): the use cases whose actors include the role, grouped by capability, each with its goal. The launcher is in the [navigation diagram](../../metamodel/design/navigation-diagram.md).
+- Each use case a user performs is a **wizard**, its steps derived from its Spec:
+  1. **Choose** the subject: a record that meets the preconditions (a Submitted request), from the existing list, filtered to qualifying records. Skipped when the use case creates its subject.
+  2. **Enter** the inputs the use case and its operations take, in the existing form for them.
+  3. **Review** the subject and the inputs, with the existing detail view.
+  4. **Act**: invoke the declared operations, in the flow's order.
+  5. **Outcome**: the result as the use case states it (the record in its new state), with a link to the record's own page.
+
+  A step with nothing to do is skipped; a use case whose flow has more decisions has a step for each. An alternative flow is a branch the wizard offers where the Spec has it.
+- Record, per use case, its wizard's steps and the existing page, panel, or component each step reuses. A step that needs a component the application does not have is a gap in the page set, designed as a component of its own, not drawn into the wizard alone.
+- A use case also remains reachable where its subject is shown: the operation's action on the record's own page. The wizard is the guided way to it, not the only way.
+
 ## Validation checks
 
 See `targets/verification/ui-design.md` — the checks for this target compile there, not here.

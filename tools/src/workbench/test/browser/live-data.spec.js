@@ -21,7 +21,12 @@ async function openLive(page, baseUrl, entityFile) {
   await page.goto(fileUrl(baseUrl, `specs/requirements/entities/${entityFile}`));
   const live = page.locator("#docLiveBtn");
   await expect(live).toBeVisible({ timeout: 10_000 });
-  await live.click();
+  // Live opens the Entity Data window; follow its URL in this page, so the tests go on with `page`.
+  const [popup] = await Promise.all([page.context().waitForEvent("page"), live.click()]);
+  await popup.waitForLoadState();
+  const url = popup.url();
+  await popup.close();
+  await page.goto(url);
   await expect(page.locator(".entity-data-view")).toBeVisible({ timeout: 10_000 });
 }
 
@@ -42,7 +47,8 @@ test.describe.fixme("live data", () => {
     await asUser(page, { name: "Ann", role: "Manager" });
     await openLive(page, wb.baseUrl, "client.md");
 
-    await expect(page.locator("select.entity-picker")).toHaveValue("Client");
+    await expect(page.locator(".entity-data-view h1")).toHaveText("Client");
+    await expect(page.locator("#entityDataList a.active")).toHaveText("Client");
     await expect(page.locator(".entity-view-picker-btn.active")).toHaveText("Profile");
     await expect(listRows(page)).toHaveCount(2);
     await expect(listRows(page).first()).toContainText("Acme");
@@ -184,12 +190,12 @@ test.describe.fixme("live data", () => {
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
-  test("the heading switches to another entity; the Grid view lists and edits records in place", async ({ page }) => {
+  test("the entity list switches to another entity; the Grid view lists and edits records in place", async ({ page }) => {
     const errors = collectPageErrors(page);
     page.on("dialog", (dialog) => dialog.accept());
     await asUser(page, { name: "Ann", role: "Manager" });
     await openLive(page, wb.baseUrl, "client.md");
-    await page.locator("select.entity-picker").selectOption("Project");
+    await page.locator('#entityDataList a[data-entity="Project"]').click();
     await expect(page.locator("#docTitle")).toHaveText("Project");
     await expect(listRows(page)).toHaveCount(2);
 

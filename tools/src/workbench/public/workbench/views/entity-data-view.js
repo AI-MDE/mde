@@ -53,10 +53,19 @@ let clearTracePanel = () => {};
 let loadFileDetails = () => {};
 let applyNavSelection = () => {};
 let renderBreadcrumb = () => {};
+// Told the route (entity, view, record) on every render: the standalone Entity Data window
+// (entity-data.html) keeps its URL and its entity list in step with it.
+let onRoute = () => {};
 
-export function init(deps) {
-  ({ hideAppHost, setAssistContext, setSystemTabRecord, clearTracePanel, loadFileDetails, applyNavSelection, renderBreadcrumb } = deps);
+// Any hook left out keeps its no-op, so a host other than the Workbench (entity-data.html)
+// passes only what it uses.
+export function init(deps = {}) {
+  const noop = () => {};
+  ({ hideAppHost = noop, setAssistContext = noop, setSystemTabRecord = noop, clearTracePanel = noop, loadFileDetails = noop, applyNavSelection = noop, renderBreadcrumb = noop, onRoute = noop } = deps);
 }
+
+// Moves to another entity, view, or record (the standalone window's entity list uses it).
+export function navigateEntity(params) { entityNavigate(params); }
 
 // ---- routing: in-memory state instead of entity-views.js's URLSearchParams, matching this
 // file's own convention (loadTypesView, loadGraphView, ...) rather than a second URL scheme.
@@ -238,11 +247,11 @@ async function entityApi(pathSuffix, options = {}) {
   return getJson(pathSuffix);
 }
 
-// The heading names the entity; with no saved page it is a picker to switch to another entity.
+// The heading names the entity (or the saved page). Moving to another entity is the Entity Data
+// window's entity list, not a picker here.
 function entityTitleHtml(name) {
-  if (entitySavedPage()) return `<h1>${entityEsc(entityCurrentTitle(name))}</h1>`;
-  const names = Object.keys(entityViewState.model).sort((a, b) => a.localeCompare(b));
-  return `<h1><select class="entity-picker" aria-label="Entity">${names.map((n) => `<option value="${entityEsc(n)}"${n === name ? " selected" : ""}>${entityEsc(n)}</option>`).join("")}</select></h1>`;
+  const description = entityViewState.model[name]?.description;
+  return `<div class="entity-title"><h1>${entityEsc(entityCurrentTitle(name))}</h1>${description ? `<p class="entity-description">${entityEsc(description)}</p>` : ""}</div>`;
 }
 function entityViewPickerHtml(active) {
   if (entitySavedPage()) return "";
@@ -252,7 +261,6 @@ function entityViewPickerHtml(active) {
 function entityWireViewPicker(doc, name) {
   entityWireEditToggle(doc);
   doc.querySelectorAll(".entity-view-picker-btn").forEach((btn) => btn.addEventListener("click", () => entityNavigate({ entity: name, view: btn.dataset.view })));
-  doc.querySelector(".entity-picker")?.addEventListener("change", (event) => entityNavigate({ entity: event.currentTarget.value, view: _entityRoute.view || undefined, id: null }));
 }
 function entityWireSearch(doc, name, view) {
   const input = doc.getElementById ? null : doc.querySelector("#entityQ");
@@ -299,7 +307,9 @@ async function renderEntityData() {
   const view = named === "list" || named === "grid" ? "grid" : "profile";
   const id = _entityRoute.id, mode = _entityRoute.mode;
   setCurrentPath(`entity-data:${name}`);
-  document.getElementById("docTitle").textContent = entityCurrentTitle(name);
+  const title = document.getElementById("docTitle");
+  if (title) title.textContent = entityCurrentTitle(name);
+  onRoute({ entity: name, view, id: id || null, mode: mode || null, q: _entityRoute.q || "" });
   renderBreadcrumb("");
   setAssistContext({ page: "Entity data", entity: name, view: mode || view, recordId: id || undefined });
   setSystemTabRecord(name, id);
@@ -551,6 +561,8 @@ async function entityRenderProfile(doc, name, q, selectedId) {
   doc.querySelector("#entityCreateBtn")?.addEventListener("click", () => entityNavigate({ entity: name, mode: "edit", id: null }));
   entityWireSearch(doc, name, "profile");
   doc.querySelectorAll("tr.clickable-row").forEach((row) => row.addEventListener("click", () => entityNavigate({ entity: name, view: "profile", q, id: row.dataset.id })));
+  // The record the Profile selected itself (the first, when none was named) is the one System shows.
+  if (selectedId && String(selectedId) !== String(_entityRoute.id ?? "")) setSystemTabRecord(name, selectedId);
   if (selectedId) await entityRenderProfileDetail(doc, name, selectedId);
 }
 async function entityRenderProfileDetail(doc, name, id) {

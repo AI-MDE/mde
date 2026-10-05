@@ -89,6 +89,12 @@ title: Verification — web-ui
 
 - Are empty, loading, error, success, and access-denied states represented where relevant?
 
+### Use-case wizards  `[feature: use-case-wizards]`
+
+- Does each role have a use-case launcher listing exactly the use cases whose actors include it, read from the Specs and updated when the role changes?
+- Does each use case a user performs have a wizard whose steps follow its Spec (choose a subject meeting the preconditions, enter its inputs, review, act through its declared operations, show the outcome), with each step reusing an existing page, panel, or component?
+- Does the wizard write nothing before its Act step, show a failed operation's message on that step, and keep entered values on Back?
+
 ### User profile in header (avatar, top-right)  `[feature: user-profile-header]`
 
 - Does the shell show the acting user top right on every page, with sign out?

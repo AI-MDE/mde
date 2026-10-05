@@ -43,6 +43,29 @@ npm link
 mde --version
 ```
 
+### Working on the Workbench
+
+Run the Workbench from the checkout under `node --watch`, so it restarts when its sources change:
+
+```bash
+node --watch bin/mde.mjs workbench path/to/app
+```
+
+`npm run build` replaces `dist/` and the packaged `method/` and `docs/`; a Workbench running from them can stop while that happens, so start it again after a build. Its port is `--port`, else `MDE_WORKBENCH_PORT` (from the project's `.env` or the environment), else 3091.
+
+### Other test commands
+
+| Command | Does |
+|---|---|
+| `npm test` | the Node tests (CLI, Workbench server, runtime) |
+| `npm run test:browser` | the Playwright tests of the Workbench in a browser (several minutes) |
+| `npm run test:coverage` | both, with merged browser and Node coverage, written to `coverage-report/` |
+| `npm run test:method [scenario]` | the Method acceptance test: a real AI agent (the `claude` CLI) works a fresh project through the scenarios in `acceptance/scenarios/`, and the result is scored into `acceptance-report/`. It costs real model usage and takes minutes per scenario; it is not part of `npm test`. `MDE_ACCEPTANCE_MODEL` chooses the model |
+
+Tests use their own project registry (`MDEX_REGISTRY_DIR`), never `~/.mdex/registry`.
+
+After changing a Feature in `method/features/`, recompile the Targets: `node ../method/scripts/compile-targets.mjs`. A test checks that the compiled Targets match the Features.
+
 ## Package identity
 
 The public package is:

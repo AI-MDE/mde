@@ -28,7 +28,7 @@ A Prototype Goal normally uses lightweight Requirements:
 
 The AI should prefer proposing a coherent high-level model and letting the user correct it rather than repeatedly interrupting conceptualization with detailed questions.
 
-Industry knowledge and reusable patterns may inform that proposal, but the resulting application model owns its vocabulary. Patterns should inform semantics, not force their internal terminology into the application.
+Industry knowledge and reusable patterns inform that proposal: the AI consults the [MDE Industry Patterns](https://github.com/AI-MDE/Industry-Patterns) catalog and starts from the closest pattern's Simple variant, and records in the Domain what it took and what it left out. The resulting application model owns its vocabulary. Patterns inform semantics; they never force their internal terminology into the application.
 
 ## Visualize Requirements
 
@@ -67,10 +67,14 @@ By default a prototype runs on the MDE runtime, in the Workbench, against JSON d
 
 The [Prototype Strategy](../method/strategy/prototype.md) works in four steps, each shown to the user and corrected before the next:
 
-1. use cases and the logical data model, as diagrams;
+1. use cases and the logical data model, as diagrams: each its own page in `specs/requirements/diagrams/`, the data model with each entity's attributes, split by capability when it grows large;
 2. the data, with navigation: the primary entities, each with a data profile and connected sample data;
 3. the site navigation: the page set and the navigation diagram;
 4. optionally, the web pages: a frontend the AI generates in the chosen stack's frontend technology, calling the runtime's API against the same data.
+
+After step 2 you try the prototype in the Workbench: open an entity or a use case and click ⚡ **Live** ([The Workbench](workbench.md#live-the-application-running)). Use **Set user** to act as each role; what a role may see and do follows the entity's Authorization table.
+
+The pages of step 4 live in the App area (for example `app/frontend/`), and the Workbench's **App** view is their home: **Start** runs their development server, **Launch** opens them ([The App view](workbench.md#the-app-view-start-and-launch)). They have no sign-in; a **Role** menu in their header chooses who you act as. Their port is `WEB_PORT` in the project's `.env`.
 
 In terms of the [stages](goals-and-strategies.md#stages), the runtime stands in for most of the build: Backend is the runtime plus the seed data, there is no skeleton to generate, and the Frontend is the Workbench's Live view or the generated pages.
 

@@ -101,10 +101,10 @@ test.describe("display", () => {
     }
   });
 
-  // The actual bug this browser suite's first pass uncovered (see this repo's own commit
-  // history: setDocLiveButtonMode was called but never implemented) — the [Live] button must
-  // toggle an entity document into its live data-grid view and back, without throwing.
-  test("the [Live] button opens the entity data view, and 'Definition' returns to the spec", async ({ page }) => {
+  // An entity's [Live] opens the Entity Data window (entity-data.html): its own URL naming the
+  // project and the entity, the project's entities on its left, the records on its right. The
+  // spec stays open in the Workbench.
+  test("the [Live] button opens the entity's data in the Entity Data window, leaving the spec open", async ({ page, context }) => {
     const wb = await bootWorkbench({ withGit: false });
     try {
       const errors = collectPageErrors(page);
@@ -114,19 +114,21 @@ test.describe("display", () => {
       const liveBtn = page.locator("#docLiveBtn");
       await expect(liveBtn).toBeVisible();
       await expect(liveBtn).toContainText("Live");
-      await liveBtn.click();
+      const [popup] = await Promise.all([context.waitForEvent("page"), liveBtn.click()]);
+      const popupErrors = collectPageErrors(popup);
+      await popup.waitForLoadState();
 
-      // views/entity-data-view.js's own loadEntityDataView() sets #docTitle to the entity name
-      // and renders its grid/list UI into #doc — assert the button flipped to "Definition" (the
-      // concrete symptom a regression back to the missing-function bug would produce: either an
-      // uncaught error, or the button staying stuck on "Live").
-      await expect(liveBtn).toContainText("Definition", { timeout: 5_000 });
+      const url = new URL(popup.url());
+      expect(url.pathname).toBe("/entity-data.html");
+      expect(url.searchParams.get("entity")).toBe("Widget");
+      expect(url.searchParams.get("folder")).toBeTruthy();
+      await expect(popup.locator("#entityDataList a.active")).toHaveText("Widget", { timeout: 10_000 });
+      await expect(popup.locator(".entity-data-view")).toBeVisible({ timeout: 10_000 });
 
-      await liveBtn.click();
       await expect(liveBtn).toContainText("Live", { timeout: 5_000 });
       await expect(page.locator("#docTitle")).toContainText(/widget/i);
-
-      expect(errors, `console/page errors:\n${errors.join("\n")}`).toEqual([]);
+      expect([...errors, ...popupErrors], `console/page errors:\n${[...errors, ...popupErrors].join("\n")}`).toEqual([]);
+      await popup.close();
     } finally {
       await page.close();
       await wb.close();

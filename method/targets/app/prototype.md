@@ -56,12 +56,17 @@ The prototype is built in four steps, in this order. Each step is shown to the u
    Each request sends `x-role` and `x-actor` for the role the user is acting as (a simple chooser in the page header), and the runtime enforces that role's permissions as the entity's Authorization table states them; authorization written only as prose is not enforced, so everyone may do everything. The runtime accepts calls from local development origins, so a frontend on its own development server (a Vite app on `localhost:5173`) calls it directly.
 
    - **Where the runtime is.** The paths above are from the Workbench's root (`http://localhost:3091/data/Customer`), with no prefix of their own. The address is configuration, never hard-coded: `MDE_RUNTIME_URL` (in a Vite app, `VITE_MDE_RUNTIME_URL`), defaulting to `http://localhost:3091`.
-   - **Which application.** One Workbench serves several applications, so every request names its own: `folder=<the application's folder>` in the query string, from `MDE_PROJECT` (in a Vite app, `VITE_MDE_PROJECT`). A request that names none is served for whichever application the Workbench last opened, or none.
+   - **Which application.** One Workbench serves several applications, so every request names its own: `folder=<the application's folder>` in the query string, from `MDE_PROJECT` (in a Vite app, `VITE_MDE_PROJECT`). A request that names none is served for whichever application the Workbench last opened, or none. The Workbench's App view sets both when it starts the pages; for a server started any other way, the pages' build configuration defaults the application to the project folder it sits in and the address to `MDE_WORKBENCH_PORT`, so the pages always name their own application.
+   - **Errors show.** A failed call is shown on the page with the runtime's message; it never renders as an empty list.
    - **Its home in the Workbench.** The App area's `package.json` (`app/package.json`) has an `mde:start` script that starts the pages' development server (for example `npm --prefix frontend run dev`) on `WEB_PORT` from the project-root `.env` (a Vite app: `envDir` set to the project root, `server.port` from `WEB_PORT`), and declares its address as `"mde": { "url": "http://localhost:${WEB_PORT}" }`; no port is written anywhere else ([configuration](../../features/server/env-contract.md)). The Workbench's App view starts it (Start) and opens it (Launch), and sets `MDE_RUNTIME_URL` and `MDE_PROJECT` (and their `VITE_` copies) for it. Install the frontend's dependencies, so Start works the first time.
 
    The user tries the pages against the same JSON data as step 2. The question: is this the right interaction?
 
 Everything behind the pages comes from the Specs and the JSON data: a correction about meaning (an attribute, a relationship, a rule, who may do what) goes into the Specs, and the runtime shows it; a correction about the pages goes into the generated frontend. Write no backend code, SQL, or migrations for a prototype. When the runtime cannot do something the pages need, say so and record it as a limitation; do not work around it with backend code.
+
+### Use-case wizards  `[feature: use-case-wizards]`
+
+- When the prototype has pages (step 4), they include the use-case launcher and wizards, reading the use cases from the runtime's `GET /use-cases` (actors, preconditions, flow, operations, outcome) and running each operation through `POST /api/<entity>/<operation>`. With no pages, the Workbench's Live use-case walkthrough plays this part.
 
 ## Validation checks
 

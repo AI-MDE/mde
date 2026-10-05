@@ -57,6 +57,10 @@ A Review is the user's feedback and corrections to the Specs, given at any time 
 
 `work/current/README.md` records what is being worked on and links the selected Strategy. Beside it are the status, the open questions, and the findings; [Current Work](../method/metamodel/work/current-work.md#location) lists everything `work/` may hold. Proof of the built application is Evidence, in `evidence/`, not Work.
 
+## Commands
+
+You move the work with the Method's [commands](../method/commands), said to the AI: `/proceed` (start, continue, or move to the next stage), `/verify`, `/review`, and `/release`. They express intent to the AI, and are distinct from the executable CLI commands `mde init`, `mde workbench`, `mde verify`, and `mde update-app`.
+
 ## Authority
 
 Read the [Method bootstrap](../method/bootstrap.md) and [Method model](../method/README.md) for the operating contract. Commands express intent; tools supply capabilities. Neither replaces the selected Strategy or the user's instructions.
