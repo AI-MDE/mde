@@ -88,7 +88,7 @@
   border-top: 1px solid var(--border);
 }
 [data-theme="okf"] :is(.file-link, .folder-toggle, .nav-shortcut) {
-  min-height: 32px;
+  /* min-height: 32px;*/
   border-radius: 6px;
   border-left: 0;
   font-size: 14px;
