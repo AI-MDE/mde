@@ -36,6 +36,7 @@ When the application is organized by capability, `specs/design/capabilities/<cap
 - [Integration](integration.md)
 - [Design Catalog](design-catalog.md)
 - [Capability Design](capability-design.md)
+- [Test Vocabulary](test-vocabulary.md)
 - [Authorization](authorization.md)
 - [Data Model](data-model.md)
 - Diagrams: [Physical Data Model](physical-data-model-diagram.md)

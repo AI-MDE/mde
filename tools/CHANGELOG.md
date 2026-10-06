@@ -2,6 +2,33 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-06 — 0.3.99 — Every JSON file is readable in the Workbench.
+
+- **Generic JSON reader** (`services/json-view.ts`), for any JSON file without a reader of its own:
+  - **Tables for what repeats:** an array of records becomes a table, its columns the fields in first-seen order. An object whose values are alike records (a catalog's terms) becomes a table keyed by its keys. A sparse map of maps of plain values (`authorization.json`: entity → operation → roles) becomes one table with a row per pair, grouped by the first key.
+  - **A labeled structure for the rest,** with nested parts as their own blocks, folded from the third level down.
+  - **Values:** lists of plain values become chips; `yes`/`no`, numbers and links are shown as such, with everything escaped.
+  - **Metadata:** fields starting with `$` (`$comment`, `$schema`) are a note above the data.
+  - **Limits:** tables wider than 14 columns, or with records too unlike, stay a structure; tables are cut at 1,000 rows, and say so.
+  - The JSON source stays one click away.
+
+  A file that isn't valid JSON is shown as it is. Types with their own reader (reviews, the design catalog, capability designs, the test vocabulary) keep it.
+- **Test:** new `json-view.test.js`.
+
+2026-10-06 — 0.3.98 — Reuse and test-vocabulary checks (Method 0.3.63).
+
+- **New Reuse check in `mde verify`** (`cli/reuse-check.mjs`, report `evidence/reuse/report.md`):
+  - every design term the application applies (the catalog's defaults and every term a capability design applies) needs an `implementedBy` that exists;
+  - duplicated backend code must stay at or under 5%. A block of 6 consecutive code lines (blank lines, comments and imports left out) that appears more than once counts, and the report lists each duplicated block and where it is;
+  - backend lines per entity are reported as evidence.
+
+  With no backend yet, the check has nothing to do.
+- **UI and tests check:**
+  - every guard a capability design names needs a rejection scenario tagged `@rule:<rule>`;
+  - when `specs/design/test-vocabulary.json` exists, every step of every `.feature` file must be one of its phrases (`And` and `But` continue the previous keyword), and the report lists the steps that aren't.
+- **Workbench:** the design catalog shows each term's `implementedBy`, and a new reader shows `test-vocabulary.json` as its phrases by keyword.
+- **Tests:** new `reuse-and-vocabulary.test.js`.
+
 2026-10-06 — 0.3.97 — Design in catalog terms: `mde verify` checks it, the schema comes from it, the Workbench shows it (Method 0.3.62).
 
 - **New Design check in `mde verify`** (`cli/design-model.mjs`, report `evidence/design/report.md`). It checks that:

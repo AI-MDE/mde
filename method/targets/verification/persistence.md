@@ -30,6 +30,11 @@ title: Verification — persistence
 
 - Are keys and constraints deliberate and aligned with the design, with technology-specific behavior documented?
 
+### Engineering for reuse  `[feature: engineering-for-reuse]`
+
+- Does every term a built capability applies have an `implementedBy` that exists, and no term a second implementation (`mde verify`, Reuse row)?
+- Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?
+
 ### Meaningful sample and seed data  `[feature: meaningful-seed-data]`
 
 - Does seed data preserve relationships and constraints, load repeatably, and leave operational records alone?

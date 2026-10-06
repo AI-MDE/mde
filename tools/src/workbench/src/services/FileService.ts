@@ -20,7 +20,8 @@ import { ConceptScanner } from "./ConceptScanner.ts";
 import { renderReviewDocument } from "./review-document.ts";
 import { isLinkedSvg, sanitizeSvg, svgPrefix } from "./svg-inline.ts";
 import { workflowSvg } from "./workflow-diagram.ts";
-import { renderCatalog, renderCapabilityDesign } from "./design-document.ts";
+import { renderCatalog, renderCapabilityDesign, renderTestVocabulary } from "./design-document.ts";
+import { renderJsonView } from "./json-view.ts";
 import { isPageFile, pageViewUrl } from "../routes/page-view.ts";
 
 export interface FileServiceContext {
@@ -696,6 +697,9 @@ export class FileService {
       if (path.dirname(resolved) === reviewFolder && typeof parsed?.id === "string" && Array.isArray(parsed.scope) && parsed.pages && typeof parsed.pages === "object" && !Array.isArray(parsed.pages)) {
         bodyHtml = renderReviewDocument(parsed, raw, (file) => fs.existsSync(path.join(appConfigDir, file)));
         mode = "json";
+      } else if (parsed?.type === "test-vocabulary") {
+        bodyHtml = renderTestVocabulary(parsed, raw);
+        mode = "json";
       } else if (parsed?.type === "design-catalog" || parsed?.type === "capability-design") {
         bodyHtml = this.designDocument(parsed, raw, resolved, requested);
         mode = "json";
@@ -704,7 +708,9 @@ export class FileService {
         mode = "markdown";
         if (parsed.type === "entity" || parsed.type === "use-case" || parsed.type === "page") { artifactType = parsed.type; artifactName = parsed.name; }
       } else {
-        bodyHtml = `<pre>${escHtml(parsed ? JSON.stringify(parsed, null, 2) : raw)}</pre>`;
+        // Any other JSON: tables for what repeats, a structure for the rest (json-view.ts); a file
+        // that is not valid JSON is shown as it is.
+        bodyHtml = parsed !== null ? renderJsonView(parsed, raw) : `<pre>${escHtml(raw)}</pre>`;
         mode = "json";
       }
     } else if (ext === ".jsonl") {

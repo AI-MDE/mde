@@ -48,6 +48,10 @@ For each entity the design marks as audited, the schema has the declared audit f
 
 - The schema follows the confirmed entity model and each entity's Storage View. Foreign keys and constraints are deliberate and aligned with the design; behavior specific to the database technology is documented when used.
 
+### Engineering for reuse  `[feature: engineering-for-reuse]`
+
+- Storage names come from the model (the catalog's naming convention and the design's overrides); no repository restates a table or column name the model already gives.
+
 ### Meaningful sample and seed data  `[feature: meaningful-seed-data]`
 
 Load the [sample data](../../features/persistence/meaningful-seed-data.md) through the selected seed location and a repeatable mechanism, preserving relationships, governed values, and business constraints. Seed loading never replaces unrelated operational records.

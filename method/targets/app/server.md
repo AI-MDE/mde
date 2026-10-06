@@ -72,6 +72,13 @@ Validation happens where inputs cross into the system, at the API and UI boundar
 
 Drive the running application and read its own log. For each capability's operations, call the endpoint and verify the effect independently: a mutation must be visible through a separate read, and the server log must show the request reach route, service, repository, and a real query. A slice whose service or repository is a pass-through, whose repository returns hard-coded rows, or whose route serves canned data is hollow, however complete its files look.
 
+### Engineering for reuse  `[feature: engineering-for-reuse]`
+
+- Declare each entity's model once: its attributes and types, relationships, states and transitions, and storage names, derived from its spec and its capability design. Validation, DTOs, query column lists, and API types use it; never restate an entity's fields elsewhere.
+- Serve the common path generically, once: listing with paging and scope, reading, creating, patching, deleting, transitions, error mapping, and authorization, driven by the model and the design's terms. Per-entity code is only a guard rule, a decision, or a justified override through a clean per-operation hook.
+- Build on mature libraries for routing, injection, SQL, and validation; write only the thin layer that maps the application's model and terms onto them.
+- Never copy a working pattern into another file: extract it, or use the term that names it.
+
 ### Application configuration contract  `[feature: env-contract]`
 
 - Required values, defaults, secret sources, and validation are recorded in the technology Specs. Environment variables, configuration files, or managed configuration are all valid; `.env` is an option, not a universal production requirement. Use the databases and services actually selected.

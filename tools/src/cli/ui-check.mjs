@@ -8,11 +8,16 @@
 //     with the use case's file name (`@log-service-request`), or by a scenario for each operation
 //     it invokes, tagged `@<entity>.<operation>` (`@service-request.submit`): the entity's file
 //     name, then the operation's name, lower-cased and hyphenated;
+//   - every guard a capability design names has a rejection scenario tagged `@rule:<rule>`
+//     (`@rule:each-technician-holds-every-required-skill`);
+//   - when the application has a Test Vocabulary (specs/design/test-vocabulary.json), every step
+//     of every `.feature` file is one of its phrases (method feature readable-test-data);
 //   - page specifications left from before (`specs/design/pages/`) are reported as no longer used.
 import fs from 'node:fs';
 import path from 'node:path';
 import { entityFiles } from './entity-files.mjs';
 import { useCaseFiles, readUseCase } from './authorization.mjs';
+import { readDesigns } from './design-model.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 // "Assign Skill", "AssignSkill", "assignSkill", and "assign-skill" are all `assign-skill`.
@@ -46,10 +51,52 @@ function scenarioTags(appDir) {
       const p = path.join(dir, e.name);
       if (e.isDirectory()) walk(p);
       // A Gherkin scenario's tags, or a tag in a test's name (`it("adds a customer @add-customer")`).
-      else if (/\.feature$|\.(test|spec)\.[cm]?[jt]sx?$/.test(e.name)) for (const m of read(p).matchAll(/(?:^|[\s"'`(])@([a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)?)/gm)) tags.add(m[1]);
+      else if (/\.feature$|\.(test|spec)\.[cm]?[jt]sx?$/.test(e.name)) for (const m of read(p).matchAll(/(?:^|[\s"'`(])@([a-z][a-z0-9-]*(?:[.:][a-z][a-z0-9-]*)?)/gm)) tags.add(m[1]);
     }
   })(appDir);
   return tags;
+}
+
+// Every .feature file under the App area.
+function featureFiles(appDir) {
+  const out = [];
+  (function walk(dir) {
+    if (!fs.existsSync(dir)) return;
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['node_modules', '.git', 'dist', 'build'].includes(e.name)) continue;
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p); else if (e.name.endsWith('.feature')) out.push(p);
+    }
+  })(appDir);
+  return out.sort();
+}
+
+// A vocabulary phrase as a regular expression: `{Entity}` and `{operation}` are words, `{role}` a
+// role id, and any other placeholder (`{who}`, `{label}`, `{state}`, `{code}`) a quoted value.
+function phraseRegex(pattern) {
+  const PART = { Entity: '[A-Za-z][A-Za-z0-9]*', operation: '[a-z][A-Za-z0-9]*', role: '[a-z][A-Za-z0-9-]*' };
+  const body = pattern.split(/(\{[A-Za-z]+\})/).map((part) => {
+    const m = part.match(/^\{([A-Za-z]+)\}$/);
+    return m ? `(?:${PART[m[1]] || '"[^"]*"'})` : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }).join('');
+  return new RegExp(`^${body}$`);
+}
+
+/** The steps of the features that are not phrases of the vocabulary: [{ file, line, keyword, text }]. */
+export function unknownSteps(features, vocabulary) {
+  const phrases = Object.values(vocabulary?.steps || {}).map((s) => ({ keyword: s.keyword, re: phraseRegex(String(s.pattern || '')) }));
+  const out = [];
+  for (const file of features) {
+    let last = 'Given';
+    read(file).split('\n').forEach((line, i) => {
+      const m = line.match(/^\s*(Given|When|Then|And|But)\s+(.+?)\s*$/);
+      if (!m) return;
+      const keyword = m[1] === 'And' || m[1] === 'But' ? last : m[1];
+      last = keyword;
+      if (!phrases.some((p) => p.keyword === keyword && p.re.test(m[2]))) out.push({ file, line: i + 1, keyword, text: m[2] });
+    });
+  }
+  return out;
 }
 
 /** Runs the UI check over a project's use cases and tests. Returns { status, detail, useCases: [{ title, file, tag, covered, missing }], pageSpecs }. */
@@ -78,12 +125,30 @@ export function analyzeUi({ project, manifest = {} }) {
     return { title: uc.title, file, tag, operations: ops, covered: tags.has(tag) || (ops.length > 0 && !missing.length), missing };
   });
   const uncovered = useCases.filter((u) => !u.covered);
+  // Each guard the designs name, proven refused by a scenario tagged @rule:<rule>.
+  const guards = new Map();
+  for (const d of readDesigns(specs)) for (const [entity, e] of Object.entries(d.entities || {})) for (const [op, applied] of Object.entries(e?.operations || {})) {
+    const rule = applied?.guard?.rule;
+    if (!rule) continue;
+    const tag = `rule:${slug(rule)}`;
+    if (!guards.has(tag)) guards.set(tag, { rule, tag, on: [] });
+    guards.get(tag).on.push(`${entity}.${op}`);
+  }
+  const rules = [...guards.values()].map((g) => ({ ...g, covered: tags.has(g.tag) }));
+  const unprovenRules = rules.filter((r) => !r.covered);
+  // Every step a phrase of the vocabulary, when there is one.
+  const vocabularyFile = path.join(specs, 'design', 'test-vocabulary.json');
+  let vocabulary = null;
+  try { vocabulary = fs.existsSync(vocabularyFile) ? JSON.parse(fs.readFileSync(vocabularyFile, 'utf8')) : null; } catch { vocabulary = { steps: {} }; }
+  const strangers = vocabulary ? unknownSteps(featureFiles(path.resolve(project, manifest.app || 'app')), vocabulary) : [];
+  const parts = [];
+  if (uncovered.length) parts.push(`${uncovered.length} of ${useCases.length} use cases have no scenario proving them`);
+  if (unprovenRules.length) parts.push(`${unprovenRules.length} of ${rules.length} guard rules have no rejection scenario`);
+  if (strangers.length) parts.push(`${strangers.length} steps are not phrases of the test vocabulary`);
   return {
-    status: uncovered.length ? 'failed' : 'passed',
-    detail: uncovered.length
-      ? `${uncovered.length} of ${useCases.length} use cases have no scenario proving them`
-      : `${useCases.length} use cases proven by scenarios`,
-    useCases, pageSpecs,
+    status: parts.length ? 'failed' : 'passed',
+    detail: parts.join('; ') || `${useCases.length} use cases and ${rules.length} guard rules proven by scenarios${vocabulary ? ', every step a vocabulary phrase' : ''}`,
+    useCases, rules, strangers, vocabulary: Boolean(vocabulary), pageSpecs,
   };
 }
 
@@ -94,13 +159,17 @@ export function checkUi({ project, manifest, reportFile }) {
   const rel = (file) => path.relative(path.dirname(reportFile), file).split(path.sep).join('/');
   const uncovered = r.useCases.filter((u) => !u.covered);
   const lines = [
-    '# UI — use cases proven by tests', '',
+    '# UI and tests — use cases and rules proven by scenarios', '',
     'Pages are generated from the requirements by the UI conventions, so the UI is checked by what users can do: every use case is proven by a test scenario tagged with the use case (`@<use-case>`), or by a scenario for each operation it invokes (`@<entity>.<operation>`).', '',
     `**${r.status === 'passed' ? 'Proven' : 'Not proven'}.** ${r.detail}.`, '',
     '| Use case | Tag | Proven by |', '|---|---|---|',
     ...r.useCases.map((u) => `| [${u.title}](${rel(u.file)}) | \`@${u.tag}\` | ${u.covered ? '✅ ' + (u.missing.length || !u.operations.length ? 'its scenario' : 'its operations\' scenarios') : `❌ missing ${u.missing.map((m) => `\`@${m}\``).join(', ') || 'a scenario'}`} |`),
     '',
     ...(uncovered.length ? ['## Not proven', '', ...uncovered.map((u) => `- **${u.title}**: tag a scenario \`@${u.tag}\`, or one for each of ${u.missing.map((m) => `\`@${m}\``).join(', ') || 'its operations'}.`), ''] : []),
+    ...(r.rules.length ? ['## Guard rules', '', 'Each guard a capability design names is proven refused by a scenario tagged `@rule:<rule>`.', '', '| Rule | Guards | Proven by |', '|---|---|---|',
+      ...r.rules.map((g) => `| ${g.rule} | ${g.on.map((o) => `\`${o}\``).join(', ')} | ${g.covered ? `✅ \`@${g.tag}\`` : `❌ tag a rejection scenario \`@${g.tag}\``} |`), ''] : []),
+    ...(r.strangers.length ? ['## Steps outside the test vocabulary', '', 'Write each step as a phrase of `specs/design/test-vocabulary.json`, or add the phrase there, with its meaning and its one implementation.', '',
+      ...r.strangers.slice(0, 50).map((x) => `- \`${rel(x.file)}:${x.line}\`: ${x.keyword} ${x.text}`), ''] : []),
     ...(r.pageSpecs.length ? ['## Page specifications no longer used', '', `\`specs/design/pages/\` holds ${r.pageSpecs.length} page specification${r.pageSpecs.length === 1 ? '' : 's'}. Pages are generated from the requirements now (Method 0.3.61); remove them, and record any choice they hold that the conventions do not make as a design decision.`, ''] : []),
   ];
   fs.mkdirSync(path.dirname(reportFile), { recursive: true });

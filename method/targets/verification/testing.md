@@ -22,6 +22,12 @@ title: Verification — testing
 
 - Are behavioral scenarios readable and traced: each tagged with the spec it proves, and every entity operation with an endpoint also covered by a scenario?
 
+### Readable test data  `[feature: readable-test-data]`
+
+- Is every step a phrase of the Test Vocabulary, with no undefined step and no step definition outside it (`mde verify`, Tests row)?
+- Are records named by display label, never by id, and is shared data a shared background rather than copied tables?
+- Does every guard the design names have a rejection scenario tagged `@rule:<rule>`, and every use case and entity operation a scenario (`mde verify`, Tests row)?
+
 ### Required-operation UI coverage (§7)  `[feature: required-operation-ui-coverage]`
 
 - Does every role-permitted operation a page renders have a UI scenario that performs it in a real browser and asserts an observable outcome, with a screenshot from the run?

@@ -32,6 +32,11 @@ title: Verification — server
 
 - Is every slice live: mutations persist and the log shows the full route-to-query path?
 
+### Engineering for reuse  `[feature: engineering-for-reuse]`
+
+- Does every term a built capability applies have an `implementedBy` that exists, and no term a second implementation (`mde verify`, Reuse row)?
+- Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?
+
 ### Application configuration contract  `[feature: env-contract]`
 
 - Are required configuration values documented and validated, and are secrets kept out of source, browser payloads, and logs?

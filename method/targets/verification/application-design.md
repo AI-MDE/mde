@@ -37,6 +37,11 @@ title: Verification — application-design
 - Does every capability design apply only terms the catalog defines, each to what it applies to and with only its options, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?
 - Is there no design prose left outside the catalog's meanings and the design decisions, and no term defined twice under two names?
 
+### Engineering for reuse  `[feature: engineering-for-reuse]`
+
+- Does every term a built capability applies have an `implementedBy` that exists, and no term a second implementation (`mde verify`, Reuse row)?
+- Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?
+
 ### Meaningful sample and seed data  `[feature: meaningful-seed-data]`
 
 - Does seed data preserve relationships and constraints, load repeatably, and leave operational records alone?

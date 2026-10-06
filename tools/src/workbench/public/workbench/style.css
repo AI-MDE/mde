@@ -5935,3 +5935,31 @@ body.review-active .review-header-bar:not([hidden]) + .review-picker-wrap { disp
 .design-term-unknown { border-color: #b42318; color: #b42318; }
 .design-operations { border-collapse: collapse; margin: 6px 0 10px; }
 .design-operations th, .design-operations td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; vertical-align: top; }
+
+/* Any JSON file, readable (json-view.ts): tables for what repeats, a labeled structure for the rest. */
+.json-view { font-size: 13.5px; }
+.json-object { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 6px 16px; margin: 0; }
+.json-object > dt { font-weight: 600; color: var(--text-secondary); padding-top: 2px; }
+.json-object > dt.json-key-block { grid-column: 1 / -1; margin-top: 8px; padding-bottom: 2px; border-bottom: 1px solid var(--border-soft); color: var(--text-strong); }
+.json-object > dd { margin: 0; min-width: 0; }
+.json-object > dd.json-block { grid-column: 1 / -1; padding-left: 14px; }
+.json-table-wrap { overflow-x: auto; margin: 4px 0 8px; }
+.json-table { border-collapse: collapse; font-size: 13px; }
+.json-table th, .json-table td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; vertical-align: top; }
+.json-table thead th { background: var(--bg-subtle); position: sticky; top: 0; }
+.json-table tbody th { font-weight: 600; background: var(--bg-subtle); white-space: nowrap; }
+.json-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.json-chip { padding: 0 7px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-subtle); font-size: 12px; }
+.json-pairs { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+.json-key { color: var(--text-secondary); font-size: 12px; }
+.json-null { color: var(--muted); }
+.json-bool, .json-number { font-variant-numeric: tabular-nums; }
+.json-long { white-space: pre-wrap; }
+.json-list { margin: 4px 0; padding-left: 22px; }
+.json-fold > summary { cursor: pointer; color: var(--text-secondary); font-size: 12.5px; }
+.json-empty, .json-more { color: var(--muted); font-size: 12.5px; }
+.json-source { margin-top: 18px; }
+.json-meta { margin: 0 0 10px; padding: 6px 10px; border-left: 3px solid var(--border); background: var(--bg-subtle); color: var(--text-secondary); font-size: 12.5px; }
+.json-meta p { margin: 2px 0; }
+.json-grouped tbody th[scope="rowgroup"] { background: var(--bg-subtle); vertical-align: top; }
+.json-grouped tbody th[scope="row"] { background: transparent; font-weight: 500; }

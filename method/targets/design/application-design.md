@@ -85,6 +85,10 @@ Verification checks that requirements and design are complete, consistent, and e
 - State a fact once, at its source: a cascade in the entity's Relationships, a business rule in the requirements, who may do what in the [Authorization](../../metamodel/design/authorization.md). The design only realizes them.
 - One term per meaning: two names for one meaning, or one name for two, is a defect.
 
+### Engineering for reuse  `[feature: engineering-for-reuse]`
+
+- Implement each [Design Catalog](../../metamodel/design/design-catalog.md) term once, and record the component in the term's `implementedBy`. The first design that applies a term causes its implementation; every later one reuses it. Look up `implementedBy` before writing any mechanism; a second implementation of a term is a defect.
+
 ### Meaningful sample and seed data  `[feature: meaningful-seed-data]`
 
 Sample data is a concrete design output, not a plan: a small, coherent set of fictional records that makes the application understandable and usable in a preview or prototype. It is instance data, not new entity definitions or business policy.

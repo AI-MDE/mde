@@ -4,7 +4,7 @@
 // entities, each with the terms it applies and its operations' terms. A term shows what it means
 // on hover and links to its entry in the catalog. The JSON itself stays one click away.
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
-type Term = { appliesTo?: string; means?: string; realization?: string; options?: Record<string, string>; adds?: string[]; adopts?: string };
+type Term = { appliesTo?: string; means?: string; realization?: string; implementedBy?: string; options?: Record<string, string>; adds?: string[]; adopts?: string };
 type Catalog = { terms?: Record<string, Term>; defaults?: Record<string, string[]>; description?: string };
 const anchor = (id: string) => `term-${id.replace(/[^a-z0-9]+/gi, "-")}`;
 
@@ -38,6 +38,7 @@ export function renderCatalog(catalog: Catalog, raw: string, usage: Map<string, 
           ${t.options && Object.keys(t.options).length ? `<p class="design-term-meta"><strong>Options:</strong> ${Object.entries(t.options).map(([k, v]) => `<code>${esc(k)}</code> ${esc(v)}`).join("; ")}</p>` : ""}
           ${t.adds?.length ? `<p class="design-term-meta"><strong>Adds columns:</strong> ${t.adds.map((c) => `<code>${esc(c)}</code>`).join(", ")}</p>` : ""}
           <p class="design-term-meta"><strong>Realization:</strong> ${esc(t.realization)}</p>
+          <p class="design-term-meta"><strong>Implemented by:</strong> ${t.implementedBy ? `<code>${esc(t.implementedBy)}</code>` : "<em>not yet</em>"}</p>
           <p class="design-term-meta"><strong>Applied by:</strong> ${defaults.has(id) ? "default" : (usage.get(id) || []).map(esc).join(", ") || "<em>nothing yet</em>"}</p>
         </dd>`).join("")}</dl>`).join("")}
     <details><summary>JSON source</summary><pre>${esc(raw)}</pre></details>
@@ -59,6 +60,27 @@ export function renderCapabilityDesign(design: any, raw: string, catalog: Catalo
         ${e.terms && Object.keys(e.terms).length ? `<p>${chips(e.terms)}</p>` : `<p class="design-term-meta">The defaults only.</p>`}
         ${ops.length ? `<table class="design-operations"><thead><tr><th>Operation</th><th>Terms</th></tr></thead><tbody>${ops.map(([op, applied]) => `<tr><td><code>${esc(op)}</code></td><td>${chips(applied)}</td></tr>`).join("")}</tbody></table>` : ""}
         ${storage ? `<p class="design-term-meta"><strong>Storage, where it differs from the convention:</strong> ${esc(storage)}</p>` : ""}`;
+    }).join("")}
+    <details><summary>JSON source</summary><pre>${esc(raw)}</pre></details>
+  </section>`;
+}
+
+/** The test vocabulary, as its phrases: the keyword and pattern, what each does, its table, its implementation. */
+export function renderTestVocabulary(vocabulary: any, raw: string): string {
+  const steps = Object.entries(vocabulary.steps || {}) as [string, any][];
+  const order = ["Given", "When", "Then"];
+  return `<section class="design-document">
+    <h1>Test vocabulary</h1>
+    <p class="design-intro">${steps.length} step phrases. Scenarios are written only in these; each phrase is implemented once, for every entity. In a pattern, <code>{Entity}</code> and <code>{operation}</code> are names, <code>{role}</code> a role id, and the other placeholders quoted values.</p>
+    ${order.map((k) => {
+      const list = steps.filter(([, s]) => s.keyword === k);
+      return list.length ? `<h2>${k}</h2><dl class="design-terms">${list.map(([id, s]) => `
+        <dt id="${anchor(id)}"><code>${esc(k)} ${esc(s.pattern)}</code></dt>
+        <dd>
+          <p>${esc(s.means)}</p>
+          ${s.table ? `<p class="design-term-meta"><strong>Table:</strong> ${esc(s.table)}</p>` : ""}
+          <p class="design-term-meta"><strong>Implemented by:</strong> ${s.implementedBy ? `<code>${esc(s.implementedBy)}</code>` : "<em>not yet</em>"} · <code>${esc(id)}</code></p>
+        </dd>`).join("")}</dl>` : "";
     }).join("")}
     <details><summary>JSON source</summary><pre>${esc(raw)}</pre></details>
   </section>`;

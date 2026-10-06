@@ -49,6 +49,14 @@ It governs: The test suites, their scenarios and adapters, and their captured ou
 
 - The same operation set that has endpoints ([API](../../features/api/capability-api-boundary.md)) has scenarios.
 
+### Readable test data  `[feature: readable-test-data]`
+
+- Write scenarios and their data as Gherkin with tables. Records are created and checked through tables (`Given these Customers exist:`, a column per attribute), and named by their display labels ("Apex Cranes", "LT-1001"), never by ids; a reference to another record is its label.
+- Write steps only in the application's [Test Vocabulary](../../metamodel/design/test-vocabulary.md): generic phrases, each implemented once and driven by the entity model, so one implementation serves every entity. Add a phrase only when no existing one can say what a scenario needs, with its meaning and its implementation; never write a step definition for one entity.
+- Share data instead of copying it: records several features need are a shared background, not a table repeated in each file.
+- Tag each scenario with what it proves: the use case (`@log-service-request`), each entity operation it performs (`@service-request.submit`), and, for a guard's rejection, the rule as the design names it (`@rule:each-technician-holds-every-required-skill`).
+- Prove each guard both ways: a scenario where it holds, and one where it is refused with the standard rule-violation error.
+
 ### Required-operation UI coverage (§7)  `[feature: required-operation-ui-coverage]`
 
 - Every role-permitted entity operation a page renders has a UI scenario that performs it through the running application. Coverage is measured against the required operations (the entity's operations, filtered to what the role may do), not what the UI happens to show; a rendered operation with no performing test is a gap.

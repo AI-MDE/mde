@@ -2,6 +2,25 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-06 — 0.3.63 — Engineering for reuse, and tests as readable data.
+
+- **New feature [engineering-for-reuse](features/server/engineering-for-reuse.md)**, compiled into the server, persistence and application-design Targets:
+  - each entity's model is declared once, and nothing restates its fields;
+  - a generic path, written once, serves every entity;
+  - per-entity code is only rules, decisions and justified overrides;
+  - mature libraries carry the infrastructure;
+  - a working pattern is never copied into another file;
+  - each design term is implemented once.
+- **[Design Catalog](metamodel/design/design-catalog.md):** each term records its `implementedBy`, the one component that implements it. This is the reuse map: the first design that applies a term causes its implementation, and every later one reuses it.
+- **New [Test Vocabulary](metamodel/design/test-vocabulary.md)** (`specs/design/test-vocabulary.json`): the application's step phrases, each with its keyword, pattern, meaning, table and one implementation. The AI writes it as it tests, and adds a phrase only when none can say what a scenario needs.
+- **New feature [readable-test-data](features/testing/readable-test-data.md)**, compiled into the testing Target:
+  - scenarios and data are Gherkin with tables;
+  - records are named by display label, never by id;
+  - steps are only vocabulary phrases, with no per-entity step definitions;
+  - shared data is a shared background;
+  - scenarios are tagged with the use case, each operation, and `@rule:<rule>` for each guard's rejection;
+  - every guard is proven both ways.
+
 2026-10-06 — 0.3.62 — Design is stated in the application's own terms: a design catalog, and a capability design per capability.
 
 - **New [Design Catalog](metamodel/design/design-catalog.md)** (`specs/design/catalog.json`): the application's design vocabulary. Each term is defined once, by the AI as it designs, with:

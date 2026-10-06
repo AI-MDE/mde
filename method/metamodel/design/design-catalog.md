@@ -25,6 +25,7 @@ One file, `specs/design/catalog.json`.
       "appliesTo": "entity",
       "means": "An integer version token: every command carries the version it read; the write compares and increments it; a stale version is a conflict.",
       "realization": "UPDATE … WHERE id = $1 AND version = $2; zero rows → 409.",
+      "implementedBy": "app/backend/src/terms/versioned.ts",
       "adds": ["version"],
       "adopts": "versioning"
     },
@@ -42,7 +43,8 @@ One file, `specs/design/catalog.json`.
 - **A term's id** is short and technical, dotted by family (`concurrency.version`, `delete.deactivate`).
 - **appliesTo** is `app` (holds application-wide), `entity`, `attribute`, `operation`, or `relationship`.
 - **means** is one technical sentence: the only prose the design has, written once.
-- **realization** is how this application's stack does it: what code generation reads.
+- **realization** is how this application's stack does it.
+- **implementedBy** is the one component in the application that implements it, once the application is built: the reuse map. The first design that applies a term causes its implementation; every later one finds it here and reuses it, never writing a second.
 - **options** are the parameters a design gives when it applies the term, each with what it takes.
 - **adds** are the storage columns the term adds to an entity's table (`version`, `deactivated_at`).
 - **adopts** names the Method's [aspect](../aspects.json) the term realizes, when it realizes one. The Method's aspects are the starting vocabulary: adopt one, with this application's realization, rather than inventing a synonym.
@@ -53,4 +55,6 @@ One file, `specs/design/catalog.json`.
 
 - [Capability Designs](capability-design.md) apply its terms.
 - Its storage terms (`naming`, a term's `adds`) give each entity's storage, the [Data Model](data-model.md).
+- Its terms' `implementedBy` name the application's components; `mde verify` checks that each applied term is implemented, once.
+- The [Test Vocabulary](test-vocabulary.md) is its counterpart for tests.
 - It adopts the Method's [aspects](../aspects.json).
