@@ -99,6 +99,9 @@ function extractLinks(raw: string, fileDir: string, appConfigDir: string): strin
 
 export class ConceptScanner {
   private readonly context: ConceptScannerContext;
+  // Each file's parsed result, kept while its modification time and size are unchanged: a rescan
+  // (every tree request, the index's snapshot lasting a second) re-reads only the files that changed.
+  private readonly parsed = new Map<string, { mtimeMs: number; size: number; declared: Declared | null; links: string[] }>();
   constructor(context: ConceptScannerContext) { this.context = context; }
 
   // Every artifact under appConfigDir declaring a `type`, grouped by that type — every type found
@@ -128,14 +131,23 @@ export class ConceptScanner {
         if (entry.isDirectory()) { walk(full, depth + 1); continue; }
         if (!/\.(md|json)$/i.test(entry.name)) continue;
         if (NON_CONCEPT_FILENAMES.has(entry.name.toLowerCase())) continue;
-        let raw: string;
-        try { raw = fs.readFileSync(full, "utf8"); } catch { continue; }
-        let declared: Declared | null;
-        try { declared = readDeclaredType(full, raw); } catch { continue; }
+        let stat: fs.Stats;
+        try { stat = fs.statSync(full); } catch { continue; }
+        let cached = this.parsed.get(full);
+        if (!cached || cached.mtimeMs !== stat.mtimeMs || cached.size !== stat.size) {
+          let raw: string;
+          try { raw = fs.readFileSync(full, "utf8"); } catch { continue; }
+          let parsedDeclared: Declared | null;
+          try { parsedDeclared = readDeclaredType(full, raw); } catch { parsedDeclared = null; }
+          const parsedLinks = parsedDeclared?.type && entry.name.toLowerCase().endsWith(".md") ? extractLinks(raw, dir, appConfigDir) : [];
+          cached = { mtimeMs: stat.mtimeMs, size: stat.size, declared: parsedDeclared, links: parsedLinks };
+          this.parsed.set(full, cached);
+        }
+        const declared = cached.declared;
         if (!declared?.type || (wanted && !wanted.has(declared.type))) continue;
         const relPath = path.relative(appConfigDir, full).split(path.sep).join("/");
         const name = declared.name || path.basename(entry.name).replace(/\.(md|json)$/i, "");
-        const links = entry.name.toLowerCase().endsWith(".md") ? extractLinks(raw, dir, appConfigDir) : [];
+        const links = [...cached.links];
         const conceptEntry: ConceptEntry = { name, ...(declared.id ? { id: declared.id } : {}), type: declared.type, path: relPath, tags: declared.tags || [], description: declared.description, links };
         if (!byType.has(declared.type)) byType.set(declared.type, []);
         byType.get(declared.type)!.push(conceptEntry);

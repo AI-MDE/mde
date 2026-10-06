@@ -183,14 +183,3 @@ test("GET /api/file-raw serves image bytes with the right type, and refuses non-
     assert.equal((await fetch(server.baseUrl + "/api/file-raw?path=" + encodeURIComponent("../../../../Windows/win.ini"))).status, 404, "paths outside the project are refused");
   } finally { await server.close(); app.cleanup(); }
 });
-
-test("GET /files/content on a .png is refused (415) instead of decoding it as text", async () => {
-  const app = makeTestApp();
-  const pngBytes = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108020000009077053d0000000a49444154789c6360000002000100feff030000000049454e44ae426082", "hex");
-  app.write("specs/screenshot.png", pngBytes);
-  const server = await startTestServer(app.appDir);
-  try {
-    const result = await getJson(server.baseUrl, "/files/content?path=" + encodeURIComponent("specs/screenshot.png"));
-    assert.equal(result.status, 415);
-  } finally { await server.close(); app.cleanup(); }
-});

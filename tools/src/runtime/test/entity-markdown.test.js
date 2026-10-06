@@ -4,8 +4,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { loadEntities } from "../src/meta-model/entity.ts";
-import { MemoryStore } from "../src/repository/memory-repository.js";
-import { authorizationDecision } from "../src/app/authorization.js";
+import { JsonStore } from "../src/store/json-store.ts";
+import { createEngine } from "../src/engine/engine.ts";
+import { authorizationDecision } from "../src/engine/authorization.ts";
+
+const engineFor = (entities) => createEngine({ entities, store: new JsonStore({ entities }) });
 
 function specs(files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "entities-md-"));
@@ -96,9 +99,9 @@ test("an entity written the Method's way loads as the runtime's definition", asy
 
 test("the runtime runs a Markdown entity: create, transition, and the role matrix", async () => {
   const entities = await loadEntities(specs({ "employee.md": employee }));
-  const store = new MemoryStore(entities);
-  const created = await store.execute("Employee", "create", { data: { fullName: "Ada Lovelace", employmentType: "Full-time", status: "Active" } });
-  const after = await store.execute("Employee", "deactivate", { id: created.id });
+  const engine = engineFor(entities);
+  const created = await engine.run("Employee", "create", { data: { fullName: "Ada Lovelace", employmentType: "Full-time", status: "Active" } });
+  const after = await engine.run("Employee", "deactivate", { id: created.id });
   assert.equal(after.status, "Inactive");
   const entity = entities.get("Employee");
   assert.equal(authorizationDecision(entity, "deactivate", "HR Manager").allowed, true);
@@ -119,10 +122,10 @@ test("a record's label is its naming attribute, or first and last name together"
   }));
   assert.deepEqual(entities.get("Person").display, ["firstName", "lastName"]);
   assert.equal(entities.get("Team").display, "title");
-  const store = new MemoryStore(entities);
-  const ada = store.create("Person", { firstName: "Ada", lastName: "Lovelace" });
-  const team = store.create("Team", { title: "Engines", lead: ada.id });
-  assert.deepEqual(store.resolveLabels("Team", team), { lead: "Ada Lovelace" });
+  const engine = engineFor(entities);
+  const ada = await engine.create("Person", { firstName: "Ada", lastName: "Lovelace" });
+  const team = await engine.create("Team", { title: "Engines", lead: ada.id });
+  assert.deepEqual(await engine.labels("Team", team), { lead: "Ada Lovelace" });
 });
 
 test("a relationship's cardinality is read from the whole line, before the link too, notes aside", async () => {
@@ -141,8 +144,8 @@ test("a record with no naming attribute is labelled by its first two plain value
     "deal.md": entity("Deal", "| id | UUID | Yes | Id |\n| kind | enum | No | Sale, Lease |\n| date | date | No | When |\n| amount | number | No | How much |"),
     "note.md": entity("Note", "| id | UUID | Yes | Id |\n| title | string | Yes | Title |\n| deal | Deal | No | The deal |"),
   }));
-  const store = new MemoryStore(entities);
-  const deal = store.create("Deal", { kind: "Sale", date: "2026-01-15", amount: 900 });
-  const note = store.create("Note", { title: "Follow up", deal: deal.id });
-  assert.deepEqual(store.resolveLabels("Note", note), { deal: "Sale · 2026-01-15" });
+  const engine = engineFor(entities);
+  const deal = await engine.create("Deal", { kind: "Sale", date: "2026-01-15", amount: 900 });
+  const note = await engine.create("Note", { title: "Follow up", deal: deal.id });
+  assert.deepEqual(await engine.labels("Note", note), { deal: "Sale · 2026-01-15" });
 });

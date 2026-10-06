@@ -1,7 +1,7 @@
 // DiagramService: read/update the ERD diagram's visual layout (box positions, sizes, styles,
 // canvas size) via /diagram — the entity MODEL itself lives elsewhere; this is presentation
 // only. Extracted from routes.js's inline /diagram GET/PUT.
-import { validDiagram } from "../../../runtime/meta-model.ts";
+import { validDiagram } from "../design-data/diagram.ts";
 
 interface Diagram {
   type: string; name?: string;

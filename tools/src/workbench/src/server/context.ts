@@ -4,7 +4,7 @@ import { packageRoot, knowledgeRoot, repositoryRoot, workbenchRoot } from '../..
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { abeFolders } from "../../../runtime/src/meta-model/capability.ts";
+import { abeFolders } from "../../../runtime/meta-model.ts";
 
 export type WorkbenchMode = "knowledge" | "execution";
 export interface CliArgs { app?: string; project?: string; port?: string; host?: string; mode?: WorkbenchMode; [key: string]: unknown; }

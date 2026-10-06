@@ -214,7 +214,7 @@ function entityBusinessLabel(entityName, r) {
     .slice(0, 2).map(([n]) => String(r[n])).join(" · ");
 }
 // The server resolves every reference field's target label into record._labels[field] (see
-// MemoryStore#resolveLabels), so this reads that instead of fetching the target record.
+// the runtime engine's labels()), so this reads that instead of fetching the target record.
 function entityRefLabel(r, field) {
   const v = r?.[field];
   if (!v) return "";

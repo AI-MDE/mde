@@ -22,7 +22,7 @@ export async function createRuntimePlugin(core: CoreCtx) {
       if (url.pathname === "/features") { send(res, 200, ctx.featureCatalog); return true; }
       for (const dispatch of dispatchers) if (await dispatch(req, res, url)) return true;
       return files.serveAsset(req, res, url);
-    }, { readBody: body });
+    });
     return { ctx, handleRequest, dispose: model.dispose };
   } catch (error) { await model.dispose(); throw error; }
 }

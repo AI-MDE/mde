@@ -2,7 +2,8 @@
 // pages (/pages/*, fields/panels/operations over one entity, wrapping runtime's own PageStore),
 // plus which saved page is an entity's default view. Extracted from routes.js's inline /layout
 // and /pages/* handlers.
-import { validLayout, ENTITY_VIEW_KINDS, normalizeEntityView, pageFields, pagePanels } from "../../../runtime/meta-model.ts";
+import { validLayout, ENTITY_VIEW_KINDS, normalizeEntityView } from "../design-data/layout.ts";
+import { pageFields, pagePanels } from "../design-data/pages.ts";
 
 interface Page { id: string; type: string; entity: string; name: string; view: string; fields?: unknown; panels?: unknown; layout?: { regions: unknown[] }; }
 interface PageStoreLike { pages: Page[]; save(page: Page): void; remove(id: string): boolean; }

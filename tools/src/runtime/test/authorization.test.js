@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { authorizationDecision, assertAuthorized } from "../src/app/authorization.js";
+import { authorizationDecision, assertAuthorized } from "../src/engine/authorization.ts";
 
 function entityWith(authorization, rules) {
   return { name: "Employee", authorization, rules };

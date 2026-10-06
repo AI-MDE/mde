@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { CoreCtx } from "./context.ts";
-import { MemoryStore, PostgresStore } from "../../../runtime/repository.ts";
 
 // Merge entities/use-cases across every resolved slice directory into one combined Map, each
 // still carrying sourceFiles (and, for entities, appClasses) so downstream code that writes
@@ -46,12 +45,13 @@ async function loadUseCasesAcrossSlices(directories: string[]) {
 // constructing runtime stores, schema editors, or executable page stores.
 export async function buildModelContext(core: CoreCtx) {
   const {
-    loadArchitecture, loadRoles, validateArchitecture, loadFeatureCatalog, featuresFor,
-    loadNotes, saveNotes: saveNotesFile,
-    loadDiagram, saveDiagram: saveDiagramFile,
-    loadLayout, saveLayout: saveLayoutFile, loadEntityViews, saveEntityViews: saveEntityViewsFile,
-    PageStore, loadCapabilities,
+    loadArchitecture, loadRoles, validateArchitecture, loadFeatureCatalog, featuresFor, loadCapabilities,
   } = await import("../../../runtime/meta-model.ts");
+  // The Workbench's own design data: notes, the ERD layout, page layouts and definitions.
+  const { loadNotes, saveNotes: saveNotesFile } = await import("../design-data/notes.ts");
+  const { loadDiagram, saveDiagram: saveDiagramFile } = await import("../design-data/diagram.ts");
+  const { loadLayout, saveLayout: saveLayoutFile, loadEntityViews, saveEntityViews: saveEntityViewsFile } = await import("../design-data/layout.ts");
+  const { PageStore } = await import("../design-data/pages.ts");
   const { EntityDesignService } = await import("../entity-design.ts");
 
   const executionEnabled = true;
@@ -63,27 +63,16 @@ export async function buildModelContext(core: CoreCtx) {
   const architectureFailures = architectureFindings.filter((x) => x.status === "Fail");
   if (architectureFailures.length) throw new Error("Architecture validation failed: " + architectureFailures.map((x) => x.subject + ": " + x.message).join("; "));
 
-  // Initialization owns persistence and releases it if any later loader fails.
-  let store: MemoryStore | PostgresStore | null = null;
-  let saveData = () => {};
-  try {
-    {
-      const { MemoryStore, PostgresStore, loadSeed, persistenceMode } = await import("../../../runtime/repository.ts");
-      const persistence = persistenceMode(core.runtimeEnvironment);
-      store = persistence === "postgres"
-        ? await PostgresStore.connect(entities, { connectionString: core.runtimeEnvironment.DATABASE_URL })
-        : new MemoryStore(entities);
-      saveData = () => {
-        if (persistence !== "json") return;
-        fs.mkdirSync(path.dirname(core.dataFile), { recursive: true });
-        fs.writeFileSync(core.dataFile, JSON.stringify(store.snapshot(), null, 2));
-      };
-      if (persistence === "json") {
-        if (fs.existsSync(core.dataFile)) store.hydrate(JSON.parse(fs.readFileSync(core.dataFile, "utf8")));
-        else if (fs.existsSync(core.seedFile)) { loadSeed(store, core.seedFile); saveData(); }
-      }
-      console.log(`Persistence: ${persistence}${persistence === "json" ? ` (${core.dataFile})` : ""}`);
-    }
+  // The application's data: the JSON store (app/data/data.json), run by the engine. On a first
+  // start (no data file) the seed loads, as one transaction, so the data file is written once.
+  const { JsonStore, persistenceMode } = await import("../../../runtime/store.ts");
+  const { createEngine, loadSeed } = await import("../../../runtime/engine.ts");
+  persistenceMode(core.runtimeEnvironment);
+  const store = new JsonStore({ entities }, core.dataFile);
+  const engine = createEngine({ entities, useCases, store });
+  if (!store.load() && fs.existsSync(core.seedFile)) await store.transaction(() => loadSeed(engine, core.seedFile));
+  console.log(`Persistence: json (${core.dataFile})`);
+  {
 
     let notes = loadNotes(core.notesFile);
     const saveNotes = () => saveNotesFile(core.notesFile, notes);
@@ -111,13 +100,13 @@ export async function buildModelContext(core: CoreCtx) {
     const pages = new PageStore({ pagesDirectories: core.pageDirs, entities, getArchitecture: () => architecture });
 
     return {
-      entities, useCases, entityDesign, pages, store, saveData, entityFeatures, featureCatalog,
+      entities, useCases, entityDesign, pages, store, engine, entityFeatures, featureCatalog,
       executionEnabled,
       entityFromPath, modelObject, capabilities,
-      dispose: async () => { if (store instanceof PostgresStore) await store.close(); store = null; },
+      dispose: async () => {},
       architecture, roles, architectureFindings,
       notes, saveNotes, diagram, saveDiagram, applicationLayout, saveLayout, entityViews, saveEntityViews,
     };
-  } catch (error) { if (store instanceof PostgresStore) await store.close(); throw error; }
+  }
 }
 

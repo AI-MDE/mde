@@ -84,10 +84,9 @@ test("a new app with only workbench.json starts and serves every view", async (t
     }
   });
 
-  await t.test("annotations, reviews and files routes answer on an empty app", async () => {
+  await t.test("annotations and reviews routes answer on an empty app", async () => {
     assert.deepEqual((await get("/api/annotations")).body.annotations, []);
     assert.deepEqual((await get("/api/reviews")).body.reviews, []);
-    assert.equal((await get("/files/list?path=.")).status, 200);
     assert.equal((await get("/api/file?path=specs/requirements/missing.md")).status, 404);
   });
 
@@ -127,8 +126,6 @@ test("an app outside the repository is served, with its own git history", async 
     const file = await get("/api/file?path=specs/requirements/domain.md");
     assert.equal(file.status, 200, JSON.stringify(file.body));
     assert.match(file.body.html, /Changed/);
-    assert.equal((await get("/files/list?path=specs")).status, 200);
-    assert.equal((await get("/files/content?path=workbench.json")).status, 200);
   });
 
   await t.test("shared framework files are still served", async () => {
@@ -138,7 +135,7 @@ test("an app outside the repository is served, with its own git history", async 
 
   await t.test("traversal outside both the app and the repository is refused", async () => {
     const outside = path.relative(appDir, path.parse(appDir).root).split(path.sep).join("/") + "/Windows/win.ini";
-    for (const url of [`/api/file?path=${encodeURIComponent(outside)}`, `/files/content?path=${encodeURIComponent(outside)}`, `/api/file/history?path=${encodeURIComponent(outside)}`]) {
+    for (const url of [`/api/file?path=${encodeURIComponent(outside)}`, `/api/file/history?path=${encodeURIComponent(outside)}`]) {
       const res = await get(url);
       assert.equal(res.status, 400, url);
       assert.match(res.body.error, /within the repository or the application folder/);

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { validateArchitecture } from "../../runtime/meta-model.ts";
-import { RULE_CONDITIONS } from "../../runtime/repository.ts";
+import { RULE_CONDITIONS } from "../../runtime/meta-model.ts";
 
 export class EntityDesignService {
   entities: EntityMap;

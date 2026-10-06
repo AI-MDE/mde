@@ -4,8 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { loadEntities } from "../src/meta-model/entity.ts";
-import { MemoryStore } from "../src/repository/memory-repository.js";
-import { loadSeed } from "../src/repository/seed.js";
+import { JsonStore } from "../src/store/json-store.ts";
+import { createEngine } from "../src/engine/engine.ts";
+import { loadSeed } from "../src/engine/seed.js";
 
 const entity = (title, rows, extra = "") => `---\ntype: entity\ntitle: ${title}\n---\n\n# ${title}\n\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n${rows}\n\n## Operations\n\n- **Create** — add.\n- **Read** — view.\n${extra}`;
 
@@ -23,10 +24,10 @@ test("a seed written for an application's own backend loads: notes, table-style 
   }));
   const entities = await loadEntities(dir);
   assert.deepEqual(entities.get("LeaveRequest").attributes.client.type, "reference", "\"Client ref\" is a reference to Client");
-  const store = new MemoryStore(entities);
+  const store = new JsonStore({ entities }), engine = createEngine({ entities, store });
   const warnings = [];
   const warn = console.warn; console.warn = (m) => warnings.push(m);
-  try { loadSeed(store, seedFile); } finally { console.warn = warn; }
+  try { await loadSeed(engine, seedFile); } finally { console.warn = warn; }
   assert.deepEqual(store.get("Client", "c1"), { id: "c1", name: "Acme", status: "Active" }, "state matched case-insensitively; an undeclared column is dropped");
   assert.equal(store.get("LeaveRequest", "r1").client, "c1", "clientId is the client reference");
   assert.match(warnings.join(), /skipped "user_accounts": no entity of that name/);
@@ -37,10 +38,10 @@ test("a seed record the model refuses is skipped with a warning; the rest still 
   fs.writeFileSync(path.join(dir, "client.md"), entity("Client", "| id | UUID | Yes | Id |\n| name | string | Yes | Name |"));
   const seedFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "seed-bad-data-")), "seed.json");
   fs.writeFileSync(seedFile, JSON.stringify({ Client: [{ id: "c1", name: "Acme" }, { id: "c2" }, { id: "c3", name: "Globex" }] }));
-  const store = new MemoryStore(await loadEntities(dir));
+  const loaded = await loadEntities(dir), store = new JsonStore({ entities: loaded }), engine = createEngine({ entities: loaded, store });
   const warnings = [];
   const warn = console.warn; console.warn = (m) => warnings.push(m);
-  try { loadSeed(store, seedFile); } finally { console.warn = warn; }
-  assert.deepEqual(store.list("Client").map((c) => c.id).sort(), ["c1", "c3"]);
+  try { await loadSeed(engine, seedFile); } finally { console.warn = warn; }
+  assert.deepEqual(store.all("Client").map((c) => c.id).sort(), ["c1", "c3"]);
   assert.match(warnings.join(), /skipped 1 record the model refuses[\s\S]*Client c2: name is required/);
 });

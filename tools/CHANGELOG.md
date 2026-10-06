@@ -2,6 +2,62 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-05 — 0.3.83 — The tree is fast again on a real project.
+
+- **Fix:** since the tree gained concept icons (0.3.75), every tree request rescanned the whole project for concept types and re-read the Meta-model's type icons. That took 3–4.6 seconds per request on the HR test bed; the page asks for the tree often, so the Workbench crawled and the test bed's browser tests timed out.
+  - The concept scanner now keeps each file's parsed result while its modification time and size are unchanged, so a rescan reads only changed files.
+  - The type icons are read once per project.
+  - A tree request now takes about 75 ms after the first (1.1 s).
+
+2026-10-05 — 0.3.82 — The runtime's execution rewritten: one engine, a JSON store, one HTTP API; the model loader isolated.
+
+- **The engine** (`runtime/src/engine/`) runs every read and change to an application's records.
+  - A change is worked out on a copy, checked, then stored in a transaction with its history; a refusal leaves nothing changed. The checks are required values, references, a key already in use, constraints, preconditions, and authorization.
+  - A use case's steps run as one transaction.
+  - Refusals carry their status (400, 403, 404, 409); anything else is a fault and answers 500 with a generic message, the details logged.
+- **The 13 defects from the code review are fixed**, each pinned by a contract test:
+  - list filters on numbers and booleans;
+  - a duplicate id overwriting a record (now 409);
+  - a refused update or transition left half-applied;
+  - clearing a required attribute;
+  - deleting a still-referenced record (now 409);
+  - ids needing encoding on `/api`;
+  - a use case not rolled back;
+  - roles matched case-sensitively;
+  - a display cycle crashing labels;
+  - internal faults returned as 400;
+  - no request body limit (now 1 MB, 413);
+  - `.env` readable through the runtime.
+- **The JSON store** (`runtime/src/store/`) is storage only: records and history as copies, savepoint transactions, and an atomic write of `data.json` after each committed transaction. The `Store` interface is where an SQL store (PostgreSQL or SQLite) plugs in later.
+- **One HTTP API** (`runtime/src/http/routes.ts`): `/data` and `/api` share one implementation. The unused `/files/*`, `/artifact-detail` and `/database/status` routes are gone.
+- **Removed:**
+  - the old in-memory and PostgreSQL stores, and the PostgreSQL schema generator (`MDE_PERSISTENCE=postgres` now says the SQL store is not available yet);
+  - the unused `App`/`Entity`/`Process` classes.
+  - Runtime source: about 2,430 → 1,700 lines.
+- **The model loader is isolated** (`runtime/meta-model.ts`). It depends on nothing in the engine, store, or HTTP layer, and gains the rule conditions and the capability exports. The Workbench now imports only the runtime's boundary files (`meta-model.ts`, `engine.ts`, `store.ts`, `api.ts`).
+  - The Workbench's own design data (notes, the ERD layout, page layouts and definitions) moves to `workbench/src/design-data/`.
+  - App Classes are looked up in a folder the caller names, no longer a fixed path inside the MDE repository.
+- `runtime/architecture.md` describes the new layers.
+
+2026-10-05 — 0.3.81 — The runtime's contract, written as tests before its rewrite.
+
+- **`src/runtime/test/contract/`**: the runtime's HTTP contract as 41 scenarios (`SCENARIOS.md`), tested through the Workbench server against a model of Markdown and JSON entities (in an ABE folder and the legacy folder), use cases, and a seed with readable ids.
+  - **28 contract scenarios** cover what the Entity Data window, generated pages, and the Method rely on: reading, filtering, creating, updating, deleting, operations and transitions, both APIs, use cases, authorization, labels, history, persistence, and the seed. They pass today.
+  - **13 bug scenarios**, one per defect in the code review, fail today and are marked `todo` until the rewrite:
+    - number and boolean list filters;
+    - a duplicate id overwriting a record;
+    - a refused update left half-applied;
+    - clearing a required attribute;
+    - deleting a referenced record;
+    - a constraint-refused transition left applied;
+    - encoded ids on `/api`;
+    - a use case not rolled back;
+    - role case;
+    - a display cycle;
+    - internal errors returned as 400;
+    - no body limit;
+    - `.env` readable through `/files`.
+
 2026-10-05 — 0.3.80 — Clearing the tree filter restores the user's folders exactly; tests for ABEs, the Entity Data window, and the tree.
 
 - **Fix:** clearing the tree filter re-opened the folders of the selected file and saved them as the user's own. The filter's renders now mark the selection without revealing it.

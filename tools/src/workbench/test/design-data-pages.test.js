@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { PageStore, defaultPages } from "../src/meta-model/pages.ts";
+import { PageStore, defaultPages } from "../src/design-data/pages.ts";
 
 const entities = new Map([
   ["Employee", { type: "entity", name: "Employee", key: "employeeId", attributes: {
@@ -55,7 +55,7 @@ test("PageStore loads, saves, and removes pages, keeping .pages a flat array thr
 });
 
 test("a saved page or default naming a removed view loads as its successor: List as Grid, Split as Profile", async () => {
-  const { loadEntityViews } = await import("../src/meta-model/layout.ts");
+  const { loadEntityViews } = await import("../src/design-data/layout.ts");
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "mde-pages-old-"));
   try {
     fs.writeFileSync(path.join(directory, "a.json"), JSON.stringify({ type: "page", id: "a", entity: "Employee", name: "A", view: "list" }));

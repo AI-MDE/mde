@@ -38,26 +38,30 @@ function adapt(entity, record) {
   return out;
 }
 
-export function loadSeed(store, file) {
+// Loads the seed through the engine, as the system (no authorization), each record checked like
+// any other create. Returns how many records were loaded.
+export async function loadSeed(engine, file) {
   const seed = JSON.parse(fs.readFileSync(file, "utf8"));
-  const names = [...(store.entities?.keys?.() ?? [])];
+  const names = [...engine.entities.keys()];
   const skipped = [], rejected = [];
+  let loaded = 0;
   for (const [key, records] of Object.entries(seed)) {
     if (key === "$patch" || key.startsWith("_") || !Array.isArray(records)) continue;
     const name = entityFor(key, names);
     if (!name) { skipped.push(key); continue; }
-    const entity = store.entities.get(name);
+    const entity = engine.entities.get(name);
     // A record the model refuses (a required field missing, a bad reference) is skipped with a
     // warning, so one bad record does not stop every entity's data from loading.
     for (const record of records) {
-      try { store.create(name, adapt(entity, record)); }
+      try { await engine.create(name, adapt(entity, record)); loaded++; }
       catch (error) { rejected.push(`${name} ${record?.id ?? JSON.stringify(record).slice(0, 60)}: ${error.message}`); }
     }
   }
   for (const [key, patches] of Object.entries(seed.$patch ?? {})) {
     const name = entityFor(key, names) ?? key;
-    for (const patch of patches) store.update(name, patch.id, patch.data);
+    for (const patch of patches) await engine.update(name, patch.id, patch.data);
   }
-  if (rejected.length) console.warn(`[seed] skipped ${rejected.length} record${rejected.length === 1 ? "" : "s"} the model refuses (${file}):\n  ${rejected.slice(0, 20).join("\n  ")}${rejected.length > 20 ? ` \n  … and ${rejected.length - 20} more` : ""}`);
+  if (rejected.length) console.warn(`[seed] skipped ${rejected.length} record${rejected.length === 1 ? "" : "s"} the model refuses (${file}):\n  ${rejected.slice(0, 20).join("\n  ")}${rejected.length > 20 ? `\n  … and ${rejected.length - 20} more` : ""}`);
   if (skipped.length) console.warn(`[seed] skipped ${skipped.map((k) => `"${k}"`).join(", ")}: no entity of that name (${file})`);
+  return loaded;
 }

@@ -4,7 +4,7 @@ import type { createRuntimePlugin } from "./runtime-plugin.ts";
 import { HttpError, send } from "./http.ts";
 
 type Runtime = Awaited<ReturnType<typeof createRuntimePlugin>>;
-const runtimeRoots = new Set(["model", "capabilities", "use-cases", "data", "history", "database", "artifact-detail", "files", "features", "architecture", "roles", "notes", "diagram", "layout", "pages", "page"]);
+const runtimeRoots = new Set(["model", "capabilities", "use-cases", "data", "history", "features", "architecture", "roles", "notes", "diagram", "layout", "pages", "page"]);
 
 export class LazyRuntimePlugin {
   private pending: Promise<Runtime> | null = null;

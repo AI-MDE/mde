@@ -57,13 +57,15 @@ export function createDesignRoutes(ctx: Ctx) {
       sourceFiles: new Map(entries.map(entry => [entry.name, path.join(ctx.appConfigDir, entry.path)])),
     });
   };
+  let typeIcons: Map<string, string> | undefined;
   const navigationService = new NavigationService({ ...core,
     get navigation() { return ctx.navigation; },
     get entities() { return sourceEntries("entity"); }, get useCases() { return sourceEntries("use-case"); },
     get pages() { return { pages: [...sourceEntries("page").values()].map(entry => ({ id: entry.id || entry.name, title: entry.name })) }; },
     get roles() { const entries = sourceEntries("role"); return entries.size ? { actors: [...entries.keys()], sourceFiles: entries.sourceFiles } : undefined; },
     concepts: () => new Map([...conceptScanner.scan().values()].flat().map((entry) => [entry.path, { type: entry.type, name: entry.name }])),
-    typeIcons: () => new Map([...readTypeMetadata()].filter(([, meta]) => meta.icon).map(([type, meta]) => [type, meta.icon])),
+    // The Meta-model's type icons are read once: they do not change while the Workbench runs.
+    typeIcons: () => (typeIcons ??= new Map([...readTypeMetadata()].filter(([, meta]) => meta.icon).map(([type, meta]) => [type, meta.icon]))),
   });
   const conceptService = new ConceptService(conceptScanner);
   const liveReload = new LiveReloadService();
