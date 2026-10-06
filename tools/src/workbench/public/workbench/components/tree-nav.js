@@ -215,10 +215,22 @@ function collapseImmediateChildFolders(children, expandedSet) {
 // After a rebuild, the selected file/plan can still be known even if its
 // ancestor folders were left collapsed in stored state. Re-open those
 // ancestors so auto-refresh does not hide the user's current location.
+// Folders the user has just closed. Closing a folder that has a view or README also opens that
+// page, which is inside the folder, so revealing it would open the folder straight back up. A
+// closed folder therefore stays closed while the same page is shown; once the user moves to
+// another page (`anchor` changes), revealing opens folders again, a closed one included.
+const closedByUser = { ids: new Set(), anchor: undefined };
+
 function revealSelectedTreePath() {
+  const current = normalizeNavPath(getCurrentPath());
+  if (closedByUser.ids.size) {
+    if (closedByUser.anchor === undefined) closedByUser.anchor = current; // the page the close opened
+    else if (closedByUser.anchor !== current) { closedByUser.ids.clear(); closedByUser.anchor = undefined; }
+  }
   const expanded = loadExpandedSet();
   let changed = false;
   document.querySelectorAll(".folder-toggle.selected[data-node-id]").forEach((header) => {
+    if (closedByUser.ids.has(header.dataset.nodeId || "")) return;
     const children = header.nextElementSibling;
     if (!(children instanceof HTMLElement)) return;
     children.style.display = "";
@@ -561,7 +573,9 @@ function renderTreeNode(node, parentId) {
       set.delete(nodeId);
       children.style.display = "none";
       chevron.textContent = "▸";
+      closedByUser.ids.add(nodeId);
     } else {
+      closedByUser.ids.delete(nodeId);
       set.add(nodeId);
       children.style.display = "";
       collapseImmediateChildFolders(children, set);

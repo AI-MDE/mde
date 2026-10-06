@@ -23,3 +23,14 @@ One file per workflow: `specs/requirements/workflows/<workflow>.md`.
 - Exceptions / Alternate Paths
 - Related Use Cases
 - Related Rules
+
+## Illustration
+
+A workflow may embed an illustration of itself: an SVG beside it (`workflows/<workflow>.svg`) showing the roles as lanes, the steps in order with the states they reach, and what stays outside the application. Every item in it links to the spec it shows, as an SVG `<a href>` relative to the SVG's folder:
+- a lane links to its Role;
+- a step links to its Use Case;
+- a state links to the lifecycle;
+- a check links to its rule or entity;
+- an out-of-scope item links to the Domain's scope.
+
+The Workbench shows a linked SVG inline, so each item opens its spec. The illustration depicts the workflow; the specs stay authoritative.

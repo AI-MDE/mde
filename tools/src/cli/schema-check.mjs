@@ -4,13 +4,16 @@
 // mapping every column to the attribute it stores; a column that stores none says what it is.
 //
 //   spec   — every attribute has exactly one column; every column names a real attribute or a
-//            marker (key, foreign key, audit, version). Needs no database.
+//            marker (key, foreign key, audit, version, aspect: <name>). Needs no database.
 //   schema — when the application's configured database is reachable, each Storage View table
 //            exists with exactly its declared columns.
 import fs from 'node:fs';
 import path from 'node:path';
+import { entityFiles } from './entity-files.mjs';
 
-const MARKER = /^(key|primary key|foreign key\b.*|audit|version)$/i;
+// A column that stores no attribute says what it is: the key, a foreign key, audit, version, or
+// a column an aspect needs (`aspect: ordering`, `aspect: softDelete`).
+const MARKER = /^(key|primary key|foreign key\b.*|audit|version|aspect:\s*\S+)$/i;
 const cell = (s) => s.trim().replace(/^`|`$/g, '').replace(/\*\*/g, '').trim();
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
 
@@ -60,7 +63,7 @@ export function specProblems(entity) {
     const ref = c.attribute.match(/^foreign key:\s*(\S+)$/i)?.[1];
     if (ref && entity.attributes.includes(ref)) { mapped.set(ref, [...(mapped.get(ref) || []), c.column]); continue; }
     if (MARKER.test(c.attribute)) continue;
-    if (!entity.attributes.includes(c.attribute)) out.push(`column \`${c.column}\` names \`${c.attribute || '(nothing)'}\`, which is not an attribute or a marker (key, foreign key, audit, version)`);
+    if (!entity.attributes.includes(c.attribute)) out.push(`column \`${c.column}\` names \`${c.attribute || '(nothing)'}\`, which is not an attribute or a marker (key, foreign key, audit, version, aspect: <name>)`);
     else mapped.set(c.attribute, [...(mapped.get(c.attribute) || []), c.column]);
   }
   for (const a of entity.attributes) {
@@ -122,8 +125,8 @@ async function readDbTables(config) {
 /** Runs the Schema check and writes its report. Returns { status, detail, report }. */
 export async function checkSchema({ project, manifest, reportFile }) {
   const specs = path.resolve(project, manifest.specs || 'specs');
-  const entitiesDir = path.join(specs, 'requirements', 'entities');
-  const files = fs.existsSync(entitiesDir) ? fs.readdirSync(entitiesDir).filter((f) => f.endsWith('.md')).sort().map((f) => path.join(entitiesDir, f)) : [];
+  // Each ABE's folder under its capability, and the older requirements/entities/.
+  const files = entityFiles(specs);
   const entities = files.map(readEntity).filter(Boolean);
   if (!entities.length) return { status: 'passed', detail: 'no entities', report: null };
 

@@ -248,3 +248,28 @@ test.describe("tree ABEs", () => {
     expect(errors, `console/page errors:\n${errors.join("\n")}`).toEqual([]);
   });
 });
+
+// Closing a folder that has a README also shows the README, which is inside the folder: the
+// folder must stay closed, not be revealed straight back open.
+test.describe("tree close", () => {
+  let wb;
+  test.beforeEach(async () => { wb = await bootCore({ withGit: false }); });
+  test.afterEach(async () => { await wb.close(); });
+
+  test("a folder with a README, once opened, can be closed again and stays closed", async ({ page }) => {
+    const errors = collectPageErrors(page);
+    await page.goto(wb.baseUrl);
+    for (const id of ["Specs", "Specs/design", "Specs/design/deep"]) await open(page, id);
+    await expect(page.locator("#docTitle")).toContainText(/deep|README/i, { timeout: 10_000 });
+    await folder(page, "Specs/design/deep").click();
+    await expect(folder(page, "Specs/design/deep").locator(".chevron")).toHaveText("▸");
+    await page.waitForTimeout(800); // the README it opened has loaded and been revealed by now
+    await expect(folder(page, "Specs/design/deep").locator(".chevron")).toHaveText("▸");
+    await expect(children(page, "Specs/design/deep")).toBeHidden();
+
+    // Moving to another page and back into the folder by a link still reveals it.
+    await fileLink(page, "specs/design/screens.md").click();
+    await expect(page.locator("#docTitle")).toContainText(/screens/i);
+    expect(errors, errors.join("\n")).toEqual([]);
+  });
+});

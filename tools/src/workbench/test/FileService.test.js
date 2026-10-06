@@ -131,8 +131,28 @@ test("{{workstatus:folder}} renders the Goal summary line from the ## Goal secti
   write(appConfigDir, "view.md", "# View\n\n{{workstatus:work}}\n");
   try {
     const result = service.getFile("view.md");
-    assert.match(result.html, /<summary><strong>Goal<\/strong> — Ship the thing\.<\/summary>/);
+    assert.match(result.html, /<summary><strong>Goal<\/strong> — <span class="workstatus-goal-text">Ship the thing\.<\/span><\/summary>/);
     assert.match(result.html, /Just this feature\./, "the rest of goal.md is rendered inside the collapsible detail");
+  } finally { cleanup(); }
+});
+
+// The Method's goal.md: frontmatter, "# Goal", then the sentence. The goal leads the summary; the
+// frontmatter is never shown; with nothing more to say there is no box to open.
+test("{{workstatus:folder}} leads with the goal of a Method goal.md, its frontmatter left out", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  write(appConfigDir, "work/goal.md", "---\ntype: goal\ntitle: serviceProvider\n---\n\n# Goal\n\nBuild the initial serviceProvider application from requirements.\n");
+  write(appConfigDir, "view.md", "# View\n\n{{workstatus:work}}\n");
+  try {
+    const html = service.getFile("view.md").html;
+    assert.match(html, /<p class="workstatus-goal"><strong>Goal<\/strong> — <span class="workstatus-goal-text">Build the initial serviceProvider application from requirements\.<\/span><\/p>/);
+    assert.doesNotMatch(html, /type: goal|title: serviceProvider|— ---/, "no frontmatter");
+    assert.doesNotMatch(html, /<details class="workstatus-goal">/, "nothing more to open");
+
+    write(appConfigDir, "work/goal.md", "---\ntype: goal\n---\n\n# Goal\n\nShip it.\n\n## Constraints\n\nBy Friday.\n");
+    const more = service.getFile("view.md").html;
+    assert.match(more, /<summary><strong>Goal<\/strong> — <span class="workstatus-goal-text">Ship it\.<\/span><\/summary>/);
+    assert.match(more, /By Friday\./);
+    assert.doesNotMatch(more, /<p>Ship it\.<\/p>/, "the goal sentence is not repeated in the detail");
   } finally { cleanup(); }
 });
 

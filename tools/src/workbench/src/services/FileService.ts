@@ -18,6 +18,7 @@ import { DocumentStore, contentVersion } from "./DocumentStore.ts";
 import type { ConceptIndex } from "./ProjectIndex.ts";
 import { ConceptScanner } from "./ConceptScanner.ts";
 import { renderReviewDocument } from "./review-document.ts";
+import { isLinkedSvg, sanitizeSvg, svgPrefix } from "./svg-inline.ts";
 import { isPageFile, pageViewUrl } from "../routes/page-view.ts";
 
 export interface FileServiceContext {
@@ -247,27 +248,33 @@ export class FileService {
     try { return fs.readFileSync(resolved, "utf8"); } catch { return null; }
   }
 
-  // One line summarizing a work/goal.md for the collapsed workstatus strip. goal.md's own H1 is
-  // "Work Package" (see /proceed, which records the Goal) — that title names the artifact, not the
-  // outcome — so prefer the first line of its "## Goal" section, which is where /proceed records
-  // the specific result the Work Package should achieve. Falls back to the H1 (or "Goal") when
-  // there is no such section.
-  private goalSummaryLine(goalText: string): string {
-    const lines = goalText.split(/\r?\n/);
-    const h1 = (lines[0] || "").replace(/^#+/, "").trim();
-    const sections = new Map<string, string[]>();
-    let current: string | null = null;
-    for (const line of lines.slice(1)) {
-      const match = line.match(/^##\s+(.+?)\s*$/);
-      if (match) { current = match[1].trim().toLowerCase(); sections.set(current, []); }
-      else if (current !== null) sections.get(current)!.push(line);
+  // A work/goal.md's goal, for the Work Summary: the sentence stating the result, and what else
+  // the file says. Its frontmatter is left out. The goal is the "## Goal" section's first paragraph
+  // (or the older "## Objective"); else, as the Method writes goal.md ("# Goal", then the
+  // sentence), the first paragraph after its title. `rest` is the file's other content, without
+  // the title and without the goal sentence when it came from the opening paragraph.
+  private goalParts(goalText: string): { summary: string; rest: string } {
+    const body = goalText.replace(/^﻿?---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/, "").replace(/\r\n/g, "\n").trim();
+    const lines = body.split("\n");
+    const titleAt = lines.findIndex((l) => /^#\s+/.test(l));
+    const title = titleAt >= 0 ? lines[titleAt].replace(/^#\s+/, "").trim() : "";
+    const afterTitle = titleAt >= 0 ? lines.slice(titleAt + 1) : lines;
+    const paragraph = (from: string[]) => {
+      const start = from.findIndex((l) => l.trim());
+      if (start < 0 || from[start].startsWith("#")) return { text: "", end: 0 };
+      let end = start;
+      while (end < from.length && from[end].trim() && !from[end].startsWith("#")) end++;
+      return { text: from.slice(start, end).map((l) => l.trim()).join(" "), end };
+    };
+    const clip = (text: string) => (text.length > 200 ? text.slice(0, 200) + "…" : text);
+    const sectionAt = afterTitle.findIndex((l) => /^##\s+(goal|objective)\s*$/i.test(l));
+    if (sectionAt >= 0) {
+      const goal = paragraph(afterTitle.slice(sectionAt + 1)).text;
+      if (goal) return { summary: clip(goal), rest: afterTitle.join("\n").trim() };
     }
-    // "goal" is the current Work Package template's section name; "objective" is kept as a
-    // fallback for a goal.md written under the older Goal-Type model.
-    const summaryLines = sections.get("goal") || sections.get("objective") || [];
-    const summaryFirst = summaryLines.map((l) => l.trim()).find(Boolean) || "";
-    if (summaryFirst) return summaryFirst.length > 160 ? summaryFirst.slice(0, 160) + "…" : summaryFirst;
-    return h1 || "Goal";
+    const intro = paragraph(afterTitle);
+    if (intro.text) return { summary: clip(intro.text), rest: afterTitle.slice(intro.end).join("\n").trim() };
+    return { summary: title || "Goal", rest: afterTitle.join("\n").trim() };
   }
 
   private formatStatusAt(at: unknown): string {
@@ -326,15 +333,12 @@ export class FileService {
     if (goalText === null) {
       parts.push('<p class="list-block-empty"><em>No goal.md — no active Work Package.</em></p>');
     } else {
-      const summaryLine = this.goalSummaryLine(goalText);
-      const lines = goalText.split(/\r?\n/);
-      const rest = lines.slice(1).join("\n").trim();
-      parts.push(
-        '<details class="workstatus-goal">'
-        + `<summary><strong>Goal</strong> — ${escHtml(summaryLine)}</summary>`
-        + (rest ? markdownToHtml(rest) : "")
-        + "</details>",
-      );
+      // The goal leads the summary; the box opens only when goal.md says more than its goal.
+      const { summary, rest } = this.goalParts(goalText);
+      const heading = `<strong>Goal</strong> — <span class="workstatus-goal-text">${escHtml(summary)}</span>`;
+      parts.push(rest
+        ? `<details class="workstatus-goal"><summary>${heading}</summary>${markdownToHtml(rest)}</details>`
+        : `<p class="workstatus-goal">${heading}</p>`);
     }
 
     // Questions (method/metamodel/work/questions.md, /proceed): <work>/current/questions.md, with the older
@@ -435,14 +439,32 @@ export class FileService {
   // A Markdown document's relative images (e.g. docs/diagrams/erd.md embedding erd.svg) point at
   // files beside the document, but the page is shown at the Workbench's URL, not the document's —
   // so each relative src is resolved against the document's folder and served via /api/file-raw.
+  // An SVG whose items link to specs (a workflow's illustration) is inlined instead, so its links
+  // work; they are rewritten from the SVG's folder to the document's.
   private resolveDocImages(html: string, requested: string): string {
     const dir = path.posix.dirname(requested.replace(/\\/g, "/"));
-    return html.replace(/<img src="([^"]+)"/g, (whole, src: string) => {
+    return html.replace(/<img src="([^"]+)"([^>]*>)/g, (whole, src: string, rest: string) => {
       const target = src.replace(/&amp;/g, "&");
       if (/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(target)) return whole; // absolute, data:, or anchor
       const resolved = path.posix.normalize(path.posix.join(dir, target));
-      return `<img src="${escAttr(`/api/file-raw?path=${encodeURIComponent(resolved)}&folder=${encodeURIComponent(this.context.appConfigDir)}`)}"`;
+      const inline = this.linkedSvg(resolved, (href) => {
+        const hash = href.indexOf("#");
+        const file = hash < 0 ? href : href.slice(0, hash);
+        const moved = file ? path.posix.relative(dir, path.posix.normalize(path.posix.join(path.posix.dirname(resolved), file))) : "";
+        return moved + (hash < 0 ? "" : href.slice(hash));
+      });
+      if (inline) return `<span class="doc-svg">${inline}</span>`;
+      return `<img src="${escAttr(`/api/file-raw?path=${encodeURIComponent(resolved)}&folder=${encodeURIComponent(this.context.appConfigDir)}`)}"${rest}`;
     });
+  }
+
+  /** A project SVG with links, sanitized for inlining; null for any other image. */
+  private linkedSvg(requested: string, rewriteHref?: (href: string) => string): string | null {
+    if (path.posix.extname(requested).toLowerCase() !== ".svg") return null;
+    const file = this.resolveArtifactPath(requested);
+    if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile() || fs.statSync(file).size > 1_000_000) return null;
+    const svg = fs.readFileSync(file, "utf8");
+    return isLinkedSvg(svg) ? sanitizeSvg(svg, svgPrefix(requested), rewriteHref) : null;
   }
 
   /** Bytes + content type of an image file inside the project (same path rules as getFile), else null. */
@@ -560,7 +582,8 @@ export class FileService {
     if (IMAGE_CONTENT_TYPES[ext]) {
       const stat = fs.statSync(resolved);
       const src = `/api/file-raw?path=${encodeURIComponent(requested)}&folder=${encodeURIComponent(appConfigDir)}`;
-      const html = `<figure class="doc-image"><img src="${escAttr(src)}" alt="${escAttr(path.basename(resolved))}"><figcaption>${escHtml(path.basename(resolved))} · ${escHtml(ext)} · ${stat.size.toLocaleString()} bytes</figcaption></figure>`;
+      const inline = this.linkedSvg(requested.replace(/\\/g, "/"));
+      const html = `<figure class="doc-image${inline ? " doc-svg" : ""}">${inline || `<img src="${escAttr(src)}" alt="${escAttr(path.basename(resolved))}">`}<figcaption>${escHtml(path.basename(resolved))} · ${escHtml(ext)} · ${stat.size.toLocaleString()} bytes</figcaption></figure>`;
       return { path: requested, mode: "image", title, html, raw: "", hasSpecHeader: false, specHeaderHtml: null, references: [], artifactType: null, artifactName: null };
     }
     if (BINARY_EXTENSIONS.has(ext) || looksBinary(resolved)) {

@@ -31,7 +31,7 @@ test("spec drift is reported: a missing column, a column for no attribute, an at
     "attribute `employmentType` has no column",
     "attribute `projectRole` has no column",
     "attribute `startDate` is stored in 2 columns (`start_date`, `begin_date`)",
-    "column `role_on_project` names `roleOnProject`, which is not an attribute or a marker (key, foreign key, audit, version)",
+    "column `role_on_project` names `roleOnProject`, which is not an attribute or a marker (key, foreign key, audit, version, aspect: <name>)",
   ]);
   const old = readEntity(entityFile(dir, "client", ["name"], ["Table: `clients`", "", "| Column | Type |", "|---|---|", "| name | TEXT |"]));
   assert.match(specProblems(old).join(), /no `Attribute` column/);
@@ -63,4 +63,30 @@ test("checkSchema writes its report and checks the spec alone when no database i
     assert.match(r.detail, /1 entities agree \(spec only; database not checked\)/);
     assert.match(fs.readFileSync(report, "utf8"), /not checked: no database settings/);
   } finally { for (const [k, v] of Object.entries(saved)) if (v !== undefined) process.env[k] = v; }
+});
+
+// The schema check finds entities in their ABE folders as well as in requirements/entities/.
+test("checkSchema reads the entities in ABE folders too", async () => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), "schema-abe-"));
+  const legacy = path.join(project, "specs", "requirements", "entities");
+  const abe = path.join(project, "specs", "requirements", "capabilities", "staffing", "employee");
+  const useCases = path.join(project, "specs", "requirements", "capabilities", "staffing", "use-cases");
+  for (const d of [legacy, abe, useCases]) fs.mkdirSync(d, { recursive: true });
+  entityFile(legacy, "client", ["name"], view("clients", [["id", "key"], ["name", "name"]]));
+  entityFile(abe, "employee", ["hireDate"], view("employees", [["id", "key"], ["hire_date", "hireDate"]]));
+  fs.writeFileSync(path.join(useCases, "hire.md"), "---\ntype: use-case\n---\n# Hire\n");
+  const saved = { DATABASE_URL: process.env.DATABASE_URL, DB_HOST: process.env.DB_HOST, PGHOST: process.env.PGHOST };
+  delete process.env.DATABASE_URL; delete process.env.DB_HOST; delete process.env.PGHOST;
+  try {
+    const r = await checkSchema({ project, manifest: { specs: "./specs", app: "./app" }, reportFile: path.join(project, "evidence", "schema", "report.md") });
+    assert.match(r.detail, /2 entities agree/);
+  } finally { for (const [k, v] of Object.entries(saved)) if (v !== undefined) process.env[k] = v; }
+});
+
+// A column an aspect needs (a position for `ordering`, a deletion marker for `softDelete`) says
+// so with `aspect: <name>`, and agrees.
+test("a column marked `aspect: <name>` stores no attribute and agrees", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "schema-aspect-"));
+  const file = entityFile(dir, "line", ["sku"], view("lines", [["id", "key"], ["sku", "sku"], ["position", "aspect: ordering"], ["deleted_at", "aspect: softDelete"]]));
+  assert.deepEqual(specProblems(readEntity(file)), []);
 });

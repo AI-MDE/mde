@@ -2,6 +2,14 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-06 — 0.3.58 — A workflow can carry a linked illustration.
+
+- [Workflow](metamodel/requirements/workflow.md): a workflow may embed an SVG of itself. It shows the roles as lanes, the steps in order with their states, and what is outside the application. Every item links to the spec it shows: lanes to roles, steps to use cases, states to the lifecycle, checks to rules, and out-of-scope items to the Domain's scope. The Workbench opens each item's spec from it.
+
+2026-10-06 — 0.3.57 — A Storage View column can say it is an aspect's.
+
+- [Data Model](metamodel/design/data-model.md): a column that stores no attribute may also be `aspect: <name>`, for a column an aspect needs, such as `aspect: ordering` for a position or `aspect: softDelete` for a deletion marker. Before, the markers were only `key`, `foreign key`, `audit`, and `version`, so such columns had nothing correct to say.
+
 2026-10-05 — 0.3.56 — The Entity concept's example Relationships table is shown as an example.
 
 - The example table in [Entity](metamodel/requirements/entity.md) is now a code block. Its links (`../customer/customer.md`) are illustrations, and as live links they pointed at files that do not exist, which the Method's link check reported.

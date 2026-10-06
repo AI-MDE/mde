@@ -53,3 +53,28 @@ test("an operation listed under Operations without a page needs no page, and che
   assert.equal(r.status, "passed", fs.existsSync(report) ? fs.readFileSync(report, "utf8") : "");
   assert.match(fs.readFileSync(report, "utf8"), /\*\*Agrees\.\*\*/);
 });
+
+// Entities in their ABE folders (specs/requirements/capabilities/<capability>/<abe>/), and catalog
+// Page cells written as links, are both read: an entity moved into an ABE is still found, and a
+// linked page is still the page.
+test("entities in ABE folders are found, and a catalog Page cell may be a link to the page", () => {
+  const root = app({
+    actions: { list: ["**Register** — `employee.create`"], profile: ["**Deactivate** — `employee.deactivate`"] },
+    catalogRows: [
+      "| [employees-list](pages/employees-list.md) | /employees | staff | List | employees | List | Employee | Maintenance | Create |",
+      "| [employee-profile](pages/employee-profile.md) | /employees/:id | staff | Detail | employee | Detail | Employee | Maintenance | Operate |",
+    ],
+    tags: ["employee.create", "employee.deactivate"],
+  });
+  const moved = path.join(root, "specs/requirements/capabilities/staffing/employee/employee.md");
+  fs.mkdirSync(path.dirname(moved), { recursive: true });
+  fs.renameSync(path.join(root, "specs/requirements/entities/employee.md"), moved);
+  fs.mkdirSync(path.join(root, "specs/requirements/capabilities/staffing/use-cases"), { recursive: true });
+  fs.writeFileSync(path.join(root, "specs/requirements/capabilities/staffing/use-cases/hire.md"), "---\ntype: use-case\n---\n# Hire\n");
+  const r = analyzeUi({ project: root, manifest: { specs: "./specs", app: "./app" } });
+  assert.equal(r.status, "passed", JSON.stringify([...r.problems]));
+});
+
+test("an operation written in one word with capitals is named with hyphens, as a page names it", () => {
+  assert.deepEqual(entityOperations("## Operations\n\n- **AssignSkill** — x.\n- **Remove Skill** — y.\n").map((o) => o.name), ["assign-skill", "remove-skill"]);
+});

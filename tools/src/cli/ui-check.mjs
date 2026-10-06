@@ -8,9 +8,11 @@
 //   - a test scenario proving an operation is tagged @entity.op.
 import fs from 'node:fs';
 import path from 'node:path';
+import { entityFiles } from './entity-files.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// "Assign Skill", "AssignSkill", and "assign-skill" are all `assign-skill`.
+const slug = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const mdFiles = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.md') && f !== 'README.md').sort().map((f) => path.join(dir, f)) : []);
 
 function section(text, heading) {
@@ -43,7 +45,8 @@ export function analyzeUi({ project, manifest }) {
   }).filter((p) => /^type:\s*page\s*$/m.test(p.text.split('\n---')[0]));
   if (!pages.length) return { status: 'passed', detail: 'no pages', problems: new Map(), pages: [] };
 
-  const entities = new Map(mdFiles(path.join(specs, 'requirements', 'entities')).map((file) => [path.basename(file, '.md'), entityOperations(read(file))]));
+  // An entity is named by its spec's file name, wherever it sits: an ABE's folder, or requirements/entities/.
+  const entities = new Map(entityFiles(specs).map((file) => [path.basename(file, '.md'), entityOperations(read(file))]));
   const problems = new Map(); // where -> [problem]
   const add = (where, p) => { if (!problems.has(where)) problems.set(where, []); problems.get(where).push(p); };
   const offered = new Map(); // entity.op -> [page ids]
@@ -79,7 +82,10 @@ export function analyzeUi({ project, manifest }) {
     const routes = new Map();
     const pagesWithRows = new Set();
     for (const l of lines.slice(2)) {
-      const cells = l.replace(/^\s*\||\|\s*$/g, '').split('|').map((c) => c.trim().replace(/`/g, ''));
+      // A cell may be a link ([agreement-role-detail](pages/agreement-role-detail.md)): the page it
+      // names is the link's target file name.
+      const cells = l.replace(/^\s*\||\|\s*$/g, '').split('|').map((c) => c.trim().replace(/`/g, ''))
+        .map((c) => { const link = c.match(/^\[[^\]]*\]\(([^)#\s]+)[^)]*\)$/); return link ? path.basename(link[1], '.md') : c; });
       const page = cells[col('page')], route = cells[col('route')], source = cells[col('source')] || '';
       if (!page) continue;
       if (!pageIds.has(page)) { add('UI catalog', `row names page \`${page}\`, which is not a page spec (use the page's file name)`); continue; }

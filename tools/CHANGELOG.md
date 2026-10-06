@@ -2,6 +2,40 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-06 — 0.3.87 — A linked SVG is clickable in the Workbench.
+
+- An SVG whose items link to specs is shown inline instead of as an image, so each item opens its spec. Example: the illustration a workflow embeds (Method 0.3.58). This applies whether the SVG is embedded in a Markdown spec or opened directly. An SVG without links is still an `<img>`.
+- **Links:** they are written relative to the SVG's folder. When the SVG is embedded, they are rewritten to the embedding spec's folder, and the doc viewer's link handling opens them in the Workbench. Hovering an item outlines it.
+- **Safety:** inlining goes through an allow-list (`services/svg-inline.ts`), like the Markdown HTML sanitizer.
+  - No script, event handler, `foreignObject`, image, or external URL survives.
+  - A link may only be a relative path or an anchor inside the SVG.
+  - The SVG's ids are prefixed, and its `<style>` rules are scoped to its own root, so it cannot restyle the Workbench.
+- New tests in `svg-inline.test.js`.
+
+2026-10-06 — 0.3.86 — A folder with a README can be closed again.
+
+- **Fix:** closing a folder that has a view or README also opened that page, which is inside the folder, and revealing the page reopened the folder at once. So the folder could not be closed. Common in projects whose folders all have READMEs, such as industry-patterns.
+  - A folder the user closes now stays closed while the same page is shown.
+  - Moving to another page reveals folders as before, so a link into a closed folder still opens it.
+- Browser test: `tree.spec.js` "tree close".
+
+2026-10-06 — 0.3.85 — `mde verify` reads entities in ABE folders.
+
+- **Fix:** the UI and schema checks read entities only from `specs/requirements/entities/`. With entities moved into ABE folders, every page action failed with "there is no entity", and the schema check found no entities. Both now read each ABE folder too (`cli/entity-files.mjs`, the same folder rule as the runtime).
+- **The UI check:**
+  - A catalog Page cell may be a link to the page spec (`[x](pages/x.md)`). Such cells had all been "no row".
+  - An operation named `**AssignSkill**` is `assign-skill`, as the check's own rule says.
+- **The schema check** accepts the Method's new `aspect: <name>` column marker.
+- On serviceProvider, `mde verify`'s UI problems went from 222 to the genuine ones: operations with no test scenario.
+- New tests in `ui-check.test.js` and `schema-check.test.js`.
+
+2026-10-06 — 0.3.84 — The Work view leads with the goal.
+
+- **Fix:** the Work Summary's Goal box showed `GOAL — ---` with the goal file's raw frontmatter beneath it. It took the frontmatter's first line for a title, and found no `## Goal` section in the Method's `goal.md` (`# Goal`, then the sentence).
+  - The frontmatter is now left out.
+  - The goal is the `## Goal` (or older `## Objective`) section's first paragraph, else the first paragraph after the title. It leads the box, set larger.
+  - The box opens only when `goal.md` says more than its goal, and the goal sentence is not repeated inside it.
+
 2026-10-05 — 0.3.83 — The tree is fast again on a real project.
 
 - **Fix:** since the tree gained concept icons (0.3.75), every tree request rescanned the whole project for concept types and re-read the Meta-model's type icons. That took 3–4.6 seconds per request on the HR test bed; the page asks for the tree often, so the Workbench crawled and the test bed's browser tests timed out.
