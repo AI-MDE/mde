@@ -79,7 +79,7 @@ Design is the bridge from requirements to code, not a new source of truth.
 - a **condition** attaches to a step by `at-step` (an id) or to the use case itself, and joins to
   the scenarios that `prove` it by title;
 - a step **invokes** an entity operation or a page through `operation.target` — a logical id design
-  resolves to a declared entity operation or page spec (use-case realization, in the [Design](../../metamodel/design/README.md) concept);
+  resolves to a declared entity operation (use-case realization, in the [Design](../../metamodel/design/README.md) concept);
 - a step **never** references a business rule: rules govern the operation it invokes, and rule
   coverage comes from execution evidence.
 

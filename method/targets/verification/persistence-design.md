@@ -14,6 +14,11 @@ title: Verification — persistence-design
 
 - For audited entities: are the audit fields and history present, set on the write path (marked), and not editable through the application?
 
+### Design in catalog terms  `[feature: design-in-catalog-terms]`
+
+- Does every capability design apply only terms the catalog defines, each to what it applies to and with only its options, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?
+- Is there no design prose left outside the catalog's meanings and the design decisions, and no term defined twice under two names?
+
 ### Optimistic locking  `[feature: optimistic-locking]`
 
 - For concurrently editable entities: are updates version-guarded and incrementing (marked), and does a mismatch return a conflict with the current state?
@@ -35,4 +40,4 @@ title: Verification — persistence-design
 ### Physical data realization  `[feature: storage-view-model]`
 
 - Does the physical mapping preserve the logical meaning and the required constraints?
-- Is each persisted entity's storage in the `## Storage View` of its Entity Design file, with no other physical model file? Does every attribute have exactly one column, and does every other column say what it is (key, foreign key, audit, version)?
+- Does each persisted entity's storage follow from the catalog's convention, its terms, and its capability design's overrides, with no table or column listed that the convention already gives? Does every attribute have exactly one column, and does every other column say what it is (key, foreign key, audit, version)?

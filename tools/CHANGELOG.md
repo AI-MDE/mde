@@ -2,6 +2,36 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-06 — 0.3.97 — Design in catalog terms: `mde verify` checks it, the schema comes from it, the Workbench shows it (Method 0.3.62).
+
+- **New Design check in `mde verify`** (`cli/design-model.mjs`, report `evidence/design/report.md`). It checks that:
+  - every term a capability design applies is in the catalog, applies to what it's applied to, and takes only its options;
+  - every entity and operation exists in the requirements;
+  - each entity is designed in its own capability;
+  - every delegation names a real operation;
+  - every catalog term says what it means and how it's realized, and every default is a term of the right kind.
+
+  Terms nothing applies are listed as warnings.
+- **Schema check:** an entity's storage now comes from its capability design: the naming convention, the columns its terms add (`adds`), and the design's overrides. An entity-design file's Storage View, then the entity's own, remain the fallbacks.
+- **Workbench:** `catalog.json` shows each term with its meaning, options, added columns, realization and what applies it. A `design.json` shows each entity with its term chips and its operations' terms; hovering a chip shows the term's meaning, and clicking opens its catalog entry.
+- **Review panel:** on a page outside the review, the panel shows just the explanation, with no answer buttons or note box.
+- **Tests:** new `design-model.test.js`; one FileService assertion fixed.
+
+2026-10-06 — 0.3.96 — Exporting a review as PDF works for any project.
+
+- **Fix:** the PDF of a review in a project other than the Workbench's default was a one-page error: "Review not found". The browser that prints fetches the print page with no project cookie. The request's own `?folder=` had already been consumed by project resolution, so the print URL named no project. The print URL now names the review's own project.
+- **Test:** a new case in `review.spec.js` covers a review in the second of two projects.
+
+2026-10-06 — 0.3.95 — The UI check proves use cases instead of reading page specifications (Method 0.3.61).
+
+- **`mde verify`'s UI check is rewritten** (`cli/ui-check.mjs`). Each use case is proven by a test scenario tagged with its file name (`@log-service-request`), or by a scenario for each operation it invokes (`@service-request.submit`; reads need none).
+  - Tags are read from `.feature` files and from test names in `*.test.*` and `*.spec.*` files, for example `it("... @add-customer")`.
+  - The report lists, for each use case, what proves it or what to tag.
+  - Page specifications left in `specs/design/pages/` are reported as no longer used.
+  - The check no longer reads page specs or a UI catalog.
+- **Not changed yet:** the Workbench still opens and renders page specs when a project has them; they are inert in a project without them.
+- **Tests:** `ui-check.test.js` is rewritten.
+
 2026-10-06 — 0.3.94 — Export a review as PDF: the findings, or the full review with its findings, each with a table of contents.
 
 - **New items in the review bar's ⋯ menu:**

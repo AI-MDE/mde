@@ -27,7 +27,7 @@ For each entity the design marks as concurrently editable, the schema has its ve
 
 ## Impact on persistence-design
 
-- **Optimistic locking** is opt-in per entity: a concurrently editable entity declares a version token in its Storage View (an integer `version`, or a row version or timestamp used as a concurrency token). The design records which entities need it and which token they use; an editable entity that omits it says why.
+- **Optimistic locking** is opt-in per entity: a concurrently editable entity applies a version term of the [design catalog](../../metamodel/design/design-catalog.md) (an integer `version`, or a row version or timestamp used as a concurrency token, which the term adds to its Storage View). The capability design records which entities apply it; the catalog's default for the others (row locks with last accepted write, say) is a term too, so no entity is left unexplained.
 
 ## Checks
 

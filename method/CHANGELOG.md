@@ -2,6 +2,54 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-06 — 0.3.62 — Design is stated in the application's own terms: a design catalog, and a capability design per capability.
+
+- **New [Design Catalog](metamodel/design/design-catalog.md)** (`specs/design/catalog.json`): the application's design vocabulary. Each term is defined once, by the AI as it designs, with:
+  - what it applies to;
+  - what it means, in one technical sentence;
+  - how this application realizes it;
+  - its options;
+  - the storage columns it adds;
+  - the Method aspect it adopts.
+
+  Its defaults hold for the application, every entity and every operation unless a design says otherwise. The Method's aspects are the starting vocabulary.
+- **New [Capability Design](metamodel/design/capability-design.md)** (`specs/design/capabilities/<capability>/design.json`): the catalog terms each entity and each operation applies, with their options, and storage names only where they differ. It contains no prose. It replaces Entity Design, the per-entity design files.
+- **[Data Model](metamodel/design/data-model.md):** an entity's Storage View follows from the catalog's naming convention, the columns its terms add, and the capability design's overrides. Nothing that follows from the convention is written.
+- **New feature [design-in-catalog-terms](features/application-design/design-in-catalog-terms.md)**, compiled into the application-design and persistence-design Targets:
+  - design only in catalog terms;
+  - nothing written that is absent;
+  - every fact once, at its source;
+  - one term per meaning.
+
+  What doesn't fit becomes a term, or a decision with its rationale.
+- **Follow-on updates:** Entity, Design, optimistic locking, storage, API and application-design wording.
+
+2026-10-06 — 0.3.61 — Pages are generated, not designed: no page specifications, UI catalog, or navigation diagram.
+
+- **Removed concepts:** Page, UI Catalog and Navigation Diagram. A page is generated from the requirements, and the generated page is the design, reviewed running, not as a document describing it. The requirements already say what a page needs:
+  - the entities and their operations;
+  - the use cases and their actors;
+  - the roles and their success factors (a role's dashboard is its factors);
+  - the authorization derived from the use cases.
+- **New: [UI conventions](architecture/ui.md#ui-conventions-the-pages-are-generated-not-designed)** in the UI architecture. They are:
+  - each ABE gets a list and a detail page;
+  - each use case gets a flow (a wizard when it has steps);
+  - each role gets a landing page (its dashboard and use-case launcher);
+  - actions follow authorization and the lifecycle;
+  - routes follow the entities.
+
+  An application states only where its conventions differ, once. A choice for one page that the conventions do not make is a design decision.
+- **Feedback lands where it lasts:**
+  - a correction about meaning goes to the requirements;
+  - a correction that holds for every page goes to the conventions;
+  - a correction for one page goes to that page's code, which is then maintained, not regenerated, with a test that keeps it.
+- **The page vocabulary moves:** the patterns, canvases, panels, actions and services move from the Page concept into the UI architecture, as the language the conventions and UI rules are written in.
+- **The UI rules follow:**
+  - the ui-design Target produces the pages, any conventions that differ, and decisions, no longer page specs or a catalog;
+  - the prototype's step 3 proposes the page set in the conversation, with no diagram;
+  - the build-frontend stage generates by the conventions.
+- **The UI check proves use cases:** each use case is proven by a test scenario tagged with it (`@<use-case>`) or with each operation it invokes (`@<entity>.<operation>`); see the Evidence Package's UI row.
+
 2026-10-06 — 0.3.60 — An oversight role reads every entity.
 
 - [Role](metamodel/requirements/role.md) and [Authorization](metamodel/design/authorization.md): a role with oversight of the whole application, which no use case describes (a system administrator), declares `reads: all` in its frontmatter and may read every entity. A role's Permissions / Constraints explain in words; they do not grant.
@@ -12,7 +60,7 @@ Changes to the Method (`method/`), newest first. The version is in [VERSION.md](
 - [Workflow](metamodel/requirements/workflow.md): it belongs to its capability (`capabilities/<capability>/workflows/`). Its Steps are a table (`Step | Role | Does | Reaches`), which the Workbench draws as swimlanes and a later realization can turn into BPMN. It describes; it does not execute.
 - [Capability](metamodel/requirements/capability.md): the overview points rather than contains. It adds Workflows and Conceptual Data Model links, and `workflows/` is a reserved folder.
 - [Entity](metamodel/requirements/entity.md): no `## Authorization`, `## Design Semantics`, or `## Storage View`. Each operation says what it requires and what it does. Specs from before still work.
-- New [Entity Design](metamodel/design/entity-design.md): an entity's Design Semantics and Storage View, at the entity's own path under `specs/design/`. The [Data Model](metamodel/design/data-model.md) is its Storage View.
+- New Entity Design (`metamodel/design/entity-design.md`, since replaced by Capability Design): an entity's Design Semantics and Storage View, at the entity's own path under `specs/design/`. The [Data Model](metamodel/design/data-model.md) is its Storage View.
 - New [Authorization](metamodel/design/authorization.md): `specs/design/authorization.json`, generated by `mde authorization` from the use cases' actors and the operations they invoke. Nobody writes it by hand.
 - [Bootstrap](bootstrap.md): never read derived files (SVGs, rendered diagrams, `authorization.json`, evidence), and read the Specs top down, a level at a time. On serviceProvider, the entities' requirement text is 55% smaller.
 - Features and Targets follow: business requirements, persistence design, API design, application design, and prototype.
@@ -201,8 +249,8 @@ A prototype is the application shown to the user, and corrected, before it is bu
 
 Page specs and the UI catalog restated what other layers define, and nothing tied them together: UI had the weakest verification. Their references now follow formats a tool can check (`mde verify`'s UI row):
 
-- A [Page](metamodel/design/page.md)'s Users link the role specs; an action that changes or fetches data names the entity operation it invokes as `` `entity.op` `` (`` `employee.create` ``), an action that only navigates links the page it opens; Navigation links page specs.
-- The [UI catalog](metamodel/design/ui-catalog.md)'s Page column is the page id (the spec's file name), a route belongs to one page, and operations deliberately without a page are listed under `## Operations without a page` with the reason.
+- A Page (`metamodel/design/page.md`, since removed)'s Users link the role specs; an action that changes or fetches data names the entity operation it invokes as `` `entity.op` `` (`` `employee.create` ``), an action that only navigates links the page it opens; Navigation links page specs.
+- The UI catalog (`metamodel/design/ui-catalog.md`, since removed)'s Page column is the page id (the spec's file name), a route belongs to one page, and operations deliberately without a page are listed under `## Operations without a page` with the reason.
 - A scenario that performs an entity operation is tagged with it (`@employee.create`, the `gherkin-traceability` Feature), so each operation a page offers is tied to its test.
 - The `ui-catalog` and UI design `operation-coverage` Features check these; the Evidence Package has a UI row.
 
@@ -230,7 +278,7 @@ An application kept its physical data model in a separate file, `specs/design/da
 - **How a Target is compiled.** Only its skeleton is authored: frontmatter (`id`, `title`, `applies_when`), Purpose (what it is for and what it governs), and Outputs. Its *Composed behavior* is each contributing Feature's *Impact on* section, tagged `[feature: <id>]`; its checks compile into `targets/verification/<target>.md` and the Features' *Audit* into `targets/audit/<target>.md`; `targets/catalogue.json` indexes them. Two changes to the compiler: links in copied Feature text are re-based, so they resolve from the Target's folder; and it no longer writes `targets/aspects-catalogue.json`, since aspects are independent of Features and their catalog is [`metamodel/aspects.json`](metamodel/aspects.json).
 - **Features trimmed to the agreed Targets.** A Feature's `impacts` names only the Targets that include it; 89 *Impact on* sections the agreed Targets never included moved to the Feature's *Detail* section, which compiles nowhere (11 Features, mainly architecture ones whose guidance lives in `architecture/`, now feed no Target). Each remaining *Impact on* section and Checks section holds the agreed text. *Impact on api* and *Impact on persistence* come before *Impact on api-design* and *Impact on persistence-design*, because the compiler takes the first heading that begins with the id.
 - **New Features for what the Targets held themselves**: the business-requirements concept rules (domain, capability, entity, use case, business rule, role, business event, workflow, glossary, aspects, diagrams); application design (what design does, policy in requirements, use-case and aspect realization, the capability index, verifying requirements and design, diagrams); UI design (the page set, actions and their target, maintenance, operation coverage, the built page, diagrams); architecture (resolving selections into Specs, content, conformance, diagrams); API design and persistence design rules; dev setup's readiness logs; testing's running the tests; and checks spanning several Features of one Target. Evidence attaches to existing Features (the Evidence Package to `evidence-attachment`, test reports to `use-case-execution-report`, code coverage to `code-coverage-matrix`), with new `features/evidence/` Features for test coverage and the architecture review.
-- **No duplicated guidance.** Seven Features that fed no Target and repeated what now lives elsewhere are removed: `authentication`, `business-event-recording`, `layering-boundaries`, `repository-pattern`, `transaction-boundaries`, and `capability-slices` (their guidance is in `architecture/`), and `carbon-ui-profile` (it is the stack profile `stacks/carbon-ui.md`). `ui-patterns` no longer repeats the preferred page patterns, which the [Page](metamodel/design/page.md) concept defines.
+- **No duplicated guidance.** Seven Features that fed no Target and repeated what now lives elsewhere are removed: `authentication`, `business-event-recording`, `layering-boundaries`, `repository-pattern`, `transaction-boundaries`, and `capability-slices` (their guidance is in `architecture/`), and `carbon-ui-profile` (it is the stack profile `stacks/carbon-ui.md`). `ui-patterns` no longer repeats the preferred page patterns, which the Page (`metamodel/design/page.md`, since removed) concept defines.
 - Links to the agreed Targets' section anchors now point to the Feature that holds the rule. The Targets and Features READMEs and the Targets index describe the compiled shape.
 
 2026-10-02 — 0.3.26 — Targets list their Features instead of copying them.

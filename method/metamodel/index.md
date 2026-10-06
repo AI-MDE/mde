@@ -41,15 +41,13 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 ## [Design](design/README.md)
 
 - [✏️ Design](design/README.md) — Application-specific realization choices within business requirements and architecture.
-- [🖥️ Page](design/page.md) — An independently meaningful presentation and interaction surface.
-- [🗂️ UI Catalog](design/ui-catalog.md) — The inventory of every panel in the user interface, one row per panel.
 - [🔌 API Contract](design/api-contract.md) — A design contract defining a system operation exposed to consumers.
 - [🔗 Integration](design/integration.md) — A design concept defining interaction with an external system.
-- [🛠️ Entity Design](design/entity-design.md) — How one entity is realized: its operations' design semantics and its Storage View.
+- [📖 Design Catalog](design/design-catalog.md) — The application's design vocabulary: every term its design uses, defined once with what it means and how the application realizes it.
+- [🛠️ Capability Design](design/capability-design.md) — How one capability's entities and operations are realized, stated as the design catalog's terms.
 - [🔐 Authorization](design/authorization.md) — Which roles may run each entity operation, derived from the use cases.
 - [🗄️ Data Model](design/data-model.md) — The physical realization of business entities and relationships in the selected persistence technology.
 - [🗄️ Physical Data Model Diagram](design/physical-data-model-diagram.md) — The persisted representation of the business entities in the selected persistence technology.
-- [🗺️ Navigation Diagram](design/navigation-diagram.md) — The page-to-page map of the user interface, from entry points to the pages they lead to.
 
 ## [Work](work/README.md)
 

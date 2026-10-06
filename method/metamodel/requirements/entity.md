@@ -27,7 +27,7 @@ Applications created before ABEs keep their entities in `specs/requirements/enti
 - Aspects
 - Notes
 
-An entity spec holds the business meaning only. How the entity is realized is design, in its [Entity Design](../design/entity-design.md) file (its Design Semantics and its Storage View); who may run its operations is the [Authorization](../design/authorization.md) the use cases derive. Neither is repeated here, so reading the requirements does not load them.
+An entity spec holds the business meaning only. How the entity is realized is design, in its capability's [Capability Design](../design/capability-design.md), in the [Design Catalog](../design/design-catalog.md)'s terms; who may run its operations is the [Authorization](../design/authorization.md) the use cases derive. Neither is repeated here, so reading the requirements does not load them.
 
 Attributes use `Attribute | Type | Required | Description`, optionally followed by Aspects. Operations list the applicable Create, Read, Update, and Delete and the domain operations (such as Submit or Approve).
 
@@ -61,6 +61,6 @@ Rules stay prose and are not executed.
 - Use cases invoke its operations.
 - Business rules govern its operations, states, and transitions.
 - Roles may run its operations as the [Authorization](../design/authorization.md) says, derived from the use cases that invoke them.
-- Its realization is its [Entity Design](../design/entity-design.md) file: the same path under `specs/design/`, holding its Design Semantics and its Storage View (the [Data Model](../design/data-model.md)).
+- Its realization is in its capability's [Capability Design](../design/capability-design.md): the catalog terms it and its operations apply, and its storage names where they differ from the convention (the [Data Model](../design/data-model.md)).
 
-Applications from before Entity Design keep an `## Authorization` table, `## Design Semantics`, and `## Storage View` in the entity's own file; the runtime and `mde verify` still read them there until they move.
+Applications from before keep an `## Authorization` table, `## Design Semantics`, and `## Storage View` in the entity's own file; the runtime and `mde verify` still read them there until they move.

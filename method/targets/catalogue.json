@@ -77,11 +77,18 @@
     "inputs": [],
     "outputs": [
       {
-        "output": "Design semantics",
+        "output": "Design catalog",
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "for each operation or rule whose realization needs deciding"
+        "when": "with the first design; a term added when a design first needs it"
+      },
+      {
+        "output": "Capability design",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per capability"
       },
       {
         "output": "Authorization",
@@ -542,7 +549,7 @@
     "inputs": [],
     "outputs": [
       {
-        "output": "Storage View",
+        "output": "Storage",
         "resolves": null,
         "path": "",
         "perEach": "",
@@ -581,7 +588,7 @@
         "when": "step 2: the prototype is usable from here"
       },
       {
-        "output": "Page set and navigation diagram",
+        "output": "Page set",
         "resolves": null,
         "path": "",
         "perEach": "",
@@ -719,32 +726,32 @@
   {
     "id": "ui-design",
     "appliesWhen": [
-      "the work designs pages, their composition, or the UI catalog",
-      "the work designs navigation, or how the required operations are covered by the UI"
+      "the work generates or changes the application's pages, their composition, or navigation",
+      "the work sets the application's UI conventions, or how the required operations are covered by the UI"
     ],
     "requires": [],
     "inputs": [],
     "outputs": [
       {
-        "output": "Page",
+        "output": "The pages",
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "per page"
+        "when": "per ABE, use case, and role"
       },
       {
-        "output": "UI catalog",
+        "output": "UI conventions that differ from the Method's",
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "always"
+        "when": "when one differs"
       },
       {
-        "output": "Navigation diagram",
+        "output": "A decision for one page",
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "with the first pages"
+        "when": "when the conventions do not make it"
       }
     ],
     "path": "design/ui-design.md"

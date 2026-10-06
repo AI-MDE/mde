@@ -20,6 +20,7 @@ import { ConceptScanner } from "./ConceptScanner.ts";
 import { renderReviewDocument } from "./review-document.ts";
 import { isLinkedSvg, sanitizeSvg, svgPrefix } from "./svg-inline.ts";
 import { workflowSvg } from "./workflow-diagram.ts";
+import { renderCatalog, renderCapabilityDesign } from "./design-document.ts";
 import { isPageFile, pageViewUrl } from "../routes/page-view.ts";
 
 export interface FileServiceContext {
@@ -511,6 +512,31 @@ export class FileService {
     });
   }
 
+  // The design catalog, or a capability design read against it (design-document.ts). The catalog
+  // is the nearest catalog.json above the design; a catalog lists which capability designs apply
+  // each term.
+  private designDocument(parsed: any, raw: string, resolved: string, requested: string): string {
+    const readJson = (file: string) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; } };
+    if (parsed.type === "design-catalog") {
+      const usage = new Map<string, string[]>();
+      const capabilities = path.join(path.dirname(resolved), "capabilities");
+      if (fs.existsSync(capabilities)) for (const cap of fs.readdirSync(capabilities)) {
+        const design = readJson(path.join(capabilities, cap, "design.json"));
+        for (const [name, e] of Object.entries((design?.entities || {}) as Record<string, any>)) {
+          const add = (id: string, where: string) => usage.set(id, [...(usage.get(id) || []), where]);
+          for (const id of Object.keys(e?.terms || {})) add(id, name);
+          for (const [op, applied] of Object.entries((e?.operations || {}) as Record<string, any>)) for (const id of Object.keys(applied || {})) add(id, `${name}.${op}`);
+        }
+      }
+      return renderCatalog(parsed, raw, usage);
+    }
+    let dir = path.dirname(resolved), catalogFile: string | null = null;
+    for (let i = 0; i < 4 && !catalogFile; i++, dir = path.dirname(dir)) if (fs.existsSync(path.join(dir, "catalog.json"))) catalogFile = path.join(dir, "catalog.json");
+    const catalog = catalogFile ? readJson(catalogFile) : null;
+    const href = catalogFile ? path.relative(path.dirname(resolved), catalogFile).split(path.sep).join("/") : null;
+    return renderCapabilityDesign(parsed, raw, catalog, href);
+  }
+
   /** A project SVG with links, sanitized for inlining; null for any other image. */
   private linkedSvg(requested: string, rewriteHref?: (href: string) => string): string | null {
     if (path.posix.extname(requested).toLowerCase() !== ".svg") return null;
@@ -669,6 +695,9 @@ export class FileService {
       const reviewFolder = path.join(appConfigDir, "work", "reviews");
       if (path.dirname(resolved) === reviewFolder && typeof parsed?.id === "string" && Array.isArray(parsed.scope) && parsed.pages && typeof parsed.pages === "object" && !Array.isArray(parsed.pages)) {
         bodyHtml = renderReviewDocument(parsed, raw, (file) => fs.existsSync(path.join(appConfigDir, file)));
+        mode = "json";
+      } else if (parsed?.type === "design-catalog" || parsed?.type === "capability-design") {
+        bodyHtml = this.designDocument(parsed, raw, resolved, requested);
         mode = "json";
       } else if (parsed && isArtifactJson(parsed)) {
         bodyHtml = markdownToHtml(artifactJsonToMarkdown(parsed, parsed.name));

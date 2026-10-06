@@ -420,10 +420,8 @@
             <path class="edge" data-from="capability" data-to="business-rule" d="M430 164 C476 207 522 250 568 294"></path>
             <path class="edge" data-from="workflow" data-to="use-case" d="M190 324 C226 319 262 314 298 309"></path>
             <path class="edge" data-from="workflow" data-to="business-rule" d="M190 344 C316 351 442 351 568 328"></path>
-            <path class="edge" data-from="use-case" data-to="page" d="M408 332 C441 377 474 422 508 468"></path>
             <path class="edge" data-from="use-case" data-to="api-contract" d="M354 340 C361 395 368 450 376 506"></path>
             <path class="edge" data-from="entity" data-to="data-model" d="M632 192 C637 287 642 382 646 478"></path>
-            <path class="edge" data-from="architecture" data-to="page" d="M188 486 C294 481 400 476 508 490"></path>
             <path class="edge" data-from="architecture" data-to="api-contract" d="M188 515 C238 522 288 529 338 536"></path>
             <path class="edge" data-from="architecture" data-to="data-model" d="M188 548 C330 570 472 570 614 538"></path>
             <path class="edge" data-from="architecture" data-to="integration" d="M188 576 C404 620 620 620 800 548"></path>
@@ -470,11 +468,6 @@
               <text class="kind" x="14" y="44">decision</text>
               <text class="kind" x="14" y="62">rationale</text>
               <text class="kind" x="14" y="80">constraints</text>
-            </g>
-            <g class="node" data-id="page" data-area="design" transform="translate(508 466)">
-              <rect width="116" height="54"></rect>
-              <text x="14" y="24">Page</text>
-              <text class="kind" x="14" y="42">UI realization</text>
             </g>
             <g class="node" data-id="api-contract" data-area="design" transform="translate(338 508)">
               <rect width="128" height="54"></rect>
@@ -536,7 +529,6 @@
         <h2>Design</h2>
         <p>Application-specific realization of requirements within architecture.</p>
         <ul>
-          <li><span>Pages</span><code>design/pages</code></li>
           <li><span>API</span><code>design/api</code></li>
           <li><span>Data</span><code>design/data</code></li>
           <li><span>Integrations</span><code>design/integrations</code></li>
@@ -618,13 +610,6 @@
         description: "Durable engineering decisions and constraints that affect multiple features, components, or future changes.",
         outline: ["Decision or principle", "Rationale", "Constraints / rules", "Consequences", "Exceptions or unresolved alternatives"],
         path: "specs/architecture/*.md"
-      },
-      "page": {
-        area: "Design",
-        title: "Page",
-        description: "An application-specific UI realization: users, information, inputs, actions, states, and navigation.",
-        outline: ["Purpose", "Users", "Presents", "Inputs", "Actions", "States", "Navigation", "Related use cases"],
-        path: "specs/design/pages/*.md"
       },
       "api-contract": {
         area: "Design",

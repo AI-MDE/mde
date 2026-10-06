@@ -6,7 +6,7 @@ Building the user interface: pages, navigation, and interactions, following the 
 
 ## Control
 
-Build against the Specs, in particular the [Pages](../../metamodel/design/page.md) and use cases they serve. Every page action invokes a declared operation; the interface does not invent business policy or hide business logic. When a material decision would otherwise be made implicitly in code, surface it to the user. When the interface changes, update the user guide sections of the use cases it affects (see [Documentation](../../metamodel/documentation.md)).
+Build against the Specs: generate the pages from the requirements (entities, use cases, roles, authorization) by the [UI conventions](../../architecture/ui.md#ui-conventions-the-pages-are-generated-not-designed); there are no page specifications. Every page action invokes a declared operation; the interface does not invent business policy or hide business logic. When a material decision would otherwise be made implicitly in code, surface it to the user. When the interface changes, update the user guide sections of the use cases it affects (see [Documentation](../../metamodel/documentation.md)).
 
 Build incrementally; a prototype may come first and drive the design.
 

@@ -56,7 +56,7 @@ title: Verification — web-ui
 
 ### Live-page navigation  `[feature: live-page-navigation]`
 
-- Does each page link to the primary pages with real routing, agreeing with the UI catalog and the navigation diagram?
+- Does each page link to the primary pages with real routing, every target existing?
 
 ### Object identity and metadata presentation  `[feature: object-info-metadata]`
 

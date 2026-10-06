@@ -39,7 +39,7 @@ A lifecycle change (an operation of kind `lifecycle`) appears through a `StateTr
 - **Edit with state**: when state is one field of a broader record edit, the panel's Save commits it with the other edits.
 - **Terminal decision**: Submit, Approve, Reject, Cancel, Acknowledge, Reopen, and similar decisions may commit as a named action after the required review or confirmation, ending only their panel context.
 
-The page spec declares which model applies; never both. Abandoning the context discards the proposed change. Use-case operations that are not lifecycle changes stay ordinary `Operate` actions.
+The UI conventions say which model applies (or, for one page, a design decision); never both. Abandoning the context discards the proposed change. Use-case operations that are not lifecycle changes stay ordinary `Operate` actions.
 
 ## Checks
 

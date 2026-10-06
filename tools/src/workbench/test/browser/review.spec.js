@@ -4,7 +4,7 @@
 // opens with its takeaway, and the right panel takes the reviewer's feedback.
 import { test, expect } from "./fixtures.js";
 import { collectPageErrors } from "./support.js";
-import { bootCore } from "./core.js";
+import { bootCore, bootMultiProject } from "./core.js";
 
 const GLOSSARY = "specs/requirements/glossary.md";
 
@@ -126,6 +126,26 @@ test.describe("reviewing in the browser", () => {
     expect((await pdf.arrayBuffer()).byteLength).toBeGreaterThan(1000);
   });
 
+  test("the PDF is the review's, even when its project is not the Workbench's default", async () => {
+    await wb.close();
+    const multi = await bootMultiProject({ count: 2 });
+    try {
+      const other = multi.apps[1].appDir.replace(/\\/g, "/");
+      const q = `folder=${encodeURIComponent(other)}`;
+      const res = await fetch(`${multi.baseUrl}/api/reviews?${q}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "Second project review", scope: ["requirements"], baselineCommit: "HEAD", targetCommit: "HEAD" }) });
+      const id = (await res.json()).id;
+      const pdf = await fetch(`${multi.baseUrl}/api/reviews/${id}/pdf?kind=findings&${q}`);
+      if (pdf.status === 501) return; // no Chrome or Edge on this machine
+      expect(pdf.status).toBe(200);
+      const head = Buffer.from(await pdf.arrayBuffer()).subarray(0, 600).toString("latin1");
+      // A PDF of an error page is titled with its URL; the review's print page has its own title.
+      expect(head).not.toContain("/print?kind=");
+    } finally {
+      await multi.close();
+      wb = await bootCore(); // afterEach closes it
+    }
+  });
+
   test("Next reveals the page in the tree, and hovering a concept there says what it is", async ({ page }) => {
     await wb.close();
     const cap = "specs/requirements/capabilities/sales";
@@ -140,7 +160,7 @@ test.describe("reviewing in the browser", () => {
     await page.setViewportSize({ width: 1500, height: 600 });
     await page.goto(`${wb.baseUrl}/?review=${encodeURIComponent(id)}&path=${encodeURIComponent(`${cap}/overview.md`)}`);
     const bar = page.locator("header #reviewHeaderBar");
-    await expect(bar.locator(".review-bar-title")).toContainText("Sales", { timeout: 10_000 });
+    await expect(bar.locator(".review-bar-title")).toContainText("Sales", { timeout: 25_000 }); // slow under parallel browser runs
 
     const overviewLink = page.locator(`.file-link[data-path$="sales/overview.md"]`);
     await expect(overviewLink).toHaveAttribute("title", /^Sell equipment to customers\./);

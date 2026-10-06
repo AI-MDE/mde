@@ -39,7 +39,7 @@ The fuller guidance behind what the Targets compile from this Feature, with exam
 
 Implementation includes documentation (business/requirements/design/api/user as applicable),
 alongside source and tests. Docs are **scope-specific**: document the capability
-implemented or changed, not other capabilities. Docs trace to capabilities, page specs, use
+implemented or changed, not other capabilities. Docs trace to capabilities, pages, use
 cases, APIs, or work. API docs are updated when endpoints/contracts change. Generated
 docs/output do not become authoritative unless explicitly confirmed and reconciled.
 

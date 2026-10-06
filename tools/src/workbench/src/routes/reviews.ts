@@ -60,8 +60,9 @@ export async function handleReviewsRoutes(req: IncomingMessage, res: ServerRespo
       }
       const printUrl = new URL(`http://${req.headers.host}/api/reviews/${rawId}/print`);
       printUrl.searchParams.set("kind", kind);
-      const folder = url.searchParams.get("folder");
-      if (folder) printUrl.searchParams.set("folder", folder);
+      // The browser that prints has no project cookie, and the request's own ?folder= was already
+      // consumed by project resolution: name the review's project explicitly.
+      printUrl.searchParams.set("folder", reviews.projectDir.replace(/\\/g, "/"));
       const pdf = await printPdf(printUrl.toString());
       if (!pdf) { send(res, 501, { error: "No Chrome or Edge on this machine to print a PDF; open the print page and use Save as PDF.", printUrl: printUrl.pathname + printUrl.search }); return true; }
       res.statusCode = 200;

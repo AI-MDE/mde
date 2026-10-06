@@ -830,6 +830,8 @@ export function renderReviewChrome({ saved = false } = {}) {
   if (panel) {
     if (saved) _savedNote = { path, text: `Saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` };
     setText(document.getElementById("pageReviewSaved"), _savedNote.path === path ? _savedNote.text : "");
+    // A page outside the review says so, without answer buttons or a note box.
+    panel.classList.toggle("review-outside", Boolean(review) && !entry);
     const outside = document.getElementById("pageReviewOutside");
     if (outside && outside.hidden !== Boolean(entry || !review)) outside.hidden = Boolean(entry || !review);
     panel.querySelectorAll("[data-review-choice]").forEach((b) => {

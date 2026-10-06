@@ -25,7 +25,7 @@ A role exists to achieve something. Its Critical Success Factors (CSFs) say what
 
 ## Impact on ui-design
 
-- Each role with Critical Success Factors has a dashboard page ([Page](../../metamodel/design/page.md), Canvas `Dashboard`), its starting page after sign-in unless the Design says why not.
+- Each role with Critical Success Factors has a dashboard page (Canvas `Dashboard`, in the [page vocabulary](../../architecture/ui.md#canvas-types)), its starting page after sign-in unless the Design says why not.
 - One panel per factor, in the role's order of importance: the measure's current value against its target, its status (on target, at risk, missed) shown by more than colour alone, and its trend over the measure's period when the business needs to see the direction.
 - Each panel leads to where the role acts: the records behind the measure (the list, filtered to those that put it at risk) and the factor's action. A panel the role can only look at is a report, not a dashboard panel.
 - A dashboard shows only that role's factors and the work waiting for it; it is not a catalogue of every count the data allows. Roles that share factors may share a dashboard.

@@ -5913,3 +5913,25 @@ body.review-active .review-header-bar:not([hidden]) + .review-picker-wrap { disp
 .review-document-where { font-size: 12px; color: var(--muted); margin-left: 6px; }
 .review-document-removed { font-size: 12px; color: var(--muted); }
 .review-document-list .review-document-note { margin: 2px 0 0; white-space: pre-wrap; color: var(--text-secondary); }
+
+/* Review panel on a page outside the review: the explanation only. */
+#pageReview.review-outside .review-findings-choices,
+#pageReview.review-outside .review-findings-note,
+#pageReview.review-outside .review-findings-foot { display: none; }
+
+/* The application's design (design-document.ts): the catalog's terms, and a capability design's
+   entities with the terms they apply. A term shows what it means on hover. */
+.design-document .design-intro { color: var(--text-secondary); }
+.design-terms { margin: 0; }
+.design-terms dt { margin-top: 14px; font-weight: 600; }
+.design-terms dd { margin: 4px 0 0 0; padding-left: 12px; border-left: 3px solid var(--border-soft); }
+.design-terms dd p { margin: 3px 0; }
+.design-term-meta { font-size: 12.5px; color: var(--text-secondary); }
+.design-badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 0 7px; border-radius: 8px; background: var(--accent-soft-bg); color: var(--accent); margin-left: 4px; }
+.design-term { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-subtle); cursor: help; }
+.design-term a { color: inherit; text-decoration: none; }
+.design-term code { background: none; padding: 0; }
+.design-term-options { font-size: 12px; color: var(--text-secondary); }
+.design-term-unknown { border-color: #b42318; color: #b42318; }
+.design-operations { border-collapse: collapse; margin: 6px 0 10px; }
+.design-operations th, .design-operations td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; vertical-align: top; }

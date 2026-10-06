@@ -25,7 +25,7 @@ independent sources of business behavior.
 
 Applies to applicable Page and interaction Design. The current Page meta-model remains authoritative; optional composition techniques extend its Design rather than replace its schema.
 
-The preferred page patterns themselves (their names and what each composes) are defined by the [Page](../../metamodel/design/page.md) concept.
+The preferred page patterns themselves (their names and what each composes) are defined in the [page vocabulary](../../architecture/ui.md#page-patterns) of the UI architecture.
 
 ## External Standards
 
@@ -52,10 +52,10 @@ Default references for the web profile:
 
 Patterns are proven page shapes, not a substitute for business analysis: the use case supplies the purpose, subject, context, business objects, rules, and outcome; the pattern supplies the shape.
 
-- Record purpose, subject, primary transaction, entry context, and success outcome before choosing a pattern.
+- Know the purpose, subject, primary transaction, entry context, and success outcome, from the use case, before choosing a pattern.
 - Choose one preferred pattern as the foundation; compose no more than two unless the use case requires more.
 - Adapt panels and placement without breaking the pattern's meaning.
-- Use `Custom` only when no preferred pattern can satisfy the documented task, and record the unmet need and the reason.
+- Use `Custom` only when no preferred pattern can satisfy the task, and record the unmet need and the reason as a design decision.
 - A visual reference (a screenshot, an image in `specs/design/`) never overrides the page's business bindings or relationships.
 
 MDE decides page purpose, pattern, canvas intent, panel sources, selection, relationships, actions, terminal scope, rules, and business effects. The selected UI profile (from the stack) decides standard component behavior, layout mechanics, responsive rules, accessibility, states, action hierarchy, and visual tokens.
@@ -72,10 +72,10 @@ The fuller guidance behind what the Targets compile from this Feature, with exam
 
 Patterns are proven page shapes, not a substitute for business analysis: the use case supplies the purpose, subject, context, business objects, rules, and outcome; the pattern supplies the shape.
 
-- Record purpose, subject, primary transaction, entry context, and success outcome before choosing a pattern.
+- Know the purpose, subject, primary transaction, entry context, and success outcome, from the use case, before choosing a pattern.
 - Choose one preferred pattern as the foundation; compose no more than two unless the use case requires more.
 - Adapt panels and placement without breaking the pattern's meaning.
-- Use `Custom` only when no preferred pattern can satisfy the documented task, and record the unmet need and the reason.
+- Use `Custom` only when no preferred pattern can satisfy the task, and record the unmet need and the reason as a design decision.
 - A visual reference (a screenshot, an image in `specs/design/`) never overrides the page's business bindings or relationships.
 
 Every Page Spec declares:

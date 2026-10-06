@@ -24,4 +24,4 @@ The "Maintenance" rules of the ui-design Target that no other Feature supplies.
 
 - Does each page capture its structure at the depth its scope needs? With composition: does each canvas have a valid type and real panels, and each panel a resolvable source, type, purpose, placement, and services?
 - Does every in-scope entity have a Maintenance panel, does each page maintain only its subject, and do Reference panels reach the target's own Maintenance page?
-- Does the built page match its spec and pattern, with real states, and no create, edit, or delete controls for an entity it only references?
+- Does the built page follow the UI conventions and its pattern, with real states, and no create, edit, or delete controls for an entity it only references?

@@ -25,7 +25,6 @@
       "label": "Design",
       "path": "specs/design",
       "folders": [
-        {"label": "Pages",        "path": "specs/design/pages",        "type": "page"},
         {"label": "API",          "path": "specs/design/api",          "type": "api-contract"},
         {"label": "Integrations", "path": "specs/design/integrations", "type": "integration"}
       ]

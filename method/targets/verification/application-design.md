@@ -32,6 +32,11 @@ title: Verification — application-design
 
 - Are significant decisions recorded with their rationale and alternatives?
 
+### Design in catalog terms  `[feature: design-in-catalog-terms]`
+
+- Does every capability design apply only terms the catalog defines, each to what it applies to and with only its options, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?
+- Is there no design prose left outside the catalog's meanings and the design decisions, and no term defined twice under two names?
+
 ### Meaningful sample and seed data  `[feature: meaningful-seed-data]`
 
 - Does seed data preserve relationships and constraints, load repeatably, and leave operational records alone?

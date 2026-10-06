@@ -15,7 +15,7 @@ default: on
 End-user task flows that step a user through the **existing live pages** in a defined order,
 with instructions and progress — they do **not** duplicate the app's screens. The unit is the
 **capability workflow**: a capability's `workflow.md` ordered stages are the tour; each stage
-maps to a use case → page spec → live route.
+maps to a use case → its live route.
 
 ## Applicability
 

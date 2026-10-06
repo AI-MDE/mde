@@ -183,6 +183,8 @@ const WORKTREE = "WORKTREE";
 export class ReviewsService {
   private readonly context: ReviewsServiceContext;
   constructor(context: ReviewsServiceContext) { this.context = context; }
+  /** The application's folder: what a request from outside the browser names as its project (?folder=). */
+  get projectDir(): string { return this.context.appConfigDir; }
 
   // timeout is required: execFileSync blocks Node's entire single-threaded event loop until the
   // child exits, so a git call that hangs for any reason (a stale index.lock, a credential

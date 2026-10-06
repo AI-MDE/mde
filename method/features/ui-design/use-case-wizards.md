@@ -17,7 +17,7 @@ A user should be able to start from what they want to do, not from where the dat
 
 ## Impact on ui-design
 
-- The page set has a **use-case launcher** for each role (a page, or a panel of the role's start page or dashboard): the use cases whose actors include the role, grouped by capability, each with its goal. The launcher is in the [navigation diagram](../../metamodel/design/navigation-diagram.md).
+- The page set has a **use-case launcher** for each role (a page, or a panel of the role's start page or dashboard): the use cases whose actors include the role, grouped by capability, each with its goal. The launcher is on the role's landing page.
 - Each use case a user performs is a **wizard**, its steps derived from its Spec:
   1. **Choose** the subject: a record that meets the preconditions (a Submitted request), from the existing list, filtered to qualifying records. Skipped when the use case creates its subject.
   2. **Enter** the inputs the use case and its operations take, in the existing form for them.
@@ -26,7 +26,7 @@ A user should be able to start from what they want to do, not from where the dat
   5. **Outcome**: the result as the use case states it (the record in its new state), with a link to the record's own page.
 
   A step with nothing to do is skipped; a use case whose flow has more decisions has a step for each. An alternative flow is a branch the wizard offers where the Spec has it.
-- Record, per use case, its wizard's steps and the existing page, panel, or component each step reuses. A step that needs a component the application does not have is a gap in the page set, designed as a component of its own, not drawn into the wizard alone.
+- Derive each use case's wizard steps from its spec, reusing the existing page, panel, or component for each step. A step that needs a component the application does not have is a gap in the page set, designed as a component of its own, not drawn into the wizard alone.
 - A use case also remains reachable where its subject is shown: the operation's action on the record's own page. The wizard is the guided way to it, not the only way.
 
 ## Impact on web-ui

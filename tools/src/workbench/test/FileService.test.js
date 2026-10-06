@@ -279,6 +279,6 @@ test("getFile: a review's page lists the feedback by answer in reading order, ke
     assert.doesNotMatch(html, /data-review-complete=/);
     assert.ok(html.indexOf("Needs change (1)") < html.indexOf("Needs clarification (1)") && html.indexOf("Needs clarification (1)") < html.indexOf("Looks correct (1)"));
     assert.match(html, /gone<\/span> <span class="review-document-removed">\(removed\)/);
-    assert.doesNotMatch(html, /gone-quiet/);
+    assert.doesNotMatch(html.split("<details>")[0], /gone-quiet/, "a removed page without a finding is not listed (the JSON source below still has it)");
   } finally { cleanup(); }
 });

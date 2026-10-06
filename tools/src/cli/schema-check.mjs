@@ -1,9 +1,10 @@
-// The Schema check of `mde verify`: each entity's business attributes, its Storage View, and the
-// real database must agree (method/metamodel/design/data-model.md). The Storage View lives in the
-// entity's design file, the mirror of its spec under specs/design/ (requirements/capabilities/x/y/
-// z.md -> design/capabilities/x/y/z.md); applications from before that keep it in the entity's own
-// file. It is `Table: \`<name>\`` and a `Column | Attribute | Type | Constraints` table mapping
-// every column to the attribute it stores; a column that stores none says what it is.
+// The Schema check of `mde verify`: each entity's business attributes, its storage, and the real
+// database must agree (method/metamodel/design/data-model.md). An entity's storage comes from its
+// capability's design (specs/design/capabilities/<capability>/design.json): the design catalog's
+// naming convention, the overrides the design gives, and the columns its terms add (design-model.mjs).
+// Applications from before the design catalog keep a `## Storage View` in the entity's design file
+// (its path under specs/design/) or in its own file: `Table: \`<name>\`` and a
+// `Column | Attribute | Type | Constraints` table mapping every column to the attribute it stores.
 //
 //   spec   — every attribute has exactly one column; every column names a real attribute or a
 //            marker (key, foreign key, audit, version, aspect: <name>). Needs no database.
@@ -12,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { entityFiles } from './entity-files.mjs';
+import { readCatalog, readDesigns, storageFor } from './design-model.mjs';
 
 // A column that stores no attribute says what it is: the key, a foreign key, audit, version, or
 // a column an aspect needs (`aspect: ordering`, `aspect: softDelete`).
@@ -43,12 +45,17 @@ export function designFileFor(file, specs) {
   return rel.startsWith('..') || path.isAbsolute(rel) ? null : path.join(specs, 'design', rel);
 }
 
-/** Reads one entity spec: its attributes, and its Storage View from its design file (else from the spec). */
-export function readEntity(file, designFile = null) {
+/**
+ * Reads one entity spec: its attributes, and its storage — from `storage(name, attributes)` (the
+ * capability design) when it gives one, else the Storage View of its design file, else of the spec.
+ */
+export function readEntity(file, designFile = null, storage = null) {
   const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
   if (!/^type:\s*entity\s*$/m.test(text.split('\n---')[0])) return null;
   const name = text.match(/^title:\s*(.+)$/m)?.[1].trim() || path.basename(file, '.md');
   const attributes = (table(section(text, 'Attributes')) || []).map((r) => r.attribute).filter(Boolean);
+  const derived = storage?.(name, attributes);
+  if (derived) return { file, name, attributes, storageView: derived };
   const design = designFile && isFile(designFile) ? fs.readFileSync(designFile, 'utf8').replace(/\r\n/g, '\n') : null;
   const view = (design !== null ? section(design, 'Storage View') : null) ?? section(text, 'Storage View');
   if (view === null) return { file, name, attributes, storageView: null };
@@ -136,7 +143,8 @@ export async function checkSchema({ project, manifest, reportFile }) {
   const specs = path.resolve(project, manifest.specs || 'specs');
   // Each ABE's folder under its capability, and the older requirements/entities/.
   const files = entityFiles(specs);
-  const entities = files.map((f) => readEntity(f, designFileFor(f, specs))).filter(Boolean);
+  const design = { catalog: readCatalog(specs), designs: readDesigns(specs) };
+  const entities = files.map((f) => readEntity(f, designFileFor(f, specs), (name, attributes) => storageFor(name, attributes, design))).filter(Boolean);
   if (!entities.length) return { status: 'passed', detail: 'no entities', report: null };
 
   let dbTables = null, dbNote;

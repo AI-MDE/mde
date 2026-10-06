@@ -11,17 +11,17 @@ Design records application-specific realization choices made within the business
 
 ## Where design knowledge lives
 
-Small realization decisions belong in the owning concept's `## Design Semantics`; an entity's are in its [Entity Design](entity-design.md) file, the mirror of its spec under `specs/design/`, never in the requirements. Concepts with independent identity have their own pages. Cross-cutting engineering constraints belong in [Architecture](../architecture/README.md).
+Design is stated in the application's own vocabulary: the [Design Catalog](design-catalog.md) defines each term once, with what it means and how the application realizes it, and each [Capability Design](capability-design.md) applies the terms to its entities and operations. There is no design prose besides a term's meaning; a choice that needs explaining is a design decision, with its rationale, in `specs/design/design-decisions.md`. Concepts with independent identity have their own pages. Cross-cutting engineering constraints belong in [Architecture](../architecture/README.md).
 
 | Concern | Design decisions | Owning specification |
 | --- | --- | --- |
-| Entity operations | Inputs, outputs, execution behavior, collaborating operations, failure behavior, and enforcement of existing authorization and lifecycle rules | [Entity Design](entity-design.md) |
+| Entity operations | Inputs, outputs, execution behavior, collaborating operations, failure behavior, and enforcement of existing authorization and lifecycle rules | [Capability Design](capability-design.md), in [Design Catalog](design-catalog.md) terms |
 | Authorization | Which roles may run each operation, derived from the use cases' actors and invoked operations | [Authorization](authorization.md) (generated) |
-| Business rules | Algorithm, evaluation context, enforcement points, technical errors, transaction boundaries, and concurrency handling | Rule or owning [Entity Design](entity-design.md); cross-cutting constraints in Architecture |
-| Aspects | Realization of required cross-cutting capabilities, configuration, affected operations, and integration with the selected runtime or stack | Owning concept Design Semantics; shared mechanisms in Architecture |
-| Persistence | Entity and relationship mapping, keys, storage constraints, migrations, and realization of the deletion and retention policies | [Data Model](data-model.md): each [Entity Design](entity-design.md)'s Storage View |
+| Business rules | Algorithm, evaluation context, enforcement points, technical errors, transaction boundaries, and concurrency handling | A `guard` (or similar) term on the operation in its [Capability Design](capability-design.md); cross-cutting constraints in Architecture |
+| Aspects | Realization of required cross-cutting capabilities, configuration, affected operations, and integration with the selected runtime or stack | A [Design Catalog](design-catalog.md) term that adopts the aspect; shared mechanisms in Architecture |
+| Persistence | Entity and relationship mapping, keys, storage constraints, migrations, and realization of the deletion and retention policies | [Data Model](data-model.md): the catalog's naming convention and terms, and each [Capability Design](capability-design.md)'s overrides |
 | API contracts | Exposed semantic operations, request and response shapes, validation, error mapping, and authorization enforcement | [API Contract](api-contract.md) |
-| Interaction | Pages, navigation, semantic labels and references, forms, actions, and loading, empty, validation, error, and success states | [Page](page.md), [UI Catalog](ui-catalog.md) |
+| Interaction | Pages, navigation, labels and references, forms, actions, and their states | Not designed page by page: the pages are generated from the requirements by the application's UI conventions (its architecture, after the Method's [UI architecture](../../architecture/ui.md)), and the generated pages are the design. A choice for one page that the conventions do not make is a design decision in `specs/design/design-decisions.md`. |
 | Integrations | Contracts, mapping, triggers, retries, idempotency, failure handling, and security | [Integration](integration.md) |
 | Decisions | Each significant choice, its rationale, and the alternatives considered | `specs/design/design-decisions.md` |
 | Sample data | Representative fictional records, connected relationships, scenario coverage, and repeatable loading | Project sample or seed data; scenario descriptions in the owning design |
@@ -32,11 +32,10 @@ When the application is organized by capability, `specs/design/capabilities/<cap
 
 ## Design concepts
 
-- [Page](page.md)
-- [UI Catalog](ui-catalog.md)
 - [API Contract](api-contract.md)
 - [Integration](integration.md)
-- [Entity Design](entity-design.md)
+- [Design Catalog](design-catalog.md)
+- [Capability Design](capability-design.md)
 - [Authorization](authorization.md)
 - [Data Model](data-model.md)
-- Diagrams: [Navigation](navigation-diagram.md), [Physical Data Model](physical-data-model-diagram.md)
+- Diagrams: [Physical Data Model](physical-data-model-diagram.md)

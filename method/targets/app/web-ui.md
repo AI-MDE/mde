@@ -97,11 +97,11 @@ A lifecycle change (an operation of kind `lifecycle`) appears through a `StateTr
 - **Edit with state**: when state is one field of a broader record edit, the panel's Save commits it with the other edits.
 - **Terminal decision**: Submit, Approve, Reject, Cancel, Acknowledge, Reopen, and similar decisions may commit as a named action after the required review or confirmation, ending only their panel context.
 
-The page spec declares which model applies; never both. Abandoning the context discards the proposed change. Use-case operations that are not lifecycle changes stay ordinary `Operate` actions.
+The UI conventions say which model applies (or, for one page, a design decision); never both. Abandoning the context discards the proposed change. Use-case operations that are not lifecycle changes stay ordinary `Operate` actions.
 
 ### Live-page navigation  `[feature: live-page-navigation]`
 
-- Each page has real client-routing links to the catalog's primary pages, with the current page active and every target existing; a decorative menu with dead links does not count. Navigation agrees with the UI catalog and the navigation diagram.
+- Each page has real client-routing links to the primary pages (each role's landing page, and the lists of the Primary Entities the role works with), with the current page active and every target existing; a decorative menu with dead links does not count.
 
 ### Object identity and metadata presentation  `[feature: object-info-metadata]`
 

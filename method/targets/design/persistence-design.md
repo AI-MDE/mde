@@ -18,13 +18,13 @@ applies_when:
 
 What a good physical data design looks like, and how to check it: how the business entities are stored, as the design persistence is built from. Its shape is defined by the [Data Model](../../metamodel/design/data-model.md) concept and each entity's Storage View; the built schema is checked by the [persistence](../app/persistence.md) Target.
 
-It governs: [Data Model](../../metamodel/design/data-model.md), the Storage View in each [Entity](../../metamodel/requirements/entity.md)'s [Entity Design](../../metamodel/design/entity-design.md), and the [Physical Data Model Diagram](../../metamodel/design/physical-data-model-diagram.md).
+It governs: [Data Model](../../metamodel/design/data-model.md), each [Entity](../../metamodel/requirements/entity.md)'s storage (the [Design Catalog](../../metamodel/design/design-catalog.md)'s naming convention and terms, and its [Capability Design](../../metamodel/design/capability-design.md)'s overrides), and the [Physical Data Model Diagram](../../metamodel/design/physical-data-model-diagram.md).
 
 ## Outputs
 
 | Output | Where | When |
 |---|---|---|
-| Storage View | in each persisted entity's Entity Design file (`## Storage View`), the entity's path under `specs/design/` | per persisted entity |
+| Storage | the catalog's naming convention and the terms' `adds`; a capability design's `storage` only where a name differs | per persisted entity |
 | Physical data model diagram | `specs/design/diagrams/pdm.md` (a Mermaid `erDiagram`; one page per capability when large), drawn from the Storage Views | with the first Storage View |
 
 ## Composed behavior
@@ -33,9 +33,13 @@ It governs: [Data Model](../../metamodel/design/data-model.md), the Storage View
 
 - **Audit history** is opt-in per entity, driven by a business rule or use case that asks for it. The design names which entities are audited and to what depth: audit fields only (`created_at`, `created_by`, `updated_at`, `updated_by` at least), or full change history (an `<entity>_history` table or an append-only change log), recorded in the Storage View.
 
+### Design in catalog terms  `[feature: design-in-catalog-terms]`
+
+- An entity's storage follows from the catalog: its naming convention (an `app` term), the columns its applied terms add, and the capability design's `storage` only where a name differs.
+
 ### Optimistic locking  `[feature: optimistic-locking]`
 
-- **Optimistic locking** is opt-in per entity: a concurrently editable entity declares a version token in its Storage View (an integer `version`, or a row version or timestamp used as a concurrency token). The design records which entities need it and which token they use; an editable entity that omits it says why.
+- **Optimistic locking** is opt-in per entity: a concurrently editable entity applies a version term of the [design catalog](../../metamodel/design/design-catalog.md) (an integer `version`, or a row version or timestamp used as a concurrency token, which the term adds to its Storage View). The capability design records which entities apply it; the catalog's default for the others (row locks with last accepted write, say) is a term too, so no entity is left unexplained.
 
 ### persistence-design rules  `[feature: persistence-design-rules]`
 
@@ -50,9 +54,9 @@ It governs: [Data Model](../../metamodel/design/data-model.md), the Storage View
 
 ### Physical data realization  `[feature: storage-view-model]`
 
-- Storage follows the confirmed entity model, not the other way around. Derive it from the entities and their Entity Design, resolving keys, columns or documents, constraints, relationships, deletion and retention, audit, and concurrency where they apply.
+- Storage follows the confirmed entity model, not the other way around. Derive it from the entities and their capability's design, resolving keys, columns or documents, constraints, relationships, deletion and retention, audit, and concurrency where they apply.
 
-- Fill each persisted entity's `## Storage View` in its [Entity Design](../../metamodel/design/entity-design.md) file (the entity's path under `specs/design/`), mapping each column to the attribute it stores. Never create another physical model or data model file, and never restate the business attributes: one entity, one design file at the mirrored path, so the business view and its storage cannot drift apart, and the requirements carry no storage.
+- Storage follows a naming convention the [Design Catalog](../../metamodel/design/design-catalog.md) states once (a table per entity, a column per attribute), plus the columns the applied terms add; the [Capability Design](../../metamodel/design/capability-design.md) names a table or column only where it differs. Never list tables and columns that follow from the convention, and never create another physical model: the business view and its storage cannot drift apart, and the requirements carry no storage.
 
 - Surrogate identity is one choice, not a mandatory aspect. A business identifier the business actually uses remains a requirement, whatever the key.
 

@@ -13,6 +13,7 @@ import { renderDiagrams } from './render-diagrams.mjs';
 import { checkSchema } from './schema-check.mjs';
 import { checkUi } from './ui-check.mjs';
 import { checkUseCases } from './authorization.mjs';
+import { checkDesign } from './design-model.mjs';
 
 export const ROLES = ['mde:build', 'mde:test'];
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
@@ -96,11 +97,15 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     ? { check: 'diagrams', status: behind.length ? 'failed' : 'passed', detail: behind.length ? `${behind.length} of ${diagrams.diagrams.length} SVGs ${behind.map((d) => `${d.svg} ${d.status}`).join(', ')} — run mde render-diagrams` : `${diagrams.diagrams.length} SVGs current` }
     : { check: 'diagrams', status: 'passed', detail: 'no DOT diagrams' });
 
+  // The capability designs apply only terms the design catalog defines, to real entities and operations (design-model.mjs).
+  const design = checkDesign({ project, manifest, reportFile: path.join(evidenceDir, 'design', 'report.md') });
+  checks.push({ check: 'design', status: design.status, detail: design.detail, report: design.report ? rel(design.report) : null });
+
   // Entities, their Storage Views, and the real database must agree (schema-check.mjs).
   const schema = await checkSchema({ project, manifest, reportFile: path.join(evidenceDir, 'schema', 'report.md') });
   checks.push({ check: 'schema', status: schema.status, detail: schema.detail, report: schema.report ? rel(schema.report) : null });
 
-  // Page specs, the UI catalog, the entities' operations, and the tests must agree (ui-check.mjs).
+  // Every use case is proven by a test scenario (ui-check.mjs).
   const ui = checkUi({ project, manifest, reportFile: path.join(evidenceDir, 'ui', 'report.md') });
   checks.push({ check: 'ui', status: ui.status, detail: ui.detail, report: ui.report ? rel(ui.report) : null });
 
@@ -145,7 +150,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
   const lineCoverage = readLineCoverage(path.join(evidenceDir, 'coverage'));
   const icon = { passed: '✅ Passed', failed: '❌ Failed', missing: '➖ Missing', skipped: '⏭️ Skipped', present: '📄 Present' };
   const row = (name, status, result, details) => `| ${name} | ${icon[status] || status} | ${result} | ${details} |`;
-  const build = byCheck['mde:build'], tests = byCheck['mde:test'], diagramCheck = byCheck.diagrams, schemaCheck = byCheck.schema, uiCheck = byCheck.ui, useCaseCheck = byCheck['use-cases'];
+  const build = byCheck['mde:build'], tests = byCheck['mde:test'], diagramCheck = byCheck.diagrams, schemaCheck = byCheck.schema, uiCheck = byCheck.ui, useCaseCheck = byCheck['use-cases'], designCheck = byCheck.design;
 
   fs.writeFileSync(summaryPath, [
     '---', 'type: evidence-package', `commit: ${commit ?? 'none'}`, 'produced-by: mde verify', `produced-at: ${at}`, '---', '',
@@ -160,8 +165,9 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     row('Build', build.status, build.detail, logLink(build)),
     row('Tests', tests.status, tests.detail, [`[report](tests/mde-test.md)`, logLink(tests)].filter(Boolean).join(' · ')),
     row('Diagrams', diagramCheck.status, diagramCheck.detail, ''),
+    row('Design', designCheck.status, designCheck.detail, designCheck.report ? `[catalog and capability designs](${posixRelative(evidenceDir, path.join(project, designCheck.report))})` : ''),
     row('Schema', schemaCheck.status, schemaCheck.detail, schemaCheck.report ? `[entities, Storage Views, database](${posixRelative(evidenceDir, path.join(project, schemaCheck.report))})` : ''),
-    row('UI', uiCheck.status, uiCheck.detail, uiCheck.report ? `[pages, catalog, operations, tests](${posixRelative(evidenceDir, path.join(project, uiCheck.report))})` : ''),
+    row('UI', uiCheck.status, uiCheck.detail, uiCheck.report ? `[use cases, tests](${posixRelative(evidenceDir, path.join(project, uiCheck.report))})` : ''),
     row('Use cases', useCaseCheck.status, useCaseCheck.detail, useCaseCheck.report ? `[operations, authorization](${posixRelative(evidenceDir, path.join(project, useCaseCheck.report))})` : ''),
     row('Test coverage', present('coverage/tests.md') ? 'present' : 'missing', present('coverage/tests.md') ? 'Requirements proven by tests' : 'Not produced', present('coverage/tests.md') ? '[by requirement](coverage/tests.md)' : ''),
     row('Code coverage', present('coverage/code.md') || lineCoverage != null ? 'present' : 'missing', lineCoverage != null ? `${lineCoverage}% lines` : present('coverage/code.md') ? 'Measured' : 'Not produced', present('coverage/code.md') ? '[by file](coverage/code.md)' : ''),
