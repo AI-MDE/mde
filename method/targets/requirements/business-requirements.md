@@ -28,7 +28,8 @@ Each where its concept's *Location* says.
 | Output | Per | When |
 |---|---|---|
 | Domain overview | application | always |
-| Capability | capability | when the application is organized by capability |
+| Capability | capability | always: every ABE lives under one |
+| ABE (a folder, with its Primary Entity) | ABE | always |
 | Entity | entity | always |
 | Use Case | use case | always |
 | Business Rule | business rule | always |
@@ -36,13 +37,22 @@ Each where its concept's *Location* says.
 | Business Event | business event | when events are in scope |
 | Workflow | workflow | when a process spans several use cases |
 | Glossary | application | always |
-| Use-case diagram, logical data model diagram | application | always |
+| Use-case diagram, conceptual data model diagram | application | always |
+| Logical data model diagram | ABE | always |
 | Use-case behavior diagram | use case | always |
 | State-transition diagram | entity or workflow with states | when it has states |
 
 Open questions go to `work/current/questions.md`, not into the requirements. Before claiming requirements are complete, review material ambiguity in actors, entity boundaries, cardinality, quantities, lifecycle, exceptions, concurrency, and scope, and make sure no unresolved policy has silently become implementation behavior.
 
 ## Composed behavior
+
+### ABEs  `[feature: business-requirements-abe]`
+
+- **Find the ABEs first.** For each capability, name its primary business concepts: the things the business is about and a user starts from (a Service Request, a Customer, a Resource). Each is an ABE, named after its Primary Entity, in a folder of that name under the capability that is its home (`capabilities/<capability>/<abe>/`). Then give each ABE its supporting entities: those that exist to describe or serve the primary one (a Resource's Availability and Qualification), and that would not be looked for on their own.
+- **One home.** An ABE lives under one capability, the one whose work it mostly serves. Another capability that uses it lists it in its overview's `## ABEs` and links to its entities where they are; it never gets a copy.
+- **The Primary Entity carries the ABE.** Its spec (named after the folder) states the ABE's Purpose, the Rules that span the ABE's entities, and its `## Levels`. Entity names are unique across the application.
+- **Levels of detail.** When an ABE has more detail than every application needs, list in `## Levels` which supporting entities belong to `Standard` and to `Enterprise`; the rest is `Simple`. Specify and build only the entities at the level the Goal needs (Simple for a prototype), and list the others there for later.
+- **Relationships as a table.** Every relationship is a row of the entity's Relationships table, with its Role, Cardinality, Kind, and Cascade ([Entity](../../metamodel/requirements/entity.md)). A supporting entity is normally a `composition` of its Primary Entity, and a link to another ABE a `reference` or `association`. A relationship that crosses into another ABE is what links two ABEs in the [Conceptual Data Model Diagram](../../metamodel/requirements/conceptual-data-model-diagram.md).
 
 ### Aspects  `[feature: business-requirements-aspects]`
 
@@ -68,7 +78,7 @@ A state change may produce a business event; it is not an event by itself. Selec
 
 ### Capability  `[feature: business-requirements-capability]`
 
-- It states its purpose, primary actors, business outcomes, its primary entity when that helps define the boundary, and links to its entities, rules, use cases, and pages.
+- It states its purpose, primary actors, business outcomes, its primary entity when that helps define the boundary, and links to the ABEs it uses (its own first, each by its Primary Entity), its rules, use cases, and pages.
 - It says something real and specific about this business: concrete operations, constraints, and decisions a builder could implement without guessing. A template with every section present but vague content ("manages records") is not a requirement. Its purpose is reflected in its operations and rules, and capabilities do not read as copies of one another.
 
 ### Diagrams  `[feature: business-requirements-diagrams]`
@@ -77,7 +87,8 @@ Diagrams are views; they never hold meaning the concepts lack. Each diagram is i
 
 - **Use-case diagram:** create it with the first use case; update it whenever a use case or role is added, renamed, removed, or changes actor.
 - **Use-case behavior diagram:** update it whenever the use case's steps, branches, or outcomes change.
-- **Logical data model diagram:** create it with the first entities; update it whenever an entity or relationship changes.
+- **Conceptual data model diagram** (`erd.md`, the ABEs by capability): create it with the first ABEs; update it whenever an ABE is added, renamed, or removed, or a relationship starts or stops crossing between two ABEs.
+- **Logical data model diagram** (`erd-<abe>.md`, one per ABE): create it with the ABE; update it whenever one of its entities, attributes, or relationships changes, or the application's level of detail changes.
 - **State-transition diagram:** create it when the concept defines its states; update it whenever states, transitions, or guards change.
 
 ### Domain  `[feature: business-requirements-domain]`
@@ -86,7 +97,7 @@ The Domain overview identifies the business problem or opportunity, the business
 
 ### Entity  `[feature: business-requirements-entity]`
 
-- Preserve meaningful relationship labels, roles, cardinalities, temporal meaning, and ownership. Use business identifiers when the business uses them; do not fabricate identifiers to suit a database design.
+- Preserve meaningful relationship labels, roles, cardinalities, temporal meaning, and ownership: each relationship is a row of the Relationships table with its Role, Cardinality, Kind, and Cascade ([Entity](../../metamodel/requirements/entity.md)), never a bare link. Use business identifiers when the business uses them; do not fabricate identifiers to suit a database design.
 - Review durable objects that are referenced repeatedly for entities that are missing.
 - Operations are explicit: the applicable Create, Read, Update, and Delete, stating when one is prohibited, then domain operations such as Submit or Approve, each with its inputs, results, constraints, lifecycle effects, and permitted roles or context. Operations remain subject to rules, authorization, and lifecycle constraints. An internal or system operation needs no user-facing use case, but its trigger and verification must still be explicit.
 - Use cases invoke entity operations; they do not duplicate entity rules. Storage mapping belongs in Design (Data Model); declaring an entity does not implement it.
@@ -143,7 +154,7 @@ Every categorical value (roles, statuses, enumerations, departments) is defined 
 ### Industry patterns  `[feature: industry-patterns]`
 
 - When eliciting the requirements of a new domain or capability, consult the catalog before proposing the model: read its `catalog.md`, then the pattern (or patterns) closest to the business (a field-service business is closest to the service-delivery and work-effort patterns; a rental business, to rental orchestration). Choose the variant the Goal needs: Simple for a focused application or a prototype, Standard for normal operation, Enterprise only when the business asks for its scale.
-- Take from the pattern what the business needs, and nothing because the pattern has it: its concepts and relationships the business confirms, its lifecycles and states, its baseline rules as candidate business rules, its roles. Each becomes the application's own concept, named in the business's words: a pattern informs the meaning, never the vocabulary (the business's "job" stays a Job, not the pattern's "Work Effort").
+- Take from the pattern what the business needs, and nothing because the pattern has it: its concepts and relationships the business confirms, its lifecycles and states, its baseline rules as candidate business rules, its roles. A pattern's primary concept with the concepts that serve it becomes an [ABE](../../metamodel/requirements/abe.md), and the pattern's variants become the ABE's `## Levels`. Each becomes the application's own concept, named in the business's words: a pattern informs the meaning, never the vocabulary (the business's "job" stays a Job, not the pattern's "Work Effort").
 - Use the pattern's modeling questions to find the policy the business has not stated, and add them to the Questions with the default the pattern suggests ([Questions](../../metamodel/work/questions.md)). Check the model against the pattern's anti-patterns.
 - Record what informed the model in the Domain's `## Industry patterns` section ([Domain](../../metamodel/requirements/domain.md)): each pattern and variant used, what was taken from it, and what was deliberately left out. When no pattern matches, say so there.
 - When the catalog cannot be reached (no network, no access), say so to the user, record it in the Domain, and elicit without it.

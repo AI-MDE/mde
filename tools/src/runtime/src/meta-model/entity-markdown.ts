@@ -86,7 +86,26 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
     attributes[attr] = field;
   }
 
-  // Single-valued links in Relationships become references when the attribute table has none.
+  // Relationships written as the table (Related | Role | Cardinality | Kind | Cascade | Description):
+  // read exactly. A `1` or `0..1` row becomes a reference on this entity (required for `1`) when the
+  // attribute table has none; every row is kept, with its role, kind, and cascade, for clients.
+  const relationshipSpecs: RelationshipSpec[] = [];
+  for (const row of table(section(text, "Relationships"))) {
+    const cell = row.related || row.entity || row.target || "";
+    const link = cell.match(/\[([^\]]+)\]\(([^)]+)\)/);
+    const target = link ? resolveEntity(path.basename(link[2].split("#")[0], ".md")) ?? resolveEntity(link[1]) : resolveEntity(cell);
+    if (!target) continue;
+    const cardinality = (row.cardinality || "").replace(/\s+/g, "");
+    relationshipSpecs.push({ entity: target, role: row.role || "", cardinality, kind: (row.kind || "").toLowerCase(), cascade: parseCascade(row.cascade || ""), description: row.description || "" });
+    if (target === name || (cardinality !== "1" && cardinality !== "0..1")) continue;
+    if (Object.values(attributes).some((a) => a.type === "reference" && a.entity === target)) continue;
+    const attr = lowerFirst(target);
+    if (attributes[attr]) continue;
+    attributes[attr] = { type: "reference", entity: target, ...(cardinality === "1" ? { required: true } : {}) };
+  }
+
+  // Older specs: relationships as bullets. Single-valued links become references when the
+  // attribute table has none, the cardinality guessed from the words.
   for (const b of bullets(section(text, "Relationships"))) {
     const link = b.match(/\[([^\]]+)\]\(([^)]+)\)/);
     if (!link) continue;
@@ -182,7 +201,21 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
   if (Object.keys(authorization).length) def.authorization = authorization;
   const description = entityDescription(text);
   if (description) def.description = description;
+  if (relationshipSpecs.length) def.relationshipSpecs = relationshipSpecs;
   return def;
+}
+
+/** One row of an entity's Relationships table. */
+export interface RelationshipSpec {
+  entity: string; role: string; cardinality: string; kind: string;
+  cascade: { update?: string; delete?: string }; description: string;
+}
+
+/** "delete: cascade; update: none" (or "delete cascade") -> { delete: "cascade", update: "none" }. */
+function parseCascade(text: string): { update?: string; delete?: string } {
+  const out: { update?: string; delete?: string } = {};
+  for (const m of text.toLowerCase().matchAll(/\b(update|delete)\b\s*:?\s*(cascade|restrict|detach|none)\b/g)) out[m[1] as "update" | "delete"] = m[2];
+  return out;
 }
 
 /**
@@ -208,7 +241,12 @@ export function deriveRelationships(entities: Map<string, EntityDefinition>) {
       if (!parent) continue;
       parent.relationships ||= {};
       const name = lowerFirst(child.name) + "s";
-      if (!parent.relationships[name]) parent.relationships[name] = { entity: child.name, foreignKey: attr, cardinality: "0..*", label: `${child.name}s` };
+      if (parent.relationships[name]) continue;
+      // The parent's own Relationships table row for this child, when it has one, gives its role,
+      // cardinality, kind, and cascade.
+      const spec = (parent.relationshipSpecs as RelationshipSpec[] | undefined)?.find((r) => r.entity === child.name);
+      parent.relationships[name] = { entity: child.name, foreignKey: attr, cardinality: spec?.cardinality || "0..*", label: `${child.name}s`,
+        ...(spec?.role ? { role: spec.role } : {}), ...(spec?.kind ? { kind: spec.kind } : {}), ...(spec && Object.keys(spec.cascade).length ? { cascade: spec.cascade } : {}) };
     }
   }
 }

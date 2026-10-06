@@ -6,6 +6,7 @@
 // node shape app.js's loadTree() expects, and resolves the dynamic "kind:name" pseudo-paths
 // (entity:Employee, use-case:X, page:<id>, roles:<name>) that have no file on disk.
 import fs from "node:fs";
+import { CAPABILITY_RESERVED_FOLDERS } from "../../../runtime/src/meta-model/capability.ts";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { isArtifactJson } from "../../public/workbench/markdown.js";
@@ -24,11 +25,16 @@ export interface NavigationServiceContext {
   navigation: Record<string, unknown>;
   // Folder names never descended into (workbench.json "exclude", e.g. node_modules).
   exclude?: string[];
+  // The project's concept files (project-relative POSIX path -> declared type and name), and each
+  // type's icon: the tree marks its concept files with them, and the tree filter offers the types.
+  concepts?: () => Map<string, { type: string; name: string }>;
+  typeIcons?: () => Map<string, string>;
   views: Record<string, string>;
   featureCatalog?: unknown;
 }
 
-type TreeNode = { name: string; label: string; path?: string; files: { path: string; label: string }[]; folders: TreeNode[] };
+type TreeFile = { path: string; label: string; type?: string; title?: string; icon?: string; primary?: boolean };
+type TreeNode = { name: string; label: string; path?: string; files: TreeFile[]; folders: TreeNode[]; type?: string; icon?: string };
 
 const MAX_TREE_DEPTH = 6;
 const MAX_SEARCH_DEPTH = 8;
@@ -128,7 +134,41 @@ export class NavigationService {
       const resolved = path.resolve(appConfigDir, rel);
       if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) resolvedViews[label] = rel;
     }
-    return { version: 1, indexing: false, tree, views: resolvedViews };
+    // Concept files carry their type, title (the concept's name), and the type's icon; `types` lists
+    // the types present in this tree, with their icons and counts, for the tree filter.
+    const concepts = this.context.concepts?.() ?? new Map();
+    const icons = this.context.typeIcons?.() ?? new Map();
+    const present = new Map<string, number>();
+    const annotate = (node: TreeNode) => {
+      for (const file of node.files) {
+        const concept = concepts.get(file.path.replace(/^\.\//, "").replace(/\\/g, "/"));
+        if (!concept) continue;
+        file.type = concept.type;
+        file.title = concept.name;
+        const icon = icons.get(concept.type);
+        if (icon) file.icon = icon;
+        present.set(concept.type, (present.get(concept.type) || 0) + 1);
+      }
+      // An ABE: a folder directly inside a capability folder (capabilities/<capability>/<abe>), other
+      // than the capability's own use-cases/, business-rules/, events/. Its Primary Entity (the
+      // entity spec named after the folder) is listed first.
+      const abe = node.path?.replace(/\\/g, "/").match(/(?:^|\/)requirements\/capabilities\/[^/]+\/([^/]+)$/)?.[1];
+      if (abe && !CAPABILITY_RESERVED_FOLDERS.has(abe.toLowerCase())) {
+        node.type = "abe";
+        const icon = icons.get("abe");
+        if (icon) node.icon = icon;
+        const at = node.files.findIndex((f) => f.type === "entity" && path.posix.basename(f.path, ".md").toLowerCase() === abe.toLowerCase());
+        if (at >= 0) {
+          const [primary] = node.files.splice(at, 1);
+          primary.primary = true;
+          node.files.unshift(primary);
+        }
+      }
+      node.folders.forEach(annotate);
+    };
+    tree.forEach(annotate);
+    const types = [...present].sort(([a], [b]) => a.localeCompare(b)).map(([type, count]) => ({ type, count, icon: icons.get(type) || null }));
+    return { version: 1, indexing: false, tree, views: resolvedViews, types };
   }
 
   private walkForSearch(absPath: string, relPath: string, depth: number, q: string, results: { type: string; file: string; label: string }[]) {

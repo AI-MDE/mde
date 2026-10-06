@@ -40,14 +40,17 @@ The application declares its operations as scripts named by role, which callers,
 | `mde:install` | install every dependency | exit 0 |
 | `mde:build` | typecheck and build every tier | exit 0 |
 | `mde:test` | run the full test suite (starts nothing; the application is already running if tests need it) | exit 0 |
-| `mde:start` | start every tier on its configured ports | the application answers its health check |
+| `mde:start` | stop the application's own previous run, if any, then start every tier on its configured ports | the application answers its health check |
 | `mde:health` | check that the running application identifies itself and its dependencies | reports healthy |
 
 - A stack without npm declares equivalent commands with the same roles. Declare only roles that really work: a script that does nothing and exits 0 is a defect, and an unsupported operation is visible, not a successful no-op.
 
 ### Application start and health contract  `[feature: app-start-contract]`
 
-One documented invocation starts every component the scoped application needs, first bringing up what the application owns (its database, created when missing, migrated, and seeded); configuration decides ports and addresses. A busy port is handled by checking ownership, never by blindly killing an unrelated process. The health or status endpoint identifies the expected application and reports failing dependencies.
+One documented invocation starts every component the scoped application needs, first bringing up what the application owns (its database, created when missing, migrated, and seeded); configuration decides ports and addresses.
+
+- **Starting again restarts.** `mde:start` first stops the application's own run, if one is still going (a previous start that was never stopped, or left behind), then starts afresh, so starting is always safe to repeat. It knows its own run by what it recorded when it started: the process id of each tier it started, kept in the App area (for example `app/logs/run.json`), and checked still to be that same process (its command line names this application's folder) before it is stopped. Stopping ends each tier's whole process tree, and the database only when this application started it.
+- **Anything else on a port is an error.** A port held by a process that is not this application's own recorded run is reported (the port, and the process holding it) and left alone; `mde:start` never kills a process it did not start. The health or status endpoint identifies the expected application and reports failing dependencies.
 
 ### Base-path routing — one model for dev and Apache deploy  `[feature: base-path-routing]`
 

@@ -15,7 +15,7 @@ The "Capability" rules of the business-requirements Target that no other Feature
 
 ## Impact on business-requirements
 
-- It states its purpose, primary actors, business outcomes, its primary entity when that helps define the boundary, and links to its entities, rules, use cases, and pages.
+- It states its purpose, primary actors, business outcomes, its primary entity when that helps define the boundary, and links to the ABEs it uses (its own first, each by its Primary Entity), its rules, use cases, and pages.
 - It says something real and specific about this business: concrete operations, constraints, and decisions a builder could implement without guessing. A template with every section present but vague content ("manages records") is not a requirement. Its purpose is reflected in its operations and rules, and capabilities do not read as copies of one another.
 
 ## Checks

@@ -15,7 +15,7 @@ The "Entity" rules of the business-requirements Target that no other Feature sup
 
 ## Impact on business-requirements
 
-- Preserve meaningful relationship labels, roles, cardinalities, temporal meaning, and ownership. Use business identifiers when the business uses them; do not fabricate identifiers to suit a database design.
+- Preserve meaningful relationship labels, roles, cardinalities, temporal meaning, and ownership: each relationship is a row of the Relationships table with its Role, Cardinality, Kind, and Cascade ([Entity](../../metamodel/requirements/entity.md)), never a bare link. Use business identifiers when the business uses them; do not fabricate identifiers to suit a database design.
 - Review durable objects that are referenced repeatedly for entities that are missing.
 - Operations are explicit: the applicable Create, Read, Update, and Delete, stating when one is prohibited, then domain operations such as Submit or Approve, each with its inputs, results, constraints, lifecycle effects, and permitted roles or context. Operations remain subject to rules, authorization, and lifecycle constraints. An internal or system operation needs no user-facing use case, but its trigger and verification must still be explicit.
 - Use cases invoke entity operations; they do not duplicate entity rules. Storage mapping belongs in Design (Data Model); declaring an entity does not implement it.

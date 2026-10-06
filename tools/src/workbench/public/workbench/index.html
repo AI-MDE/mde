@@ -137,6 +137,19 @@
       <section class="left-scroll-section">
         <button id="annotationCountBtn" disabled class="annotation-tree-count" type="button" data-testid="annotation-count" title="Show all annotations" data-annotations-ui>0 notes</button>
         <!-- nav_buttons (Jinja loop) dropped — same reasoning as the menus nav above. -->
+        <div class="tree-filter" role="search" aria-label="Filter the tree">
+          <div class="tree-filter-row">
+            <input id="treeFilterText" type="search" placeholder="Find by name…  ( / )" aria-label="Find a concept by name" autocomplete="off">
+            <button id="treeFilterClear" type="button" class="tree-filter-clear" title="Clear the filter (Esc)" aria-label="Clear the filter" hidden>×</button>
+          </div>
+          <div class="tree-filter-row">
+            <div id="treeFilterType" class="tree-type-picker" hidden>
+              <button id="treeFilterTypeButton" type="button" class="tree-type-button" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter by type"></button>
+              <ul id="treeFilterTypeList" class="tree-type-list" role="listbox" aria-label="Types" hidden></ul>
+            </div>
+            <span id="treeFilterCount" class="tree-filter-count" aria-live="polite" hidden></span>
+          </div>
+        </div>
         <div id="tree" class="tree"></div>
       </section>
       <section class="left-dashboard-section left-dashboard-section-row" data-menu-scope="knowledge">

@@ -30,6 +30,13 @@ const TREE_VIEWPORT_KEY = "mde-workbench:tree-viewport";
 let currentTree = [];
 let currentTreeViews = {};  // {folder path (normalized, e.g. "specs/requirements"): view file path}, from /api/tree's "views"
 let currentDefaultFile = "";  // settings.ui.defaultFile, from /api/tree's "defaultFile"
+let currentTreeTypes = [];    // the concept types present in the tree: [{type, count, icon}], from /api/tree's "types"
+
+// The tree filter (the name box and type list above the tree). While it is active the tree shows
+// only the matching files and their folders, all open; the user's own open folders are neither
+// shown nor overwritten, and come back when the filter is cleared.
+const treeFilter = { text: "", type: "" };
+const treeFilterActive = () => Boolean(treeFilter.text || treeFilter.type);
 
 function getTreeScrollContainer() {
   return document.querySelector(".left-scroll-section") || document.getElementById("tree");
@@ -96,6 +103,13 @@ function collectNodeIds(nodes, parentId) {
   return ids;
 }
 
+// Debugging hook: every click on a tree node (a folder or a file) calls this first, before the
+// node opens. Set a breakpoint here (DevTools → Sources → components/tree-nav.js) to trace a
+// click from the start; window.mdeTreeClickLog = true also logs each click to the console.
+function treeNodeClicked(kind, path, nodeId) {
+  if (window.mdeTreeClickLog) console.log("[tree] click", kind, path, nodeId ?? "");
+}
+
 async function loadTree() {
   const root = document.getElementById("tree");
   // The "Loading…" placeholder is not a tree: a second load arriving while the first is still
@@ -143,13 +157,11 @@ async function loadTree() {
   const kept = new Set([...expanded].filter((id) => allIds.has(id)));
   if (kept.size !== expanded.size) saveExpandedSet(kept);
 
-  if (root) root.innerHTML = "";
-  for (const item of tree) root && root.appendChild(renderTreeNode(item, ""));
-  applyNavSelection();
-  updateTreeReviewIcons();
-  // Keep the selected file/plan visible after auto-refresh by expanding its
-  // ancestor folders in the rebuilt tree.
-  revealSelectedTreePath();
+  currentTreeTypes = (payload && payload.types) || [];
+  initTreeFilter();
+  renderTreeFilterTypes();
+  renderTreeRoot();
+  if (treeFilterActive()) return; // a filtered tree's scroll is not the user's
   pendingViewport = viewport;
   requestAnimationFrame(() => {
     if (pendingViewport !== viewport) return; // a later load restores its own
@@ -305,6 +317,175 @@ function firstFilePathFromTree(nodes) {
   return "";
 }
 
+// Renders currentTree into #tree: as it is, or, while the filter is active, only what matches.
+function renderTreeRoot() {
+  const root = document.getElementById("tree");
+  if (!root) return;
+  const filtering = treeFilterActive();
+  const nodes = filtering ? filterTreeNodes(currentTree) : currentTree;
+  root.innerHTML = "";
+  for (const item of nodes) root.appendChild(renderTreeNode(item, ""));
+  const count = document.getElementById("treeFilterCount");
+  if (count) {
+    const n = filtering ? countTreeFiles(nodes) : 0;
+    count.hidden = !filtering;
+    count.textContent = n ? `${n} match${n === 1 ? "" : "es"}` : "No matches";
+  }
+  applyNavSelection();
+  updateTreeReviewIcons();
+  // Keep the selected file/plan visible after auto-refresh by expanding its ancestor folders in
+  // the rebuilt tree (not while filtering: that would save the filter's open folders as the user's).
+  if (!filtering) revealSelectedTreePath();
+}
+
+function treeFileMatches(file) {
+  if (treeFilter.type && file.type !== treeFilter.type) return false;
+  if (!treeFilter.text) return true;
+  const q = treeFilter.text.toLowerCase();
+  return [file.title, file.label, file.path].some((v) => String(v || "").toLowerCase().includes(q));
+}
+
+// The matching files and the folders that lead to them. With no type chosen, a folder whose own
+// name matches keeps everything inside it.
+function filterTreeNodes(nodes) {
+  const out = [];
+  for (const node of nodes || []) {
+    const nameMatch = !treeFilter.type && treeFilter.text && String(node.label || node.name || "").toLowerCase().includes(treeFilter.text.toLowerCase());
+    if (nameMatch) { out.push(node); continue; }
+    const files = (node.files || []).filter(treeFileMatches);
+    const folders = filterTreeNodes(node.folders || []);
+    if (files.length || folders.length) out.push({ ...node, files, folders });
+  }
+  return out;
+}
+
+function countTreeFiles(nodes) {
+  return (nodes || []).reduce((n, node) => n + (node.files || []).length + countTreeFiles(node.folders), 0);
+}
+
+// The type list offers only the types present in this project, with their icons and counts. It is
+// a small list box rather than a <select>, so its icons sit in a fixed-width column like the tree's.
+function treeTypeRow(icon, label, count) {
+  const row = el("span", { class: "tree-type-row" });
+  const slot = el("span", { class: "tree-type-icon", text: icon || "" });
+  slot.setAttribute("aria-hidden", "true");
+  row.append(slot, el("span", { class: "tree-type-label", text: label }));
+  if (count != null) row.append(el("span", { class: "tree-type-count", text: String(count) }));
+  return row;
+}
+
+function renderTreeFilterTypes() {
+  const picker = document.getElementById("treeFilterType");
+  const button = document.getElementById("treeFilterTypeButton");
+  const list = document.getElementById("treeFilterTypeList");
+  if (!picker || !button || !list) return;
+  if (treeFilter.type && !currentTreeTypes.some((t) => t.type === treeFilter.type)) treeFilter.type = "";
+  const options = [{ type: "", label: "All types", icon: "", count: null },
+    ...currentTreeTypes.map((t) => ({ type: t.type, label: t.type.replace(/-/g, " "), icon: t.icon, count: t.count }))];
+  list.innerHTML = "";
+  for (const o of options) {
+    const item = el("li", { class: "tree-type-option", role: "option", tabindex: "-1", "data-type": o.type, "aria-selected": String(o.type === treeFilter.type) });
+    item.appendChild(treeTypeRow(o.icon, o.label, o.count));
+    list.appendChild(item);
+  }
+  const current = options.find((o) => o.type === treeFilter.type) || options[0];
+  button.innerHTML = "";
+  button.append(treeTypeRow(current.icon, current.label, current.count), el("span", { class: "tree-type-caret", text: "▾" }));
+  picker.hidden = !currentTreeTypes.length;
+}
+
+function closeTreeTypeList({ focusButton = false } = {}) {
+  const button = document.getElementById("treeFilterTypeButton");
+  const list = document.getElementById("treeFilterTypeList");
+  if (!list || list.hidden) return;
+  list.hidden = true;
+  button?.setAttribute("aria-expanded", "false");
+  if (focusButton) button?.focus();
+}
+
+function openTreeTypeList() {
+  const button = document.getElementById("treeFilterTypeButton");
+  const list = document.getElementById("treeFilterTypeList");
+  if (!list) return;
+  list.hidden = false;
+  button?.setAttribute("aria-expanded", "true");
+  (list.querySelector('[aria-selected="true"]') || list.firstElementChild)?.focus();
+}
+
+function chooseTreeType(type) {
+  setTreeFilter({ type });
+  renderTreeFilterTypes();
+  closeTreeTypeList({ focusButton: true });
+}
+
+function initTreeTypePicker() {
+  const button = document.getElementById("treeFilterTypeButton");
+  const list = document.getElementById("treeFilterTypeList");
+  if (!button || !list) return;
+  button.addEventListener("click", () => (list.hidden ? openTreeTypeList() : closeTreeTypeList()));
+  button.addEventListener("keydown", (e) => {
+    if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); openTreeTypeList(); }
+  });
+  list.addEventListener("click", (e) => {
+    const item = e.target.closest(".tree-type-option");
+    if (item) chooseTreeType(item.dataset.type);
+  });
+  list.addEventListener("keydown", (e) => {
+    const items = [...list.querySelectorAll(".tree-type-option")];
+    const at = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); items[Math.min(at + 1, items.length - 1)]?.focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); items[Math.max(at - 1, 0)]?.focus(); }
+    else if (e.key === "Home") { e.preventDefault(); items[0]?.focus(); }
+    else if (e.key === "End") { e.preventDefault(); items[items.length - 1]?.focus(); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (at >= 0) chooseTreeType(items[at].dataset.type); }
+    else if (e.key === "Escape" || e.key === "Tab") { if (e.key === "Escape") e.preventDefault(); closeTreeTypeList({ focusButton: e.key === "Escape" }); }
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#treeFilterType")) closeTreeTypeList();
+  });
+}
+
+function setTreeFilter(changes) {
+  Object.assign(treeFilter, changes);
+  const clear = document.getElementById("treeFilterClear");
+  if (clear) clear.hidden = !treeFilterActive();
+  renderTreeRoot();
+}
+
+let treeFilterTimer = null;
+function initTreeFilter() {
+  const input = document.getElementById("treeFilterText");
+  const clear = document.getElementById("treeFilterClear");
+  if (!input || input.dataset.bound) return;
+  input.dataset.bound = "1";
+  initTreeTypePicker();
+  const reset = () => { input.value = ""; setTreeFilter({ text: "", type: "" }); renderTreeFilterTypes(); };
+  input.addEventListener("input", () => {
+    clearTimeout(treeFilterTimer);
+    treeFilterTimer = setTimeout(() => setTreeFilter({ text: input.value.trim() }), 120);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { reset(); input.blur(); return; }
+    if (e.key === "Enter" || e.key === "ArrowDown") {
+      const first = document.querySelector("#tree a.file-link");
+      if (!first) return;
+      e.preventDefault();
+      first.focus();
+      if (e.key === "Enter") first.click();
+    }
+  });
+  clear?.addEventListener("click", () => { reset(); input.focus(); });
+  // "/" anywhere outside a text field jumps to the filter.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName || ""))) return;
+    e.preventDefault();
+    input.focus();
+    input.select();
+  });
+}
+
 function renderTreeNode(node, parentId) {
   const wrap = el("div", { "data-review-folder-row": "1" });
   if (node.leaf_file && (node.files || []).length === 1 && !(node.folders || []).length) {
@@ -316,7 +497,8 @@ function renderTreeNode(node, parentId) {
   }
 
   const nodeId = parentId ? `${parentId}/${node.name}` : node.name;
-  const isCollapsed = !loadExpandedSet().has(nodeId);
+  // While filtering, every folder shown is open; the user's own open folders are kept aside.
+  const isCollapsed = treeFilterActive() ? false : !loadExpandedSet().has(nodeId);
 
   // Prototype app folders: path === "plans/<plan>/prototypes/ui.<name>"
   const isProtoApp = node.path && node.path.includes("/prototypes/") && node.name.startsWith("ui.");
@@ -326,6 +508,13 @@ function renderTreeNode(node, parentId) {
   const chevron = el("span", { class: "chevron", text: isCollapsed ? "▸" : "▾" });
   const label = el("span", { class: "folder-label", text: node.label || node.name });
   header.appendChild(chevron);
+  // A typed folder (an ABE) shows its type's icon before its name.
+  if (node.icon) {
+    const icon = el("span", { class: "tree-type-icon", text: node.icon });
+    icon.setAttribute("aria-hidden", "true");
+    header.appendChild(icon);
+    header.title = `${node.label || node.name} (${node.type})`;
+  }
   header.appendChild(label);
   // Folder-level badge: aggregated bottom-up from descendant file/folder
   // badges in updateTreeReviewIcons (not a path-prefix match), because a
@@ -357,6 +546,12 @@ function renderTreeNode(node, parentId) {
   for (const folder of node.folders || []) children.appendChild(renderTreeNode(folder, nodeId));
 
   const toggleCollapse = () => {
+    if (treeFilterActive()) {
+      const open = children.style.display === "none";
+      children.style.display = open ? "" : "none";
+      chevron.textContent = open ? "▾" : "▸";
+      return;
+    }
     const set = loadExpandedSet();
     if (set.has(nodeId)) {
       set.delete(nodeId);
@@ -385,6 +580,7 @@ function renderTreeNode(node, parentId) {
   const readme = (node.files || []).find((f) => /(^|\/)readme\.md$/i.test(f.path || ""));
   const viewPath = (node.path ? currentTreeViews[stripLeadingDotSlash(node.path)] : undefined) || readme?.path;
   header.addEventListener("click", () => {
+    treeNodeClicked("folder", node.path, nodeId);
     toggleCollapse();
     if (viewPath) loadFile(viewPath);
   });
@@ -396,6 +592,16 @@ function renderTreeNode(node, parentId) {
   wrap.appendChild(header);
   wrap.appendChild(children);
   return wrap;
+}
+
+// A file's label, with the filter's text highlighted in it.
+function treeFileLabelNode(text) {
+  const span = el("span", { class: "file-link-label" });
+  const q = treeFilter.text.toLowerCase();
+  const at = q ? text.toLowerCase().indexOf(q) : -1;
+  if (at < 0) { span.textContent = text; return span; }
+  span.append(text.slice(0, at), el("mark", { class: "tree-filter-mark", text: text.slice(at, at + q.length) }), text.slice(at + q.length));
+  return span;
 }
 
 function renderFileLink(file) {
@@ -410,7 +616,14 @@ function renderFileLink(file) {
   } else {
     link.title = file.path;
   }
-  link.appendChild(el("span", { class: "file-link-label", text: treeFileLabel(file) }));
+  // Every file row has the icon slot, empty when the file is no concept, so names line up.
+  const icon = el("span", { class: "tree-type-icon", text: file.icon || "" });
+  icon.setAttribute("aria-hidden", "true");
+  link.appendChild(icon);
+  if (file.title) link.title = `${file.title} (${file.primary ? "Primary Entity" : file.type}) · ${file.path}`;
+  // An ABE's Primary Entity: listed first in its folder (by the server), and shown in bold.
+  if (file.primary) link.classList.add("file-link-primary");
+  link.appendChild(treeFileLabelNode(treeFileLabel(file)));
   const changedIcon = el("span", { class: "review-changed-icon", "data-changed-path": file.path, text: "●" });
   changedIcon.title = "Changed between the review's baseline and target commit";
   changedIcon.hidden = true;
@@ -431,6 +644,7 @@ function renderFileLink(file) {
   }
   link.addEventListener("click", (e) => {
     e.preventDefault();
+    treeNodeClicked("file", file.path);
     loadFile(file.path);
   });
   row.appendChild(link);

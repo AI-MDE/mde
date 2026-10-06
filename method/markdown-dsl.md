@@ -157,7 +157,7 @@ Tools may address a semantic part using:
 Examples:
 
 ```text
-specs/requirements/entities/employee.md#Attributes
+specs/requirements/capabilities/staffing/employee/employee.md#Attributes
 specs/requirements/use-cases/assign-employee-to-project.md#Flow
 specs/requirements/rules/allocation-cap.md#Standalone-Prototype
 ```

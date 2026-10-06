@@ -1274,6 +1274,8 @@ button,
 }
 
 .file-link-label {
+  flex: 1;
+  text-align: left;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5767,3 +5769,28 @@ body.assist-window .ai-assist-resizer { display: none; }
 .entity-data-view .entity-back-row { display: flex; align-items: center; justify-content: space-between; margin: 0; }
 .entity-edit-toggle { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-panel); color: inherit; cursor: pointer; }
 .entity-edit-toggle.active { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
+
+/* Tree filter (components/tree-nav.js): find a concept by name, optionally of one type; the tree
+   shows only the matches and the folders leading to them. */
+.tree-filter { display: flex; flex-direction: column; gap: 4px; margin: 0 8px 8px; }
+.tree-filter-row { display: flex; align-items: center; gap: 6px; }
+.tree-filter input[type="search"] { flex: 1; min-width: 0; padding: 4px 8px; font: inherit; font-size: 13px; color: var(--text); background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; }
+/* The type list: a button and a list box, so icons sit in the same fixed-width column as the tree's. */
+.tree-type-picker { position: relative; flex: 1; min-width: 0; }
+.tree-type-button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 6px; font: inherit; font-size: 12px; color: var(--text); background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; text-align: left; }
+.tree-type-caret { flex: none; color: var(--text-muted); }
+.tree-type-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 2px); max-height: 320px; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); font-size: 12px; }
+.tree-type-option { padding: 4px 6px; cursor: pointer; }
+.tree-type-option:hover, .tree-type-option:focus { background: var(--bg-hover); outline: none; }
+.tree-type-option[aria-selected="true"] { background: var(--bg-selected); font-weight: 600; }
+.tree-type-row { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.tree-type-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.tree-type-count { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.tree-filter-clear { border: 0; background: transparent; color: var(--text-muted); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.tree-filter-count { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.tree-filter-mark { background: var(--bg-selected); color: inherit; border-radius: 2px; padding: 0 1px; }
+/* A fixed-width slot on every file row (empty when the file is no concept), so names line up. */
+.tree-type-icon { flex: none; display: inline-block; width: 1.4em; text-align: center; font-size: 0.9em; }
+
+/* An ABE's Primary Entity in the tree: first in its folder, and bold. */
+.file-link-primary .file-link-label { font-weight: 600; }

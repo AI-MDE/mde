@@ -2,6 +2,50 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-05 — 0.3.55 — Annotations and bookmarks for the application's own users, each defined by an interface a package implements.
+
+- **Annotations for end users** ([Feature](features/web-ui/annotations.md), in the web-ui, api, and persistence Targets; the new `annotations` application aspect turns it on).
+  - Users note a part of a page or a record. A note is private or shared with everyone who may see its target, open or resolved, and found again by `id`, `data-testid`, then path. A note whose element is gone is shown as detached.
+  - It replaces the development-only reviewer annotations, which assumed a library MDE no longer ships and a Workbench embedding handshake.
+- **Bookmarks** ([Feature](features/web-ui/bookmarks.md)) realize the `bookmark` aspect: a ☆/★ toggle on the record's page and a **Bookmarks** list in the shell, both per user. A record that is gone or out of reach stays listed as unavailable, without revealing its label.
+- **An interface, so one package fits any application.** Both are meant to ship as a front-and-back package, and each Feature defines what joins them:
+  - the HTTP contract (`/api/annotations`, `/api/bookmarks`, with the shapes and refusals);
+  - the ports the application supplies to the back half: its current user, its `canView` authorization, a `label` for records, and its store with the package's migration;
+  - the front half's mount (`mountAnnotations`, `mountBookmarks`, `bookmarkToggle`).
+
+  An application uses MDE's package where one exists for its stack, and otherwise implements the same interface.
+- web-ui checks: annotations are no longer a development-flag tool.
+
+2026-10-05 — 0.3.54 — Starting the application again restarts it.
+
+- **`mde:start` restarts** ([start contract](features/server/app-start-contract.md), [script roles](features/server/app-runtime-scripts.md)). It first stops the application's own run, if one is still going, then starts afresh, so starting is always safe to repeat.
+  - It knows its own run by what it recorded when it started: each tier's process id, kept in the App area (for example `app/logs/run.json`), and checked to still be that process before stopping it.
+  - It stops each tier's whole process tree, and the database only when this application started it.
+  - A port held by anything else is reported (the port and the process holding it) and left alone; `mde:start` never kills a process it did not start.
+  - The Prototype's pages follow the same rule.
+- Why: a start left behind (an old development server) held the port, and the next start failed, or, before ports were strict, moved to another port.
+
+2026-10-05 — 0.3.53 — ABEs: entities grouped around a primary concept under their capability; relationships as a table; a conceptual data model, and one logical model per ABE.
+
+- **ABE** (Aggregate Business Entity), a new [concept](metamodel/requirements/abe.md):
+  - A cohesive set of entities around one primary business concept, in a folder under its home capability (`capabilities/<capability>/<abe>/`), named after its Primary Entity.
+  - The **Primary Entity** is the entity spec named after the folder, an ordinary `type: entity`. Its spec also carries the ABE's purpose, the rules that span its entities, and its `## Levels` (which supporting entities are `Standard` or `Enterprise`; the rest are `Simple`, matching the industry pattern variants).
+  - A new [Feature](features/business-requirements/abe.md), in the business-requirements and Prototype Targets, tells the agent to find a capability's ABEs first, give each one home, and specify only the entities at the Goal's level.
+  - Industry patterns map to ABEs, and their variants to the levels.
+- **Entities move into their ABE folders** ([Entity](metamodel/requirements/entity.md)). Applications created before ABEs keep `specs/requirements/entities/`; the runtime reads both. Entity names are unique across the application.
+- **Capabilities** ([Capability](metamodel/requirements/capability.md)): a capability folder holds `overview.md`, `use-cases/`, `business-rules/`, `events/`, and its ABE folders (every other folder). The overview lists `## ABEs` instead of `## Entities`. Business events about an ABE's entities live in its `events/`.
+- **Relationships as a table**: `Related | Role | Cardinality | Kind | Cascade | Description`.
+  - Cardinality is `1`, `0..1`, `0..*`, or `1..*`.
+  - Kind is `association`, `composition`, or `reference`; it also states the related records' lifecycle.
+  - Cascade is what an `update` or `delete` does: `cascade`, `restrict`, `detach`, or `none`.
+  - The bullet form is still read in older specs.
+- **Data model diagrams in two levels:**
+  - The new [Conceptual Data Model Diagram](metamodel/requirements/conceptual-data-model-diagram.md) (`erd.md`) shows the ABEs by capability, with links labeled by role and no cardinality.
+  - The [Logical Data Model Diagram](metamodel/requirements/logical-data-model-diagram.md) is now one per ABE (`erd-<abe>.md`). It shows the ABE's entities and attributes at the application's level and its Primary Entity, with neighbouring ABEs' entities as bare boxes. Composition is drawn as a solid line, reference as dashed.
+  - The diagrams Feature's update rules and checks follow. The physical model stays split by capability.
+- The Prototype's step 1 draws the conceptual model, then each ABE's logical model, at the Simple level; step 2's primary entities are the ABEs' Primary Entities.
+- Icons: the logical data model diagram's icon is now 🔗, no longer the 🧩 it shared with Capability.
+
 2026-10-04 — 0.3.52 — Use-case wizards: every role starts from what it wants to do.
 
 - **Use-case wizards.** A new [Feature](features/ui-design/use-case-wizards.md), in the ui-design, web-ui, and Prototype Targets. It applies to every application with a UI, not only prototypes.

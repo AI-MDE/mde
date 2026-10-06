@@ -21,7 +21,26 @@ export function applyFeatureContributions(entity, registry = featureRegistry) {
   return entity;
 }
 
-export async function loadEntities(directory) {
+// The names of the Markdown entities in these folders, under every form a link or type may use
+// (file base name, name, slug), so an entity in one folder resolves one in another: entities live
+// in their ABE folders, and a relationship may cross between ABEs.
+export function entityNamesIn(directories: string[]): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const directory of directories) {
+    if (!fs.existsSync(directory)) continue;
+    for (const file of fs.readdirSync(directory).filter(f => f.endsWith(".md") && f !== "README.md")) {
+      const text = fs.readFileSync(path.join(directory, file), "utf8");
+      if (!isEntityMarkdown(text)) continue;
+      const n = entityName(text, file);
+      names.set(path.basename(file, ".md").toLowerCase(), n); names.set(n.toLowerCase(), n); names.set(n.toLowerCase().replace(/[^a-z0-9]+/g, "-"), n);
+    }
+  }
+  return names;
+}
+
+// `knownNames`: the entity names of the other folders read with this one (entityNamesIn), so its
+// specs' links and reference types resolve across folders.
+export async function loadEntities(directory, knownNames?: Map<string, string>) {
   const entities = new Map() as EntityMap;
   entities.sourceFiles = new Map();
   entities.appClasses = new Map();
@@ -32,7 +51,7 @@ export async function loadEntities(directory) {
   const markdown = fs.readdirSync(directory).filter(f => f.endsWith(".md") && f !== "README.md")
     .map(f => ({ file: f, text: fs.readFileSync(path.join(directory, f), "utf8") }))
     .filter(({ text }) => isEntityMarkdown(text));
-  const names = new Map<string, string>();
+  const names = new Map<string, string>(knownNames ?? []);
   for (const { file, text } of markdown) { const n = entityName(text, file); names.set(path.basename(file, ".md").toLowerCase(), n); names.set(n.toLowerCase(), n); names.set(n.toLowerCase().replace(/[^a-z0-9]+/g, "-"), n); }
   const fromMarkdown = new Map<string, any>();
   for (const { file, text } of markdown) {

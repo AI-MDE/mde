@@ -10,9 +10,21 @@ title: Verification — persistence
      HERE and nowhere else. targets/app\persistence.md holds the
      generation behavior; targets/audit/persistence.md holds the audit concerns. -->
 
+### Annotations (notes on pages and records, for end users)  `[feature: annotations]`
+
+- When the application declares `annotations`: can a user annotate an element and a record, see the notes again after reloading, share one, and resolve it; does a note whose element is gone show as detached?
+- Does the API follow the interface, and does a user never receive a note on a page or record they cannot view?
+- Are notes stored in the application's own database through a migration, and do the ports come from the application's own sign-in and authorization?
+
 ### Audit history  `[feature: audit-history]`
 
 - For audited entities: are the audit fields and history present, set on the write path (marked), and not editable through the application?
+
+### Bookmarks (a user's quick access to records)  `[feature: bookmarks]`
+
+- Does every bookmarkable entity's record page have the toggle, and does the Bookmarks list show the user's own bookmarks by label, leading to each record?
+- Is a record the user can no longer see shown as unavailable, without revealing its label, and is the API refused for an entity without the `bookmark` aspect?
+- Are bookmarks stored per user in the application's database through a migration?
 
 ### Constraints and keys  `[feature: constraints-and-keys]`
 

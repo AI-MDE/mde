@@ -14,9 +14,17 @@ title: Verification — web-ui
 
 - Is every visible control wired: actionable, disabled with an explanation, or a clear placeholder?
 
-### Annotations (reviewer feedback on live pages)  `[feature: annotations]`
+### Annotations (notes on pages and records, for end users)  `[feature: annotations]`
 
-- Are annotations present only behind the development flag, with the bridge copied and loaded, the router on the real server, and an end-to-end test passing?
+- When the application declares `annotations`: can a user annotate an element and a record, see the notes again after reloading, share one, and resolve it; does a note whose element is gone show as detached?
+- Does the API follow the interface, and does a user never receive a note on a page or record they cannot view?
+- Are notes stored in the application's own database through a migration, and do the ports come from the application's own sign-in and authorization?
+
+### Bookmarks (a user's quick access to records)  `[feature: bookmarks]`
+
+- Does every bookmarkable entity's record page have the toggle, and does the Bookmarks list show the user's own bookmarks by label, leading to each record?
+- Is a record the user can no longer see shown as unavailable, without revealing its label, and is the API refused for an entity without the `bookmark` aspect?
+- Are bookmarks stored per user in the application's database through a migration?
 
 ### Configured data sources  `[feature: data-source-switch]`
 
@@ -103,4 +111,4 @@ title: Verification — web-ui
 
 - Are empty, loading, error, success, and access-denied states represented, styling composed from the design system and the stack's UI profile, and important elements given stable selectors?
 - Does each page link to the primary pages with real routing, does any rendered workflow match its stages, and does the shell show the acting user top right with sign out?
-- Are the role switcher, annotations, and guided workflows present when they apply and only behind the development flag? Is annotations' bridge copied and loaded, its router on the real server, and an end-to-end test passing? Do guided workflows follow the workflow's stages and route into the live pages?
+- Are the role switcher and guided workflows present when they apply and only behind the development flag? Do guided workflows follow the workflow's stages and route into the live pages?

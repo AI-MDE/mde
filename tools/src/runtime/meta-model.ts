@@ -4,7 +4,8 @@
 // everything from every meta-model module," so this file also documents exactly what workbench
 // depends on from runtime's meta-model layer.
 export { loadArchitecture, loadRoles, validateArchitecture, loadAspectCatalog, aspectsFor, loadFeatureCatalog, featuresFor } from "./src/meta-model/knowledge.ts";
-export { loadEntities } from "./src/meta-model/entity.ts";
+export { loadEntities, entityNamesIn } from "./src/meta-model/entity.ts";
+export { deriveRelationships } from "./src/meta-model/entity-markdown.ts";
 export { loadUseCases } from "./src/meta-model/use-case.ts";
 export { loadCapabilities } from "./src/meta-model/capability.ts";
 export { loadNotes, saveNotes } from "./src/meta-model/notes.ts";

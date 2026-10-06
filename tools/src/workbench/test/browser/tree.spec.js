@@ -163,3 +163,64 @@ test.describe("tree", () => {
     await expect.poll(() => container.evaluate((el) => el.scrollTop)).toBeGreaterThan(60);
   });
 });
+
+// The tree filter: find a concept by name, optionally of one type (only the types present), with
+// the matches' folders open, an icon per concept type, and the user's own open folders untouched.
+test.describe("tree filter", () => {
+  let wb;
+  const concept = (type, title) => `---\ntype: ${type}\ntitle: ${title}\n---\n\n# ${title}\n`;
+  test.beforeEach(async () => {
+    wb = await bootCore({ withGit: false, files: {
+      "specs/requirements/entities/customer.md": concept("entity", "Customer"),
+      "specs/requirements/entities/service-request.md": concept("entity", "Service Request"),
+      "specs/requirements/roles/dispatcher.md": concept("role", "Dispatcher"),
+    } });
+  });
+  test.afterEach(async () => { await wb.close(); });
+
+  test("filters by name and by type, opens the matches' folders, and restores the user's folders when cleared", async ({ page }) => {
+    const errors = collectPageErrors(page);
+    await page.goto(wb.baseUrl);
+    await expect(folder(page, "Specs").locator(".chevron")).toHaveText("▸", { timeout: 10_000 });
+
+    // Only the types present are offered.
+    await page.locator("#treeFilterTypeButton").click();
+    const types = page.locator("#treeFilterTypeList .tree-type-option");
+    await expect(types).toHaveText([/All types/, /entity\s*2/, /role\s*1/]);
+    // The icon column has the same width with or without an icon ("All types" has none).
+    const widths = await types.locator(".tree-type-icon").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+    expect(new Set(widths).size).toBe(1);
+    await page.keyboard.press("Escape");
+
+    // By name: the match, with its folders open and its name highlighted; nothing else.
+    await page.locator("#treeFilterText").fill("request");
+    await expect(page.locator("#treeFilterCount")).toHaveText("1 match");
+    await expect(fileLink(page, "specs/requirements/entities/service-request.md")).toBeVisible();
+    await expect(fileLink(page, "specs/requirements/entities/customer.md")).toHaveCount(0);
+    await expect(page.locator("#tree mark.tree-filter-mark")).toHaveText("request");
+    await expect(fileLink(page, "specs/requirements/entities/service-request.md").locator(".tree-type-icon")).not.toHaveText("");
+
+    // By type alone: every entity.
+    await page.locator("#treeFilterText").fill("");
+    await page.locator("#treeFilterTypeButton").click();
+    await page.locator('#treeFilterTypeList .tree-type-option[data-type="entity"]').click();
+    await expect(page.locator("#treeFilterTypeButton")).toContainText("entity");
+    await expect(page.locator("#treeFilterCount")).toHaveText("2 matches");
+    await expect(fileLink(page, "specs/requirements/roles/dispatcher.md")).toHaveCount(0);
+
+    // Esc clears it: the tree is as the user left it (Specs closed), and stays that way on reload.
+    await page.locator("#treeFilterText").press("Escape");
+    await expect(page.locator("#treeFilterCount")).toBeHidden();
+    await expect(folder(page, "Specs").locator(".chevron")).toHaveText("▸");
+    await page.reload();
+    await expect(folder(page, "Specs").locator(".chevron")).toHaveText("▸", { timeout: 10_000 });
+    expect(errors, `console/page errors:\n${errors.join("\n")}`).toEqual([]);
+  });
+
+  test("/ focuses the filter from anywhere outside a text field", async ({ page }) => {
+    await page.goto(wb.baseUrl);
+    await expect(folder(page, "Specs")).toBeVisible({ timeout: 10_000 });
+    await page.locator("body").press("/");
+    await expect(page.locator("#treeFilterText")).toBeFocused();
+  });
+});

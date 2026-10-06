@@ -10,6 +10,13 @@ title: Verification — prototype
      HERE and nowhere else. targets/app\prototype.md holds the
      generation behavior; targets/audit/prototype.md holds the audit concerns. -->
 
+### ABEs  `[feature: business-requirements-abe]`
+
+- Is every entity in an ABE folder under its home capability, with exactly one Primary Entity per ABE (the spec named after the folder), and entity names unique across the application?
+- Does each Primary Entity's spec state the ABE's purpose, its cross-entity rules, and (when it has more detail than one level) its `## Levels`, and are only the entities at the application's level specified?
+- Does every entity list its relationships as the table, each row with Role, Cardinality, Kind, and Cascade?
+- Does each capability's overview list the ABEs it uses, its own first?
+
 ### Industry patterns  `[feature: industry-patterns]`
 
 - Was the catalog consulted for the domain, and is the pattern and variant used (or that none matched, or that it could not be reached) recorded in the Domain's `## Industry patterns`?
@@ -18,7 +25,7 @@ title: Verification — prototype
 
 ### Prototype in four visuals  `[feature: prototype]`
 
-- Were the use-case and logical data model diagrams rendered from the current requirements, shown, and confirmed before data was written?
+- Were the use-case diagram, the conceptual data model, and each ABE's logical data model rendered from the current requirements, shown, and confirmed before data was written?
 - Does each primary entity have a data profile and connected, fictional sample data in the runtime's JSON data, browsable from its list to a record and its related records?
 - Does the navigation diagram cover the page set, with an entry for each role?
 - For role-based behavior: is each entity's Authorization written as the operation-by-role table (prose authorization is not enforced)?

@@ -10,9 +10,21 @@ title: Verification — api
      HERE and nowhere else. targets/app\api.md holds the
      generation behavior; targets/audit/api.md holds the audit concerns. -->
 
+### Annotations (notes on pages and records, for end users)  `[feature: annotations]`
+
+- When the application declares `annotations`: can a user annotate an element and a record, see the notes again after reloading, share one, and resolve it; does a note whose element is gone show as detached?
+- Does the API follow the interface, and does a user never receive a note on a page or record they cannot view?
+- Are notes stored in the application's own database through a migration, and do the ports come from the application's own sign-in and authorization?
+
 ### API checks across Features  `[feature: api-checks]`
 
 - Is every endpoint live (persists, with a data-store path in the log) and every business rule enforced (violation rejected and not persisted)?
+
+### Bookmarks (a user's quick access to records)  `[feature: bookmarks]`
+
+- Does every bookmarkable entity's record page have the toggle, and does the Bookmarks list show the user's own bookmarks by label, leading to each record?
+- Is a record the user can no longer see shown as unavailable, without revealing its label, and is the API refused for an entity without the `bookmark` aspect?
+- Are bookmarks stored per user in the application's database through a migration?
 
 ### Business-rule responses  `[feature: business-rule-responses]`
 

@@ -12,7 +12,7 @@ Use this Strategy when the current Goal is to discover, demonstrate, or refine a
 
 By default a prototype runs on the MDE runtime, in the Workbench, against JSON data, with no backend code and no SQL. It follows the [Prototype](../targets/app/prototype.md) Target, which this Strategy always applies, in four steps, each shown to the user and corrected before the next. The steps are this Strategy's stages: Status names the step the work is in, and moving on from one is the user's approval, as for any stage:
 
-1. **Use cases and the logical data model**, as diagrams.
+1. **Use cases and the data model**, as diagrams: the ABEs and how they relate, then each ABE's entities.
 2. **The data, with navigation**: the primary entities, each with a data profile and connected sample data the user browses, from a list to a record to its related records.
 3. **The site navigation**: the page set and the navigation diagram.
 4. **The web pages**, optional: a frontend the AI generates from the agreed page set, in the chosen stack's frontend technology (for example a React app), calling the runtime's API against the same data.

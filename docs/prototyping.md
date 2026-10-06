@@ -67,7 +67,7 @@ By default a prototype runs on the MDE runtime, in the Workbench, against JSON d
 
 The [Prototype Strategy](../method/strategy/prototype.md) works in four steps, each shown to the user and corrected before the next:
 
-1. use cases and the logical data model, as diagrams: each its own page in `specs/requirements/diagrams/`, the data model with each entity's attributes, split by capability when it grows large;
+1. use cases and the data model, as diagrams, each its own page in `specs/requirements/diagrams/`: the conceptual data model (the ABEs, grouped by capability, and how they relate), then each ABE's logical data model (its entities with their attributes);
 2. the data, with navigation: the primary entities, each with a data profile and connected sample data;
 3. the site navigation: the page set and the navigation diagram;
 4. optionally, the web pages: a frontend the AI generates in the chosen stack's frontend technology, calling the runtime's API against the same data.

@@ -177,7 +177,14 @@
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "when the application is organized by capability"
+        "when": "always: every ABE lives under one"
+      },
+      {
+        "output": "ABE (a folder, with its Primary Entity)",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
       },
       {
         "output": "Entity",
@@ -229,7 +236,14 @@
         "when": "always"
       },
       {
-        "output": "Use-case diagram, logical data model diagram",
+        "output": "Use-case diagram, conceptual data model diagram",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "always"
+      },
+      {
+        "output": "Logical data model diagram",
         "resolves": null,
         "path": "",
         "perEach": "",
@@ -546,7 +560,7 @@
     "inputs": [],
     "outputs": [
       {
-        "output": "Use-case and logical data model diagrams",
+        "output": "Use-case and data model diagrams",
         "resolves": null,
         "path": "",
         "perEach": "",

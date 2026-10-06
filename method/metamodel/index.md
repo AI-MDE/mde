@@ -18,6 +18,7 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 - [📋 Requirements](requirements/README.md) — Requirements describe what the application means, needs, allows, constrains, and expects.
 - [🌐 Domain](requirements/domain.md) — The overall business domain, purpose, boundaries, and capability decomposition served by an application.
 - [🧩 Capability](requirements/capability.md) — A meaningful business ability or area of responsibility supported by the application.
+- [🧱 ABE](requirements/abe.md) — An Aggregate Business Entity, a cohesive set of entities around one primary business concept, under its capability.
 - [📦 Entity](requirements/entity.md) — A durable business concept with identity, information, behavior, relationships, or lifecycle.
 - [🎯 Use Case](requirements/use-case.md) — A behavioral specification describing how an actor or external trigger achieves a meaningful goal.
 - [🔁 Workflow](requirements/workflow.md) — A durable end-to-end business process spanning multiple interactions, actors, or states.
@@ -27,7 +28,8 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 - [📖 Glossary](requirements/glossary.md) — The authoritative, plain-language definitions of the application's business terms.
 - [🎯 Use-Case Diagram](requirements/use-case-diagram.md) — The actors of the application and the use cases each performs.
 - [🪜 Use-Case Behavior Diagram](requirements/use-case-behavior-diagram.md) — What happens inside one use case — its steps, branches, and outcomes.
-- [🧩 Logical Data Model Diagram](requirements/logical-data-model-diagram.md) — Business entities and their relationships, independent of storage technology.
+- [🧭 Conceptual Data Model Diagram](requirements/conceptual-data-model-diagram.md) — The application's ABEs, grouped by capability, and how they relate.
+- [🔗 Logical Data Model Diagram](requirements/logical-data-model-diagram.md) — The entities of one ABE, their business attributes, and their relationships, independent of storage technology.
 - [🔀 State-Transition Diagram](requirements/state-transition-diagram.md) — The lifecycle states of an entity or workflow, with the events or operations and guards that move it between them.
 
 ## [Architecture](architecture/README.md)

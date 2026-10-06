@@ -2,6 +2,45 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-05 — 0.3.79 — The tree shows ABEs: their icon, and the Primary Entity first.
+
+- In the tree, a folder directly inside a capability folder (other than `use-cases/`, `business-rules/`, `events/`) is an ABE and shows the 🧱 icon. Its Primary Entity, the entity spec named after the folder, is listed first and in bold, and its tooltip says "Primary Entity". `/api/tree` marks the folder `type: "abe"` and the file `primary: true`.
+
+2026-10-05 — 0.3.78 — The runtime reads entities in ABE folders, and Relationships tables; the Entity Data window shows ABEs.
+
+- **Entities in ABE folders.** The runtime reads entities from every ABE folder (`specs/requirements/capabilities/<capability>/<abe>/`) as well as `specs/requirements/entities/`, unless `workbench.json` configures the folder.
+  - Entity names resolve across folders, so a relationship may cross between ABEs.
+  - The relationships one entity implies on another are derived once all are loaded.
+- **Relationships tables** (Method 0.3.53) are read exactly. A `1` or `0..1` row becomes a reference (required for `1`). Each row's role, kind, and cascade are kept (`relationshipSpecs`) and carried onto the related entity's relationship. The cascade is recorded, not applied. Bullets are still read.
+- **`GET /capabilities`** gives each capability its `abes` (id, Primary Entity, entities, its `erd-<abe>.md`). A capability's entities are its ABEs' entities, then any its overview links under `## ABEs` or `## Entities`. The requirements folder is now explicit in the context rather than derived from the first entity folder.
+- **Entity Data window.** A capability with ABEs lists each ABE (🧱, linking its logical data model), with its Primary Entity first and in bold. The conceptual data model leads the list.
+- New tests: `src/runtime/test/entity-relationships-table.test.js`, plus ABE cases in `capability.test.js`.
+
+2026-10-05 — 0.3.77 — The tree filter's type list lines up its icons too.
+
+- The type list is now a small list box (a button and a list) instead of a `<select>`, whose plain-text options could not line up emoji. Each option has the tree's fixed-width icon slot (empty for "All types"), its name, and its count on the right. Keyboard: ↓/Enter/Space opens it, ↑/↓/Home/End move, Enter chooses, Esc closes. A click outside also closes it.
+
+2026-10-05 — 0.3.76 — Tree: icons in a fixed column, names aligned left.
+
+- Every file row has a fixed-width icon slot, empty when the file is not a concept, so names line up. Names are left-aligned. They had been pushed to the right by the row's `space-between` layout.
+
+2026-10-05 — 0.3.75 — The tree shows each concept's icon and can be filtered by name and type.
+
+- **Icons.** Each concept file in the tree shows its type's icon from the Meta-model (📦 entity, 🎯 use case, 👤 role, …). Hovering shows the concept's name and type.
+- **Tree filter**, above the tree: **Find by name…** and a **type** list.
+  - Names match the concept's title as well as the file name.
+  - The type list offers only the types present in the project, with their icons and counts.
+  - The tree keeps only the matches and the folders leading to them, all open, with the match highlighted and a count ("7 matches").
+  - Choosing a type alone lists every concept of that type in place. A folder whose name matches keeps its contents.
+  - Clearing the filter (Esc or ×) restores the user's own open folders and scroll, which the filter never saves over.
+  - `/` focuses it from anywhere; Enter opens the first match, and ↓ moves to it.
+- **`/api/tree`**: each concept file gains `type`, `title`, and `icon` (from the project index and the Meta-model's type icons), and the payload gains `types`, the types present with their counts and icons.
+- Browser tests: `tree.spec.js` gains "tree filter".
+
+2026-10-05 — 0.3.74 — A hook for tracing tree clicks.
+
+- **`treeNodeClicked(kind, path, nodeId)`** in `components/tree-nav.js` is called first on every click on a tree folder or file, before the node opens. Put a breakpoint there to trace a click from its start. `window.mdeTreeClickLog = true` logs each click to the console.
+
 2026-10-05 — 0.3.73 — The Workbench no longer shows entity data or runs use cases in place.
 
 - **Entity data only in its window.** The Workbench's in-place entity data view is gone. ⚡ **Live ↗** on an entity always opens the Entity Data window, and the button no longer toggles between Live and Definition.

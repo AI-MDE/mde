@@ -14,6 +14,7 @@ Each independently meaningful Requirements concept has its own meta-model page:
 - [Domain](domain.md)
 - [Diagram](../diagram.md)
 - [Capability](capability.md)
+- [ABE](abe.md)
 - [Entity](entity.md)
 - [Use Case](use-case.md)
 - [Workflow](workflow.md)

@@ -10,10 +10,14 @@ import { MemoryStore, PostgresStore } from "../../../runtime/repository.ts";
 // conflict, not something to guess at. Moved here from context.ts along with everything else
 // runtime-dependent.
 async function loadEntitiesAcrossSlices(directories: string[]) {
-  const { loadEntities } = await import("../../../runtime/meta-model.ts");
+  const { loadEntities, entityNamesIn, deriveRelationships } = await import("../../../runtime/meta-model.ts");
+  // Every folder's entity names are known to every folder (entities live in their ABE folders, and
+  // relationships cross between them); the relationships one entity implies on another are derived
+  // once all are loaded.
+  const names = entityNamesIn(directories);
   const merged = Object.assign(new Map<string, import("../../../runtime/model-types.ts").EntityDefinition>(), { sourceFiles: new Map<string, string>(), appClasses: new Map<string, unknown>() });
   for (const directory of directories) {
-    const loaded = await loadEntities(directory);
+    const loaded = await loadEntities(directory, names);
     for (const [name, entity] of loaded) {
       if (merged.has(name)) throw new Error(`Entity "${name}" is declared in more than one slice (also found under ${directory})`);
       merged.set(name, entity);
@@ -21,6 +25,7 @@ async function loadEntitiesAcrossSlices(directories: string[]) {
       if (loaded.appClasses.has(name)) merged.appClasses.set(name, loaded.appClasses.get(name));
     }
   }
+  deriveRelationships(merged);
   return merged;
 }
 async function loadUseCasesAcrossSlices(directories: string[]) {
@@ -99,8 +104,7 @@ export async function buildModelContext(core: CoreCtx) {
     function modelObject() { return Object.fromEntries(entities); }
     // Read on each call: capability overviews and data model pages are edited while the Workbench runs.
     function capabilities() {
-      const requirementsDir = core.knowledgeDirs[0] ? path.dirname(core.knowledgeDirs[0]) : null;
-      return requirementsDir ? loadCapabilities(requirementsDir, entities.sourceFiles, core.appConfigDir) : [];
+      return core.requirementsDir ? loadCapabilities(core.requirementsDir, entities.sourceFiles, core.appConfigDir) : [];
     }
 
     const entityDesign = new EntityDesignService({ entities, useCases, architecture: () => architecture, roles: () => roles, entityFeatures });

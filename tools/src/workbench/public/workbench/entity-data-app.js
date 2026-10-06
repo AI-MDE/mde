@@ -66,23 +66,43 @@ async function showDiagram(diagram, group) {
   }
 }
 
-function entityLink(name) {
-  return `<li><a href="#" data-entity="${escapeHtml(name)}">${escapeHtml(model[name]?.label || name)}</a></li>`;
+function entityLink(name, primary = false) {
+  return `<li><a href="#" data-entity="${escapeHtml(name)}"${primary ? ' class="entity-data-primary" title="Primary Entity"' : ""}>${escapeHtml(model[name]?.label || name)}</a></li>`;
 }
 
 // Entities grouped by the capabilities that name them (an entity may be in several); any entity
 // no capability names is listed under Other. With no capabilities, one plain list.
+function diagramLink(path, group, label) {
+  return `<li><a href="#" class="entity-data-diagram" data-diagram="${escapeHtml(path)}" data-group="${escapeHtml(group)}">${escapeHtml(label)}</a></li>`;
+}
+
+// Entities grouped by capability. A capability with ABEs lists each ABE under its name, linking its
+// own logical data model, its Primary Entity first (in bold), and the conceptual data model (the
+// ABEs and how they relate) leads the list. A capability without ABEs (an application from before
+// them) lists its entities, led by its data model. Entities no capability names are under Other.
 function renderList(capabilities) {
   const named = new Set(capabilities.flatMap((c) => c.entities));
   const others = Object.keys(model).filter((n) => !named.has(n)).sort((a, b) => a.localeCompare(b));
-  const groups = capabilities.filter((c) => c.entities.length || c.dataModel).map((c) => `
+  const withAbes = capabilities.some((c) => c.abes?.length);
+  // The conceptual model is erd.md: a capability without its own erd-<capability>.md points at it.
+  const conceptual = withAbes ? capabilities.map((c) => c.dataModel).find((p) => p && /\/erd\.md$/.test(p)) : null;
+  const head = conceptual ? `<ul>${diagramLink(conceptual, "conceptual", "◇ Conceptual data model")}</ul>` : "";
+  const groups = capabilities.filter((c) => c.entities.length || c.dataModel).map((c) => {
+    const abes = c.abes || [];
+    const inAbes = new Set(abes.flatMap((a) => a.entities));
+    const body = abes.length
+      ? abes.map((a) => `
+        <li class="entity-data-abe">
+          ${a.dataModel ? `<a href="#" class="entity-data-diagram entity-data-abe-name" data-diagram="${escapeHtml(a.dataModel)}" data-group="${escapeHtml(a.id)}" title="${escapeHtml(a.id)}: its logical data model">🧱 ${escapeHtml(a.primary || a.id)}</a>` : `<span class="entity-data-abe-name">🧱 ${escapeHtml(a.primary || a.id)}</span>`}
+          <ul>${a.entities.map((n) => entityLink(n, n === a.primary)).join("")}</ul>
+        </li>`).join("") + c.entities.filter((n) => !inAbes.has(n)).map((n) => entityLink(n)).join("")
+      : (c.dataModel ? diagramLink(c.dataModel, c.id, "◇ Logical data model") : "") + c.entities.map((n) => entityLink(n)).join("");
+    return `
     <div class="entity-data-group" title="${escapeHtml(c.description)}">${escapeHtml(c.title)}</div>
-    <ul>
-      ${c.dataModel ? `<li><a href="#" class="entity-data-diagram" data-diagram="${escapeHtml(c.dataModel)}" data-group="${escapeHtml(c.id)}">◇ Logical data model</a></li>` : ""}
-      ${c.entities.map(entityLink).join("")}
-    </ul>`).join("");
-  const rest = others.length ? `${capabilities.length ? `<div class="entity-data-group">Other</div>` : `<div class="entity-data-group">Entities</div>`}<ul>${others.map(entityLink).join("")}</ul>` : "";
-  list.innerHTML = groups + rest;
+    <ul>${body}</ul>`;
+  }).join("");
+  const rest = others.length ? `${capabilities.length ? `<div class="entity-data-group">Other</div>` : `<div class="entity-data-group">Entities</div>`}<ul>${others.map((n) => entityLink(n)).join("")}</ul>` : "";
+  list.innerHTML = head + groups + rest;
 }
 
 function showUser() {

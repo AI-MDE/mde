@@ -4,6 +4,7 @@ import { packageRoot, knowledgeRoot, repositoryRoot, workbenchRoot } from '../..
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { abeFolders } from "../../../runtime/src/meta-model/capability.ts";
 
 export type WorkbenchMode = "knowledge" | "execution";
 export interface CliArgs { app?: string; project?: string; port?: string; host?: string; mode?: WorkbenchMode; [key: string]: unknown; }
@@ -194,7 +195,14 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   };
 
   const resolveAppPath = (value: string | undefined) => (value ? path.resolve(appConfigDir, value) : undefined) as string;
-  const knowledgeDirs = resolveSliceDirs(resolveAppPath, specs.entities);
+  const requirementsDir = resolveAppPath(area(manifest.specs, "requirements"));
+  // Entities live in their ABE's folder under its capability
+  // (specs/requirements/capabilities/<capability>/<abe>/), or, in applications from before ABEs, in
+  // specs/requirements/entities/: both are read (unless workbench.json configures the folder).
+  const knowledgeDirs = configured.Application?.specs?.entities ? resolveSliceDirs(resolveAppPath, specs.entities) : [...new Set([
+    ...resolveSliceDirs(resolveAppPath, specs.entities),
+    ...abeFolders(requirementsDir).map((a) => a.dir),
+  ])];
   // Use cases live in specs/requirements/use-cases/, or under their capability
   // (specs/requirements/capabilities/<capability>/use-cases/) when the application is organized by
   // capability: the Method's Use Case location allows both, so both are read (unless configured).
@@ -284,7 +292,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
     // Kept on core ctx for the runtime plugin's own build() to consume (resolving its own
     // entities/use-cases/pages slice dirs, feature catalog, persistence, seed) without core
     // needing to know what any of it means.
-    knowledgeDirs, useCaseDirs, pageDirs, featureCatalogFile,
+    knowledgeDirs, useCaseDirs, pageDirs, featureCatalogFile, requirementsDir,
   };
 }
 

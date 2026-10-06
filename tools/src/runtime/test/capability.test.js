@@ -39,3 +39,24 @@ test("entityDescription: the frontmatter description, else the first paragraph o
   assert.equal(entityDescription("---\ntype: entity\n---\n\n# Customer\n\n## Purpose\n\nA business whose [equipment](equipment.md)\nis **serviced**.\n\nMore detail.\n\n## Attributes\n"), "A business whose equipment is serviced.");
   assert.equal(entityDescription("---\ntype: entity\n---\n\n# Customer\n\n## Attributes\n"), "");
 });
+
+// ABEs: every folder in a capability but use-cases/, business-rules/, and events/ is an ABE,
+// named after its Primary Entity; the capability's entities are its ABEs', Primary Entity first.
+test("loadCapabilities: ABE folders give a capability its entities, each ABE with its Primary Entity", async () => {
+  const { abeFolders } = await import("../src/meta-model/capability.ts");
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), "mde-abes-"));
+  const req = path.join(project, "specs", "requirements");
+  write(req, "capabilities/scheduling/overview.md", "---\ntype: capability\ntitle: Scheduling\n---\n");
+  write(req, "capabilities/scheduling/use-cases/assign.md", "---\ntype: use-case\ntitle: Assign\n---\n");
+  write(req, "capabilities/scheduling/events/x.md", "---\ntype: business-event\n---\n");
+  const resource = write(req, "capabilities/scheduling/resource/resource.md", "---\ntype: entity\ntitle: Resource\n---\n");
+  const availability = write(req, "capabilities/scheduling/resource/availability.md", "---\ntype: entity\ntitle: Availability\n---\n");
+  const qualification = write(req, "capabilities/scheduling/resource/qualification.md", "---\ntype: entity\ntitle: Qualification\n---\n");
+  write(req, "diagrams/erd-resource.md", "# Resource\n");
+
+  assert.deepEqual(abeFolders(req).map((a) => [a.capability, a.abe]), [["scheduling", "resource"]], "use-cases/ and events/ are not ABEs");
+  const files = new Map([["Resource", resource], ["Availability", availability], ["Qualification", qualification]]);
+  const [cap] = loadCapabilities(req, files, project);
+  assert.deepEqual(cap.abes, [{ id: "resource", primary: "Resource", entities: ["Resource", "Availability", "Qualification"], dataModel: "specs/requirements/diagrams/erd-resource.md" }]);
+  assert.deepEqual(cap.entities, ["Resource", "Availability", "Qualification"]);
+});

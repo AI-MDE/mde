@@ -27,7 +27,7 @@ The application declares its operations as scripts named by role, which callers,
 | `mde:install` | install every dependency | exit 0 |
 | `mde:build` | typecheck and build every tier | exit 0 |
 | `mde:test` | run the full test suite (starts nothing; the application is already running if tests need it) | exit 0 |
-| `mde:start` | start every tier on its configured ports | the application answers its health check |
+| `mde:start` | stop the application's own previous run, if any, then start every tier on its configured ports | the application answers its health check |
 | `mde:health` | check that the running application identifies itself and its dependencies | reports healthy |
 
 - A stack without npm declares equivalent commands with the same roles. Declare only roles that really work: a script that does nothing and exits 0 is a defect, and an unsupported operation is visible, not a successful no-op.

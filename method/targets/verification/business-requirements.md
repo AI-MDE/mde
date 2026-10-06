@@ -10,6 +10,13 @@ title: Verification — business-requirements
      HERE and nowhere else. targets/requirements\business-requirements.md holds the
      generation behavior; targets/audit/business-requirements.md holds the audit concerns. -->
 
+### ABEs  `[feature: business-requirements-abe]`
+
+- Is every entity in an ABE folder under its home capability, with exactly one Primary Entity per ABE (the spec named after the folder), and entity names unique across the application?
+- Does each Primary Entity's spec state the ABE's purpose, its cross-entity rules, and (when it has more detail than one level) its `## Levels`, and are only the entities at the application's level specified?
+- Does every entity list its relationships as the table, each row with Role, Cardinality, Kind, and Cascade?
+- Does each capability's overview list the ABEs it uses, its own first?
+
 ### Aspects  `[feature: business-requirements-aspects]`
 
 - **Aspects:** Was every in-scope concept considered against the catalog entries that apply to it? Does each declared aspect name a catalog entry valid for that kind of object, with its options chosen? Is each declaration grounded in a business need, and is each unclear need an open question with a default?
@@ -28,7 +35,7 @@ title: Verification — business-requirements
 
 ### Diagrams  `[feature: business-requirements-diagrams]`
 
-- **Diagrams:** Does every element in a diagram exist as a concept, and does every concept in scope appear? Is each diagram its own page, typed with its kind, and readable (split by capability when it is not)? Is each SVG rendered from its current DOT source (`mde render-diagrams --check`)?
+- **Diagrams:** Does every element in a diagram exist as a concept, and does every concept in scope appear? Does every ABE have its logical data model, and does every line between ABEs in the conceptual data model correspond to an entity relationship that crosses them? Is each diagram its own page, typed with its kind, and readable (split by capability when it is not)? Is each SVG rendered from its current DOT source (`mde render-diagrams --check`)?
 
 ### Domain  `[feature: business-requirements-domain]`
 

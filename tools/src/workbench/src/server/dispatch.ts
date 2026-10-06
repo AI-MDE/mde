@@ -17,6 +17,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Ctx } from "./context.ts";
 import { CORE_CONTRACT, pick } from "./contracts.ts";
 import { AIService } from "../services/AIService.ts";
+import { readTypeMetadata } from "../services/TypeMetadata.ts";
 import { ReviewsService } from "../services/ReviewsService.ts";
 import { VcsService } from "../services/VcsService.ts";
 import { PageAnnotationsService } from "../services/PageAnnotationsService.ts";
@@ -61,6 +62,8 @@ export function createDesignRoutes(ctx: Ctx) {
     get entities() { return sourceEntries("entity"); }, get useCases() { return sourceEntries("use-case"); },
     get pages() { return { pages: [...sourceEntries("page").values()].map(entry => ({ id: entry.id || entry.name, title: entry.name })) }; },
     get roles() { const entries = sourceEntries("role"); return entries.size ? { actors: [...entries.keys()], sourceFiles: entries.sourceFiles } : undefined; },
+    concepts: () => new Map([...conceptScanner.scan().values()].flat().map((entry) => [entry.path, { type: entry.type, name: entry.name }])),
+    typeIcons: () => new Map([...readTypeMetadata()].filter(([, meta]) => meta.icon).map(([type, meta]) => [type, meta.icon])),
   });
   const conceptService = new ConceptService(conceptScanner);
   const liveReload = new LiveReloadService();

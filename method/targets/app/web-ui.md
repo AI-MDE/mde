@@ -38,11 +38,19 @@ It governs: The built pages, the application shell (header, navigation, login), 
 
 - Every visible control does something: actionable, disabled with an explanation, or replaced by a clear placeholder message. Filters and search visibly update the data; tabs, dialogs, confirmations, toasts, and inline validation respond; rule-bearing UI shows its warnings and errors.
 
-### Annotations (reviewer feedback on live pages)  `[feature: annotations]`
+### Annotations (notes on pages and records, for end users)  `[feature: annotations]`
 
-Built whenever there is a user interface (no one has to ask for a "prototype"), and mounted only behind a development flag in configuration (for example `MDE_DEV_TOOLS`), absent from a production build. None of them is authentication or access control.
+- **Annotate mode.** An **Annotate** control in the shell turns the mode on: the user clicks an element on the page, writes a note, and saves it. Off, the page behaves normally. While a record's page is open, a note can be attached to the record itself instead of an element.
+- **Where notes show.** Each note on the current page is a marker on its element; a record's notes are listed on its page. A count in the shell opens the list of the notes the user can see, each leading to its page and element.
+- **Finding the element again.** A note records its element by `id`, then `data-testid`, then a DOM path, and is found again in that order ([stable selectors](../../features/web-ui/stable-selectors.md)). A note whose element no longer exists is listed as **detached**, never lost or silently dropped.
+- **Visibility.** A note is **private** (its author only) or **shared** (everyone who may see its page or record). Private is the default.
+- **Status and ownership.** A note is **open** or **resolved**; whoever can see a shared note can resolve or reopen it. Only its author edits or deletes it.
 
-- **Annotations**: reviewers attach notes to live page elements, persisted and shown again on reload. The mechanism is domain-agnostic, so it ships as a library copied into the application once (never regenerated per project): its bridge script is copied to the served web public folder and loaded by the shell, and its router is mounted on the real application server, called at a relative `/api/annotations`, never through a substitute data source, and stored in one file. Notes find their element by `id`, then `data-testid`, then DOM path, which is why stable selectors matter. An end-to-end test proves it: the embedded application completes the Workbench handshake (`mde-wb-hello`, then `mde-app-ready`), enters annotate mode, clicks an element, and a note is posted and found again on reload. Without the bridge, the router, or a passing test, annotations are not delivered.
+### Bookmarks (a user's quick access to records)  `[feature: bookmarks]`
+
+- **On the record.** The page of a record of a bookmarkable entity has a ☆ / ★ toggle by its title: ☆ adds it to the user's bookmarks, ★ removes it. Its state is the user's own.
+- **My bookmarks.** The shell has a **Bookmarks** entry listing the user's bookmarks, newest first, each by its record's display label and entity, leading to the record's page. It can be filtered by entity.
+- **A record that is gone or out of reach** stays in the list, marked as no longer available, until the user removes it; it is never silently dropped, and its label is not revealed to a user who can no longer see it.
 
 ### Configured data sources  `[feature: data-source-switch]`
 

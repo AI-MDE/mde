@@ -57,7 +57,7 @@
       "appliesTo": [
         "entity"
       ],
-      "description": "Allow a user to bookmark an entity instance for quick access."
+      "description": "Allow a user to bookmark an entity instance for quick access: a toggle on the record's page and a list of the user's bookmarks."
     },
     {
       "name": "saveForLater",
@@ -125,6 +125,21 @@
         "entity"
       ],
       "description": "Attach user discussion to an entity instance."
+    },
+    {
+      "name": "annotations",
+      "label": "Annotations",
+      "appliesTo": [
+        "application"
+      ],
+      "description": "Users leave notes on a part of a page or on a record, private or shared with those who can see it, shown again where they were left, and resolved when done.",
+      "options": {
+        "sharing": {
+          "type": "boolean",
+          "default": true,
+          "description": "Users may share a note with everyone who can see its page or record; false keeps every note private to its author."
+        }
+      }
     },
     {
       "name": "mention",
