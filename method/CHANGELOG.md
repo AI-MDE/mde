@@ -2,6 +2,10 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-05 — 0.3.56 — The Entity concept's example Relationships table is shown as an example.
+
+- The example table in [Entity](metamodel/requirements/entity.md) is now a code block. Its links (`../customer/customer.md`) are illustrations, and as live links they pointed at files that do not exist, which the Method's link check reported.
+
 2026-10-05 — 0.3.55 — Annotations and bookmarks for the application's own users, each defined by an interface a package implements.
 
 - **Annotations for end users** ([Feature](features/web-ui/annotations.md), in the web-ui, api, and persistence Targets; the new `annotations` application aspect turns it on).

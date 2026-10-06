@@ -255,7 +255,9 @@ function pathMatchesNavTarget(current, target) {
   return currentPathNorm === targetPathNorm || currentPathNorm.startsWith(`${targetPathNorm}/`);
 }
 
-function applyNavSelection() {
+// `reveal: false` marks the selection without opening its folders: the tree filter's own renders,
+// which must neither show nor save folders the user did not open.
+function applyNavSelection({ reveal = true } = {}) {
   const current = normalizeNavPath(getCurrentPath());
 
   document.querySelectorAll(".file-link.selected, .folder-toggle.selected, .nav-shortcut.selected").forEach((el) => {
@@ -299,6 +301,7 @@ function applyNavSelection() {
   // Whatever the user opened stays in sight: its folders open, wherever it was opened from (a deep
   // link, a link in a document, back/forward). Not the landing page, which opens by itself: on a
   // first visit every folder stays collapsed.
+  if (!reveal) return;
   if (revealSuppressed) revealSuppressed = false;
   else revealSelectedTreePath();
 }
@@ -318,7 +321,7 @@ function firstFilePathFromTree(nodes) {
 }
 
 // Renders currentTree into #tree: as it is, or, while the filter is active, only what matches.
-function renderTreeRoot() {
+function renderTreeRoot({ reveal = true } = {}) {
   const root = document.getElementById("tree");
   if (!root) return;
   const filtering = treeFilterActive();
@@ -331,11 +334,11 @@ function renderTreeRoot() {
     count.hidden = !filtering;
     count.textContent = n ? `${n} match${n === 1 ? "" : "es"}` : "No matches";
   }
-  applyNavSelection();
+  applyNavSelection({ reveal: !filtering && reveal });
   updateTreeReviewIcons();
   // Keep the selected file/plan visible after auto-refresh by expanding its ancestor folders in
   // the rebuilt tree (not while filtering: that would save the filter's open folders as the user's).
-  if (!filtering) revealSelectedTreePath();
+  if (!filtering && reveal) revealSelectedTreePath();
 }
 
 function treeFileMatches(file) {
@@ -449,7 +452,8 @@ function setTreeFilter(changes) {
   Object.assign(treeFilter, changes);
   const clear = document.getElementById("treeFilterClear");
   if (clear) clear.hidden = !treeFilterActive();
-  renderTreeRoot();
+  // Changing or clearing the filter shows the user's own folders as they were: nothing is revealed.
+  renderTreeRoot({ reveal: false });
 }
 
 let treeFilterTimer = null;

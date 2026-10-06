@@ -36,10 +36,12 @@ The MDE runtime runs an entity from this spec as written (so a prototype, and th
 - **Attributes**: a Type of `uuid`, `string`, `text`, `number`, `integer`, `decimal`, `boolean`, `date`, or `datetime`; `enum`, with its values listed in the Description (`Full-time, Part-time, Contractor`) or as `enum(A, B)`; or another entity's name, for a reference (also written `Client ref`). `id` (or the first `uuid` attribute) is the key.
 - **Relationships**: a table, one row per related entity:
 
+  ```markdown
   | Related | Role | Cardinality | Kind | Cascade | Description |
   |---|---|---|---|---|---|
   | [Customer](../customer/customer.md) | belongs to | 1 | reference | delete: restrict | The customer who owns the equipment. |
   | [Availability](availability.md) | has availability | 0..* | composition | delete: cascade | When the resource can be booked. |
+  ```
 
   - **Related** links the related entity's spec.
   - **Role** is the business meaning, read from this entity to the related one ("belongs to", "assigned to"); diagrams label the line with it.

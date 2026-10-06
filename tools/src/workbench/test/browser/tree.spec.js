@@ -186,7 +186,7 @@ test.describe("tree filter", () => {
     // Only the types present are offered.
     await page.locator("#treeFilterTypeButton").click();
     const types = page.locator("#treeFilterTypeList .tree-type-option");
-    await expect(types).toHaveText([/All types/, /entity\s*2/, /role\s*1/]);
+    await expect(types).toHaveText([/All types/, /entity\s*3/, /role\s*1/]); // the core project's widget.json is an entity too
     // The icon column has the same width with or without an icon ("All types" has none).
     const widths = await types.locator(".tree-type-icon").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
     expect(new Set(widths).size).toBe(1);
@@ -200,12 +200,12 @@ test.describe("tree filter", () => {
     await expect(page.locator("#tree mark.tree-filter-mark")).toHaveText("request");
     await expect(fileLink(page, "specs/requirements/entities/service-request.md").locator(".tree-type-icon")).not.toHaveText("");
 
-    // By type alone: every entity.
+    // By type alone: every entity (the two specs and the core project's widget.json).
     await page.locator("#treeFilterText").fill("");
     await page.locator("#treeFilterTypeButton").click();
     await page.locator('#treeFilterTypeList .tree-type-option[data-type="entity"]').click();
     await expect(page.locator("#treeFilterTypeButton")).toContainText("entity");
-    await expect(page.locator("#treeFilterCount")).toHaveText("2 matches");
+    await expect(page.locator("#treeFilterCount")).toHaveText("3 matches");
     await expect(fileLink(page, "specs/requirements/roles/dispatcher.md")).toHaveCount(0);
 
     // Esc clears it: the tree is as the user left it (Specs closed), and stays that way on reload.
@@ -222,5 +222,29 @@ test.describe("tree filter", () => {
     await expect(folder(page, "Specs")).toBeVisible({ timeout: 10_000 });
     await page.locator("body").press("/");
     await expect(page.locator("#treeFilterText")).toBeFocused();
+  });
+});
+
+// ABEs in the tree: an ABE folder shows the ABE icon, and its Primary Entity is listed first, bold.
+test.describe("tree ABEs", () => {
+  let wb;
+  test.beforeEach(async () => {
+    const { ABE_FILES } = await import("../support/abe-fixture.js");
+    wb = await bootCore({ withGit: false, files: ABE_FILES });
+  });
+  test.afterEach(async () => { await wb.close(); });
+
+  test("an ABE folder has its icon and lists its Primary Entity first, in bold", async ({ page }) => {
+    const errors = collectPageErrors(page);
+    await page.goto(wb.baseUrl);
+    for (const id of ["Specs", "Specs/requirements", "Specs/requirements/capabilities", "Specs/requirements/capabilities/scheduling", "Specs/requirements/capabilities/scheduling/resource"]) await open(page, id);
+    const abe = folder(page, "Specs/requirements/capabilities/scheduling/resource");
+    await expect(abe.locator(".tree-type-icon")).not.toHaveText("");
+    await expect(folder(page, "Specs/requirements/capabilities/scheduling/use-cases").locator(".tree-type-icon")).toHaveCount(0);
+    const files = children(page, "Specs/requirements/capabilities/scheduling/resource").locator(":scope > .file-row a.file-link");
+    await expect(files.first()).toHaveAttribute("data-path", "specs/requirements/capabilities/scheduling/resource/resource.md");
+    await expect(files.first()).toHaveClass(/file-link-primary/);
+    await expect(files.nth(1)).not.toHaveClass(/file-link-primary/);
+    expect(errors, `console/page errors:\n${errors.join("\n")}`).toEqual([]);
   });
 });

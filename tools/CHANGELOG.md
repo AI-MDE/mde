@@ -2,6 +2,15 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-05 — 0.3.80 — Clearing the tree filter restores the user's folders exactly; tests for ABEs, the Entity Data window, and the tree.
+
+- **Fix:** clearing the tree filter re-opened the folders of the selected file and saved them as the user's own. The filter's renders now mark the selection without revealing it.
+- **Tests:**
+  - `abe-runtime.test.js` (Node, through the server): entities read from ABE folders and from `requirements/entities/`; a relationship across ABEs; the Relationships table's role, kind, and cascade; descriptions; the seed loading across ABEs; `/capabilities` ABEs; the tree's ABE folder, Primary Entity first, and concept icons.
+  - `browser/entity-data.spec.js`: the window's capability and ABE groups with the Primary Entity first and bold; the description under the name; the record and its System details; the URL following the entity; the ABE and conceptual data models.
+  - `tree.spec.js`: the ABE folder icon and the bold Primary Entity first.
+  - All share the fixture `support/abe-fixture.js`.
+
 2026-10-05 — 0.3.79 — The tree shows ABEs: their icon, and the Primary Entity first.
 
 - In the tree, a folder directly inside a capability folder (other than `use-cases/`, `business-rules/`, `events/`) is an ABE and shows the 🧱 icon. Its Primary Entity, the entity spec named after the folder, is listed first and in bold, and its tooltip says "Primary Entity". `/api/tree` marks the folder `type: "abe"` and the file `primary: true`.
