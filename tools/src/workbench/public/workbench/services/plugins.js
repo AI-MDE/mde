@@ -52,6 +52,7 @@ export const COMPONENT_PLUGINS = [
     deps: () => undefined,
     apply(mod, shell) {
       shell.initThemeToggle = mod.initThemeToggle;
+      shell.applySessionTheme = mod.applySessionTheme;
     },
   },
   {
@@ -347,6 +348,7 @@ export const VIEW_PLUGINS = [
       shell.showReviewCreateForm = mod.showReviewCreateForm;
       shell.initReviewWidgets = mod.initReviewWidgets;
       shell.restoreActiveReviewFromStorage = mod.restoreActiveReviewFromStorage;
+      shell.applyReviewLink = mod.applyReviewLink;
       shell.reviewState = mod.reviewState;
     },
   },

@@ -182,6 +182,8 @@ export async function showReviewCreateForm(existing = null) {
   const submitBtn = document.getElementById("reviewCreateSubmit");
 
   if (titleField) titleField.value = existing?.title || "";
+  const purposeField = document.getElementById("reviewPurpose");
+  if (purposeField) purposeField.value = existing?.purpose || "";
   if (dialogTitle) dialogTitle.textContent = existing ? "Edit Review" : "Create a Review";
   if (submitBtn) submitBtn.textContent = existing ? "Save" : "Create";
   renderReviewScopeOptions(existing?.scope || []);
@@ -371,6 +373,7 @@ export function hideActiveReview() {
   reviewState.detailOpen = false;
   updateTreeReviewIcons();
   updatePageReviewNav();
+  renderReviewChrome();
 }
 
 function updateReviewProgress() {
@@ -404,6 +407,7 @@ export function loadPageReviewIntoForm() {
     loadPageReviewDiff();
   }
   updatePageReviewNav();
+  renderReviewChrome();
 }
 
 export const REVIEW_STATUSES = ["Not reviewed", "Looks correct", "Needs change", "Needs clarification", "Not applicable"];
@@ -417,9 +421,9 @@ export const REVIEW_STATUSES = ["Not reviewed", "Looks correct", "Needs change",
 function reviewPageOrder() {
   const pages = reviewState.activeReview?.pages || {};
   const onlyModified = document.getElementById("reviewOnlyModified")?.checked;
-  return Object.keys(pages)
-    .filter((path) => !onlyModified || pages[path]?.changed)
-    .sort((a, b) => a.localeCompare(b));
+  // The server's reading order: top down, domain to entities (ReviewsService readingOrder).
+  const order = Array.isArray(reviewState.activeReview?.order) ? reviewState.activeReview.order : Object.keys(pages).sort((a, b) => a.localeCompare(b));
+  return order.filter((path) => pages[path] && (!onlyModified || pages[path]?.changed));
 }
 
 export function updatePageReviewNav() {
@@ -518,52 +522,32 @@ function _insertInlineReviewDiff(sections) {
       <button type="button" id="docReviewDiffToggle" class="doc-review-diff-collapse-btn" title="Collapse/expand changes" aria-label="Collapse/expand changes">▾</button>
     </div>
     <div class="doc-review-diff-banner-body">${_renderSectionDiffsHtml(sections)}</div>`;
-  doc.prepend(banner);
+  const anchor = doc.querySelector(":scope > .review-takeaway") || doc.querySelector(":scope > .review-bar");
+  if (anchor) anchor.after(banner); else doc.prepend(banner);
   document.getElementById("docReviewDiffToggle")?.addEventListener("click", () => {
     banner.classList.toggle("is-collapsed");
   });
 }
 
 async function loadPageReviewDiff() {
-  const details = document.getElementById("pageReviewDiff");
-  const body = document.getElementById("pageReviewDiffBody");
   const path = annotationPagePath();
-  if (!details || !body || !reviewState.activeReviewId || !path) {
-    // No path happens whenever a review is made active while no file is
-    // open (e.g. from the header picker while on Home/Quick Start) --
-    // there's simply no page to diff yet, not an error.
+  if (!reviewState.activeReviewId || !path) {
+    // No path happens whenever a review is made active while no file is open (e.g. from the
+    // header picker while on Home/Quick Start) -- there's simply no page to diff yet.
     _clearInlineReviewDiff();
     return;
   }
   const token = ++_pageReviewDiffToken;
-  body.innerHTML = `<p class="page-review-diff-loading">Loading changes…</p>`;
-
   let data;
   try {
-    data = await getJson(
-      reviewsApiUrl(`/${encodeURIComponent(reviewState.activeReviewId)}/pages/${encodeURIComponent(path)}/diff`)
-    );
-  } catch (err) {
-    if (token !== _pageReviewDiffToken) return;
-    body.innerHTML = `<p class="page-review-diff-empty">Could not load changes: ${escapeHtml(String(err))}</p>`;
-    _clearInlineReviewDiff();
+    data = await getJson(reviewsApiUrl(`/${encodeURIComponent(reviewState.activeReviewId)}/pages/${encodeURIComponent(path)}/diff`));
+  } catch {
+    if (token === _pageReviewDiffToken) _clearInlineReviewDiff();
     return;
   }
   if (token !== _pageReviewDiffToken) return;
-
-  if (!data.available) {
-    body.innerHTML = `<p class="page-review-diff-empty">${escapeHtml(data.reason || "Diff unavailable.")}</p>`;
-    _clearInlineReviewDiff();
-    return;
-  }
-  if (data.unchanged) {
-    body.innerHTML = `<p class="page-review-diff-empty">No changes to this page between baseline and target.</p>`;
-    _clearInlineReviewDiff();
-    return;
-  }
-
-  body.innerHTML = _renderSectionDiffsHtml(data.sections);
-  _insertInlineReviewDiff(data.sections);
+  if (!data.available || data.unchanged) _clearInlineReviewDiff();
+  else _insertInlineReviewDiff(data.sections);
 }
 
 // Serialize saves: a status "change" and a note "blur" can fire in quick
@@ -591,6 +575,7 @@ async function savePageReviewNow() {
     reviewState.activeReview = await res.json();
     updateReviewProgress();
     updateTreeReviewIcons();
+    renderReviewChrome({ saved: true });
   } catch (err) {
     console.warn("[workbench] failed to save page review", err);
   }
@@ -601,6 +586,7 @@ async function savePageReviewNow() {
 // via editReview().
 async function submitReviewForm() {
   const title = document.getElementById("reviewTitle")?.value.trim();
+  const purpose = document.getElementById("reviewPurpose")?.value.trim() || "";
   const scope = [...document.querySelectorAll("[data-review-scope-option]:checked")].map((node) => node.value);
   const baselineCommit = document.getElementById("reviewBaselineCommit")?.value.trim() || "HEAD";
   const targetCommit = document.getElementById("reviewTargetCommit")?.value.trim() || "WORKTREE";
@@ -621,7 +607,7 @@ async function submitReviewForm() {
       {
         method: editingId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, scope, baselineCommit, targetCommit }),
+        body: JSON.stringify({ title, purpose, scope, baselineCommit, targetCommit }),
       }
     );
     if (!res.ok) {
@@ -719,6 +705,339 @@ export async function restoreActiveReviewFromStorage() {
   renderReviewPickerHeader();
 }
 
+// ---------------------------------------------------------------------------------------------
+// Review mode: while a review is active and the open page is one of its pages, the header carries
+// the review bar (previous/next, where the page is in the review, progress, and an options menu:
+// Copy link, Export findings), the page opens with its takeaway (the first lines of its Goal or
+// Purpose), and the right panel's Review section is the reviewer's feedback on it: an answer, a
+// note, Next page. The takeaway is marked data-annotations-ui, so the annotations observer ignores it.
+
+const TAKEAWAY_HEADINGS = /^(goal|purpose|objective|definition( and detail)?|summary|overview)$/i;
+
+function setText(node, text) { if (node && node.textContent !== text) node.textContent = text; }
+
+// The page's top takeaway: the first paragraph under its Goal/Purpose/Definition heading, else
+// its first paragraph; at most two sentences.
+function pageTakeaway(doc) {
+  const headings = [...doc.querySelectorAll("h2, h3, h4")].filter((h) => !h.closest("[data-annotations-ui]"));
+  let para = null;
+  const heading = headings.find((h) => TAKEAWAY_HEADINGS.test(h.textContent.trim()));
+  for (let n = heading?.nextElementSibling; n && !/^H[1-4]$/.test(n.tagName); n = n.nextElementSibling) if (n.tagName === "P" && n.textContent.trim()) { para = n; break; }
+  if (!para) para = [...doc.querySelectorAll(":scope > p")].find((p) => p.textContent.trim() && !p.closest("[data-annotations-ui]"));
+  const text = (para?.textContent || "").replace(/\s+/g, " ").trim();
+  const sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g);
+  return sentences ? sentences.slice(0, 2).join("").trim() : text;
+}
+
+// Where the page sits in the business: its capability (and whether it is a use case or a
+// workflow), or its area.
+function pageContext(path) {
+  const words = (s) => s.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+  const cap = path.match(/capabilities\/([^/]+)\/(?:(use-cases|workflows)\/)?/);
+  if (cap) return `${words(cap[1])}${cap[2] ? ` · ${cap[2] === "use-cases" ? "use case" : "workflow"}` : ""}`;
+  const area = path.match(/^specs\/([^/]+)/);
+  return area ? words(area[1]) : "";
+}
+
+export function reviewLink() {
+  const url = new URL(window.location.origin + window.location.pathname);
+  const folder = document.body.dataset.projectRoot;
+  if (folder) url.searchParams.set("folder", folder.replace(/\\/g, "/"));
+  url.searchParams.set("review", reviewState.activeReviewId);
+  if (document.getElementById("reviewOnlyScope")?.checked) url.searchParams.set("scope", "1");
+  if (document.getElementById("reviewOnlyModified")?.checked) url.searchParams.set("modified", "1");
+  url.searchParams.set("theme", "review");
+  return url.toString();
+}
+
+// Export findings: the review's findings as Markdown (GET /api/reviews/<id>/export), downloaded.
+async function exportFindings() {
+  const res = await fetch(reviewsApiUrl(`/${encodeURIComponent(reviewState.activeReviewId)}/export`));
+  if (!res.ok) { alert("Could not export the findings."); return; }
+  const blob = new Blob([await res.text()], { type: "text/markdown;charset=utf-8" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: `${reviewState.activeReviewId}-findings.md` });
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+}
+
+// Export as PDF: the server prints the review (a cover, the contents, then the findings, or every
+// page with its finding) with the machine's Chrome or Edge. Without one, the print page opens so
+// the browser's own Save as PDF can make it.
+async function exportPdf(kind, toggle) {
+  const id = reviewState.activeReviewId;
+  const base = toggle?.textContent;
+  if (toggle) { toggle.disabled = true; toggle.textContent = "…"; toggle.title = "Preparing the PDF"; }
+  try {
+    const res = await fetch(reviewsApiUrl(`/${encodeURIComponent(id)}/pdf?kind=${kind}`));
+    if (res.ok) {
+      const blob = await res.blob();
+      const a = el("a", { href: URL.createObjectURL(blob), download: `${id}-${kind === "full" ? "review" : "findings"}.pdf` });
+      document.body.append(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 501 && data.printUrl) { window.open(projectApiUrl(data.printUrl.replace(/[?&]folder=[^&]*/, "")), "_blank"); return; }
+    alert(data.error || "Could not export the PDF.");
+  } finally {
+    if (toggle) { toggle.disabled = false; toggle.textContent = base; toggle.title = "Review options"; }
+  }
+}
+
+function buildHeaderBar(bar) {
+  bar.innerHTML = `
+    <span class="review-bar-review-wrap">
+      <button type="button" class="review-bar-review" data-review-switch-toggle aria-haspopup="menu" aria-expanded="false" title="Switch review">
+        <span class="review-bar-review-label">Review</span><span class="review-bar-review-title"></span><span class="review-bar-review-purpose"></span>
+      </button>
+      <span class="review-bar-switch" role="menu" hidden></span>
+    </span>
+    <span class="review-bar-divider" aria-hidden="true"></span>
+    <button type="button" class="review-bar-step" data-review-step="-1" title="Previous page in this review" aria-label="Previous page">&#8249;</button>
+    <span class="review-bar-counter"></span>
+    <button type="button" class="review-bar-step" data-review-step="1" title="Next page in this review" aria-label="Next page">&#8250;</button>
+    <span class="review-bar-where"><span class="review-bar-title"></span><span class="review-bar-context"></span></span>
+    <span class="review-bar-progress" title="Pages assessed"><span class="review-bar-progress-fill"></span></span>
+    <span class="review-bar-progress-text"></span>
+    <span class="review-bar-menu-wrap">
+      <button type="button" class="review-bar-menu-btn" data-review-menu-toggle aria-haspopup="menu" aria-expanded="false" title="Review options">&#8943;</button>
+      <span class="review-bar-menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-review-menu="summary">Review summary</button>
+        <button type="button" role="menuitem" data-review-menu="copy-link">Copy link</button>
+        <button type="button" role="menuitem" data-review-menu="pdf-findings">Export findings (PDF)</button>
+        <button type="button" role="menuitem" data-review-menu="pdf-full">Export full review (PDF)</button>
+        <button type="button" role="menuitem" data-review-menu="export">Findings as Markdown</button>
+      </span>
+    </span>`;
+}
+
+// "Saved hh:mm", for the page it was saved on.
+let _savedNote = { path: null, text: "" };
+
+export function renderReviewChrome({ saved = false } = {}) {
+  const doc = document.getElementById("doc");
+  const bar = document.getElementById("reviewHeaderBar");
+  const path = annotationPagePath();
+  const review = reviewState.detailOpen ? reviewState.activeReview : null;
+  const entry = review && path ? review.pages?.[path] : null;
+  const order = review ? reviewPageOrder() : [];
+  const index = order.indexOf(path);
+
+  // The right panel's feedback: enabled for a page of the review, explained for any other.
+  const panel = document.getElementById("pageReview");
+  if (panel) {
+    if (saved) _savedNote = { path, text: `Saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` };
+    setText(document.getElementById("pageReviewSaved"), _savedNote.path === path ? _savedNote.text : "");
+    const outside = document.getElementById("pageReviewOutside");
+    if (outside && outside.hidden !== Boolean(entry || !review)) outside.hidden = Boolean(entry || !review);
+    panel.querySelectorAll("[data-review-choice]").forEach((b) => {
+      const on = String(Boolean(entry) && b.dataset.reviewChoice === entry.status);
+      if (b.getAttribute("aria-checked") !== on) b.setAttribute("aria-checked", on);
+      if (b.disabled !== !entry) b.disabled = !entry;
+    });
+    const note = document.getElementById("pageReviewNote");
+    if (note && note.disabled !== !entry) note.disabled = !entry;
+    const next = document.getElementById("pageReviewNextPage");
+    if (next) { const off = !order.length || (index >= 0 && index >= order.length - 1); if (next.disabled !== off) next.disabled = off; }
+  }
+
+  document.body.classList.toggle("review-active", Boolean(review));
+  if (bar) {
+    if (!review) { if (!bar.hidden) bar.hidden = true; }
+    else {
+      if (!bar.firstElementChild) buildHeaderBar(bar);
+      if (bar.hidden) bar.hidden = false;
+      setText(bar.querySelector(".review-bar-review-title"), review.title || review.id);
+      setText(bar.querySelector(".review-bar-review-purpose"), review.purpose || "");
+      const reviewBtn = bar.querySelector(".review-bar-review");
+      const tip = [review.title || review.id, review.purpose].filter(Boolean).join(" — ");
+      if (reviewBtn && reviewBtn.title !== tip) reviewBtn.title = tip;
+    }
+  }
+  if (!entry) {
+    doc?.querySelectorAll(":scope > .review-takeaway").forEach((n) => n.remove());
+    document.body.classList.remove("review-mode");
+    if (bar && review) {
+      setText(bar.querySelector(".review-bar-counter"), `– / ${order.length}`);
+      setText(bar.querySelector(".review-bar-title"), document.getElementById("docTitle")?.textContent?.trim() || "");
+      setText(bar.querySelector(".review-bar-context"), path ? "Not part of this review" : "");
+      bar.querySelectorAll("[data-review-step]").forEach((b) => { if (b.disabled) b.disabled = false; });
+      updateBarProgress(bar, review, order);
+    }
+    return;
+  }
+  document.body.classList.add("review-mode");
+
+  // The takeaway, at the top of the page.
+  if (doc && !doc.querySelector(`:scope > .review-takeaway[data-path="${CSS.escape(path)}"]`)) {
+    doc.querySelectorAll(":scope > .review-takeaway").forEach((n) => n.remove());
+    const takeaway = el("p", { class: "review-takeaway", "data-annotations-ui": "", "data-path": path });
+    takeaway.textContent = pageTakeaway(doc);
+    if (takeaway.textContent) doc.prepend(takeaway);
+  }
+
+  // The bar, in the header.
+  if (!bar) return;
+  setText(bar.querySelector(".review-bar-counter"), index >= 0 ? `${index + 1} / ${order.length}` : `– / ${order.length}`);
+  bar.querySelectorAll("[data-review-step]").forEach((b) => {
+    const off = index < 0 ? false : Number(b.dataset.reviewStep) < 0 ? index <= 0 : index >= order.length - 1;
+    if (b.disabled !== off) b.disabled = off;
+  });
+  setText(bar.querySelector(".review-bar-title"), document.getElementById("docTitle")?.textContent?.trim() || path.split("/").pop());
+  setText(bar.querySelector(".review-bar-context"), pageContext(path));
+  updateBarProgress(bar, review, order);
+  // The last page's Next ends the review: Finish review opens its summary.
+  const next = document.getElementById("pageReviewNextPage");
+  const finish = index >= 0 && index === order.length - 1;
+  if (next) {
+    if (next.disabled) next.disabled = false;
+    const label = finish ? "Finish review ›" : "Next page ›";
+    setText(next, label);
+    if (next.dataset.finish !== String(finish)) next.dataset.finish = String(finish);
+  }
+}
+
+function updateBarProgress(bar, review, order) {
+  const readable = order.map((p) => review.pages[p]);
+  const done = readable.filter((p) => p?.status && p.status !== "Not reviewed").length;
+  const fill = bar.querySelector(".review-bar-progress-fill");
+  const width = `${readable.length ? Math.round((100 * done) / readable.length) : 0}%`;
+  if (fill && fill.style.width !== width) fill.style.width = width;
+  setText(bar.querySelector(".review-bar-progress-text"), `${done} of ${readable.length} assessed`);
+}
+
+// The review's own page: the feedback listed by answer, and Mark review complete.
+export function openReviewSummary(reviewId = reviewState.activeReviewId) {
+  if (reviewId) loadFile(`work/reviews/${reviewId}.json`);
+}
+
+function renderReviewSwitch(bar) {
+  const list = bar.querySelector(".review-bar-switch");
+  if (!list) return;
+  list.innerHTML = reviewState.list.map((r) => `
+    <button type="button" role="menuitem" data-review-switch="${escapeHtml(r.id)}" class="${r.id === reviewState.activeReviewId ? "is-active" : ""}">
+      <span class="review-bar-switch-title">${escapeHtml(r.title || r.id)}${(r.lifecycleStatus || "active") === "closed" ? " · complete" : ""}</span>
+      ${r.purpose ? `<span class="review-bar-switch-purpose">${escapeHtml(r.purpose)}</span>` : ""}
+    </button>`).join("") + `<button type="button" role="menuitem" data-review-switch="">Leave review mode</button>`;
+}
+
+function closeReviewMenu() {
+  const bar = document.getElementById("reviewHeaderBar");
+  for (const [menuSel, toggleSel] of [[".review-bar-menu", "[data-review-menu-toggle]"], [".review-bar-switch", "[data-review-switch-toggle]"]]) {
+    const menu = bar?.querySelector(menuSel);
+    if (menu && !menu.hidden) { menu.hidden = true; bar.querySelector(toggleSel)?.setAttribute("aria-expanded", "false"); }
+  }
+}
+
+function wireReviewChrome() {
+  const bar = document.getElementById("reviewHeaderBar");
+  if (bar && !bar.dataset.wired) {
+    bar.dataset.wired = "1";
+    bar.addEventListener("click", async (event) => {
+      const step = event.target.closest("[data-review-step]");
+      if (step) { goToReviewPage(Number(step.dataset.reviewStep)); return; }
+      const switchToggle = event.target.closest("[data-review-switch-toggle]");
+      if (switchToggle) {
+        const list = bar.querySelector(".review-bar-switch");
+        const opening = list.hidden;
+        closeReviewMenu();
+        if (opening) { await fetchReviewList(); renderReviewSwitch(bar); list.hidden = false; switchToggle.setAttribute("aria-expanded", "true"); }
+        return;
+      }
+      const switchTo = event.target.closest("[data-review-switch]");
+      if (switchTo) {
+        closeReviewMenu();
+        if (switchTo.dataset.reviewSwitch) { await openReview(switchTo.dataset.reviewSwitch); openReviewSummary(); }
+        else leaveReview();
+        return;
+      }
+      if (event.target.closest("[data-review-menu-toggle]")) {
+        const menu = bar.querySelector(".review-bar-menu");
+        menu.hidden = !menu.hidden;
+        event.target.closest("[data-review-menu-toggle]").setAttribute("aria-expanded", String(!menu.hidden));
+        return;
+      }
+      const item = event.target.closest("[data-review-menu]");
+      if (!item) return;
+      closeReviewMenu();
+      if (item.dataset.reviewMenu === "export") { await exportFindings(); return; }
+      if (item.dataset.reviewMenu === "pdf-findings" || item.dataset.reviewMenu === "pdf-full") {
+        await exportPdf(item.dataset.reviewMenu === "pdf-full" ? "full" : "findings", bar.querySelector("[data-review-menu-toggle]"));
+        return;
+      }
+      if (item.dataset.reviewMenu === "summary") { openReviewSummary(); return; }
+      const link = reviewLink();
+      const toggle = bar.querySelector("[data-review-menu-toggle]");
+      try { await navigator.clipboard.writeText(link); toggle.title = "Link copied"; toggle.classList.add("is-done"); }
+      catch { window.prompt("Copy this link to the review:", link); }
+      setTimeout(() => { toggle.title = "Review options"; toggle.classList.remove("is-done"); }, 1500);
+    });
+    document.addEventListener("click", (event) => {
+      const inside = (typeof event.composedPath === "function" ? event.composedPath() : []).some((n) => n instanceof Element && (n.classList?.contains("review-bar-menu-wrap") || n.classList?.contains("review-bar-review-wrap")));
+      if (!inside) closeReviewMenu();
+    });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeReviewMenu(); });
+  }
+  const panel = document.getElementById("pageReview");
+  if (panel && !panel.dataset.choicesWired) {
+    panel.dataset.choicesWired = "1";
+    panel.addEventListener("click", (event) => {
+      const choice = event.target.closest("[data-review-choice]");
+      if (choice) {
+        const statusSelect = document.getElementById("pageReviewStatus");
+        // Choosing the selected answer again clears it.
+        statusSelect.value = statusSelect.value === choice.dataset.reviewChoice ? "Not reviewed" : choice.dataset.reviewChoice;
+        savePageReview();
+        return;
+      }
+      const next = event.target.closest("#pageReviewNextPage");
+      if (next) { if (next.dataset.finish === "true") openReviewSummary(); else goToReviewPage(1); }
+    });
+  }
+}
+
+// Leaving review mode: no review is active (the same as the picker's "No active review").
+function leaveReview() {
+  reviewState.activeReviewId = null;
+  reviewState.activeReview = null;
+  try { localStorage.removeItem(ACTIVE_REVIEW_KEY); } catch (_) {}
+  hideActiveReview();
+  renderReviewPickerHeader();
+}
+
+// Mark review complete / Reopen review, from the review's page: its lifecycle changes, and the
+// page shows it.
+async function completeReview(reviewId, complete) {
+  await setReviewLifecycleStatus(reviewId, complete);
+  await fetchReviewList();
+  if (reviewState.activeReviewId === reviewId) await fetchActiveReview();
+  renderReviewChrome();
+  openReviewSummary(reviewId);
+}
+
+// A link to a review (?review=<id>, with scope=1, modified=1, theme=review) opens it: the review
+// becomes active, its tree filters and theme apply (the theme for this session only, see
+// theme.js), and, when the link names no page, its first page. Returns that page, or null.
+export async function applyReviewLink({ applySessionTheme } = {}) {
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get("review");
+  if (!id) return null;
+  await openReview(id);
+  if (!reviewState.activeReview) return null;
+  const options = reviewState.activeReview.options || {};
+  const scopeBox = document.getElementById("reviewOnlyScope");
+  const modifiedBox = document.getElementById("reviewOnlyModified");
+  if (scopeBox) scopeBox.checked = params.has("scope") ? params.get("scope") === "1" : Boolean(options.scopeOnly);
+  if (modifiedBox) modifiedBox.checked = params.has("modified") ? params.get("modified") === "1" : Boolean(options.modifiedOnly);
+  const theme = params.get("theme") || options.theme;
+  if (theme && applySessionTheme) applySessionTheme(theme);
+  updateTreeReviewIcons();
+  updatePageReviewNav();
+  return params.get("path") ? null : reviewPageOrder()[0] || null;
+}
+
 // The DOM event wiring for this feature's own controls (per-page status/note, prev/next, the
 // create/edit dialog, the reviews list) — previously nested inside app.js's initAnnotations(),
 // even though none of it is annotation-specific; called separately now.
@@ -726,7 +1045,20 @@ export function initReviewWidgets() {
   document.getElementById("doc")?.addEventListener("click", (event) => {
     const openButton = event.target.closest("[data-review-document-open]");
     if (openButton) {
-      openReview(openButton.dataset.reviewDocumentOpen);
+      // Continue reviewing: the review becomes active and opens on its first page not yet reviewed.
+      const id = openButton.dataset.reviewDocumentOpen;
+      openReview(id).then(() => {
+        const pages = reviewState.activeReview?.pages || {};
+        const order = reviewPageOrder();
+        const next = order.find((p) => (pages[p]?.status || "Not reviewed") === "Not reviewed") || order[0];
+        if (next) loadFile(next);
+      });
+      return;
+    }
+    const completeButton = event.target.closest("[data-review-complete], [data-review-reopen]");
+    if (completeButton) {
+      const id = completeButton.dataset.reviewComplete || completeButton.dataset.reviewReopen;
+      completeReview(id, Boolean(completeButton.dataset.reviewComplete));
       return;
     }
     if (!event.target.closest('a[href="#new-review"]')) return;
@@ -742,8 +1074,11 @@ export function initReviewWidgets() {
     const order = reviewPageOrder();
     if (order.length && !order.includes(annotationPagePath())) loadFile(order[0]);
   });
-  document.getElementById("pageReviewPrev")?.addEventListener("click", () => goToReviewPage(-1));
-  document.getElementById("pageReviewNext")?.addEventListener("click", () => goToReviewPage(1));
+  document.getElementById("reviewOnlyScope")?.addEventListener("change", () => {
+    updateTreeReviewIcons();
+    updatePageReviewNav();
+  });
+  wireReviewChrome();
   document.getElementById("reviewStartNew")?.addEventListener("click", () => showReviewCreateForm());
   document.getElementById("reviewCreateCancel")?.addEventListener("click", hideReviewCreateForm);
   document.getElementById("reviewCreateSubmit")?.addEventListener("click", submitReviewForm);

@@ -1,0 +1,67 @@
+/* Review theme: a reading layout for reviewing the Specs, after the client self-review deck —
+   a calm light page, the content in one centred column, a navy review bar, the takeaway as a
+   callout, and the findings as a card. A review link (?theme=review) applies it for the session;
+   it can also be chosen in Theme. Every rule is scoped to [data-theme="review"]. */
+:root[data-theme="review"] {
+  color-scheme: light;
+  --bg: #f3f5f8;
+  --bg-page: #f3f5f8;
+  --panel: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-subtle: #f6f8fb;
+  --bg-hover: #e8eef6;
+  --bg-selected: #dde8f6;
+  --text: #1f2d3d;
+  --text-strong: #14212f;
+  --text-secondary: #3d5066;
+  --text-muted: #5b6b7f;
+  --muted: #5b6b7f;
+  --text-on-accent: #fff;
+  --border: #d5dee8;
+  --border-soft: #e6ecf2;
+  --link: #1d5fa8;
+  --link-strong: #164a85;
+  --accent: #1d5fa8;
+  --accent-strong: #164a85;
+  --accent-soft-bg: #eaf2fb;
+  --accent-soft-bg-strong: #dde8f6;
+  --review-bar-bg: #1f3a5f;
+}
+
+[data-theme="review"] body { background: var(--bg-page); color: var(--text); font-family: "Segoe UI", Helvetica, Arial, sans-serif; }
+
+/* The page: one readable column. */
+[data-theme="review"] #doc {
+  max-width: 880px; margin: 0 auto; padding: 28px 36px 32px;
+  border: none; box-shadow: 0 1px 3px rgba(20, 33, 47, 0.08), 0 4px 18px rgba(20, 33, 47, 0.05);
+  font-size: 15px; line-height: 1.65;
+}
+[data-theme="review"] #doc h2 { font-size: 26px; letter-spacing: -0.01em; }
+[data-theme="review"] #doc h3 { font-size: 18px; margin-top: 26px; }
+[data-theme="review"] #doc .doc-frontmatter { display: none; }
+
+/* The bar: navy, in the header. */
+[data-theme="review"] .review-header-bar { background: var(--review-bar-bg); border-color: var(--review-bar-bg); color: #fff; }
+[data-theme="review"] .review-bar-step,
+[data-theme="review"] .review-bar-menu-btn { background: transparent; border-color: rgba(255, 255, 255, 0.35); color: #fff; }
+[data-theme="review"] .review-bar-step:not(:disabled):hover,
+[data-theme="review"] .review-bar-menu-btn:hover { background: rgba(255, 255, 255, 0.12); }
+[data-theme="review"] .review-bar-counter,
+[data-theme="review"] .review-bar-progress-text,
+[data-theme="review"] .review-bar-context { color: rgba(255, 255, 255, 0.78); }
+[data-theme="review"] .review-bar-title { color: #fff; }
+[data-theme="review"] .review-bar-progress { background: rgba(255, 255, 255, 0.2); }
+[data-theme="review"] .review-bar-progress-fill { background: #7cc4a4; }
+
+/* The takeaway: the one thing to know, before the detail. */
+[data-theme="review"] .review-takeaway {
+  padding: 14px 18px; font-size: 17px; line-height: 1.5; border-left-width: 5px; border-radius: 0 8px 8px 0;
+}
+
+/* The feedback: the right panel's Review section, as a card. */
+[data-theme="review"] #pageReview { box-shadow: inset 0 3px 0 var(--accent); }
+[data-theme="review"] #pageReview h3 { font-size: 16px; }
+[data-theme="review"] .review-bar-review-label,
+[data-theme="review"] .review-bar-review-purpose { color: rgba(255, 255, 255, 0.72); }
+[data-theme="review"] .review-bar-review:hover { border-color: rgba(255, 255, 255, 0.35); }
+[data-theme="review"] .review-bar-divider { background: rgba(255, 255, 255, 0.25); }

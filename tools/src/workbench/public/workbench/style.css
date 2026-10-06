@@ -3524,7 +3524,8 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
   font-weight: 400;
 }
 
-#pageReview #reviewOnlyModified {
+#pageReview #reviewOnlyModified,
+#pageReview #reviewOnlyScope {
   width: 18px;
   height: 18px;
   flex: 0 0 18px;
@@ -5805,3 +5806,110 @@ body.assist-window .ai-assist-resizer { display: none; }
 
 /* An ABE's Primary Entity in the tree: first in its folder, and bold. */
 .file-link-primary .file-link-label { font-weight: 600; }
+
+/* Review mode (views/review.js renderReviewChrome): while a review is active and the open page is
+   one of its pages, the review bar in the header, the page's takeaway at its top, and the
+   reviewer's feedback in the right panel. Neutral here, in every theme; themes/review.css makes
+   it a reading layout. */
+.review-header-bar {
+  display: flex; align-items: center; gap: 8px; min-width: 0; flex: 0 1 640px;
+  margin: 0 8px 0 auto; padding: 4px 6px 4px 8px; height: 40px; box-sizing: border-box;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--bg-subtle); font-size: 13px;
+}
+.review-header-bar[hidden] { display: none; }
+.review-header-bar:not([hidden]) + .review-picker-wrap { margin-left: 0; }
+.review-header-bar:not([hidden]) + .review-picker-wrap .review-picker-btn { min-width: 0; max-width: 220px; }
+.review-bar-step {
+  flex: 0 0 auto; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--panel); color: var(--text); font-size: 18px; line-height: 1; cursor: pointer;
+}
+.review-bar-step:disabled { opacity: 0.35; cursor: default; }
+.review-bar-counter { flex: 0 0 auto; min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.review-bar-where { display: flex; flex-direction: column; min-width: 0; flex: 1 1 140px; line-height: 1.2; }
+.review-bar-title { font-weight: 600; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-bar-context { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-bar-progress { flex: 0 0 80px; height: 6px; border-radius: 3px; background: var(--border-soft); overflow: hidden; }
+.review-bar-progress-fill { display: block; height: 100%; background: var(--accent); transition: width .2s; }
+.review-bar-progress-text { flex: 0 0 auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.review-bar-menu-wrap { position: relative; flex: 0 0 auto; }
+.review-bar-menu-btn { width: 30px; height: 28px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); font-size: 18px; line-height: 1; cursor: pointer; }
+.review-bar-menu-btn.is-done { border-color: var(--accent); color: var(--accent); }
+.review-bar-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 170px;
+  display: flex; flex-direction: column; padding: 4px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--panel); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+.review-bar-menu[hidden] { display: none; }
+.review-bar-menu button { text-align: left; padding: 7px 10px; border: none; border-radius: 6px; background: transparent; color: var(--text); font-size: 13px; cursor: pointer; }
+.review-bar-menu button:hover { background: var(--bg-hover); }
+@media (max-width: 1100px) { .review-bar-progress, .review-bar-progress-text { display: none; } }
+
+.review-takeaway {
+  margin: 0 0 16px; padding: 10px 14px; border-left: 4px solid var(--accent);
+  background: var(--accent-soft-bg); border-radius: 0 6px 6px 0; font-size: 15px; color: var(--text-strong);
+}
+
+/* The right panel's feedback: the answers, the note, Next page. */
+#pageReview .review-findings-outside { margin: 4px 0 8px; font-size: 12px; color: var(--muted); }
+#pageReview .review-findings-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0 10px; }
+.review-choice {
+  border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px;
+  background: var(--panel); color: var(--text); cursor: pointer; font-size: 12.5px; text-align: left;
+}
+.review-choice:disabled { opacity: 0.45; cursor: default; }
+.review-choice[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+.review-choice[data-review-choice="Needs change"][aria-checked="true"] { background: #b42318; border-color: #b42318; }
+.review-choice[data-review-choice="Needs clarification"][aria-checked="true"] { background: #b54708; border-color: #b54708; }
+.review-choice[data-review-choice="Not applicable"][aria-checked="true"] { background: var(--text-secondary); border-color: var(--text-secondary); }
+.review-findings-note {
+  width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--panel); color: var(--text); font: inherit; resize: vertical;
+}
+.review-findings-foot { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 12px; }
+.review-findings-saved { font-size: 12px; color: var(--muted); }
+.review-findings-next { border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: var(--text-on-accent); padding: 6px 14px; cursor: pointer; }
+.review-findings-next:disabled { opacity: 0.4; cursor: default; }
+
+/* The review bar names its review (and what it is for), and switches reviews; while a review is
+   active it replaces the header's review picker. */
+body.review-active .review-header-bar:not([hidden]) + .review-picker-wrap { display: none; }
+.review-header-bar { flex-basis: 860px; }
+.review-bar-review-wrap { position: relative; flex: 0 1 240px; min-width: 0; }
+.review-bar-review {
+  display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-width: 0;
+  padding: 2px 8px; border: 1px solid transparent; border-radius: 6px; background: transparent;
+  color: inherit; text-align: left; cursor: pointer; line-height: 1.15;
+}
+.review-bar-review:hover { border-color: var(--border); }
+.review-bar-review-label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.review-bar-review-title { max-width: 100%; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-bar-review-purpose { max-width: 100%; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-bar-review-purpose:empty { display: none; }
+.review-bar-divider { flex: 0 0 1px; align-self: stretch; margin: 2px 2px; background: var(--border); }
+.review-bar-switch {
+  position: absolute; left: 0; top: calc(100% + 6px); z-index: 50; width: 320px; max-height: 60vh; overflow: auto;
+  display: flex; flex-direction: column; padding: 4px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--panel); color: var(--text); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+.review-bar-switch[hidden] { display: none; }
+.review-bar-switch button { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 7px 10px; border: none; border-radius: 6px; background: transparent; color: var(--text); font-size: 13px; cursor: pointer; }
+.review-bar-switch button:hover, .review-bar-switch button.is-active { background: var(--bg-hover); }
+.review-bar-switch-purpose { font-size: 11.5px; color: var(--muted); }
+
+/* A review's own page: purpose, counts, the feedback by answer, Mark review complete. */
+.review-document-purpose { font-size: 16px; color: var(--text-secondary); margin: -4px 0 10px; }
+.review-document-counts { display: flex; flex-wrap: wrap; gap: 16px; padding: 0; margin: 8px 0 14px; list-style: none; color: var(--text-secondary); }
+.review-document-counts strong { color: var(--text-strong); font-size: 18px; margin-right: 4px; }
+.review-document-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 6px 0 20px; }
+.review-document-actions button { border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); padding: 7px 14px; cursor: pointer; }
+.review-document-actions .review-document-primary { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+.review-document-hint { font-size: 12px; color: var(--muted); }
+.review-document-complete { background: #e4f4ea; color: #23794a; }
+.review-document-answer { margin-top: 18px; }
+.review-document-answer[data-answer="Needs change"] { color: #b42318; }
+.review-document-answer[data-answer="Needs clarification"] { color: #b54708; }
+.review-document-list { padding-left: 18px; }
+.review-document-list li { margin: 6px 0; }
+.review-document-where { font-size: 12px; color: var(--muted); margin-left: 6px; }
+.review-document-removed { font-size: 12px; color: var(--muted); }
+.review-document-list .review-document-note { margin: 2px 0 0; white-space: pre-wrap; color: var(--text-secondary); }

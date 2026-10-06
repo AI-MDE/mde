@@ -81,7 +81,14 @@
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "for each operation, rule, or use case whose realization needs deciding"
+        "when": "for each operation or rule whose realization needs deciding"
+      },
+      {
+        "output": "Authorization",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "whenever a use case's actors or invoked operations change"
       },
       {
         "output": "Design decisions",

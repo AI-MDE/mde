@@ -38,7 +38,7 @@ async function loadComponentModules() {
     showReviewCreateForm: (...a) => showReviewCreateForm(...a),
   };
   await loadComponentPlugins(shell);
-  ({ setAssistContext, initAiAssist, initCurrentUser, setSystemTabRecord, loadSystemInfo, initThemeToggle,
+  ({ setAssistContext, initAiAssist, initCurrentUser, setSystemTabRecord, loadSystemInfo, initThemeToggle, applySessionTheme,
      initNavToggle, initPanelControls, bindKnownObjectLinks, renderMermaid, loadObject,
      impactStatusForPath, impactDetailForPath, impactChangeSummary, impactStatusLabel, renderImpactDiffPreview,
      loadTree, applyNavSelection, suppressNextReveal, updateTreeReviewIcons, normalizeNavPath, firstFilePathFromTree,
@@ -71,7 +71,7 @@ async function loadViewModules() {
     focusAnnotation, openAnnotationContext, openAnnotationEditor, annotationPagePath, loadAnnotationsView, getAnnotationApi, initAnnotations,
     fetchReviewList, renderReviewPickerHeader, initReviewPickerHeader, showActiveReview, hideActiveReview, loadPageReviewIntoForm,
     updatePageReviewNav, savePageReview, openReview, deleteReview, editReview, setReviewLifecycleStatus, showReviewCreateForm,
-    initReviewWidgets, restoreActiveReviewFromStorage, reviewState,
+    initReviewWidgets, restoreActiveReviewFromStorage, applyReviewLink, reviewState,
     initWorkTreeFolders, toggleWorkTreeFolder, openWorkTreeItemDetail,
   } = shell);
 }
@@ -89,6 +89,7 @@ const ACTIVE_MENU_KEY = "mde-workbench:active-menu";
 // Theme toggle — extracted to components/theme.js. Dynamically imported and bound once in
 // init() (see loadComponentModules()).
 let initThemeToggle = () => {};
+let applySessionTheme = () => {};
 
 // Guards the init/rebuild race: the first SSE "rebuilt" event arrives while
 // init is already loading the tree and current view.
@@ -597,6 +598,7 @@ let setReviewLifecycleStatus = async () => {};
 let showReviewCreateForm = async () => {};
 let initReviewWidgets = () => {};
 let restoreActiveReviewFromStorage = async () => {};
+let applyReviewLink = async () => null;
 // AI Assist panel + current-user popover — extracted to components/ai-assist.js. Bound once
 // in init() (see loadComponentModules()); setAssistContext is re-exposed here since app.js's
 // own loadFile() (and every extracted view module) calls it directly, same reverse-binding
@@ -653,8 +655,13 @@ let applyUiModes = async () => {};
     connectSSE();  // connect before any awaits so we never miss the rebuilt event
     await loadTree();
     const urlPath = currentUrlViewPath();
+    // A review link (?review=<id>) opens that review, its filters and theme; with no page named,
+    // it opens the review's first page instead of the landing page.
+    const reviewFirstPage = await applyReviewLink({ applySessionTheme });
     if (!initialView.isCurrent()) {
       // A user already navigated while startup requests were pending.
+    } else if (reviewFirstPage && !urlPath) {
+      await loadFile(reviewFirstPage);
     } else if (urlPath) {
       // A URL view path can point at a file that no longer exists (stale bookmark, a
       // different project, a fresh init) — loading it 404s. Do NOT let that fatally blank

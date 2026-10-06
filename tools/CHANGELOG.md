@@ -2,6 +2,84 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-06 — 0.3.94 — Export a review as PDF: the findings, or the full review with its findings, each with a table of contents.
+
+- **New items in the review bar's ⋯ menu:**
+  - **Export findings (PDF):** a cover, a table of contents, then the feedback grouped by answer, each with its note.
+  - **Export full review (PDF):** a cover, a table of contents with each page's status, then every page of the review in reading order, as the Workbench shows it (workflow swimlanes and data-model diagrams included), each followed by its finding.
+
+  The cover has the title, purpose, scope, progress and the answers counted. Links between pages of the review point inside the PDF; links elsewhere become plain text. **Findings as Markdown** stays.
+- **How it is made:** the server serves the review as a printable page (`GET /api/reviews/<id>/print?kind=findings|full`). The Chrome or Edge already installed on the machine (or `MDE_PDF_BROWSER`) prints it to PDF, headless (`GET /api/reviews/<id>/pdf`, in `services/review-print.ts`); nothing is bundled. Without such a browser, the print page opens for the browser's own Save as PDF.
+- **Test:** a new case in `review.spec.js`.
+
+2026-10-06 — 0.3.93 — Next and Previous show the page in the tree; tree hover descriptions work.
+
+- **Fix:** the tree now shows where you are. Moving through a review with Next or Previous, or opening a page from a link or with back and forward, opens its folders. Before, the page was not scrolled into view, so it could be off-screen; now it is.
+- **Fix:** hovering a concept in the tree showed no description. The tree's concept list passed on only each concept's type and name, so the description from 0.3.92 never reached it.
+- **Test:** a new case in `review.spec.js`.
+
+2026-10-06 — 0.3.92 — A review has a purpose, a summary at its end, and Mark complete; hovering a concept says what it is.
+
+- **The review bar names its review:** it shows the review's title and purpose, which you can set when creating or editing a review. It is also where you switch reviews (or leave review mode), so the header's review picker is hidden while a review is active. The bar stays while you leave the review: a page outside it reads "Not part of this review", and ‹ › bring you back.
+- **The review's summary page** (`work/reviews/<id>.json`, opened by **Finish review ›** on the last page, or **Review summary** in the ⋯ menu) lists:
+  - the review's purpose;
+  - the answers counted;
+  - the feedback grouped by answer, in reading order, with notes, with "Needs change" and "Needs clarification" first;
+  - what is not reviewed yet.
+
+  It offers **Mark review complete** (then **Reopen review**) and **Continue reviewing**, which opens the first page not yet reviewed.
+- **Hover descriptions:** hovering a concept says what it is, both in the tree and on links between specs, for example "Dispatcher (role): The Dispatcher is a staff member responsible for…". The text is the concept's frontmatter `description`, otherwise the first sentence of its Purpose, Goal or Definition, read from the scanner's cached parse.
+- **Fix:** saving an answer no longer refreshes the Workbench. Each answer writes `work/reviews/<id>.json`, which triggered a live reload that rebuilt the tree, so the reviewer lost their place and the status icons. Review files are now the Workbench's own writes, like the annotation notes.
+- **Tests:** the browser test `review.spec.js` covers the purpose, the bar off-review, Finish review, the summary and Mark complete. `FileService.test.js` covers the summary page.
+
+2026-10-06 — 0.3.91 — The review bar moves into the header; the feedback moves into the right panel.
+
+- **Header bar:** the review bar sits in the Workbench header, before the review picker. It shows previous and next, *n / N*, the page and its capability, progress, and an options menu (⋯) with **Copy link** and **Export findings**.
+- **Right panel:** the Review section is **Your feedback**: the four answers as buttons (choosing the selected one again clears it), the note, and **Next page**, with the two tree filters below.
+  - The status select is no longer shown, and the duplicate previous/next is gone.
+  - "Changes in this page" no longer repeats in the panel; the changes still show as the banner on the page.
+  - On a page outside the review, the panel says so and its controls are disabled.
+- **Takeaway:** stays at the top of the page.
+- **Export findings:** `GET /api/reviews/<id>/export` returns the review's findings as Markdown, downloaded as `<id>-findings.md`. It contains:
+  - the answers counted;
+  - then each page needing change or clarification, with its note;
+  - then the pages that look correct or don't apply;
+  - then those not reviewed.
+- **Removed pages:** a page whose file was removed since the review began no longer counts, unless it holds a finding, which keeps the finding. The counts agree everywhere: 68, not 96, on serviceProvider.
+- **Fix:** the "Show only review pages" checkbox lines up with its label.
+- **Tests:** the browser test `review.spec.js` is updated, and an export test is added to `ReviewsService.test.js`.
+
+2026-10-06 — 0.3.90 — Review UI: a page in a review reads like a review.
+
+- **Review chrome:** while a review is active and the open page is one of its pages, the page carries:
+  - **a review bar:** previous ‹ and next ›, *n / N* in the review, the page's title and capability, progress, and Copy link;
+  - **the page's takeaway:** the first lines of its Goal or Purpose, or else its first paragraph;
+  - **a findings card:** Looks correct, Needs change, Needs clarification or Not applicable, a note, and Next page. Choosing the selected answer again clears it. It saves through the Details widget's own controls, so there is still one save path.
+- **Reading order:** pages are read top down instead of alphabetically: the domain, the roles, then each capability (overview, workflows, use cases, then each ABE with its Primary Entity first), then the diagrams, architecture, design and app (`ReviewsService.readingOrder`, returned as the review's `order`).
+- **Show only review pages:** a filter that limits the tree to the review's pages, next to "Show only modified".
+- **Review theme:** a reading layout with one centred column, a navy review bar that stays in view, the takeaway as a callout, and the findings as a card (`themes/review.css`). Choose it in Theme, or a review link applies it for the session without changing the saved choice.
+- **Review links:** `?review=<id>&scope=1&modified=1&theme=review` opens the review with those filters and theme, on its first page when the link names none. Copy link builds one.
+- **Review options:** a review stores `options` (`scopeOnly`, `modifiedOnly`, `theme`), which a link without those parameters applies.
+- **Tests:** in `ReviewsService.test.js`, and a new browser test, `review.spec.js`.
+
+2026-10-06 — 0.3.89 — A capability overview shows its workflows and data model; oversight roles read everything.
+
+- **Capability overview:** a capability overview shown in the Workbench draws each workflow it links under Workflows, from the workflow's Steps table, with the links rewritten to the overview's folder. It also draws the Mermaid diagram of the page it links under Conceptual Data Model. Nothing is copied into the overview's file.
+- **`mde authorization`:** a role whose spec declares `reads: all` reads every entity (Method 0.3.60).
+- **Tests:** in `workflow-diagram.test.js` and `authorization-cli.test.js`.
+
+2026-10-06 — 0.3.88 — Authorization derived from the use cases, workflows drawn from their Steps, and entity design read from `specs/design/` (Method 0.3.59).
+
+- **New `mde authorization [project] [--check]`** (`cli/authorization.mjs`): writes `specs/design/authorization.json` from the use cases. A role may run an operation when it is an actor of a use case that invokes it, and may read an entity when it is an actor of a use case that touches it. It lists use cases that are a single operation, or that invoke an operation the entity does not declare.
+- **New Use cases row in `mde verify`:** the file is current, and every use case invokes more than one operation. Report: `evidence/use-cases/report.md`.
+- **Runtime:** reads `authorization.json` (`meta-model/authorization-file.ts`).
+  - An entity the file names gets exactly its grants; an operation the file does not list is denied to every role.
+  - An entity the file doesn't name keeps its spec's Authorization table, as before.
+- **Workflow diagram:** the Workbench draws a workflow from its Steps table (`services/workflow-diagram.ts`). It shows one lane per role and the steps in order, each with its state, and every item links to what its cell links. The diagram is drawn on view and never stored, and it goes through the SVG sanitizer.
+- **Reserved folder:** `workflows/` inside a capability is reserved, so it is never read as an ABE. This applies to the runtime, `mde verify`, and the tree.
+- **Schema check:** reads an entity's Storage View from its design file, which is the same path under `specs/design/`, and falls back to the entity's own file.
+- **New tests:** `authorization-cli.test.js`, `workflow-diagram.test.js`, `runtime/test/authorization-file.test.js`, and a design-file case in `schema-check.test.js`.
+
 2026-10-06 — 0.3.87 — A linked SVG is clickable in the Workbench.
 
 - An SVG whose items link to specs is shown inline instead of as an image, so each item opens its spec. Example: the illustration a workflow embeds (Method 0.3.58). This applies whether the SVG is embedded in a Markdown spec or opened directly. An SVG without links is still an `<img>`.

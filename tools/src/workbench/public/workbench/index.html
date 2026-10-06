@@ -14,7 +14,10 @@
     (function () {
       try {
         var t = localStorage.getItem('mde-workbench:theme');
-        if (t === 'light' || t === 'dark' || t === 'okf') {
+        // A review link may ask for a theme for this session only (theme.js applySessionTheme).
+        var link = new URLSearchParams(location.search).get('theme');
+        if (link === 'review') t = link;
+        if (t === 'light' || t === 'dark' || t === 'okf' || t === 'review') {
           document.documentElement.setAttribute('data-theme', t);
         }
       } catch (e) {}
@@ -23,6 +26,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f46e5'/%3E%3Cpath d='M7 23V9h3.2L16 17.2 21.8 9H25v14h-3.2v-8.4l-5.8 8.2-5.8-8.2V23z' fill='white'/%3E%3C/svg%3E">
   <link href="/style.css" rel="stylesheet">
   <link href="/themes/okf.css" rel="stylesheet">
+  <link href="/themes/review.css" rel="stylesheet">
   <script src="/vendor/mermaid.min.js"></script>
   <script src="/vendor/cytoscape.min.js"></script>
 </head>
@@ -50,6 +54,8 @@
         <div id="projectSwitcherMenu" class="project-switcher-menu" hidden></div>
       </div>
     </div>
+    <!-- Review mode: where the open page is in the active review (views/review.js renderReviewChrome). -->
+    <div id="reviewHeaderBar" class="review-header-bar" data-testid="review-header-bar" hidden></div>
     <div class="review-picker-wrap">
       <button id="reviewPickerBtn" class="review-picker-btn no-active" type="button" aria-haspopup="true" aria-expanded="false">
         <span class="review-picker-title">No active review</span>
@@ -190,6 +196,7 @@
             <option value="light">Light</option>
             <option value="dark">Dark</option>
             <option value="okf">OKF (preview)</option>
+            <option value="review">Review</option>
           </select>
         </label>
       </section>
@@ -284,31 +291,36 @@
              header Review picker or the Work tree's Reviews node) -- moved
              here from the old Annotations-tab review panel, which is gone. -->
         <section id="pageReview" class="page-review" data-testid="page-review" hidden>
-          <h3>Review</h3>
+          <h3>Your feedback</h3>
           <div id="reviewProgress" class="review-progress"></div>
-          <label class="review-only-modified" for="reviewOnlyModified">
-            <input id="reviewOnlyModified" type="checkbox" data-testid="review-only-modified">
-            Show only modified
-          </label>
-          <div class="page-review-nav" data-testid="page-review-nav">
-            <button type="button" id="pageReviewPrev" data-testid="page-review-prev" title="Previous concept in this review" aria-label="Previous concept in this review">&larr;</button>
-            <span id="pageReviewCounter" class="page-review-counter" data-testid="page-review-counter"></span>
-            <button type="button" id="pageReviewNext" data-testid="page-review-next" title="Next concept in this review" aria-label="Next concept in this review">&rarr;</button>
+          <p id="pageReviewOutside" class="review-findings-outside" hidden>This page is not part of the review.</p>
+          <div class="review-findings-choices" role="radiogroup" aria-label="Assessment" data-testid="review-choices">
+            <button type="button" role="radio" aria-checked="false" class="review-choice" data-review-choice="Looks correct"><span aria-hidden="true">&#10003;</span> Looks correct</button>
+            <button type="button" role="radio" aria-checked="false" class="review-choice" data-review-choice="Needs change"><span aria-hidden="true">!</span> Needs change</button>
+            <button type="button" role="radio" aria-checked="false" class="review-choice" data-review-choice="Needs clarification"><span aria-hidden="true">?</span> Needs clarification</button>
+            <button type="button" role="radio" aria-checked="false" class="review-choice" data-review-choice="Not applicable"><span aria-hidden="true">&#8212;</span> Not applicable</button>
           </div>
-          <label for="pageReviewStatus">Concept review status</label>
-          <select id="pageReviewStatus" data-testid="page-review-status">
+          <!-- The answer as saved: the buttons above set it, savePageReview() reads it. -->
+          <select id="pageReviewStatus" data-testid="page-review-status" hidden>
             <option value="Not reviewed">Not reviewed</option>
             <option value="Looks correct">Looks correct</option>
             <option value="Needs change">Needs change</option>
             <option value="Needs clarification">Needs clarification</option>
             <option value="Not applicable">Not applicable</option>
           </select>
-          <label for="pageReviewNote">Review notes</label>
-          <textarea id="pageReviewNote" data-testid="page-review-note" rows="3" placeholder="Finding, evidence, or proposed correction..."></textarea>
-          <details id="pageReviewDiff" class="page-review-diff" data-testid="page-review-diff" open>
-            <summary>Changes in this page</summary>
-            <div id="pageReviewDiffBody" class="page-review-diff-body"></div>
-          </details>
+          <textarea id="pageReviewNote" class="review-findings-note" data-testid="page-review-note" rows="5" aria-label="Your feedback" placeholder="What is wrong or missing, the evidence, and the correction you propose"></textarea>
+          <div class="review-findings-foot">
+            <span id="pageReviewSaved" class="review-findings-saved" aria-live="polite"></span>
+            <button type="button" id="pageReviewNextPage" class="review-findings-next" data-review-step="1">Next page &#8250;</button>
+          </div>
+          <label class="review-only-modified" for="reviewOnlyModified">
+            <input id="reviewOnlyModified" type="checkbox" data-testid="review-only-modified">
+            Show only modified
+          </label>
+          <label class="review-only-modified" for="reviewOnlyScope">
+            <input id="reviewOnlyScope" type="checkbox" data-testid="review-only-scope">
+            Show only review pages
+          </label>
         </section>
 
         <section id="trace-section" hidden>
@@ -355,6 +367,8 @@
       <h3 id="reviewCreateDialogTitle">Create a Review</h3>
       <label for="reviewTitle">Title</label>
       <input id="reviewTitle" data-testid="review-title" placeholder="e.g. Requirements + Architecture review">
+      <label for="reviewPurpose">Purpose</label>
+      <textarea id="reviewPurpose" data-testid="review-purpose" rows="2" placeholder="What should the reviewer establish? e.g. Does the model match how we handle service requests?"></textarea>
       <label>Scope</label>
       <div id="reviewScopeOptions" class="review-scope-options" data-testid="review-scope-options"></div>
       <label for="reviewBaselineCommit">Baseline commit</label>

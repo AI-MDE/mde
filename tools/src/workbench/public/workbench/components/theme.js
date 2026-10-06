@@ -7,7 +7,8 @@
 // The OKF option follows the npm okf-viewer: pale teal navigation and a flat reading surface.
 // Its presentation is isolated in themes/okf.css; existing navigation controls remain shared.
 const THEME_KEY = "mde-workbench:theme";
-const EXPLICIT_THEMES = ["light", "dark", "okf"];
+// Review: a reading theme for reviews (themes/review.css); a review link applies it for the session.
+const EXPLICIT_THEMES = ["light", "dark", "okf", "review"];
 
 function getStoredTheme() {
   try {
@@ -41,4 +42,13 @@ export function initThemeToggle() {
   if (!select) return;
   select.value = stored;
   select.addEventListener("change", () => setTheme(select.value));
+}
+
+// A theme for this session only (a review link's theme=review): shown and applied, not saved,
+// so the person's own choice comes back next time.
+export function applySessionTheme(theme) {
+  if (!EXPLICIT_THEMES.includes(theme)) return;
+  applyTheme(theme);
+  const select = document.getElementById("themeToggle");
+  if (select) select.value = theme;
 }

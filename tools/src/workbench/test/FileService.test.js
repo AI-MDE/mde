@@ -32,9 +32,12 @@ test("getFile: review documents show progress, findings, links, and escaped sour
   } });
   try {
     write(appConfigDir, "work/reviews/review-1.json", raw);
+    write(appConfigDir, "specs/requirements/employee.md", "# Employee\n");
     const result = service.getFile("work/reviews/review-1.json");
-    assert.match(result.html, /1 \/ 1 pages assessed · 1 changed/);
+    assert.match(result.html, /1 of 1 pages assessed/);
     assert.match(result.html, /data-review-document-open="review-1"/);
+    assert.match(result.html, /data-review-complete="review-1">Mark review complete/);
+    assert.match(result.html, /<h3 class="review-document-answer" data-answer="Needs change">Needs change \(1\)<\/h3>/);
     assert.match(result.html, /data-workbench-file="specs\/requirements\/employee.md"/);
     assert.match(result.html, /Fix &lt;b&gt;rule&lt;\/b&gt;/);
     assert.doesNotMatch(result.html, /<script>/);
@@ -255,4 +258,27 @@ test("putFile writes only the project's own files; the MDE tools' files are read
   const own = service.getFile("own.md");
   assert.ok(!("error" in service.putFile("own.md", "# Own, edited\n", own.version)));
   assert.equal(fs.readFileSync(path.join(appConfigDir, "own.md"), "utf8"), "# Own, edited\n");
+});
+
+test("getFile: a review's page lists the feedback by answer in reading order, keeps removed pages with findings, and offers Reopen once complete", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  const doc = { id: "r2", title: "Business", purpose: "Does the model match how we work?", scope: ["requirements"], lifecycleStatus: "closed", closedAt: "2026-10-06T10:00:00Z", pages: {
+    "specs/requirements/roles/clerk.md": { status: "Looks correct", note: "" },
+    "specs/requirements/domain.md": { status: "Needs clarification", note: "Which regions?" },
+    "specs/requirements/gone.md": { status: "Needs change", note: "Was wrong" },
+    "specs/requirements/gone-quiet.md": { status: "Not reviewed", note: "" },
+  } };
+  try {
+    write(appConfigDir, "specs/requirements/domain.md", "# Domain\n");
+    write(appConfigDir, "specs/requirements/roles/clerk.md", "# Clerk\n");
+    write(appConfigDir, "work/reviews/r2.json", JSON.stringify(doc));
+    const html = service.getFile("work/reviews/r2.json").html;
+    assert.match(html, /class="review-document-purpose">Does the model match how we work\?/);
+    assert.match(html, />Complete<\/span> 3 of 3 pages assessed · completed 2026-10-06/, "a removed page counts only while it holds a finding");
+    assert.match(html, /data-review-reopen="r2">Reopen review/);
+    assert.doesNotMatch(html, /data-review-complete=/);
+    assert.ok(html.indexOf("Needs change (1)") < html.indexOf("Needs clarification (1)") && html.indexOf("Needs clarification (1)") < html.indexOf("Looks correct (1)"));
+    assert.match(html, /gone<\/span> <span class="review-document-removed">\(removed\)/);
+    assert.doesNotMatch(html, /gone-quiet/);
+  } finally { cleanup(); }
 });

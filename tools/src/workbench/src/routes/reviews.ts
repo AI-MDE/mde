@@ -1,11 +1,13 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { body, send } from "../server/http.ts";
 import type { ReviewsService } from "../services/ReviewsService.ts";
+import { renderReviewPrint, printPdf, type PrintKind } from "../services/review-print.ts";
 
 // Review-session endpoints — see ReviewsService.ts's header comment. Every handler catches its
 // own service errors (badRequest/notFound both carry a `.status`) rather than relying on a
 // shared wrapper, matching annotations.ts's/design.ts's existing per-route try/catch shape.
-export async function handleReviewsRoutes(req: IncomingMessage, res: ServerResponse, url: URL, reviews: ReviewsService): Promise<boolean> {
+// `page(path)`: a spec as the Workbench shows it (FileService.getFile), for the printed review.
+export async function handleReviewsRoutes(req: IncomingMessage, res: ServerResponse, url: URL, reviews: ReviewsService, page: (file: string) => { title: string; html: string } | null = () => null): Promise<boolean> {
   if (!url.pathname.startsWith("/api/reviews")) return false;
 
   if (req.method === "GET" && url.pathname === "/api/reviews/commits") { send(res, 200, reviews.commits()); return true; }
@@ -39,6 +41,46 @@ export async function handleReviewsRoutes(req: IncomingMessage, res: ServerRespo
     const [, reviewId, pagePath] = pagesMatch;
     try { send(res, 200, reviews.updatePage(decodeURIComponent(reviewId), decodeURIComponent(pagePath), await body(req))); }
     catch (e: any) { send(res, e.status || 500, { error: e.message }); }
+    return true;
+  }
+
+  // The review printable (kind=findings or full), and as a PDF printed by the machine's browser.
+  const printMatch = url.pathname.match(/^\/api\/reviews\/([^/]+)\/(print|pdf)$/);
+  if (printMatch && req.method === "GET") {
+    const [, rawId, as] = printMatch;
+    const kind: PrintKind = url.searchParams.get("kind") === "full" ? "full" : "findings";
+    try {
+      const review = reviews.get(decodeURIComponent(rawId)) as any;
+      if (as === "print") {
+        res.statusCode = 200;
+        res.setHeader("content-type", "text/html; charset=utf-8");
+        res.setHeader("cache-control", "no-store");
+        res.end(renderReviewPrint(review, kind, page));
+        return true;
+      }
+      const printUrl = new URL(`http://${req.headers.host}/api/reviews/${rawId}/print`);
+      printUrl.searchParams.set("kind", kind);
+      const folder = url.searchParams.get("folder");
+      if (folder) printUrl.searchParams.set("folder", folder);
+      const pdf = await printPdf(printUrl.toString());
+      if (!pdf) { send(res, 501, { error: "No Chrome or Edge on this machine to print a PDF; open the print page and use Save as PDF.", printUrl: printUrl.pathname + printUrl.search }); return true; }
+      res.statusCode = 200;
+      res.setHeader("content-type", "application/pdf");
+      res.setHeader("content-disposition", `attachment; filename="${review.id}-${kind === "full" ? "review" : "findings"}.pdf"`);
+      res.end(pdf);
+    } catch (e: any) { send(res, e.status || 500, { error: e.message }); }
+    return true;
+  }
+
+  // The review's findings as Markdown, for Export findings.
+  const exportMatch = url.pathname.match(/^\/api\/reviews\/([^/]+)\/export$/);
+  if (exportMatch && req.method === "GET") {
+    try {
+      const text = reviews.exportFindings(decodeURIComponent(exportMatch[1]));
+      res.statusCode = 200;
+      res.setHeader("content-type", "text/markdown; charset=utf-8");
+      res.end(text);
+    } catch (e: any) { send(res, e.status || 500, { error: e.message }); }
     return true;
   }
 

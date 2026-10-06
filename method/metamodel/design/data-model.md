@@ -11,7 +11,9 @@ A Data Model is the physical or relational realization of business Entities and 
 
 ## Location
 
-The `## Storage View` section of each persisted [Entity](../requirements/entity.md), in the entity's own file, below its business sections. There is no separate data model file: a second list of tables and columns drifts from the entities it describes. Conventions that span entities (column naming, shared types, migration rules) belong in the architecture's persistence topic.
+The `## Storage View` section of each persisted [Entity](../requirements/entity.md)'s [Entity Design](entity-design.md) file: the same path under `specs/design/` as the entity's spec under `specs/requirements/`. One Storage View per entity, beside the entity's other design and never in the requirements, so reading the business model does not load table and column names. There is no other list of tables and columns: a second one drifts from the entities it describes. Conventions that span entities (column naming, shared types, migration rules) belong in the architecture's persistence topic.
+
+Applications from before Entity Design keep the Storage View in the entity's own file; `mde verify` reads it there when the entity has no design file.
 
 ## Structure
 

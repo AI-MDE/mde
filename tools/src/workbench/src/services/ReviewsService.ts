@@ -29,8 +29,11 @@ const SCOPE_ROOTS: Record<string, string[]> = {
 export const REVIEW_STATUSES = ["Not reviewed", "Looks correct", "Needs change", "Needs clarification", "Not applicable"];
 
 interface ReviewPage { status: string; note: string; changed?: boolean; updatedAt?: string; }
+// How a review opens (the review's profile): the tree limited to its pages or to modified ones,
+// and the theme it is read in. A link to the review (?review=<id>) applies them.
+interface ReviewOptions { scopeOnly?: boolean; modifiedOnly?: boolean; theme?: string }
 interface ReviewDoc {
-  id: string; title: string; scope: string[];
+  id: string; title: string; purpose?: string; scope: string[]; options?: ReviewOptions;
   baselineCommit: string; targetCommit: string;
   createdAt: string; lifecycleStatus: "active" | "closed"; closedAt: string | null;
   pages: Record<string, ReviewPage>; changedFiles: string[];
@@ -38,6 +41,48 @@ interface ReviewDoc {
 interface SectionSplit { heading: string | null; level: number; body: string[]; }
 interface DiffPart { type: "equal" | "del" | "ins"; text: string; }
 interface SectionDiff { heading: string | null; level: number; status: "changed" | "added" | "removed"; diff: DiffPart[] | null; }
+
+function cleanOptions(value: unknown): ReviewOptions {
+  const v = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const out: ReviewOptions = {};
+  if (v.scopeOnly === true) out.scopeOnly = true;
+  if (v.modifiedOnly === true) out.modifiedOnly = true;
+  if (typeof v.theme === "string" && /^[a-z-]{1,20}$/.test(v.theme)) out.theme = v.theme;
+  return out;
+}
+
+// The order a reviewer reads the pages in: top down, the way the business is explained. In the
+// requirements: the domain, the roles, then each capability (its overview, workflows, use cases,
+// then each ABE, Primary Entity first, then its rules and events), then the diagrams; then the
+// architecture, the design, and the app. Alphabetical within each.
+const AREAS = ["specs/requirements/", "specs/architecture/", "specs/design/", "app/"];
+const CAPABILITY_PARTS: Record<string, number> = { "overview.md": 0, workflows: 1, "use-cases": 2, "business-rules": 4, events: 5 };
+function readingKey(p: string): (string | number)[] {
+  const area = AREAS.findIndex((a) => p.startsWith(a));
+  if (area !== 0) return [area < 0 ? AREAS.length : area, p];
+  const rest = p.slice(AREAS[0].length);
+  if (rest === "domain.md") return [0, 0];
+  if (rest.startsWith("roles/")) return [0, 1, rest];
+  if (rest.startsWith("capabilities/")) {
+    const [, cap = "", part = "", ...more] = rest.split("/");
+    const kind = CAPABILITY_PARTS[part] ?? 3;
+    const file = more.join("/");
+    return [0, 2, cap, kind, part, kind === 3 && file === `${part}.md` ? 0 : 1, file];
+  }
+  return [0, rest.startsWith("diagrams/") ? 3 : 4, rest];
+}
+export function readingOrder(paths: string[]): string[] {
+  const keyed = paths.map((p) => ({ p, k: readingKey(p) }));
+  keyed.sort((a, b) => {
+    for (let i = 0; i < Math.max(a.k.length, b.k.length); i++) {
+      const x = a.k[i] ?? "", y = b.k[i] ?? "";
+      if (x === y) continue;
+      return typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
+    }
+    return 0;
+  });
+  return keyed.map((e) => e.p);
+}
 
 function badRequest(message: string) { return Object.assign(new Error(message), { status: 400 }); }
 function notFound(message: string) { return Object.assign(new Error(message), { status: 404 }); }
@@ -271,7 +316,17 @@ export class ReviewsService {
 
   // A review against the working tree: which files differ is recomputed from the working tree as
   // it is now, in memory only (saving would rewrite the review on every read).
-  private withCurrentChanges(doc: ReviewDoc): ReviewDoc {
+  private withCurrentChanges(doc: ReviewDoc): ReviewDoc & { order: string[] } {
+    const current = this.currentPages(doc);
+    // A page whose file is gone (renamed or removed since the review began) and that holds no
+    // finding is no longer part of the review; one with a finding stays, so the finding is not
+    // lost, but is not read.
+    const exists = (p: string) => fs.existsSync(path.join(this.context.appConfigDir, p));
+    const pages = Object.fromEntries(Object.entries(current.pages || {}).filter(([p, e]) => exists(p) || (e?.status && e.status !== "Not reviewed") || e?.note));
+    return { ...current, pages, order: readingOrder(Object.keys(pages).filter(exists)) };
+  }
+
+  private currentPages(doc: ReviewDoc): ReviewDoc {
     if (doc.targetCommit !== WORKTREE || !doc.baselineCommit) return doc;
     const allChanged = this.changedFiles(doc.baselineCommit, WORKTREE).sort();
     const changedSet = new Set(allChanged);
@@ -289,7 +344,7 @@ export class ReviewsService {
     const reviewed = values.filter((p) => p?.status && p.status !== "Not reviewed").length;
     const changed = values.filter((p) => p?.changed).length;
     return {
-      id: doc.id, title: doc.title, scope: doc.scope,
+      id: doc.id, title: doc.title, purpose: doc.purpose || "", scope: doc.scope, options: doc.options || {},
       baselineCommit: doc.baselineCommit, targetCommit: doc.targetCommit, createdAt: doc.createdAt,
       // Reviews saved before this field existed have no "lifecycleStatus" key at all — default
       // them to "active" rather than treating a missing key as "closed".
@@ -345,7 +400,7 @@ export class ReviewsService {
     return { reviews: summaries, statuses: REVIEW_STATUSES, scopes: Object.keys(SCOPE_ROOTS) };
   }
 
-  create(body: { title?: unknown; scope?: unknown; baselineCommit?: unknown; targetCommit?: unknown }): ReviewDoc {
+  create(body: { title?: unknown; purpose?: unknown; scope?: unknown; baselineCommit?: unknown; targetCommit?: unknown; options?: unknown }): ReviewDoc {
     const title = (typeof body.title === "string" ? body.title.trim() : "") || "Untitled review";
     const scope = Array.isArray(body.scope) ? body.scope.filter((s): s is string => typeof s === "string" && s in SCOPE_ROOTS) : [];
     if (!scope.length) throw badRequest("scope is required (requirements, architecture, design, app)");
@@ -372,7 +427,7 @@ export class ReviewsService {
     }
 
     const doc: ReviewDoc = {
-      id: reviewId, title, scope, baselineCommit, targetCommit,
+      id: reviewId, title, purpose: typeof body.purpose === "string" ? body.purpose.trim() : "", scope, options: cleanOptions(body.options), baselineCommit, targetCommit,
       createdAt: new Date().toISOString(), lifecycleStatus: "active", closedAt: null,
       pages: Object.fromEntries(pagePaths.map((p) => [p, { status: "Not reviewed", note: "", changed: changedSet.has(p) }])),
       // Every file changed between baseline/target, regardless of the review's scope — separate
@@ -381,7 +436,7 @@ export class ReviewsService {
       changedFiles: [...allChanged].sort(),
     };
     this.saveReview(filePath, doc);
-    return doc;
+    return this.withCurrentChanges(doc);
   }
 
   get(reviewId: string): ReviewDoc {
@@ -399,7 +454,7 @@ export class ReviewsService {
 
   // Edit a review's title/scope/baseline/target. Changing scope or either commit recomputes the
   // page set, but preserves the status/note already recorded for any page that remains in scope.
-  update(reviewId: string, body: { title?: unknown; scope?: unknown; baselineCommit?: unknown; targetCommit?: unknown }): ReviewDoc {
+  update(reviewId: string, body: { title?: unknown; purpose?: unknown; scope?: unknown; baselineCommit?: unknown; targetCommit?: unknown; options?: unknown }): ReviewDoc {
     const filePath = this.reviewPath(reviewId);
     const doc = this.loadReview(filePath);
     if (!doc) throw notFound("Review not found");
@@ -408,7 +463,10 @@ export class ReviewsService {
       const title = typeof body.title === "string" ? body.title.trim() : "";
       doc.title = title || doc.title || "Untitled review";
     }
+    // What the review is for, in a sentence ("Does the model match how we take and fulfil orders?").
+    if ("purpose" in body) doc.purpose = typeof body.purpose === "string" ? body.purpose.trim() : "";
 
+    if ("options" in body) doc.options = cleanOptions(body.options);
     const scopeChanged = "scope" in body;
     const commitsChanged = "baselineCommit" in body || "targetCommit" in body;
 
@@ -491,6 +549,40 @@ export class ReviewsService {
     doc.pages = pages;
     this.saveReview(filePath, doc);
     return this.withCurrentChanges(doc);
+  }
+
+  // The review's findings as Markdown (Export findings): what was reviewed, the answers counted,
+  // then every page that needs change or clarification with its note, then the rest, in reading
+  // order. A page whose file is gone but holds a finding is listed, marked as removed.
+  exportFindings(reviewId: string): string {
+    const raw = this.loadReview(this.reviewPath(reviewId));
+    if (!raw) throw notFound("Review not found");
+    const doc = this.withCurrentChanges(raw);
+    const pages = doc.pages || {};
+    const readable = new Set(doc.order);
+    const order = [...doc.order, ...Object.keys(pages).filter((p) => !readable.has(p)).sort()];
+    const statusOf = (p: string) => pages[p]?.status || "Not reviewed";
+    const count = (status: string) => order.filter((p) => statusOf(p) === status).length;
+    const short = (commit: string) => (commit === WORKTREE ? "the working tree" : `\`${commit.slice(0, 7)}\``);
+    const entry = (p: string) => {
+      const note = (pages[p]?.note || "").trim();
+      return [`- **${p}**${readable.has(p) ? "" : " (removed since the review began)"}${note ? "" : " — no note"}`, ...(note ? note.split("\n").map((l) => `  ${l}`) : [])];
+    };
+    const group = (status: string, title: string) => {
+      const list = order.filter((p) => statusOf(p) === status);
+      return list.length ? [`## ${title} (${list.length})`, "", ...list.flatMap(entry), ""] : [];
+    };
+    return [
+      `# ${doc.title || doc.id} — findings`, "",
+      `Review \`${doc.id}\` of ${(doc.scope || []).join(", ") || "no scope"}, from ${short(doc.baselineCommit)} to ${short(doc.targetCommit)}. Exported ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC.`, "",
+      "| Answer | Pages |", "|---|---|",
+      ...REVIEW_STATUSES.map((s) => `| ${s} | ${count(s)} |`), "",
+      ...group("Needs change", "Needs change"),
+      ...group("Needs clarification", "Needs clarification"),
+      ...group("Looks correct", "Looks correct"),
+      ...group("Not applicable", "Not applicable"),
+      ...(count("Not reviewed") ? [`## Not reviewed (${count("Not reviewed")})`, "", ...order.filter((p) => statusOf(p) === "Not reviewed" && readable.has(p)).map((p) => `- ${p}`), ""] : []),
+    ].join("\n");
   }
 
   // Section-by-section diff of one page between the review's baseline and target commits —

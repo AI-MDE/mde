@@ -32,7 +32,7 @@ It governs: Entity operations and their access, as designed; [API Contract](../.
 ### api-design rules  `[feature: api-design-rules]`
 
 - There is no design-time endpoint table. Operations are declared on the entity, access on each operation (roles and scope), and each operation is invoked by a use-case step (the `target` of its operation). The HTTP contract (endpoints, request and response shapes, status codes) is generated last, from the real routes, by the API Target.
-- For each operation, design the exposed semantic operation, its inputs and outputs, validation, error mapping, and how its authorization is enforced, on the owning concept's Design Semantics.
+- For each operation, design the exposed semantic operation, its inputs and outputs, validation, error mapping, and how its authorization is enforced, in the owning entity's Entity Design.
 - An API Contract is written only when an outside consumer depends on an operation's interaction contract (an integration partner, a public API); it then states consumers, request, response, validation, errors, and authorization, and traces to the entity operations and use cases behind it.
 
 ## Validation checks

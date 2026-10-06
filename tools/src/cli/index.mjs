@@ -11,6 +11,7 @@ import {
 import { updateApp, UPDATE_AI_PROMPT } from './update-app.mjs';
 import { methodVersion } from './method-baseline.mjs';
 import { renderDiagrams } from './render-diagrams.mjs';
+import { generateAuthorization } from './authorization.mjs';
 import { verify } from './verify.mjs';
 
 import { packageRoot, workbenchRoot, resolveMdeDirectory } from '../paths.mjs';
@@ -294,6 +295,17 @@ async function cmdRenderDiagrams(opts) {
   return result.ok ? 0 : 1;
 }
 
+// `mde authorization`: specs/design/authorization.json from the use cases (authorization.mjs).
+function cmdAuthorization(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  let manifest = {};
+  try { manifest = JSON.parse(fs.readFileSync(path.join(project, 'mde.json'), 'utf8')); } catch { /* defaults */ }
+  const result = generateAuthorization({ project, manifest, check: opts.check });
+  log(`${path.relative(project, result.file) || result.file}: ${result.detail}`);
+  for (const f of result.findings) log(`  ${f.useCase.title}: ${f.problem}`);
+  return result.status === 'passed' ? 0 : 1;
+}
+
 async function cmdVerify(opts) {
   const project = path.resolve(opts.project || process.cwd());
   const result = await verify({ project });
@@ -340,6 +352,7 @@ Usage:
   mde update-app [project] [--dry-run] [--no-commit]
   mde verify [project]
   mde render-diagrams [project] [--check]
+  mde authorization [project] [--check]
   mde workbench [project] [--port <n>] [--host <h>] [--mode <knowledge|execution>]
   mde --version
 
@@ -357,6 +370,9 @@ the details (this run's report and logs in evidence/tests/, coverage, the archit
 guides in app/docs/), and the open findings from work/current/findings.md.
 render-diagrams renders every Graphviz .dot diagram to .svg beside it (native Graphviz if
 installed, otherwise the bundled WASM build); --check only reports missing or stale SVGs.
+authorization derives specs/design/authorization.json from the use cases: a role may run an
+operation when it is an actor of a use case that invokes it. It also lists use cases that are a
+single operation. --check only reports whether the file is current.
 workbench launches the initiative's UI; an uninitialized folder opens the setup wizard.
 In execution mode the Workbench also serves the MDE runtime's API for the application (/model, /data/<entity>, /api/<entity> and its operations, /use-cases/<name>/run). A frontend on a local development server may call it directly; MDE_RUNTIME_ORIGINS (comma-separated, or *) replaces the allowed local origins.
 --mode knowledge opens Specs and Workbench editing without application persistence or CRUD execution. The default is execution, which loads its runtime plugin only when requested.
@@ -414,6 +430,7 @@ export async function main(argv) {
     case 'update-app': return cmdUpdateApp(opts);
     case 'verify': return await cmdVerify(opts);
     case 'render-diagrams': return await cmdRenderDiagrams(opts);
+    case 'authorization': return cmdAuthorization(opts);
     case 'workbench': return await cmdStartWorkbench(opts);
     default:
       process.stderr.write(`ERROR: unknown command: ${opts.command}\n${helpText()}`);

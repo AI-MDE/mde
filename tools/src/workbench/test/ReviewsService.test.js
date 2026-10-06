@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ReviewsService, REVIEW_STATUSES } from "../src/services/ReviewsService.ts";
+import { ReviewsService, REVIEW_STATUSES, readingOrder } from "../src/services/ReviewsService.ts";
 import { makeTempGitRepo } from "./support/temp-git-repo.js";
 
 function setup(nestedAppDir = null) {
@@ -270,5 +270,50 @@ test("preview() counts the files a review would cover before it is created", () 
     assert.equal(p.pageCount, 2);
     assert.deepEqual(p.changedInScope, ["specs/requirements/a.md"]);
     assert.equal(service.list().reviews.length, 0, "nothing is created");
+  } finally { repo.cleanup(); }
+});
+
+test("readingOrder: top down — domain, roles, then each capability's overview, workflows, use cases, entities (Primary first)", () => {
+  const cap = "specs/requirements/capabilities/srm";
+  assert.deepEqual(readingOrder([
+    "specs/design/pages/a.md", `${cap}/service-request/work-effort.md`, `${cap}/use-cases/log.md`, "specs/requirements/diagrams/erd.md",
+    `${cap}/service-request/service-request.md`, "specs/architecture/overview.md", `${cap}/overview.md`, "specs/requirements/roles/dispatcher.md",
+    `${cap}/workflows/flow.md`, "specs/requirements/domain.md", "app/README.md",
+  ]), [
+    "specs/requirements/domain.md", "specs/requirements/roles/dispatcher.md", `${cap}/overview.md`, `${cap}/workflows/flow.md`, `${cap}/use-cases/log.md`,
+    `${cap}/service-request/service-request.md`, `${cap}/service-request/work-effort.md`, "specs/requirements/diagrams/erd.md",
+    "specs/architecture/overview.md", "specs/design/pages/a.md", "app/README.md",
+  ]);
+});
+
+test("a review carries its reading order and its options (the profile a review link applies)", () => {
+  const { repo, service } = setup();
+  try {
+    repo.writeFile("specs/requirements/roles/dispatcher.md", "# Dispatcher\n");
+    repo.writeFile("specs/requirements/domain.md", "# Domain\n");
+    const baselineCommit = repo.commitAll("specs");
+    const review = service.create({ scope: ["requirements"], baselineCommit, targetCommit: baselineCommit, options: { scopeOnly: true, theme: "review", junk: 1, modifiedOnly: "yes" } });
+    assert.deepEqual(review.order, ["specs/requirements/domain.md", "specs/requirements/roles/dispatcher.md"]);
+    assert.deepEqual(service.get(review.id).options, { scopeOnly: true, theme: "review" }, "only known options survive");
+    assert.deepEqual(service.update(review.id, { options: { modifiedOnly: true } }).options, { modifiedOnly: true });
+    assert.deepEqual(service.list().reviews[0].options, { modifiedOnly: true });
+  } finally { repo.cleanup(); }
+});
+
+test("exportFindings: the answers counted, then the pages needing change or clarification with their notes, in reading order", () => {
+  const { repo, service } = setup();
+  try {
+    repo.writeFile("specs/requirements/domain.md", "# Domain\n");
+    repo.writeFile("specs/requirements/roles/clerk.md", "# Clerk\n");
+    const commit = repo.commitAll("specs");
+    const review = service.create({ title: "Business", scope: ["requirements"], baselineCommit: commit, targetCommit: commit });
+    service.updatePage(review.id, "specs/requirements/roles/clerk.md", { status: "Needs change", note: "Also approves.\nSee policy 4." });
+    service.updatePage(review.id, "specs/requirements/domain.md", { status: "Looks correct", note: "" });
+    const md = service.exportFindings(review.id);
+    assert.match(md, /^# Business — findings/);
+    assert.match(md, /\| Needs change \| 1 \|/);
+    assert.match(md, /## Needs change \(1\)\n\n- \*\*specs\/requirements\/roles\/clerk\.md\*\*\n  Also approves\.\n  See policy 4\./);
+    assert.match(md, /## Looks correct \(1\)\n\n- \*\*specs\/requirements\/domain\.md\*\* — no note/);
+    assert.ok(md.indexOf("## Needs change") < md.indexOf("## Looks correct"), "what needs attention comes first");
   } finally { repo.cleanup(); }
 });

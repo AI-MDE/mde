@@ -90,3 +90,19 @@ test("a column marked `aspect: <name>` stores no attribute and agrees", () => {
   const file = entityFile(dir, "line", ["sku"], view("lines", [["id", "key"], ["sku", "sku"], ["position", "aspect: ordering"], ["deleted_at", "aspect: softDelete"]]));
   assert.deepEqual(specProblems(readEntity(file)), []);
 });
+
+test("the Storage View is read from the entity's design file (its path under specs/design/), else from the spec", async () => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), "schema-design-"));
+  const abe = path.join(project, "specs", "requirements", "capabilities", "sales", "order");
+  fs.mkdirSync(abe, { recursive: true });
+  entityFile(abe, "order", ["id", "total"], view("orders_in_spec", [["id", "key"], ["total", "total"]]));
+  const designDir = path.join(project, "specs", "design", "capabilities", "sales", "order");
+  fs.mkdirSync(designDir, { recursive: true });
+  fs.writeFileSync(path.join(designDir, "order.md"), ["---", "type: entity-design", "title: Order design", "---", "", "## Storage View", "", ...view("orders", [["id", "key"]]), ""].join("\n"));
+  const reportFile = path.join(project, "evidence", "schema", "report.md");
+  const result = await checkSchema({ project, manifest: {}, reportFile });
+  const report = fs.readFileSync(reportFile, "utf8");
+  assert.match(report, /`orders`/, "the design file's Storage View wins");
+  assert.match(report, /attribute `total` has no column/);
+  assert.equal(result.status, "failed");
+});

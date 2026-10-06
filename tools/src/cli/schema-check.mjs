@@ -1,7 +1,9 @@
 // The Schema check of `mde verify`: each entity's business attributes, its Storage View, and the
 // real database must agree (method/metamodel/design/data-model.md). The Storage View lives in the
-// entity's own file, as `Table: \`<name>\`` and a `Column | Attribute | Type | Constraints` table
-// mapping every column to the attribute it stores; a column that stores none says what it is.
+// entity's design file, the mirror of its spec under specs/design/ (requirements/capabilities/x/y/
+// z.md -> design/capabilities/x/y/z.md); applications from before that keep it in the entity's own
+// file. It is `Table: \`<name>\`` and a `Column | Attribute | Type | Constraints` table mapping
+// every column to the attribute it stores; a column that stores none says what it is.
 //
 //   spec   — every attribute has exactly one column; every column names a real attribute or a
 //            marker (key, foreign key, audit, version, aspect: <name>). Needs no database.
@@ -35,13 +37,20 @@ function table(text) {
   return rows.slice(2).map(split).map((cells) => Object.fromEntries(header.map((h, i) => [h, cells[i] ?? ''])));
 }
 
-/** Reads one entity spec: its attributes and its Storage View. */
-export function readEntity(file) {
+/** An entity spec's design file: the same path under specs/design/ as under specs/requirements/. */
+export function designFileFor(file, specs) {
+  const rel = path.relative(path.join(specs, 'requirements'), file);
+  return rel.startsWith('..') || path.isAbsolute(rel) ? null : path.join(specs, 'design', rel);
+}
+
+/** Reads one entity spec: its attributes, and its Storage View from its design file (else from the spec). */
+export function readEntity(file, designFile = null) {
   const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
   if (!/^type:\s*entity\s*$/m.test(text.split('\n---')[0])) return null;
   const name = text.match(/^title:\s*(.+)$/m)?.[1].trim() || path.basename(file, '.md');
   const attributes = (table(section(text, 'Attributes')) || []).map((r) => r.attribute).filter(Boolean);
-  const view = section(text, 'Storage View');
+  const design = designFile && isFile(designFile) ? fs.readFileSync(designFile, 'utf8').replace(/\r\n/g, '\n') : null;
+  const view = (design !== null ? section(design, 'Storage View') : null) ?? section(text, 'Storage View');
   if (view === null) return { file, name, attributes, storageView: null };
   const tableName = view.match(/^\s*Table:\s*`?([\w.]+)`?/mi)?.[1] || null;
   const columns = table(view);
@@ -127,7 +136,7 @@ export async function checkSchema({ project, manifest, reportFile }) {
   const specs = path.resolve(project, manifest.specs || 'specs');
   // Each ABE's folder under its capability, and the older requirements/entities/.
   const files = entityFiles(specs);
-  const entities = files.map(readEntity).filter(Boolean);
+  const entities = files.map((f) => readEntity(f, designFileFor(f, specs))).filter(Boolean);
   if (!entities.length) return { status: 'passed', detail: 'no entities', report: null };
 
   let dbTables = null, dbNote;

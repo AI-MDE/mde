@@ -24,10 +24,10 @@ Applications created before ABEs keep their entities in `specs/requirements/enti
 - States
 - Transitions
 - Rules
-- Authorization
-- Design Semantics
 - Aspects
 - Notes
+
+An entity spec holds the business meaning only. How the entity is realized is design, in its [Entity Design](../design/entity-design.md) file (its Design Semantics and its Storage View); who may run its operations is the [Authorization](../design/authorization.md) the use cases derive. Neither is repeated here, so reading the requirements does not load them.
 
 Attributes use `Attribute | Type | Required | Description`, optionally followed by Aspects. Operations list the applicable Create, Read, Update, and Delete and the domain operations (such as Submit or Approve).
 
@@ -50,10 +50,9 @@ The MDE runtime runs an entity from this spec as written (so a prototype, and th
   - **Cascade** is what an `update` or `delete` of this record does to the related records: `cascade`, `restrict`, `detach`, or `none` (`delete: cascade; update: none`). It is business behavior the built application implements; the runtime does not apply it.
 
   Older specs list relationships as bullets (a link, then "the one …" or "zero or more …"); the runtime still reads them, guessing the cardinality from the words.
-- **Operations**: `- **Create** — …`. Read gives listing and viewing; an operation described as not permitted is left out.
+- **Operations**: `- **Create** — …`, one line each, saying what it requires (the state or condition) and what it does. Read gives listing and viewing; an operation described as not permitted is left out. Its inputs and how it is carried out are design, in the entity's Design Semantics.
 - **States**: `- **Active** — …`, the first being the initial state, held by the `enum` attribute whose values are the states.
 - **Transitions**: `- Active → Inactive: Deactivate`, from one or several states (`Draft, Submitted → Cancelled: Cancel`); the named operation performs it.
-- **Authorization**: a table, one row per operation and one column per role, each cell `Yes`, `No`, or `Conditional`. The runtime enforces it for the role a request names; authorization written only as prose is not enforced.
 
 Rules stay prose and are not executed.
 
@@ -61,5 +60,7 @@ Rules stay prose and are not executed.
 
 - Use cases invoke its operations.
 - Business rules govern its operations, states, and transitions.
-- Roles appear in its Authorization.
-- Its storage is its `## Storage View`, a Design section in this same file (the [Data Model](../design/data-model.md)); no other file restates its columns.
+- Roles may run its operations as the [Authorization](../design/authorization.md) says, derived from the use cases that invoke them.
+- Its realization is its [Entity Design](../design/entity-design.md) file: the same path under `specs/design/`, holding its Design Semantics and its Storage View (the [Data Model](../design/data-model.md)).
+
+Applications from before Entity Design keep an `## Authorization` table, `## Design Semantics`, and `## Storage View` in the entity's own file; the runtime and `mde verify` still read them there until they move.

@@ -43,7 +43,7 @@ title: Verification — business-requirements
 
 ### Entity  `[feature: business-requirements-entity]`
 
-- **Entity:** Are required entities and relationships present and semantically complete? Are scoped operations explicit, including prohibited behavior and domain operations? Are permissions and conditional access defined without invented roles? Do operations, rules, and access refer to concepts that are actually declared?
+- **Entity:** Are required entities and relationships present and semantically complete? Are scoped operations explicit, including prohibited behavior and domain operations? Does every operation a role needs have a use case that invokes it with that role as actor, without invented roles? Is the spec free of design (no Authorization table, Design Semantics, or Storage View)? Do operations, rules, and access refer to concepts that are actually declared?
 
 ### Glossary  `[feature: business-requirements-glossary]`
 
@@ -62,11 +62,15 @@ title: Verification — business-requirements
   - Does every named actor participate, and is the primary actor's authority (or the required handoff) explicit?
   - Are acceptance situations and expected outcomes precise enough to verify?
   - Does the flow carry the triggering business condition through, and does the outcome resolve, reduce, defer, reject, or record it?
-  - Is the goal a business outcome rather than a record create, update, or status change?
+  - Is the goal a business outcome rather than a record create, update, or status change? Does it invoke more than one operation (`mde verify` reports one that does not)?
   - Is the driving object identified and carried through (or its absence justified), and are result, supporting, and impacted objects identified with their resulting states?
   - Do durable concepts implied by needs, quantities, history, or lifecycle resolve to entities, or have a recorded reason not to?
   - Where fulfilment is quantified, are requested, fulfilled, remaining, multiplicity, and reversal defined?
   - Does each complex or quantified transaction state its important situations as test conditions that agree with the entities, lifecycle, and rules?
+
+### Workflow  `[feature: business-requirements-workflow]`
+
+- **Workflow:** Is it in its capability's `workflows/` folder and linked from the overview? Is every step a row of the Steps table, with a role and what it does linked to specs that exist? Do consecutive steps' states follow the main record's lifecycle?
 
 ### Business transaction analysis  `[feature: business-transaction-analysis]`
 

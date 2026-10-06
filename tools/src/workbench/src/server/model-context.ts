@@ -45,7 +45,7 @@ async function loadUseCasesAcrossSlices(directories: string[]) {
 // constructing runtime stores, schema editors, or executable page stores.
 export async function buildModelContext(core: CoreCtx) {
   const {
-    loadArchitecture, loadRoles, validateArchitecture, loadFeatureCatalog, featuresFor, loadCapabilities,
+    loadArchitecture, loadRoles, validateArchitecture, loadFeatureCatalog, featuresFor, loadCapabilities, applyAuthorizationFile,
   } = await import("../../../runtime/meta-model.ts");
   // The Workbench's own design data: notes, the ERD layout, page layouts and definitions.
   const { loadNotes, saveNotes: saveNotesFile } = await import("../design-data/notes.ts");
@@ -56,6 +56,8 @@ export async function buildModelContext(core: CoreCtx) {
 
   const executionEnabled = true;
   const entities = await loadEntitiesAcrossSlices(core.knowledgeDirs);
+  // Who may run each operation: specs/design/authorization.json, derived from the use cases.
+  if (core.requirementsDir) applyAuthorizationFile(entities, path.join(path.dirname(core.requirementsDir), "design", "authorization.json"));
   const useCases = await loadUseCasesAcrossSlices(core.useCaseDirs);
   let architecture = loadArchitecture(core.architectureFile);
   let roles = loadRoles(core.rolesFile);

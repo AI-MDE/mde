@@ -21,3 +21,5 @@ One file per role, shared at the top level: `specs/requirements/roles/<role>.md`
 - Permissions / Constraints
 - Related Capabilities
 - Related Use Cases
+
+What a role may do follows from the use cases it is an actor of ([Authorization](../design/authorization.md)); Permissions / Constraints explains it in words, it does not grant. A role with oversight of the whole application, which no use case describes, declares `reads: all` in its frontmatter and may read every entity.

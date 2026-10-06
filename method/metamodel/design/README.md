@@ -11,14 +11,15 @@ Design records application-specific realization choices made within the business
 
 ## Where design knowledge lives
 
-Small realization decisions belong in the owning concept's `## Design Semantics`. Concepts with independent identity have their own pages. Cross-cutting engineering constraints belong in [Architecture](../architecture/README.md).
+Small realization decisions belong in the owning concept's `## Design Semantics`; an entity's are in its [Entity Design](entity-design.md) file, the mirror of its spec under `specs/design/`, never in the requirements. Concepts with independent identity have their own pages. Cross-cutting engineering constraints belong in [Architecture](../architecture/README.md).
 
 | Concern | Design decisions | Owning specification |
 | --- | --- | --- |
-| Entity operations | Inputs, outputs, execution behavior, collaborating operations, failure behavior, and enforcement of existing authorization and lifecycle rules | Entity Design Semantics |
-| Business rules | Algorithm, evaluation context, enforcement points, technical errors, transaction boundaries, and concurrency handling | Rule or owning entity Design Semantics; cross-cutting constraints in Architecture |
+| Entity operations | Inputs, outputs, execution behavior, collaborating operations, failure behavior, and enforcement of existing authorization and lifecycle rules | [Entity Design](entity-design.md) |
+| Authorization | Which roles may run each operation, derived from the use cases' actors and invoked operations | [Authorization](authorization.md) (generated) |
+| Business rules | Algorithm, evaluation context, enforcement points, technical errors, transaction boundaries, and concurrency handling | Rule or owning [Entity Design](entity-design.md); cross-cutting constraints in Architecture |
 | Aspects | Realization of required cross-cutting capabilities, configuration, affected operations, and integration with the selected runtime or stack | Owning concept Design Semantics; shared mechanisms in Architecture |
-| Persistence | Entity and relationship mapping, keys, storage constraints, migrations, and realization of the deletion and retention policies | [Data Model](data-model.md) |
+| Persistence | Entity and relationship mapping, keys, storage constraints, migrations, and realization of the deletion and retention policies | [Data Model](data-model.md): each [Entity Design](entity-design.md)'s Storage View |
 | API contracts | Exposed semantic operations, request and response shapes, validation, error mapping, and authorization enforcement | [API Contract](api-contract.md) |
 | Interaction | Pages, navigation, semantic labels and references, forms, actions, and loading, empty, validation, error, and success states | [Page](page.md), [UI Catalog](ui-catalog.md) |
 | Integrations | Contracts, mapping, triggers, retries, idempotency, failure handling, and security | [Integration](integration.md) |
@@ -35,5 +36,7 @@ When the application is organized by capability, `specs/design/capabilities/<cap
 - [UI Catalog](ui-catalog.md)
 - [API Contract](api-contract.md)
 - [Integration](integration.md)
+- [Entity Design](entity-design.md)
+- [Authorization](authorization.md)
 - [Data Model](data-model.md)
 - Diagrams: [Navigation](navigation-diagram.md), [Physical Data Model](physical-data-model-diagram.md)

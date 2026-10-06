@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { renderDiagrams } from './render-diagrams.mjs';
 import { checkSchema } from './schema-check.mjs';
 import { checkUi } from './ui-check.mjs';
+import { checkUseCases } from './authorization.mjs';
 
 export const ROLES = ['mde:build', 'mde:test'];
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
@@ -103,6 +104,10 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
   const ui = checkUi({ project, manifest, reportFile: path.join(evidenceDir, 'ui', 'report.md') });
   checks.push({ check: 'ui', status: ui.status, detail: ui.detail, report: ui.report ? rel(ui.report) : null });
 
+  // Each use case is more than one operation, and authorization.json is the one they derive (authorization.mjs).
+  const useCases = checkUseCases({ project, manifest, reportFile: path.join(evidenceDir, 'use-cases', 'report.md') });
+  checks.push({ check: 'use-cases', status: useCases.status, detail: useCases.detail, report: useCases.report ? rel(useCases.report) : null });
+
   const ok = checks.every((c) => c.status === 'passed');
   const commit = headCommit(project);
   const dirty = commit ? hasUncommittedChanges(project) : false;
@@ -140,7 +145,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
   const lineCoverage = readLineCoverage(path.join(evidenceDir, 'coverage'));
   const icon = { passed: '✅ Passed', failed: '❌ Failed', missing: '➖ Missing', skipped: '⏭️ Skipped', present: '📄 Present' };
   const row = (name, status, result, details) => `| ${name} | ${icon[status] || status} | ${result} | ${details} |`;
-  const build = byCheck['mde:build'], tests = byCheck['mde:test'], diagramCheck = byCheck.diagrams, schemaCheck = byCheck.schema, uiCheck = byCheck.ui;
+  const build = byCheck['mde:build'], tests = byCheck['mde:test'], diagramCheck = byCheck.diagrams, schemaCheck = byCheck.schema, uiCheck = byCheck.ui, useCaseCheck = byCheck['use-cases'];
 
   fs.writeFileSync(summaryPath, [
     '---', 'type: evidence-package', `commit: ${commit ?? 'none'}`, 'produced-by: mde verify', `produced-at: ${at}`, '---', '',
@@ -157,6 +162,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     row('Diagrams', diagramCheck.status, diagramCheck.detail, ''),
     row('Schema', schemaCheck.status, schemaCheck.detail, schemaCheck.report ? `[entities, Storage Views, database](${posixRelative(evidenceDir, path.join(project, schemaCheck.report))})` : ''),
     row('UI', uiCheck.status, uiCheck.detail, uiCheck.report ? `[pages, catalog, operations, tests](${posixRelative(evidenceDir, path.join(project, uiCheck.report))})` : ''),
+    row('Use cases', useCaseCheck.status, useCaseCheck.detail, useCaseCheck.report ? `[operations, authorization](${posixRelative(evidenceDir, path.join(project, useCaseCheck.report))})` : ''),
     row('Test coverage', present('coverage/tests.md') ? 'present' : 'missing', present('coverage/tests.md') ? 'Requirements proven by tests' : 'Not produced', present('coverage/tests.md') ? '[by requirement](coverage/tests.md)' : ''),
     row('Code coverage', present('coverage/code.md') || lineCoverage != null ? 'present' : 'missing', lineCoverage != null ? `${lineCoverage}% lines` : present('coverage/code.md') ? 'Measured' : 'Not produced', present('coverage/code.md') ? '[by file](coverage/code.md)' : ''),
     row('Architecture review', present('architecture/review.md') ? 'present' : 'missing', present('architecture/review.md') ? 'Written review' : 'Not written', present('architecture/review.md') ? '[review](architecture/review.md)' : ''),

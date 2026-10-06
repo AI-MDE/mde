@@ -65,6 +65,20 @@ function referencedEntityNames(parsed: any): string[] {
   return [...names];
 }
 
+// What a concept is, in one sentence, for hovering it: the first sentence of its Purpose, Goal, or
+// Definition, else of its first paragraph; links and emphasis reduced to their text.
+const SUMMARY_HEADINGS = /^##\s+(purpose|goal|objective|definition( and detail)?|summary)\s*$/im;
+export function conceptSummary(body: string): string | undefined {
+  const text = body.replace(/\r\n?/g, "\n");
+  const heading = text.match(SUMMARY_HEADINGS);
+  const from = heading ? text.slice((heading.index ?? 0) + heading[0].length) : text.replace(/^#\s.*$/m, "");
+  const para = from.split(/\n\s*\n/).map((p) => p.trim()).find((p) => p && !/^(#|\||```|<|- |\* |\d+\. |!\[)/.test(p));
+  if (!para) return undefined;
+  const plain = para.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "").replace(/\s+/g, " ").trim();
+  const sentence = plain.match(/^.+?[.!?](?=\s|$)/)?.[0] || plain;
+  return sentence.length > 240 ? `${sentence.slice(0, 239).trimEnd()}…` : sentence;
+}
+
 function readDeclaredType(fullPath: string, raw: string): Declared | null {
   if (fullPath.toLowerCase().endsWith(".json")) {
     let parsed: any;
@@ -72,12 +86,12 @@ function readDeclaredType(fullPath: string, raw: string): Declared | null {
     const tags = Array.isArray(parsed?.tags) ? parsed.tags : [];
     return { id: parsed?.id, type: parsed?.type, name: parsed?.name || parsed?.title, tags, description: parsed?.description, nameLinks: referencedEntityNames(parsed) };
   }
-  const { frontmatter } = splitFrontmatter(raw);
+  const { frontmatter, body } = splitFrontmatter(raw);
   if (!frontmatter) return null;
   // Frontmatter values are always strings (see markdown.js's splitFrontmatter — it doesn't parse
   // YAML, just "key: value" lines), so tags is a comma-separated string here, not a real array.
   const tags = typeof frontmatter.tags === "string" ? frontmatter.tags.split(",").map((t: string) => t.trim()).filter(Boolean) : [];
-  return { id: frontmatter.id, type: frontmatter.type, name: frontmatter.title || frontmatter.name, tags, description: frontmatter.description };
+  return { id: frontmatter.id, type: frontmatter.type, name: frontmatter.title || frontmatter.name, tags, description: frontmatter.description || conceptSummary(body) };
 }
 
 // Every [text](relative/path) link in a .md file's raw content, resolved to an appConfigDir-

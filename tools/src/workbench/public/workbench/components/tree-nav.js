@@ -245,6 +245,13 @@ function revealSelectedTreePath() {
   if (changed) {
     saveExpandedSet(expanded);
   }
+  // And scrolled to, when it is out of sight (Next/Previous in a review, a link, back/forward).
+  const selected = document.querySelector(".file-link.selected");
+  const box = getTreeScrollContainer();
+  if (selected && box) {
+    const row = selected.getBoundingClientRect(), view = box.getBoundingClientRect();
+    if (row.top < view.top || row.bottom > view.bottom) selected.scrollIntoView({ block: "center" });
+  }
 }
 
 function normalizeNavPath(path) {
@@ -638,7 +645,8 @@ function renderFileLink(file) {
   const icon = el("span", { class: "tree-type-icon", text: file.icon || "" });
   icon.setAttribute("aria-hidden", "true");
   link.appendChild(icon);
-  if (file.title) link.title = `${file.title} (${file.primary ? "Primary Entity" : file.type}) · ${file.path}`;
+  // Hovering a concept says what it is: its description, then its name, type, and path.
+  if (file.title) link.title = `${file.description ? `${file.description}\n\n` : ""}${file.title} (${file.primary ? "Primary Entity" : file.type}) · ${file.path}`;
   // An ABE's Primary Entity: listed first in its folder (by the server), and shown in bold.
   if (file.primary) link.classList.add("file-link-primary");
   link.appendChild(treeFileLabelNode(treeFileLabel(file)));
@@ -709,8 +717,11 @@ function updateTreeReviewIcons() {
   });
 
   const onlyModified = reviewState.activeReviewId && document.getElementById("reviewOnlyModified")?.checked;
+  // "Show only review pages": the tree holds just the active review's pages.
+  const onlyScope = reviewState.detailOpen && reviewState.activeReviewId && document.getElementById("reviewOnlyScope")?.checked;
+  const inReview = (p) => Boolean(pages[stripLeadingDotSlash(p)]);
   document.querySelectorAll("[data-review-file-row]").forEach((row) => {
-    row.hidden = onlyModified && !isChanged(row.dataset.reviewFileRow);
+    row.hidden = (onlyModified && !isChanged(row.dataset.reviewFileRow)) || (onlyScope && !inReview(row.dataset.reviewFileRow));
   });
 
   // Folder-level "contains a changed page" is aggregated bottom-up from the
@@ -725,7 +736,8 @@ function updateTreeReviewIcons() {
       .some((el) => !el.hidden);
     const icon = row.querySelector(":scope > .folder > [data-changed-folder]");
     if (icon) icon.hidden = !anyChanged;
-    row.hidden = onlyModified ? !anyChanged : false;
+    const anyInReview = !onlyScope || [...row.querySelectorAll(":scope > .folder-children [data-review-file-row]")].some((r) => inReview(r.dataset.reviewFileRow));
+    row.hidden = (onlyModified && !anyChanged) || !anyInReview;
   });
 }
 

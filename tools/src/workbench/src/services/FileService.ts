@@ -19,6 +19,7 @@ import type { ConceptIndex } from "./ProjectIndex.ts";
 import { ConceptScanner } from "./ConceptScanner.ts";
 import { renderReviewDocument } from "./review-document.ts";
 import { isLinkedSvg, sanitizeSvg, svgPrefix } from "./svg-inline.ts";
+import { workflowSvg } from "./workflow-diagram.ts";
 import { isPageFile, pageViewUrl } from "../routes/page-view.ts";
 
 export interface FileServiceContext {
@@ -458,6 +459,58 @@ export class FileService {
     });
   }
 
+  // A capability overview links its workflows and its data model rather than containing them
+  // (method/metamodel/requirements/capability.md); shown, it draws them under those headings: each
+  // workflow from its Steps table, and the data model page's Mermaid diagram. Nothing is copied
+  // into the overview's file, so reading it stays cheap.
+  private capabilityDiagrams(raw: string, requested: string, html: string): string {
+    const dir = path.posix.dirname(requested.replace(/\\/g, "/"));
+    const linksUnder = (heading: string) => {
+      const m = raw.replace(/\r\n?/g, "\n").match(new RegExp(`^## ${heading}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, "m"));
+      return [...(m?.[1] || "").matchAll(/\]\(([^)\s#]+\.md)(?:#[^)]*)?\)/g)].map((l) => path.posix.normalize(path.posix.join(dir, l[1])));
+    };
+    const read = (rel: string) => {
+      const file = this.resolveArtifactPath(rel);
+      return file && fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
+    };
+    const after = (heading: string, insert: string) => {
+      if (!insert) return;
+      const re = new RegExp(`(<h[2-4] id="${heading}">[^<]*</h[2-4]>)`);
+      html = re.test(html) ? html.replace(re, (h) => h + insert) : html;
+    };
+    after("workflows", linksUnder("Workflows").map((wf) => {
+      const text = read(wf);
+      const svg = text && /^type:\s*workflow\s*$/m.test(text) ? workflowSvg(text) : null;
+      if (!svg) return "";
+      const wfDir = path.posix.dirname(wf);
+      const rewrite = (href: string) => {
+        const hash = href.indexOf("#");
+        const file = hash < 0 ? href : href.slice(0, hash);
+        return (file ? path.posix.relative(dir, path.posix.normalize(path.posix.join(wfDir, file))) : "") + (hash < 0 ? "" : href.slice(hash));
+      };
+      return `<span class="doc-svg workflow-diagram">${sanitizeSvg(svg, svgPrefix(wf), rewrite)}</span>`;
+    }).join(""));
+    const model = linksUnder("Conceptual Data Model")[0];
+    const mermaid = model ? read(model)?.replace(/\r\n?/g, "\n").match(/```mermaid\n([\s\S]*?)```/)?.[1] : null;
+    if (mermaid) after("conceptual-data-model", `<pre><code class="language-mermaid">${escHtml(mermaid)}</code></pre>`);
+    return html;
+  }
+
+  // A link to another concept says, on hover, what that concept is: its description (or the first
+  // sentence of its Purpose, Goal, or Definition), from the scanner's cached parse.
+  private conceptLinkTitles(html: string, requested: string): string {
+    const dir = path.posix.dirname(requested.replace(/\\/g, "/"));
+    let byPath: Map<string, { name: string; type: string; description?: string }> | null = null;
+    return html.replace(/<a href="([^"#:]+\.md)(#[^"]*)?">/g, (whole, href: string) => {
+      if (href.startsWith("/")) return whole;
+      byPath ??= new Map([...this.scanner.scan().values()].flat().map((e) => [e.path, e]));
+      const target = path.posix.normalize(path.posix.join(dir, href.replace(/&amp;/g, "&")));
+      const concept = byPath.get(target);
+      if (!concept?.description) return whole;
+      return whole.replace(/>$/, ` title="${escAttr(`${concept.name} (${concept.type}): ${concept.description}`)}">`);
+    });
+  }
+
   /** A project SVG with links, sanitized for inlining; null for any other image. */
   private linkedSvg(requested: string, rewriteHref?: (href: string) => string): string | null {
     if (path.posix.extname(requested).toLowerCase() !== ".svg") return null;
@@ -603,11 +656,19 @@ export class FileService {
       // the same icon/type-badge/metamodel-link treatment a .json artifact gets below.
       const { frontmatter } = splitFrontmatter(raw);
       if (isArtifactJson(frontmatter)) { artifactType = frontmatter.type; artifactName = frontmatter.title || frontmatter.name || title; }
+      // A workflow's diagram is drawn from its Steps table, under its title (workflow-diagram.ts).
+      const workflow = frontmatter?.type === "workflow" ? workflowSvg(raw) : null;
+      if (workflow) {
+        const diagram = `<span class="doc-svg workflow-diagram">${sanitizeSvg(workflow, svgPrefix(requested))}</span>`;
+        bodyHtml = /<\/h[12]>/.test(bodyHtml) ? bodyHtml.replace(/<\/h[12]>/, (end) => end + diagram) : diagram + bodyHtml;
+      }
+      if (frontmatter?.type === "capability") bodyHtml = this.capabilityDiagrams(raw, requested, bodyHtml);
+      bodyHtml = this.conceptLinkTitles(bodyHtml, requested);
     } else if (ext === ".json") {
       let parsed: any = null; try { parsed = JSON.parse(raw); } catch { /* keep null */ }
       const reviewFolder = path.join(appConfigDir, "work", "reviews");
       if (path.dirname(resolved) === reviewFolder && typeof parsed?.id === "string" && Array.isArray(parsed.scope) && parsed.pages && typeof parsed.pages === "object" && !Array.isArray(parsed.pages)) {
-        bodyHtml = renderReviewDocument(parsed, raw);
+        bodyHtml = renderReviewDocument(parsed, raw, (file) => fs.existsSync(path.join(appConfigDir, file)));
         mode = "json";
       } else if (parsed && isArtifactJson(parsed)) {
         bodyHtml = markdownToHtml(artifactJsonToMarkdown(parsed, parsed.name));

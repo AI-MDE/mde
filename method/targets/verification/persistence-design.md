@@ -35,4 +35,4 @@ title: Verification — persistence-design
 ### Physical data realization  `[feature: storage-view-model]`
 
 - Does the physical mapping preserve the logical meaning and the required constraints?
-- Is each persisted entity's storage in its own `## Storage View`, with no separate physical model file? Does every attribute have exactly one column, and does every other column say what it is (key, foreign key, audit, version)?
+- Is each persisted entity's storage in the `## Storage View` of its Entity Design file, with no other physical model file? Does every attribute have exactly one column, and does every other column say what it is (key, foreign key, audit, version)?

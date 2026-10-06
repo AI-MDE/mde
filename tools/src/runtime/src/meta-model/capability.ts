@@ -1,6 +1,6 @@
 // Capabilities and their ABEs, as the runtime's clients need them. A capability is a folder under
 // specs/requirements/capabilities/ with its overview.md; inside it, every folder but the reserved
-// ones (use-cases/, business-rules/, events/) is an ABE, named after its Primary Entity, holding
+// ones (use-cases/, business-rules/, events/, workflows/) is an ABE, named after its Primary Entity, holding
 // its entities' specs (see the Method's ABE and Capability concepts). A capability's entities are
 // those of its ABEs, then any its overview links under ## ABEs or ## Entities from elsewhere
 // (applications from before ABEs keep their entities in requirements/entities/ and list them there).
@@ -14,7 +14,7 @@ export interface CapabilityInfo {
 }
 
 /** Folders inside a capability that are not ABEs. */
-export const CAPABILITY_RESERVED_FOLDERS = new Set(["use-cases", "business-rules", "events"]);
+export const CAPABILITY_RESERVED_FOLDERS = new Set(["use-cases", "business-rules", "events", "workflows"]);
 
 /** Every ABE folder: specs/requirements/capabilities/<capability>/<abe>/, with its capability's id. */
 export function abeFolders(requirementsDir: string): { capability: string; abe: string; dir: string }[] {

@@ -63,7 +63,7 @@ export function createDesignRoutes(ctx: Ctx) {
     get entities() { return sourceEntries("entity"); }, get useCases() { return sourceEntries("use-case"); },
     get pages() { return { pages: [...sourceEntries("page").values()].map(entry => ({ id: entry.id || entry.name, title: entry.name })) }; },
     get roles() { const entries = sourceEntries("role"); return entries.size ? { actors: [...entries.keys()], sourceFiles: entries.sourceFiles } : undefined; },
-    concepts: () => new Map([...conceptScanner.scan().values()].flat().map((entry) => [entry.path, { type: entry.type, name: entry.name }])),
+    concepts: () => new Map([...conceptScanner.scan().values()].flat().map((entry) => [entry.path, { type: entry.type, name: entry.name, description: entry.description }])),
     // The Meta-model's type icons are read once: they do not change while the Workbench runs.
     typeIcons: () => (typeIcons ??= new Map([...readTypeMetadata()].filter(([, meta]) => meta.icon).map(([type, meta]) => [type, meta.icon]))),
   });
@@ -99,7 +99,11 @@ export function createDesignRoutes(ctx: Ctx) {
     (() => {
       let ignored: string[] | null = null;
       const names = new Set(ctx.exclude || []);
+      // Reviews are the Workbench's own writes (ReviewsService saves each answer): refreshing on
+      // them rebuilt the tree on every answer, losing the reviewer's place and the status icons.
+      const reviewsDir = path.join(ctx.appConfigDir, "work", "reviews") + path.sep;
       return (absPath: string) => {
+        if (absPath.startsWith(reviewsDir)) return true;
         if (path.relative(ctx.appConfigDir, absPath).split(path.sep).some((seg) => names.has(seg))) return true;
         ignored ??= [...gitIgnoredFolders(ctx.appConfigDir)].map((dir) => dir + path.sep);
         return ignored.some((dir) => absPath.startsWith(dir));
@@ -128,7 +132,10 @@ export function createDesignRoutes(ctx: Ctx) {
     if (url.pathname === "/api/ui-modes") { send(res, 200, ctx.uiModes); return true; }
     if (url.pathname === "/api/app/view") { send(res, 200, { available: ctx.workbenchMode === "execution", url: `${url.protocol}//${req.headers.host}/` }); return true; }
     if (await handleAiRoutes(req, res, url, ai)) return true;
-    if (await handleReviewsRoutes(req, res, url, reviews)) return true;
+    if (await handleReviewsRoutes(req, res, url, reviews, (file) => {
+      const shown = fileService.getFile(file) as any;
+      return shown && !shown.error ? { title: shown.artifactName || shown.title || file, html: shown.html } : null;
+    })) return true;
     if (await handleAppRunRoutes(req, res, url, appRun)) return true;
     if (await handleVcsRoutes(req, res, url, vcs)) return true;
     if (url.pathname.startsWith("/api/annotation") && await handleAnnotationRoutes(req, res, url, annotations, null)) return true;

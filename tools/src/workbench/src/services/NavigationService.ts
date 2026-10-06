@@ -27,13 +27,13 @@ export interface NavigationServiceContext {
   exclude?: string[];
   // The project's concept files (project-relative POSIX path -> declared type and name), and each
   // type's icon: the tree marks its concept files with them, and the tree filter offers the types.
-  concepts?: () => Map<string, { type: string; name: string }>;
+  concepts?: () => Map<string, { type: string; name: string; description?: string }>;
   typeIcons?: () => Map<string, string>;
   views: Record<string, string>;
   featureCatalog?: unknown;
 }
 
-type TreeFile = { path: string; label: string; type?: string; title?: string; icon?: string; primary?: boolean };
+type TreeFile = { path: string; label: string; type?: string; title?: string; description?: string; icon?: string; primary?: boolean };
 type TreeNode = { name: string; label: string; path?: string; files: TreeFile[]; folders: TreeNode[]; type?: string; icon?: string };
 
 const MAX_TREE_DEPTH = 6;
@@ -145,6 +145,7 @@ export class NavigationService {
         if (!concept) continue;
         file.type = concept.type;
         file.title = concept.name;
+        if (concept.description) file.description = concept.description; // shown on hover
         const icon = icons.get(concept.type);
         if (icon) file.icon = icon;
         present.set(concept.type, (present.get(concept.type) || 0) + 1);

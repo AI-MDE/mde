@@ -78,7 +78,8 @@ A state change may produce a business event; it is not an event by itself. Selec
 
 ### Capability  `[feature: business-requirements-capability]`
 
-- It states its purpose, primary actors, business outcomes, its primary entity when that helps define the boundary, and links to the ABEs it uses (its own first, each by its Primary Entity), its rules, use cases, and pages.
+- It states its purpose, primary actors, business outcomes, its primary entity when that helps define the boundary, and links to its workflows, its conceptual data model, the ABEs it uses (its own first, each by its Primary Entity), its rules, use cases, and pages.
+- The overview points rather than contains: a short purpose, then links. The content of its workflows, ABEs, and use cases stays in their own files, so the overview is cheap to read and the rest is read only when the work needs it.
 - It says something real and specific about this business: concrete operations, constraints, and decisions a builder could implement without guessing. A template with every section present but vague content ("manages records") is not a requirement. Its purpose is reflected in its operations and rules, and capabilities do not read as copies of one another.
 
 ### Diagrams  `[feature: business-requirements-diagrams]`
@@ -99,8 +100,8 @@ The Domain overview identifies the business problem or opportunity, the business
 
 - Preserve meaningful relationship labels, roles, cardinalities, temporal meaning, and ownership: each relationship is a row of the Relationships table with its Role, Cardinality, Kind, and Cascade ([Entity](../../metamodel/requirements/entity.md)), never a bare link. Use business identifiers when the business uses them; do not fabricate identifiers to suit a database design.
 - Review durable objects that are referenced repeatedly for entities that are missing.
-- Operations are explicit: the applicable Create, Read, Update, and Delete, stating when one is prohibited, then domain operations such as Submit or Approve, each with its inputs, results, constraints, lifecycle effects, and permitted roles or context. Operations remain subject to rules, authorization, and lifecycle constraints. An internal or system operation needs no user-facing use case, but its trigger and verification must still be explicit.
-- Use cases invoke entity operations; they do not duplicate entity rules. Storage mapping belongs in Design (Data Model); declaring an entity does not implement it.
+- Operations are explicit: the applicable Create, Read, Update, and Delete, stating when one is prohibited, then domain operations such as Submit or Approve, each saying what it requires and its lifecycle effect. Its inputs and realization are design, in the entity's [Entity Design](../../metamodel/design/entity-design.md); who may run it is derived from the use cases that invoke it ([Authorization](../../metamodel/design/authorization.md)). The entity spec holds neither, so the requirements stay the business meaning only. Operations remain subject to rules, authorization, and lifecycle constraints. An internal or system operation needs no user-facing use case, but its trigger and verification must still be explicit.
+- Use cases invoke entity operations; they do not duplicate entity rules. Storage mapping belongs in Design (the Storage View in the entity's Entity Design); declaring an entity does not implement it.
 
 ### Glossary  `[feature: business-requirements-glossary]`
 
@@ -115,12 +116,18 @@ Each role states its business responsibility, the goals and outcomes it owns, th
 - Steps express business interactions and system responsibilities, not only pages or internal function calls: who acts, what is requested, the relevant context, the operation actually invoked, and its outcome.
 - Distinguish the initiating trigger from later decisions. Record alternate, rejected, cancelled, and waiting outcomes where they matter; do not collapse a durable handoff or wait into an immediate function call.
 - Invoke declared entity operations and preserve their authorization, rule, and lifecycle meaning. Do not duplicate business rules or invent permissions.
+- A use case is not a single operation. It is what a person sets out to do, and it invokes several operations, often on several entities. An action that is one operation (submit, accept, cancel a record) is the entity's operation, invoked by the use cases that need it; viewing a record is the page that shows it. Neither is a use case of its own.
+- Its actors and Invoked Entity Operations are who may run what: authorization is derived from them ([Authorization](../../metamodel/design/authorization.md)), so a role that needs an operation is an actor of a use case that invokes it. The use case carries no design: its realization is in Design.
 - Connect successive interactions through compatible postconditions and preconditions. State acceptance conditions as business situations with expected results.
 - Every actor named participates explicitly: the primary actor initiates and has authority to pursue the goal; a supporting actor supplies information, decides, approves, confirms, receives, or is notified. When the outcome needs another actor's approval, state the handoff and the resulting intermediate state; do not call the outcome complete before that actor acts.
 
 ### Workflow  `[feature: business-requirements-workflow]`
 
 Create a workflow only when a meaningful process spans several use cases, actors, or states over time.
+
+- A workflow belongs to the capability whose goal it serves, in that capability's `workflows/` folder, and the capability's overview links it.
+- Its Steps are a table, `Step | Role | Does | Reaches`, one row per step in order: the role links its Role, Does links the use case (or the entity operation, when no more is involved) the step runs, and Reaches is the state it leaves the main record in. The Workbench draws the workflow from this table; it is also what a later BPMN realization is generated from. Decisions and other paths stay prose.
+- A workflow describes; it does not execute.
 
 ### Business transaction analysis  `[feature: business-transaction-analysis]`
 

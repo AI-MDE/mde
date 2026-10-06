@@ -18,13 +18,13 @@ applies_when:
 
 What a good physical data design looks like, and how to check it: how the business entities are stored, as the design persistence is built from. Its shape is defined by the [Data Model](../../metamodel/design/data-model.md) concept and each entity's Storage View; the built schema is checked by the [persistence](../app/persistence.md) Target.
 
-It governs: [Data Model](../../metamodel/design/data-model.md), the Storage View on each [Entity](../../metamodel/requirements/entity.md), and the [Physical Data Model Diagram](../../metamodel/design/physical-data-model-diagram.md).
+It governs: [Data Model](../../metamodel/design/data-model.md), the Storage View in each [Entity](../../metamodel/requirements/entity.md)'s [Entity Design](../../metamodel/design/entity-design.md), and the [Physical Data Model Diagram](../../metamodel/design/physical-data-model-diagram.md).
 
 ## Outputs
 
 | Output | Where | When |
 |---|---|---|
-| Storage View | on each persisted entity (`## Storage View`) | per persisted entity |
+| Storage View | in each persisted entity's Entity Design file (`## Storage View`), the entity's path under `specs/design/` | per persisted entity |
 | Physical data model diagram | `specs/design/diagrams/pdm.md` (a Mermaid `erDiagram`; one page per capability when large), drawn from the Storage Views | with the first Storage View |
 
 ## Composed behavior
@@ -50,9 +50,9 @@ It governs: [Data Model](../../metamodel/design/data-model.md), the Storage View
 
 ### Physical data realization  `[feature: storage-view-model]`
 
-- Storage follows the confirmed entity model, not the other way around. Derive it from the entities and their Design Semantics, resolving keys, columns or documents, constraints, relationships, deletion and retention, audit, and concurrency where they apply.
+- Storage follows the confirmed entity model, not the other way around. Derive it from the entities and their Entity Design, resolving keys, columns or documents, constraints, relationships, deletion and retention, audit, and concurrency where they apply.
 
-- Fill each persisted entity's `## Storage View` in the entity's own file, mapping each column to the attribute it stores. Never create a separate physical model or data model file, and never restate the business attributes: one entity, one file, so the business view and its storage cannot drift apart.
+- Fill each persisted entity's `## Storage View` in its [Entity Design](../../metamodel/design/entity-design.md) file (the entity's path under `specs/design/`), mapping each column to the attribute it stores. Never create another physical model or data model file, and never restate the business attributes: one entity, one design file at the mirrored path, so the business view and its storage cannot drift apart, and the requirements carry no storage.
 
 - Surrogate identity is one choice, not a mandatory aspect. A business identifier the business actually uses remains a requirement, whatever the key.
 

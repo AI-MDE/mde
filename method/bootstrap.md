@@ -37,6 +37,10 @@ Do not read these unless the user asks about them:
 - `CHANGELOG.md`: the Method's history. Read it only to tell the user what changed, after `mde update-app`.
 - `metamodel/README.md`, `metamodel/okf.md`, `metamodel/metamodel-view.html`, `scripts/`: conventions for tools that read the Meta-model, not for doing the work.
 
+Never read what is derived from the Specs: SVGs and other rendered diagrams, `specs/design/authorization.json` (the use cases say it; `mde authorization` writes it), and `evidence/` logs and reports, unless the work is about that file itself. They cost context and say nothing their sources do not.
+
+Read the Specs top down, a level at a time: a capability's overview first (it links rather than contains), then only the workflows, use cases, and entities the work touches. An entity's design (its file under `specs/design/`) is read only for design, persistence, or build work.
+
 ## Authority and boundaries
 
 The user remains in control of the Initiative and may select a new Strategy for a new Goal or waive a control.

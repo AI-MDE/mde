@@ -2,11 +2,11 @@
 // under its capability (specs/requirements/capabilities/<capability>/<abe>/), and, in applications
 // from before ABEs, specs/requirements/entities/. The same folder rule as the runtime's model
 // loader (runtime/src/meta-model/capability.ts): inside a capability, every folder but use-cases/,
-// business-rules/, and events/ is an ABE.
+// business-rules/, events/, and workflows/ is an ABE.
 import fs from 'node:fs';
 import path from 'node:path';
 
-const RESERVED = new Set(['use-cases', 'business-rules', 'events']);
+const RESERVED = new Set(['use-cases', 'business-rules', 'events', 'workflows']);
 const subfolders = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => path.join(dir, e.name)) : []);
 
 /** The folders that hold entity specs, given the specs folder. */
