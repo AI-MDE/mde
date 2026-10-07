@@ -19,7 +19,7 @@ The general rules of the api-design Target that no other Feature supplies.
 - For each operation, design the exposed semantic operation, its inputs and outputs, validation, error mapping, and how its authorization is enforced, as the design catalog's terms on the operation, in its capability's design.
 - An API Contract is written only when an outside consumer depends on an operation's interaction contract (an integration partner, a public API); it then states consumers, request, response, validation, errors, and authorization, and traces to the entity operations and use cases behind it.
 
-## Checks
+## Audit
 
 - Does every operation a use case invokes exist on its entity, with its access declared?
 - Are inputs, outputs, validation, error mapping, and authorization enforcement designed for each operation in scope?

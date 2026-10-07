@@ -2,6 +2,142 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-06 — 0.3.68 — Reconcile Prototype guidance and strategy handoff.
+
+- Bootstrap permits relevant Evidence reads for verification, diagnosis, review, and release; source-first reading remains the default for specification work.
+- Guided and Controlled assess existing Prototype outputs against their applicable Targets and the current Meta-model before skipping completed stages; supported gaps are filled and remaining questions and work recorded.
+- Method summaries reflect the required runtime Prototype Target and the full-stack runnable baseline.
+- Prototype uses Capability Design and generated Authorization instead of instructing new applications to author legacy entity sections.
+- The agreed prototype page set is retained compactly in `specs/architecture/ui.md`, including when no frontend is generated; the Feature, compiled Target, and user guidance agree.
+
+2026-10-07 — 0.3.74 — Verify, audit, and review: three words, three actors.
+
+- **The terms.** *Verify* is what MDE does by script (`mde verify`). *Audit* is what MDE asks a second agent, a fresh session that did not build the work, to judge. *Review* is kept for the user's decisions (`/review`, the Workbench's Reviews and Annotations).
+- **Features have two sections instead of `## Checks`** ([Features](features/README.md#verify-audit-and-review)):
+  - `## Verify`: the Checks a script or test run settles. They compile into `targets/verification/<target>.md` for each Target the Feature impacts.
+  - `## Audit`: what needs judgment. It compiles into `targets/audit/<target>.md` under the Feature's first Target, with any audit guidance the Feature already had.
+  - The 231 existing Checks were sorted: 47 to Verify, 184 to Audit. Most requirements, design and UI questions need judgment.
+- **[`/verify`](commands/verify.md) runs both.** First `mde verify`, then an audit by a second agent of the Targets in scope. The audit writes `evidence/audit/<target>.md`. Status reports the verification and the audit separately. The Strategies ([Guided](strategy/guided.md), [Controlled](strategy/controlled.md), [release](strategy/stages/release.md)), [bootstrap](bootstrap.md) and [Targets](targets/README.md) say the same.
+- **Evidence concepts.**
+  - New: [Audit Report](metamodel/evidence/audit-report.md) (`evidence/audit/<target>.md`). It gives a verdict, a witness and a fix per concern, ending with *N genuine · M fake · K not-exercised*.
+  - Renamed: Architecture Review is now [Architecture Audit](metamodel/evidence/architecture-audit.md) (`evidence/audit/architecture.md`, formerly `evidence/architecture/review.md`). Its Feature is now [evidence-architecture-audit](features/evidence/architecture-audit.md).
+  - The Evidence Package's "Reviews" group is now "Audit". Documentation moves to Conformance, since a script counts the guides.
+- The "AI review" and "semantic review" wording in Features is now "audit".
+
+2026-10-07 — 0.3.73 — Multi-record sections: a row is found by its data.
+
+- **Standard UI phrases for rows** ([test-vocabulary.json](metamodel/test-vocabulary.json)). In a section showing many records (a table, a list, cards), a row is found by its record's data: its display label, or the value it shows in a column; never by its position. The phrases cover:
+  - the rows a section shows, exactly and in order, or including these;
+  - a row's values, by label or by a column's value;
+  - no row for a record, and how many rows;
+  - pressing a control in a row, and performing an operation through a row;
+  - a row's control state.
+- **[stable-selectors](features/web-ui/stable-selectors.md):** each row's accessible name carries its record's display label, tables have column headings, and row controls are named for what they do; with a Check for it.
+- [end-to-end-tests](features/testing/end-to-end-tests.md) lists the row phrases.
+
+2026-10-07 — 0.3.72 — Tests that look at a section of a page.
+
+- **Standard UI phrases for a section of a page** ([test-vocabulary.json](metamodel/test-vocabulary.json)). A section is found by its accessible name, the name a person sees ("the Contacts section"), never by a CSS path or its position among `div`s. The phrases check that it:
+  - is shown, or not shown;
+  - shows, or does not show, a text;
+  - shows these field values;
+  - lists these records;
+  - is empty.
+
+  Further phrases cover a control in a section (shown, hidden, enabled, disabled, selected, expanded), pressing a control within a section, and filling in a section's form.
+- **[stable-selectors](features/web-ui/stable-selectors.md):** every section of a page (a panel, a card, a tab, a wizard step, a list) is a named region, a `section` or `role="region"` named by its visible heading or an `aria-label`, with a Check for it.
+- [end-to-end-tests](features/testing/end-to-end-tests.md) lists the section phrases.
+
+2026-10-07 — 0.3.71 — Standard test phrases, for the API and the pages; the AI extends them.
+
+- **New [metamodel/test-vocabulary.json](metamodel/test-vocabulary.json): the Method's standard test phrases**, the starting vocabulary every application adopts.
+  - **API phrases:** create, run an operation, list, two at once, succeeds or rejected, cannot, read back, history, journal, storage.
+  - **UI phrases** (`surface: "ui"`), which act through the pages as a person does: signed in, opens a page or a record, starts a use case, fills in, presses, performs an operation on a page, creates on a page, the page shows, lists, says, cannot, and still shows after a reload.
+  - Fields and controls are found by their accessible names, and each When step that changes the screen is followed by a screenshot.
+- **The AI extends the vocabulary as needed** ([Test Vocabulary](metamodel/design/test-vocabulary.md), [readable-test-data](features/testing/readable-test-data.md)). A new phrase is generic (any entity, any page), states its meaning, and has one implementation; it never renames or duplicates a standard phrase.
+- **[end-to-end-tests](features/testing/end-to-end-tests.md)** uses the standard UI phrases.
+
+2026-10-07 — 0.3.70 — Every evidence item counts Have against Want; the page inventory.
+
+- **[Evidence Package](metamodel/evidence/evidence-package.md):** each item states its count, *Have of Want (p%)*, and its report lists the details. Wants come from the Specs and the Method, never from what the application happens to have:
+  - the requirements;
+  - the Specs' entities, operations and use cases, on the pages the application reports;
+  - the diagrams the Method requires;
+  - each architecture decision (each leaf section of `specs/architecture/`);
+  - the guides that apply.
+
+  Coverage becomes the group **Built and tested**: API built, API tested, Backend exercised, Pages built, Specs on pages, Pages tested, Operations tested through pages, Frontend exercised.
+- **Pages, from the application's inventory** ([Coverage](metamodel/evidence/coverage.md)): pages are not designed, so the application reports the pages it generated and the entities, operations and use cases each covers; the Specs want all of theirs on built pages, and tested there.
+- **The page inventory** ([code-coverage-matrix](features/documentation/code-coverage-matrix.md)): the application lists every page it generated, with its kind, ABE or use case, file, data source, entities, and operations. Since pages are not designed, this is how the evidence knows what was generated and what is missing.
+- **[running-the-tests](features/testing/running-the-tests.md):** after each `mde verify`, every item below its Want is work. Close the gap, or defer it in `scope.json` with a reason; never lower a Want.
+
+2026-10-07 — 0.3.69 — Coverage by surface: is it built, and is it tested? Deferred or missed?
+
+- **One [Coverage](metamodel/evidence/coverage.md) concept**, replacing Implementation Coverage and Test Coverage. It has one report per surface, each answering whether the surface is built and whether it is tested:
+  - **API**, `coverage/api.md`: every operation, use case, guard rule and design term the server realizes, then the backend code the tests exercised;
+  - **Pages**, `coverage/pages.md`: every page the application lists, built (on the real API) and tested in the browser, its operations, the use cases walked; then the frontend code exercised.
+- **Four states per requirement:** tested; built but not tested (a gap in the tests); deferred to a later slice (intentional); missed (in scope, not built, which is a Finding). A requirement a passing test proves is built. Items lead with what is done, as "n of N (p%)".
+- **[Current Work](metamodel/work/current-work.md) records scope when the work is sliced:** `work/current/scope.json` names the slice and what it defers, until which slice and why. Without it, everything the Specs state is in scope.
+- **The implementation map lists the pages** ([code-coverage-matrix](features/documentation/code-coverage-matrix.md)): each page's file, its data source (`api` or a prototype substitute), its capability, its use cases, and the operations its controls perform.
+- **[Test Vocabulary](metamodel/design/test-vocabulary.md):** `surface: "ui"` marks a phrase that acts through the pages, and `{page}` names the page. [end-to-end-tests](features/testing/end-to-end-tests.md) uses both, and leaves the frontend's coverage in `coverage/raw/frontend/`.
+
+2026-10-07 — 0.3.68 — Coverage in two directions, and evidence that says what it found.
+
+- **Coverage has two directions, each its own report:**
+  - **Built, Specs → code:** [Implementation Coverage](metamodel/evidence/coverage.md) (renamed from Code Coverage), `coverage/implementation.md`. For each requirement (use case, guard rule, entity operation, design term), the code that builds it, layer by layer. It draws on terms' `implementedBy`, tables in the migrations, and the application's own map, `coverage/raw/implementation.json`, which the [code-coverage-matrix](features/documentation/code-coverage-matrix.md) feature asks the application to write from its code. A requirement nothing shows built is not built.
+  - **Tested, tests → app:** [Test Coverage](metamodel/evidence/coverage.md), `coverage/tests.md`. The requirements passing tests prove, counted by kind, then the code the instrumented runs executed, which was `code.md` before.
+
+  Read together, each requirement is built and tested, built but untested, or not built.
+- **Build and test runs say what they did** ([app-runtime-scripts](features/server/app-runtime-scripts.md)): `mde:build` writes `tests/raw/build.json`, the parts it built; each suite writes `tests/raw/<suite>.json`, from which the package counts its tests.
+- **[Test Vocabulary](metamodel/design/test-vocabulary.md):** `checks: "storage"` marks a phrase that checks an entity's storage against the migrated database, so the Schema item covers the database too.
+- **[Evidence Package](metamodel/evidence/evidence-package.md):**
+  - results say what they found: a failing check names its first problem, and a count names what is missing;
+  - Diagrams counts the diagrams the Method requires of the Specs against those delivered.
+
+2026-10-07 — 0.3.67 — A tidy Evidence area.
+
+- **[Evidence](metamodel/evidence/README.md) has one layout:**
+  - `README.md` and `package.json`, the package, as a page and as data;
+  - `checks/<check>.md`, one report per conformance check, replacing a folder per check;
+  - `tests/<suite>.md`, with its screenshots, logs and `raw/` runner output;
+  - `coverage/tests.md` and `code.md`, with each instrumented run's tool output in `coverage/raw/<run>/`;
+  - `architecture/review.md`.
+- **Reports and raw output are kept apart.** People read the reports; raw output (logs, coverage files, runner JSON) lives under `logs/` and `raw/`. Each run replaces its own, so nothing from earlier runs or abandoned attempts piles up.
+- **[Evidence Package](metamodel/evidence/evidence-package.md):**
+  - `mde verify` writes it whole on every run, with `evidence/package.json` as data for the Workbench's Evidence dashboard;
+  - items are grouped (Build and tests, Coverage, Conformance, Reviews), each with its status, result, report, and a plain sentence on what it proves;
+  - statuses now include partial and skipped.
+- [Test Report](metamodel/evidence/test-report.md), [Code Coverage](metamodel/evidence/coverage.md) and [captured-command-output](features/testing/captured-command-output.md) follow the layout; the evidence Target's Outputs table is updated.
+
+2026-10-07 — 0.3.66 — End-to-end tests with screenshots.
+
+- **New feature [end-to-end-tests](features/testing/end-to-end-tests.md)**, compiled into the testing, evidence and web-ui Targets:
+  - end-to-end scenarios run in a browser against the real application (its frontend, backend and own database), never a prototype runtime or substitute; a page still on one fails visibly;
+  - scenarios are Gherkin in the Test Vocabulary (tagged `@e2e`), with screen phrases implemented once for every page;
+  - each use case with a screen has its main flow walked as its actor, with the outcome asserted after a reload;
+  - a screenshot follows each step that changes the screen, plus one at the end and one at failure, under `evidence/tests/screenshots/e2e/`;
+  - the run is instrumented for code coverage;
+  - one command, `mde:e2e`, run from `mde:test`.
+- **[Test Report](metamodel/evidence/test-report.md):** the end-to-end report `evidence/tests/e2e.md` shows each step with its screenshot, as a storyboard of the use case.
+
+2026-10-07 — 0.3.65 — Test and code coverage, generated.
+
+- **[Test Coverage](metamodel/evidence/coverage.md)** is generated by `mde verify`:
+  - rows come from the Specs: use cases, guard rules, entity operations, and now each design term applied;
+  - a scenario proves a requirement by its tag, or an operation by performing it;
+  - a provisional transition has no operation, and so no row.
+- **[Test Vocabulary](metamodel/design/test-vocabulary.md):** a phrase that performs an entity operation names it in `operation` (a fixed name, or `{operation}` from the step). With `refusal` set, the phrase proves the operation is refused to a role.
+- **[Code Coverage](metamodel/evidence/coverage.md)** says where its data comes from:
+  - each instrumented run leaves its tool's coverage summary and report in a folder under `evidence/coverage/`, with a `run.json` naming the run, the tool and each exclusion with its reason;
+  - the threshold is `coverage.threshold` in `mde.json`, 80% by default;
+  - with a generic engine, an operation's service code is the code implementing its design terms.
+
+2026-10-06 — 0.3.64 — Design terms are described and verified.
+
+- **[Design Catalog](metamodel/design/design-catalog.md):** each term has a `description`, in plain words for the designer and the reviewer: what it gives, not how. `means` stays the precise contract.
+- **Every applied term is verified by scenario:** at least one scenario tagged `@term:<id>` exercises what its `means` says and passes. Structural terms (`unique`, `index`, naming) are verified against the migrated test database.
+- **Features:** [engineering-for-reuse](features/server/engineering-for-reuse.md) now requires each applied term to be described, implemented once and verified. A term without passing verification is not done. [readable-test-data](features/testing/readable-test-data.md) adds the `@term:` tag. Recompiled into the server, persistence, application-design and testing Targets.
+
 2026-10-06 — 0.3.63 — Engineering for reuse, and tests as readable data.
 
 - **New feature [engineering-for-reuse](features/server/engineering-for-reuse.md)**, compiled into the server, persistence and application-design Targets:

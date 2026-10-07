@@ -32,6 +32,6 @@ External standards are background references, not a declaration of compliance.
 
 - Request and response contracts are explicit per endpoint. Authentication and authorization requirements are explicit when in scope, enforced by the shared access enforcer.
 
-## Checks
+## Audit
 
 - Are request and response contracts explicit per endpoint, without leaking persistence details?

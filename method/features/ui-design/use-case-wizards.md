@@ -40,7 +40,7 @@ A user should be able to start from what they want to do, not from where the dat
 
 - When the prototype has pages (step 4), they include the use-case launcher and wizards, reading the use cases from the runtime's `GET /use-cases` (actors, preconditions, flow, operations, outcome) and running each operation through `POST /api/<entity>/<operation>`. With no pages, the Workbench's Live use-case walkthrough plays this part.
 
-## Checks
+## Audit
 
 - Does each role have a use-case launcher listing exactly the use cases whose actors include it, read from the Specs and updated when the role changes?
 - Does each use case a user performs have a wizard whose steps follow its Spec (choose a subject meeting the preconditions, enter its inputs, review, act through its declared operations, show the outcome), with each step reusing an existing page, panel, or component?

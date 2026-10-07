@@ -41,6 +41,6 @@ A lifecycle change (an operation of kind `lifecycle`) appears through a `StateTr
 
 The UI conventions say which model applies (or, for one page, a design decision); never both. Abandoning the context discards the proposed change. Use-case operations that are not lifecycle changes stay ordinary `Operate` actions.
 
-## Checks
+## Audit
 
 - Does every lifecycle change go through a `StateTransition` subpanel showing current state, valid outcomes, impact, and rules, committed by the one declared model?

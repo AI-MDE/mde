@@ -58,6 +58,6 @@ A preset name records a selection, not a complete architecture. During architect
 - During ordinary work, use the resolved Specs. Later changes to the Method's architecture or stacks do not change the application's decisions; consult them again only to resolve a missing decision or a requested change.
 - Language, runtime, frameworks, database products, UI frameworks, build tools, hosting, and protocols are application decisions, recorded with the architecture or in a technology topic. `mde.json` only locates areas; it never holds these decisions.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/architecture.md` — the checks for this target compile there, not here.
+No Feature gives this target a Check `mde verify` proves; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

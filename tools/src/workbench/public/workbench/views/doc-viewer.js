@@ -5,6 +5,8 @@
 import { getJson, putJson, postJson } from "../services/api-client.js";
 import { escapeHtml } from "../services/dom.js";
 import { getCurrentPath, setCurrentPath } from "../services/router.js";
+import { initEvidenceRaw, syncEvidenceRawToggle } from "../services/evidence-raw.js";
+initEvidenceRaw(); // the tree hides raw evidence unless the viewer chose to see it
 
 let loadRolesView = async () => {};
 let loadNotesView = async () => {};
@@ -163,6 +165,7 @@ async function loadFile(path, options = {}) {
   renderBreadcrumb(data.path);
   setAssistContext({ page: "File", path: data.path, artifactType: data.artifactType, artifactName: data.artifactName });
   doc.innerHTML = data.html;
+  syncEvidenceRawToggle(doc);
   bindKnownObjectLinks(doc);
   bindWorkbenchFileLinks(doc);
   bindMarkdownRelativeLinks(doc, path);

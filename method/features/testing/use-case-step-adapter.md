@@ -22,6 +22,6 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 - Steps drive the real operations or UI with scenario-visible data and assert effects. Missing step adapters are reported as unexecuted tests, never as passing scenario files; the test entry point actually runs every required suite. A scenario that exists but never ran does not count.
 
-## Checks
+## Audit
 
 - Does every step drive real operations or UI and assert effects, with missing adapters reported as unexecuted?

@@ -60,7 +60,7 @@ Patterns are proven page shapes, not a substitute for business analysis: the use
 
 MDE decides page purpose, pattern, canvas intent, panel sources, selection, relationships, actions, terminal scope, rules, and business effects. The selected UI profile (from the stack) decides standard component behavior, layout mechanics, responsive rules, accessibility, states, action hierarchy, and visual tokens.
 
-## Checks
+## Audit
 
 - Does every page select one preferred pattern (no more than two composed unless the use case requires more), or document why `Custom` is needed?
 

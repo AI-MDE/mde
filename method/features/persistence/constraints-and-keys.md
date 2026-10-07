@@ -23,6 +23,6 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 - The schema follows the confirmed entity model and each entity's Storage View. Foreign keys and constraints are deliberate and aligned with the design; behavior specific to the database technology is documented when used.
 
-## Checks
+## Audit
 
 - Are keys and constraints deliberate and aligned with the design, with technology-specific behavior documented?

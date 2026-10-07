@@ -25,7 +25,7 @@ Requirements may declare a required aspect, its scope, and its business options;
 
 Reference an existing shared design rather than duplicating it per entity. Check actual support in the selected runtime or stack: a catalog entry, a declared hook, or a checkbox is not support. Where support is missing, specify the reusable capability or application implementation needed. Known gaps and evidence of support are tracked in Work. A design for future implementation is not evidence that the aspect works. (For example, auditing needs the actor context, audit fields or history store, write hooks, and transaction behavior; versioning needs the version token, an atomic compare-and-update, and a conflict response, chosen for the project's stack.)
 
-## Checks
+## Audit
 
 - Does the design cover the scoped normal, alternate, and failure behavior?
 - For each required aspect: is the mechanism specified, and is its support in the stack checked rather than assumed?

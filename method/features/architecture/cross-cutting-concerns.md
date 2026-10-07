@@ -29,7 +29,7 @@ External standards are background references, not a declaration of compliance.
   - SEC-ASVS-05 (Input validation)
   - SEC-ASVS-07 (Error handling and logging)
 
-## Checks
+## Audit
 
 - **(design)** Are cross-cutting concerns (validation, auth, logging, errors, transactions)
   explicit in the architecture rather than scattered ad hoc?
@@ -39,7 +39,7 @@ External standards are background references, not a declaration of compliance.
   established at the boundary and passed through the layers as one object — not re-derived per
   layer?
   · evidence: boundary middleware building the context + service/repo signatures taking it
-  · when: static (shape) + AI review (threading)
+  · when: static (shape) + audit (threading)
 
 ## Detail
 

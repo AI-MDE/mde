@@ -39,6 +39,8 @@ Design is the bridge from requirements to code, not a new source of truth.
 
 ## Audit
 
+- Does each design artifact actually mirror the requirement it cites, does every in-scope requirement have a design counterpart, and is logic in the right layer? Report the design as grounded, or name the drift.
+
 Judge whether the design **actually derives from the business specs** — not just that a
 "traceable to X" line was written. Read the design artifacts against the BA they claim to
 implement, looking for real correspondence, drift, and gaps.
@@ -55,10 +57,6 @@ Report the design as **grounded** (each artifact genuinely mirrors its business 
 in-scope concept missing) or **drifted** (name the artifacts whose trace is nominal, the missing
 concepts, or the mislayered logic). A "traces to …" annotation is not traceability if the design
 doesn't match what it cites.
-
-## Checks
-
-- Does each design artifact actually mirror the requirement it cites, does every in-scope requirement have a design counterpart, and is logic in the right layer? Report the design as grounded, or name the drift.
 
 ## Detail
 

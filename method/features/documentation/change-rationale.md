@@ -19,7 +19,7 @@ just the end state.
 
 Applies to documentation and evidence relevant to the requested scope. Durable application meaning belongs in Specs; execution findings and evidence belong in Work or configured reports.
 
-## Checks
+## Audit
 
 - Can a reviewer understand what changed and why from the docs?
   · evidence: change docs / walkthrough updates

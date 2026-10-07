@@ -22,7 +22,7 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 - Capture a screenshot at the end of each UI scenario, pass or fail, and at the point of failure, from the actual run, under `evidence/tests/screenshots/` with the scenario and run in the filename. A missing capture is reported; never substitute a stale or generated image. Use fictional data and protect sensitive values in screenshots.
 
-## Checks
+## Verify
 
 - Does every UI scenario have a screenshot from the actual run, pass or fail, with missing captures reported?
 

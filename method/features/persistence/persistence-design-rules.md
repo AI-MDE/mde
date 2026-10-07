@@ -20,8 +20,11 @@ The general rules of the persistence-design Target that no other Feature supplie
 - Raw database details stay behind the repository or service boundary; APIs do not leak them.
 - Create the physical data model diagram with the first Data Model, and update it whenever the Data Model or the persistence technology changes. Keep it traceable to the logical data model: every business entity accounted for, and the diagram agreeing with the schema it depicts.
 
-## Checks
+## Verify
+
+- Does the actual database agree with the mapping (a schema dump read against the Storage Views)?
+
+## Audit
 
 - Are keys, lifecycle, and the selected aspects' realizations explicit?
-- Does the actual database agree with the mapping (a schema dump read against the Storage Views)?
 - Does the physical data model diagram account for every business entity and agree with the schema?

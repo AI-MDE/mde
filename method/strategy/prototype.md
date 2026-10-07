@@ -31,9 +31,9 @@ A prototype takes the [stages](guided.md#stages) of the build, each named by its
 
 | Stage | On the runtime | On a full stack |
 |---|---|---|
-| Requirements | entities (with their Authorization), roles, use cases: step 1 | the same |
+| Requirements | entities, roles, and use cases (actors and invoked operations derive Authorization): step 1 | the same |
 | Architecture | minimal: the runtime and JSON data | minimal: languages and frameworks per tier, the database, how it runs |
-| Design | minimal: the four visuals (steps 1 and 3) | minimal: the page set and each entity's Storage View |
+| Design | minimal: the visuals and recorded page set (steps 1 and 3); generated Authorization for role-based behavior | minimal: the recorded page set and applicable Design Catalog defaults and Capability Design overrides |
 | App skeleton and tooling | none: the Workbench hosts the prototype | generated, runnable with one command |
 | Backend | the runtime, and the seed data: step 2 | generated |
 | Frontend | the Workbench's Live view, or an AI-generated frontend calling the runtime's API: step 4 | generated |
@@ -62,7 +62,8 @@ Missing lower-level information is not a problem while the work has not reached 
 
 When the user chooses a full stack (for example `nest-carbon`), the prototype is the application itself, built normally with the stack's API, services, repository, and database; no simulated backend.
 
-- **Before building, the checkpoint.** Building starts only after the user has seen, together, and said go to: the conceptual requirements (entities and relationships, roles, use cases); a minimal architecture, in `specs/architecture/overview.md` (languages and frameworks per tier, the database, how the application runs); and a minimal design (the page set, one line per page, and the data model as each persisted entity's `## Storage View`). A suggestion, a question answered, or silence is not a go.
+- **Before building, the checkpoint.** Show the conceptual requirements (entities and relationships, roles, use cases), the minimal architecture in `specs/architecture/overview.md` (languages and frameworks per tier, database, and how it runs), and the minimal design. The design comprises the recorded page set and the data model expressed through [Design Catalog](../metamodel/design/design-catalog.md) defaults and any [Capability Design](../metamodel/design/capability-design.md) overrides needed for the prototype. Building starts after the user has seen these together and said go; a suggestion, a question answered, or silence is not a go.
+- **Use the current concept structure.** Keep entities as business requirements. Derive [Authorization](../metamodel/design/authorization.md) from use-case actors and invoked operations with `mde authorization` when demonstrating role-based behavior. Do not add legacy Authorization or Storage View sections to new entity specs. Record the agreed page set and navigation compactly in `specs/architecture/ui.md`, with its approval in Current Work, as for a runtime prototype.
 - **The runnable baseline.** The application runs from a fresh clone with one command, following the [runtime scripts](../features/server/app-runtime-scripts.md), [start and health](../features/server/app-start-contract.md), [configuration](../features/server/env-contract.md), and [runnable migrations and seeds](../features/persistence/runnable-migrate-seed.md) Features: `mde:start` creates the configured database when it is missing, applies the migrations and the seed data, and starts every tier; creating the database is never left to the user.
 - **Run it before saying it is done.** From a clean state (the database dropped or absent), run `mde:install`, `mde:start`, and `mde:health`, open the application, and go through each page once. Report what you ran and what you saw; when a step fails, report the actual error and fix it, never hand the user steps to make it start.
 
@@ -74,4 +75,4 @@ No `mde verify` run, Evidence Package, coverage report, or release gate is requi
 
 ## Completing the Goal
 
-Demonstrate the result (on the runtime, the four steps in the Workbench; on a full stack, the running application) and ask the user to judge whether it meets the Prototype Goal. Record that decision and material limitations in Work. If the next Goal is to build the application, select the [Guided](guided.md) or [Controlled](controlled.md) Strategy explicitly: the prototype's Specs (requirements, data profiles, page set) and its pages carry over as the starting point, the page specs being written from the pages the user agreed, but they are not automatically approved Specs, and nothing the prototype showed is verified Evidence.
+Demonstrate the result (on the runtime, the four steps in the Workbench; on a full stack, the running application) and ask the user to judge whether it meets the Prototype Goal. Record that decision and material limitations in Work. If the next Goal is to build the application, select the [Guided](guided.md) or [Controlled](controlled.md) Strategy explicitly: the prototype's Specs (requirements, data profiles, page set) and its pages carry over as the starting point, the recorded page set preserving the agreed navigation even when no frontend was generated. Follow the [transition assessment](guided.md#transition-from-prototype) to complete applicable concepts and identify implementation gaps; prior approval covers only what the user saw, and nothing the prototype showed is verified Evidence.

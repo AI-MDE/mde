@@ -13,6 +13,6 @@ impacts:
 
 Checks of the Method change Target that span several of its Features, so they belong to none of them alone.
 
-## Checks
+## Verify
 
 - Do all references resolve, and were the indexes and documentation updated with the definitions?

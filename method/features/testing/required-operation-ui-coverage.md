@@ -25,7 +25,7 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 - UI tests drive a real browser (Playwright, Selenium, Cypress, or the stack's equivalent): navigate to the running application, sign in or select the role, use real controls through stable selectors, perform the operation end to end, and assert the outcome. A suite whose steps read source files, match strings in generated code, or change local variables is not a UI test, however green Cucumber reports it.
 - Assert behavior, not presence. For a mutating operation, complete the round trip and assert an observable outcome: a created record is retrievable (in the list, or after a reload), an update persists, a search returns the seeded record. Asserting only that a control is visible is a defect: it passes even when Save is wired to the wrong record.
 
-## Checks
+## Verify
 
 - Does every role-permitted operation a page renders have a UI scenario that performs it in a real browser and asserts an observable outcome, with a screenshot from the run?
 

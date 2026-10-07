@@ -23,7 +23,7 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 - Routes and controllers stay thin. Business logic lives in services, use cases, or the domain, never in route bodies or UI handlers; data access lives in repositories or adapters, never in pages or route bodies.
 
-## Checks
+## Audit
 
 - Are routes thin, with logic in services and data access only in repositories?
 

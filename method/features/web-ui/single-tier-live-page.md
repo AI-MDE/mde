@@ -22,7 +22,7 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 - A page works the same in the prototype and the application; prototype status describes maturity, not a separate screen to replace later.
 
-## Checks
+## Audit
 
 - Is each page one live page, the same in the prototype and the application?
 

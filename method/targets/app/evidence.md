@@ -4,7 +4,7 @@ id: evidence
 title: Evidence
 applies_when:
   - the selected Strategy calls for verification or an Evidence Package for the current Goal
-  - the work produces test reports, coverage, or the architecture review
+  - the work produces test reports, coverage, or audit reports
   - the work prepares a release
 ---
 
@@ -19,32 +19,45 @@ applies_when:
 
 What good evidence looks like, and how to check it: proof of what the application is, which a reviewer reads instead of the code. Its shape is defined by the [Evidence](../../metamodel/evidence/README.md) concepts.
 
-It governs: [Evidence Package](../../metamodel/evidence/evidence-package.md), [Test Report](../../metamodel/evidence/test-report.md), [Test Coverage](../../metamodel/evidence/test-coverage.md), [Code Coverage](../../metamodel/evidence/code-coverage.md), and [Architecture Review](../../metamodel/evidence/architecture-review.md).
+It governs: [Evidence Package](../../metamodel/evidence/evidence-package.md), [Test Report](../../metamodel/evidence/test-report.md), [Coverage](../../metamodel/evidence/coverage.md), [Audit Report](../../metamodel/evidence/audit-report.md), and [Architecture Audit](../../metamodel/evidence/architecture-audit.md).
 
 ## Outputs
 
 | Output | Where | When |
 |---|---|---|
-| Evidence Package | `evidence/README.md` | when the active Strategy requires it |
-| Test reports, logs, screenshots | `evidence/tests/` | per test suite run |
-| Test coverage | `evidence/coverage/tests.md` | when behavioral tests exist |
-| Code coverage | `evidence/coverage/code.md`, with the tool's report | when coverage is measured |
-| Architecture review | `evidence/architecture/review.md` | when architecture conformance is reviewed |
+| Evidence Package | `evidence/README.md`, with `evidence/package.json` | when the active Strategy requires it |
+| Check reports | `evidence/checks/<check>.md` | per `mde verify` run |
+| Test reports, logs, screenshots | `evidence/tests/<suite>.md`, `tests/screenshots/<suite>/`, `tests/logs/`, `tests/raw/` | per test suite run, replacing the previous run's |
+| Coverage of the API | `evidence/coverage/api.md`, from the application's `coverage/raw/implementation.json`, the test reports, and `coverage/raw/<run>/` | once anything is built |
+| Coverage of the pages | `evidence/coverage/pages.md`, from the same, and the end-to-end runs | once the application has pages |
+| Audit reports | `evidence/audit/<target>.md`, written by the second agent | when `/verify` audits the Target |
+| Architecture audit | `evidence/audit/architecture.md`, written by the second agent | when `/verify` audits the architecture |
 
 ## Composed behavior
 
 ### Implementation coverage matrix  `[feature: code-coverage-matrix]`
 
-- Matrix rows come from the Specs and columns from the Architecture, never only from the code that happens to exist.
-- Percentages come from real instrumentation, never estimates. Say which runs were instrumented: a run against a separate, uninstrumented server process does not count, so its code shows as not tested. Instrument integration and UI runs too where the stack allows.
-- A not-implemented cell is a [Finding](../../metamodel/work/finding.md) against the requirement; a not-tested or partly-tested cell is a Finding against the tests.
-- List excluded and unmeasured files, so a high number cannot hide unmeasured areas.
+- The application writes its implementation map, `evidence/coverage/raw/implementation.json`, from its own code on every build or test run: for each requirement (`use-case:<name>`, `rule:<slug>`, `operation:<Entity>.<operation>`, `term:<id>`) and each layer of its Architecture, the files that build it; and its **page inventory** (`pages`): every page it generated, each with its name, its `kind` (`list`, `detail`, `wizard`, or another), its `abe` or `useCase`, its file, its data source (`api`, or the substitute it still reads), the entities it shows, and the operations its controls perform. Since pages are not designed one by one, the inventory is how the evidence knows what was generated, against what the UI conventions want. Derive it from what the code declares (the model, the routes, the rule registry, the router and pages), never write it by hand; `mde verify` renders it in [Coverage](../../metamodel/evidence/coverage.md), for the API and for the pages.
+- Rows come from the Specs, columns from the Architecture, never only from the code that happens to exist. A requirement the map does not place is not built, as far as the evidence shows.
+- A not-built requirement is a [Finding](../../metamodel/work/finding.md) against the application; a built but untested one ([Coverage](../../metamodel/evidence/coverage.md)) is a Finding against the tests.
+- Percentages of code run come from real instrumentation, never estimates, and belong to Test Coverage: say which runs were instrumented, and list excluded and unmeasured files, so a high number cannot hide unmeasured areas.
 - Code coverage measures what was built and executed, not whether it is correct; test coverage answers whether the requirements are proven.
 
-### Architecture review  `[feature: evidence-architecture-review]`
+### End-to-end tests with screenshots  `[feature: end-to-end-tests]`
 
+- The suite's [Test Report](../../metamodel/evidence/test-report.md), `evidence/tests/e2e.md`, is generated by the run:
+  - one section per scenario, with its use case, its result, and its steps in order;
+  - each step shows the screenshot taken after it;
+  - a failed step shows its error beside the screenshot of the failure.
+
+  A reviewer reads it as a storyboard of the use case.
+- The Evidence Package's Tests row counts the end-to-end suite separately from the API scenarios, with a link to its report.
+
+### Architecture audit  `[feature: evidence-architecture-audit]`
+
+- The second agent writes each Audit Report to `evidence/audit/<target>.md`, and the Architecture Audit to `evidence/audit/architecture.md`, ending with the summary line *N genuine · M fake · K not-exercised*, which `mde verify` counts.
 - A decision marked "not checked" is shown as such, never as conforming.
-- Each violation is also recorded as a Finding.
+- Each violation, and each fake on an in-scope concern, is also recorded as a Finding.
 
 ### Evidence attachment  `[feature: evidence-attachment]`
 
@@ -66,6 +79,6 @@ It governs: [Evidence Package](../../metamodel/evidence/evidence-package.md), [T
 - Every scenario names the spec ids it proves (use case, business rule, operation, page), so test coverage can be derived from the reports.
 - A suite that drives the running application keeps the application's own log for the run, so the report shows the server-side path executed, not only the test runner's view.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/evidence.md` — the checks for this target compile there, not here.
+The Checks `mde verify` proves for this target compile to `targets/verification/evidence.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

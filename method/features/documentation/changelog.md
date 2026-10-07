@@ -18,7 +18,7 @@ Provide a human-readable account of meaningful application changes when requeste
 
 Applies to documentation and evidence relevant to the requested scope. Durable application meaning belongs in Specs; execution findings and evidence belong in Work or configured reports.
 
-## Checks
+## Audit
 
 - Do entries agree with actual changes and commits? Do not require a separate change record for every work session.
 - Can a reviewer understand what changed and why from the entries and docs?

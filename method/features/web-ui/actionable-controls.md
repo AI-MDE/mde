@@ -28,6 +28,8 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 ## Audit
 
+- Is every visible control wired: actionable, disabled with an explanation, or a clear placeholder?
+
 You did not build this UI. Do not trust that a control *exists* — judge whether it
 *acts*. Drive the real running app in a browser and, for each mutating control (Save,
 Create, Submit, approve, a status/lifecycle change):
@@ -48,7 +50,3 @@ Report each control as **operating** (change persisted across reload + a matchin
 in the server log), **placeholder** (screen changed but nothing persisted / no server
 activity), or **mis-wired** (ignores your selection). "The button is there and the screen
 changed" is not a pass.
-
-## Checks
-
-- Is every visible control wired: actionable, disabled with an explanation, or a clear placeholder?

@@ -19,7 +19,7 @@ distinguished — so a reviewer can find proof, not just claims.
 
 Applies to documentation and evidence relevant to the requested scope. Durable application meaning belongs in Specs; execution findings and evidence belong in Work or configured reports.
 
-## Checks
+## Verify
 
 - If the Strategy requires Evidence, does `evidence/README.md` identify the Goal and assessed revision, with every selected check's status explicit and no failed, missing, or unexecuted check shown as passed?
 - Does `evidence/` hold only the page and the details it links to?

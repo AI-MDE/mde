@@ -52,3 +52,11 @@ export function applySessionTheme(theme) {
   const select = document.getElementById("themeToggle");
   if (select) select.value = theme;
 }
+
+// Ends a session theme (closing the review a link opened): the person's own choice comes back.
+export function restoreStoredTheme() {
+  const stored = getStoredTheme();
+  applyTheme(stored);
+  const select = document.getElementById("themeToggle");
+  if (select) select.value = stored;
+}

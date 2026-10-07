@@ -88,6 +88,8 @@ Verification checks that requirements and design are complete, consistent, and e
 ### Engineering for reuse  `[feature: engineering-for-reuse]`
 
 - Implement each [Design Catalog](../../metamodel/design/design-catalog.md) term once, and record the component in the term's `implementedBy`. The first design that applies a term causes its implementation; every later one reuses it. Look up `implementedBy` before writing any mechanism; a second implementation of a term is a defect.
+- Describe each term for people: its `description` says, in plain words, what it gives, so a designer or reviewer understands a design without reading code.
+- Verify each applied term: at least one scenario tagged `@term:<id>` exercises what its `means` says, through the API or, for a structural term, against the migrated test database, and passes. A term whose verification fails, or that has none, is not done, whatever its `implementedBy` says.
 
 ### Meaningful sample and seed data  `[feature: meaningful-seed-data]`
 
@@ -110,6 +112,6 @@ Design is the bridge from requirements to code, not a new source of truth.
 - Design may resolve references and add each condition's test layers, but never silently changes a use case's actor, intent, steps, or a condition's situation or expected result. If behavior must change, change the use case first.
 - A "traces to" line is not traceability: the artifact must actually mirror what it cites (names, fields, operations, behavior).
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/application-design.md` — the checks for this target compile there, not here.
+The Checks `mde verify` proves for this target compile to `targets/verification/application-design.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

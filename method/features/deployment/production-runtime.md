@@ -32,14 +32,17 @@ Applies when this deployment mechanism or operational concern is selected for th
 
 Static checks reject floating base images, a root runtime, baked secrets, missing health checks, unbounded restart or resource behavior, and divergent build paths. When the selected runtime is available, a production-like test builds and starts it, migrates, checks health and runs a smoke transaction, exercises backup, restore, and rollback, and tears it down.
 
-## Checks
+## Verify
+
+- Was the production-like runtime actually exercised (build, start, migrate, health, smoke, backup and restore, rollback, teardown) where its engine is available?
+
+## Audit
 
 - Are the deployment mechanisms selected explicitly, with no obligations imposed by unselected ones?
 - Does every mechanism use the standard operations and one immutable artifact?
 - Does the runtime use a pinned build, non-root execution, external secrets, persistent data, health and readiness, graceful shutdown, restart and resource policy, and structured logs?
 - Are migration and conversion one-shot jobs, with verified backup and restore and a tested rollback?
 - For each selected mechanism (container, orchestration, cloud, reverse-proxy folders): is its configuration committed, declarative, parameterized, and consistent with the rules above?
-- Was the production-like runtime actually exercised (build, start, migrate, health, smoke, backup and restore, rollback, teardown) where its engine is available?
 - Is the operations guide executable against the shipped deployment?
 
 ## Detail

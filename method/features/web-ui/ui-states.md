@@ -22,6 +22,6 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 - Empty, loading, error, success, and access-denied states are represented where relevant, each reachable and rendered.
 
-## Checks
+## Audit
 
 - Are empty, loading, error, success, and access-denied states represented where relevant?

@@ -13,6 +13,6 @@ impacts:
 
 Checks of the Integration Target that span several of its Features, so they belong to none of them alone.
 
-## Checks
+## Audit
 
 - Do external calls have explicit timeouts, with no committed secrets? Are retries safe, and versioning, compatibility, and reconciliation defined?

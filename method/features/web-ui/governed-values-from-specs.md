@@ -28,6 +28,6 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 Every categorical value (roles, statuses, enumerations, departments) is defined once in the requirements (entity attributes and states, roles, rules) and used from there by design, pages, and sample data; none is invented downstream.
 
-## Checks
+## Audit
 
 - **Governed values:** Does every categorical value used downstream resolve to one defined in the requirements?

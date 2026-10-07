@@ -1,8 +1,7 @@
 // The Reuse check of `mde verify` (method feature engineering-for-reuse): the application's code
-// grows with what is specific to the business, not with the number of entities.
+// grows with what is specific to the business, not with the number of entities. (That each applied
+// design term is implemented once, described and verified is the Terms check, terms-check.mjs.)
 //
-//   - every design term the application applies (the catalog's defaults, and every term a
-//     capability design applies) is implemented: its `implementedBy` names a file that exists;
 //   - duplicated code in the backend stays under a threshold: a block of DUP_LINES consecutive
 //     code lines (blank lines, comments, and imports left out) that appears more than once;
 //   - backend lines per entity, as evidence of how code grows.
@@ -10,7 +9,7 @@
 // Before the backend exists there is nothing to check.
 import fs from 'node:fs';
 import path from 'node:path';
-import { readCatalog, readDesigns, readEntities } from './design-model.mjs';
+import { readEntities } from './design-model.mjs';
 
 export const DUP_LINES = 6;
 export const DUP_THRESHOLD = 5; // percent of code lines inside a duplicated block
@@ -80,36 +79,20 @@ export function duplication(files, root) {
   return { codeLines: total, duplicatedLines: dup, percent: total ? Math.round((1000 * dup) / total) / 10 : 0, blocks: runs };
 }
 
-/** The Reuse check over a project. Returns { status, detail, terms: [{ id, implementedBy, ok }], duplication, perEntity }. */
+/** The Reuse check over a project. Returns { status, detail, duplication, perEntity }. */
 export function analyzeReuse({ project, manifest = {} }) {
   const specs = path.resolve(project, manifest.specs || 'specs');
   const app = path.resolve(project, manifest.app || 'app');
   const backend = [path.join(app, 'backend', 'src'), path.join(app, 'server', 'src'), path.join(app, 'src')].find((d) => fs.existsSync(d));
-  if (!backend) return { status: 'passed', detail: 'no backend yet', terms: [], duplication: null, perEntity: null };
-  const catalog = readCatalog(specs);
-  const designs = readDesigns(specs);
-  const applied = new Set(Object.values(catalog?.defaults || {}).flat());
-  for (const d of designs) for (const e of Object.values(d.entities || {})) {
-    for (const id of Object.keys(e?.terms || {})) applied.add(id);
-    for (const ops of Object.values(e?.operations || {})) for (const id of Object.keys(ops || {})) applied.add(id);
-  }
-  const terms = [...applied].sort().map((id) => {
-    const by = catalog?.terms?.[id]?.implementedBy;
-    const ok = Boolean(by) && fs.existsSync(path.resolve(project, by));
-    return { id, implementedBy: by || null, ok };
-  });
+  if (!backend) return { status: 'passed', detail: 'no backend yet', duplication: null, perEntity: null };
   const dup = duplication(sourceFiles(backend), project);
   const entities = readEntities(specs).size;
   const perEntity = entities ? Math.round(dup.codeLines / entities) : null;
-  const missing = terms.filter((t) => !t.ok);
   const tooMuch = dup.percent > DUP_THRESHOLD;
-  const parts = [];
-  if (missing.length) parts.push(`${missing.length} of ${terms.length} applied terms not implemented`);
-  if (tooMuch) parts.push(`${dup.percent}% duplicated code (over ${DUP_THRESHOLD}%)`);
   return {
-    status: missing.length || tooMuch ? 'failed' : 'passed',
-    detail: parts.join('; ') || `${terms.length} terms implemented; ${dup.percent}% duplicated code; ${perEntity ?? '–'} lines per entity`,
-    terms, duplication: dup, perEntity, backend,
+    status: tooMuch ? 'failed' : 'passed',
+    detail: tooMuch ? `${dup.percent}% duplicated code (over ${DUP_THRESHOLD}%); ${perEntity ?? '–'} lines per entity` : `${dup.percent}% duplicated code; ${perEntity ?? '–'} lines per entity`,
+    duplication: dup, perEntity, backend,
   };
 }
 
@@ -119,12 +102,9 @@ export function checkReuse({ project, manifest, reportFile }) {
   if (!r.duplication) return { status: r.status, detail: r.detail, report: null };
   const d = r.duplication;
   const lines = [
-    '# Reuse — terms implemented once, no repeated code', '',
+    '# Reuse — no repeated code', '',
     `**${r.status === 'passed' ? 'Agrees' : 'Disagrees'}.** ${r.detail}.`, '',
-    '## Design terms', '',
-    'Every term the application applies (the catalog\'s defaults, and the terms its capability designs apply) is implemented once, by the component its `implementedBy` names.', '',
-    '| Term | Implemented by |', '|---|---|',
-    ...r.terms.map((t) => `| \`${t.id}\` | ${t.ok ? `✅ \`${t.implementedBy}\`` : t.implementedBy ? `❌ \`${t.implementedBy}\` does not exist` : '❌ no `implementedBy`'} |`), '',
+    'That every applied design term is implemented once is the Terms check (`evidence/checks/terms.md`).', '',
     '## Duplicated code', '',
     `${d.codeLines} code lines in the backend (blank lines, comments, and imports left out); ${d.duplicatedLines} of them (${d.percent}%) are inside a block of ${DUP_LINES} lines that appears more than once. The threshold is ${DUP_THRESHOLD}%. Lines per entity: ${r.perEntity ?? '–'}.`, '',
     ...(d.blocks.length ? d.blocks.slice(0, 10).flatMap((b) => [`- ${b.places.map((p) => `\`${p}\``).join(', ')}`, '', '  ```', ...b.lines.map((l) => `  ${l}`), '  ```', '']) : ['No duplicated blocks.', '']),

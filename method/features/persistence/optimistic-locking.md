@@ -29,10 +29,9 @@ For each entity the design marks as concurrently editable, the schema has its ve
 
 - **Optimistic locking** is opt-in per entity: a concurrently editable entity applies a version term of the [design catalog](../../metamodel/design/design-catalog.md) (an integer `version`, or a row version or timestamp used as a concurrency token, which the term adds to its Storage View). The capability design records which entities apply it; the catalog's default for the others (row locks with last accepted write, say) is a term too, so no entity is left unexplained.
 
-## Checks
+## Audit
 
 - For concurrently editable entities: are updates version-guarded and incrementing (marked), and does a mismatch return a conflict with the current state?
-
 - Does the design name each audited entity and its depth, and each concurrently editable entity and its version token (or say why it has none)?
 
 ## Detail

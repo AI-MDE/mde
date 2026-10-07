@@ -22,7 +22,7 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 - When cross-boundary evidence is needed, correlate test requests with the application's execution (a scenario or run id carried with the request and logged). Correlation values are sanitized, never let test metadata bypass validation, authorization, or production controls, and are never a substitute for asserting the effect.
 
-## Checks
+## Audit
 
 - Can selected test requests be correlated with actual application execution?
 - Are correlation values sanitized and safe for logs?

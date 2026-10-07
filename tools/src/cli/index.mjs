@@ -366,7 +366,7 @@ committed (git). It never calls the AI; it prints a prompt for you to give yours
 --dry-run shows what would change without writing anything.
 verify runs the application's own mde:build and mde:test scripts, checks that rendered
 diagrams are current, and writes evidence/README.md: the verdict, a status table that links to
-the details (this run's report and logs in evidence/tests/, coverage, the architecture review, the
+the details (this run's report and logs in evidence/tests/, coverage, the audits, the
 guides in app/docs/), and the open findings from work/current/findings.md.
 render-diagrams renders every Graphviz .dot diagram to .svg beside it (native Graphviz if
 installed, otherwise the bundled WASM build); --check only reports missing or stale SVGs.

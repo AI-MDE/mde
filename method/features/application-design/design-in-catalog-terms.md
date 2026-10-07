@@ -31,7 +31,10 @@ Applies to every application design: entity and operation realization, aspects, 
 
 - An entity's storage follows from the catalog: its naming convention (an `app` term), the columns its applied terms add, and the capability design's `storage` only where a name differs.
 
-## Checks
+## Verify
 
 - Does every capability design apply only terms the catalog defines, each to what it applies to and with only its options, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?
+
+## Audit
+
 - Is there no design prose left outside the catalog's meanings and the design decisions, and no term defined twice under two names?

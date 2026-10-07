@@ -18,7 +18,7 @@ Show whether required user interactions are represented and work through the des
 
 Applies to required UI coverage in scope. Derive obligations from Requirements and Design, including intentional exclusions; do not infer coverage solely from existing pages.
 
-## Checks
+## Audit
 
 - Are required UI interactions derived from Specs rather than only current pages?
 - Do action bindings resolve to correct operations, roles and record context?

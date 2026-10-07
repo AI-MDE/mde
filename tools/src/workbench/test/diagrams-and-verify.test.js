@@ -59,7 +59,7 @@ test("verify runs mde:build and mde:test and writes the Test Report and Evidence
   const result = await verify({ project });
   assert.equal(result.ok, false, "a failing test suite is not a pass");
   const byCheck = Object.fromEntries(result.checks.map((c) => [c.check, c.status]));
-  assert.deepEqual(byCheck, { "mde:build": "passed", "mde:test": "failed", diagrams: "passed", schema: "passed", ui: "passed" }, "an app without entities or pages passes the Schema and UI checks");
+  assert.deepEqual(byCheck, { "mde:build": "passed", "mde:test": "failed", diagrams: "passed", design: "passed", terms: "passed", reuse: "passed", schema: "passed", scenarios: "passed", "use-cases": "passed" }, "an app without entities or pages passes every conformance check");
 
   const buildLog = fs.readFileSync(path.join(project, "evidence/tests/logs/build.log"));
   assert.notEqual(buildLog[0], 0xff, "no UTF-16 BOM");
@@ -78,17 +78,27 @@ test("verify runs mde:build and mde:test and writes the Test Report and Evidence
   assert.equal(result.verdict, "Failed");
   assert.match(pkg, /^---\ntype: evidence-package\ncommit: \S+\nproduced-by: mde verify\nproduced-at: /, "only the package carries provenance");
   assert.match(pkg, /\*\*Failed — not release-ready\.\*\*/);
-  assert.match(pkg, /\| Tests \| ❌ Failed \| exit 1, [\d.]+s \| \[report\]\(tests\/mde-test\.md\) · \[log\]\(tests\/logs\/test\.log\) \|/);
-  assert.match(pkg, /\| Test coverage \| ➖ Missing \|/, "a check that was not produced is missing, never passed");
+  assert.match(pkg, /## Build and tests\n\n\| Evidence \| Status \| Result \| What it proves \|/);
+  assert.match(pkg, /\| \[Tests\]\(tests\/mde-test\.md\) · \[log\]\(tests\/logs\/test\.log\) \| ❌ Failed \| exit 1, [\d.]+s \| The application's own test suites pass \(mde:test\)\. \|/);
+  assert.match(pkg, /\| \[API built\]\(coverage\/api\.md\) \| ➖ Missing \| No requirements in the Specs yet \|/, "nothing to build is missing, never passed");
+  assert.match(pkg, /\| \[Pages tested\]\(coverage\/pages\.md\) \| ➖ Missing \| not reported by the application \|/);
+  // The same package, as data for the Workbench.
+  const data = JSON.parse(fs.readFileSync(path.join(project, "evidence/package.json"), "utf8"));
+  assert.equal(data.type, "evidence-package");
+  assert.equal(data.verdict, "Failed");
+  assert.deepEqual(data.groups.map((g) => g.name), ["Build and tests", "Built and tested", "Conformance", "Audit"]);
+  const tests = data.groups[0].items.find((i) => i.id === "tests");
+  assert.deepEqual([tests.status, tests.report, tests.log], ["failed", "evidence/tests/mde-test.md", "evidence/tests/logs/test.log"]);
 });
 
 test("the Evidence Package links the details that exist, reads coverage, and lists open findings from Work", async () => {
   const project = app({ "mde:build": "node -e \"0\"", "mde:test": "node -e \"0\"" });
   write(project, "app/docs/user-guide.md", "# User guide\n");
   write(project, "app/docs/operations-guide.md", "# Operations guide\n");
-  write(project, "evidence/coverage/code.md", "# Code coverage\n");
-  write(project, "evidence/coverage/v8/coverage-summary.json", JSON.stringify({ total: { lines: { pct: 30.94 } } }));
-  write(project, "evidence/architecture/review.md", "# Architecture review\n");
+  write(project, "evidence/coverage/raw/backend/coverage-summary.json", JSON.stringify({ total: { lines: { covered: 30, total: 97, pct: 30.93 }, branches: { covered: 1, total: 2, pct: 50 }, functions: { pct: 50 } } }));
+  write(project, "evidence/schema/report.md", "# An old report\n"); // the layout before evidence/checks/
+  write(project, "evidence/audit/architecture.md", "# Architecture audit\n");
+  write(project, "evidence/audit/web-ui.md", "# Audit — web-ui\n\n**Summary:** 3 genuine · 1 fake · 0 not-exercised\n");
   write(project, "work/current/findings.md", [
     "# Findings", "",
     "| ID | Topic | Severity | Disposition |", "|---|---|---|---|",
@@ -101,9 +111,11 @@ test("the Evidence Package links the details that exist, reads coverage, and lis
   const pkg = fs.readFileSync(path.join(project, result.summaryPath), "utf8");
   assert.equal(result.verdict, "Partial", "checks pass, but a blocking finding is open");
   assert.match(pkg, /\*\*Partial — not release-ready\.\*\* All checks pass; 1 blocking finding is open\./);
-  assert.match(pkg, /\| Code coverage \| 📄 Present \| 30\.9% lines \| \[by file\]\(coverage\/code\.md\) \|/);
-  assert.match(pkg, /\| Architecture review \| 📄 Present \| Written review \| \[review\]\(architecture\/review\.md\) \|/);
-  assert.match(pkg, /\| Documentation \| 📄 Present \| operations-guide, user-guide \| \[operations-guide\]\(\.\.\/app\/docs\/operations-guide\.md\) · \[user-guide\]\(\.\.\/app\/docs\/user-guide\.md\) \|/, "the guides ship with the product, in the App area");
+  assert.match(fs.readFileSync(path.join(project, "evidence/coverage/api.md"), "utf8"), /The tests exercised \*\*30\.93% of the backend's lines\*\*/, "the backend code the tests exercised, measured");
+  assert.match(pkg, /\| \[Architecture audit\]\(audit\/architecture\.md\) \| 📄 Present \| Written audit \|/);
+  assert.match(pkg, /\| \[web-ui audit\]\(audit\/web-ui\.md\) \| ❌ Failed \| 3 of 4 concerns genuine \(75%\) \|/, "a second agent's audit report, counted from its summary line");
+  assert.match(pkg, /\| \[Documentation\]\(\.\.\/app\/docs\/operations-guide\.md\) \| 📄 Present \| operations-guide, user-guide \|/, "the guides ship with the product, in the App area");
+  assert.ok(!fs.existsSync(path.join(project, "evidence/schema")), "a report in the old layout is removed, not left stale");
   assert.match(pkg, /- \*\*Blocking\*\* \[F-003\]\(\.\.\/work\/current\/findings\.md#f-003\) — Title edit not shown \(Open, undiagnosed\)\n- \[F-002\]/, "open findings, blocking first, linked into Work");
   assert.doesNotMatch(pkg, /F-001\]|F-004\]/, "resolved and accepted findings are not listed as open");
   assert.match(pkg, /2 more resolved or accepted\. All findings: \[findings\]\(\.\.\/work\/current\/findings\.md\)\./);

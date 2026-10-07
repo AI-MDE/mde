@@ -75,6 +75,6 @@ For every exchanged entity and field, data and decision ownership is explicit (t
 
 - External calls have explicit timeouts and never block forever. Committed source contains no secrets; they are externalized, and sensitive data handling is explicit.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/integration.md` — the checks for this target compile there, not here.
+The Checks `mde verify` proves for this target compile to `targets/verification/integration.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

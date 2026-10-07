@@ -25,7 +25,7 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 - Test migration paths on controlled data, including upgrades from an existing state and intentional constraints; record actual execution and recovery limits.
 
-## Checks
+## Audit
 
 - Do migrations realize the physical design without unintended data loss, applying atomically, ordered, and repeatable, with recovery explicit?
 

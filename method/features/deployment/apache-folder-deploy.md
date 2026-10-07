@@ -39,6 +39,6 @@ ProxyPassReverse /<app>/      http://127.0.0.1:WEB_PORT/<app>/
 
 Ports come from the application's configuration, the same values development uses, and the folders match the base paths the application is built for ([serving under a base path](../web-ui/base-path-routing.md)): the same model as development, never a separate deploy-only scheme.
 
-## Checks
+## Audit
 
 - When reverse-proxy folders are selected: is the proxy configuration produced and committed, mapping each folder to its configured port, with only the proxy public and the folders matching the application's base paths?

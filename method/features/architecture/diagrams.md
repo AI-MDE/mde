@@ -19,7 +19,7 @@ The "Diagrams" rules of the architecture Target that no other Feature supplies.
 - Each diagram lives with the section whose knowledge it shows, in that section's `diagrams/` folder ([Diagram](../../metamodel/diagram.md)): requirements, architecture, or design.
 - When a diagram disagrees with the specifications or the code, resolve it in the owning concept rather than only editing the diagram.
 
-## Checks
+## Audit
 
 - Does the architecture diagram show every layer and component the application has, and only those?
 - Does the interaction diagram show every layer of the architecture diagram, communicating as the code does (the same calls, requests, events, and order), including the paths that change the outcome?

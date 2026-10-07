@@ -231,7 +231,7 @@ export function questionsMdContents() {
 // evidence/README.md is the Evidence Package (metamodel/evidence/evidence-package.md): the one page
 // a reviewer reads. `mde verify` replaces this placeholder with the real page.
 export function evidencePackageContents() {
-  return `---\ntype: evidence-package\n---\n\n# Evidence\n\nNothing verified yet. After building the application, run \`mde verify\`: it replaces this page with the verdict, a status table that links to the details (test reports, coverage, the architecture review, the guides in \`app/docs/\`), and the open findings from \`work/current/findings.md\`.\n`;
+  return `---\ntype: evidence-package\n---\n\n# Evidence\n\nNothing verified yet. After building the application, run \`mde verify\`: it replaces this page with the verdict, a status table that links to the details (test reports, coverage, the audits, the guides in \`app/docs/\`), and the open findings from \`work/current/findings.md\`.\n`;
 }
 
 // work/current/findings.md: what verification found (metamodel/work/finding.md). `mde verify` reads

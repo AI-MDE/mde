@@ -178,8 +178,8 @@ Examples include:
 - Architecture analysis
 - Design
 - Build
-- Verification
-- Review
+- Verification (by script) and audit (by a second agent)
+- Review (by the user)
 
 Work moves through a default sequence of stages:
 
@@ -187,9 +187,9 @@ Work moves through a default sequence of stages:
 Requirements → Architecture → Design → App skeleton and tooling → Backend → Frontend → Testing → Docs
 ```
 
-The AI takes the stages the Goal needs and skips the rest: one Goal may go from Requirements to Docs, another start at Design for an architecture change, a third only touch the Frontend. Each stage reads Work, Specs, and App, produces Specs or App guided by its Targets, records the work, and reports its status. When verification runs, a failure gets one fix and is then reported. Moving to the next stage is the user's decision.
+The AI takes the stages the Goal needs and skips the rest: one Goal may go from Requirements to Docs, another start at Design for an architecture change, a third only touch the Frontend. Each stage reads Work, Specs, and App, produces Specs or App guided by its Targets, records the work, and reports its status. When verification runs (`mde verify`, then an audit by a second agent), a failure gets one fix and is then reported. Moving to the next stage is the user's decision.
 
-The Strategies differ mainly in when verification happens: delayed (Prototype, Guided) or immediate, at the end of every stage (Controlled). Review is the user's feedback and corrections at any time, not a stage. See [Goals, Work, and Strategies](goals-and-strategies.md).
+The Strategies differ mainly in when verification happens: delayed (Prototype, Guided) or immediate, at the end of every stage (Controlled). Review is the user's feedback and decisions at any time, not a stage. See [Goals, Work, and Strategies](goals-and-strategies.md).
 
 ## How the concepts work together
 
@@ -248,7 +248,7 @@ During Design, the Strategy reads those Requirements and the existing Architectu
 
 During Build, the Strategy directs implementation according to the approved Design and Architecture.
 
-During Verification, the Strategy determines when the resulting App is checked against the Targets' Checks: after every stage, or when the user asks. A failure gets one fix; if it persists, the work stops and reports.
+During Verification, the Strategy determines when the resulting App is checked: after every stage, or when the user asks. `mde verify` proves the Targets' Checks by script, and a second agent audits what needs judgment. A failure gets one fix; if it persists, the work stops and reports.
 
 Between stages the user decides whether to move on. Throughout the process, Work records the current stage and status, progress, questions, findings, reviews, and history. When the Goal looks achieved, the AI says so; the user decides.
 

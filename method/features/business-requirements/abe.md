@@ -26,7 +26,7 @@ Model the entities in [ABEs](../../metamodel/requirements/abe.md): cohesive grou
 
 - Step 1 proposes the ABEs before their entities: the Conceptual Data Model first (the ABEs by capability and how they relate), then each ABE's Logical Data Model. Step 2's primary entities are the ABEs' Primary Entities.
 
-## Checks
+## Audit
 
 - Is every entity in an ABE folder under its home capability, with exactly one Primary Entity per ABE (the spec named after the folder), and entity names unique across the application?
 - Does each Primary Entity's spec state the ABE's purpose, its cross-entity rules, and (when it has more detail than one level) its `## Levels`, and are only the entities at the application's level specified?

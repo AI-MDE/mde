@@ -30,7 +30,7 @@ A role exists to achieve something. Its Critical Success Factors (CSFs) say what
 - Each panel leads to where the role acts: the records behind the measure (the list, filtered to those that put it at risk) and the factor's action. A panel the role can only look at is a report, not a dashboard panel.
 - A dashboard shows only that role's factors and the work waiting for it; it is not a catalogue of every count the data allows. Roles that share factors may share a dashboard.
 
-## Checks
+## Audit
 
 - Does each role that owns outcomes state its Critical Success Factors, each with a measure defined from the model, a target, an at-risk threshold, and an action through a use case?
 - Does every entity, attribute, state, and event a measure names exist in the requirements?

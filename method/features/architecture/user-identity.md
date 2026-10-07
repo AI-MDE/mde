@@ -29,7 +29,7 @@ External standards are background references, not a declaration of compliance.
 - **OWASP ASVS** — https://owasp.org/www-project-application-security-verification-standard/
   - SEC-ASVS-04 (Authorization and access control)
 
-## Checks
+## Audit
 
 - Is there a single identity/principal context object (user, roles, tenant) built at the
   boundary and passed through the layers — not read from globals or re-derived deeper down?

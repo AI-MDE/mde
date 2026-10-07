@@ -58,6 +58,6 @@ One documented script brings the development environment up from nothing, so a n
 
 The script is idempotent and reports blockers clearly (a missing tool, an unreachable database, a busy port) rather than failing opaquely or carrying on with a broken environment. On a connection or authentication failure it reports the exact connection it tried (host, port, database, never the password), directs the user to fix the configuration, and stops; it never skips or defers.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/dev-setup.md` — the checks for this target compile there, not here.
+The Checks `mde verify` proves for this target compile to `targets/verification/dev-setup.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

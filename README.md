@@ -1,99 +1,90 @@
-# MDE — AI-Orchestrated Method Driven Engineering
+# MDE — Method-Driven Engineering with AI
 
-> **A lightweight, AI-orchestrated application engineering framework for building, evolving, and governing business applications.**
+**Describe the business. MDE and your AI agent turn it into specifications, a running prototype, a built application, and the evidence that it works.**
 
-<p align="center">
-  <img src="docs/assets/logo.png" width="150"/>
-</p>
+MDE gives an AI coding agent (Claude Code, Codex, and others) an engineering method to follow, and gives you a Workbench to see, run, and steer what it builds. It isn't a prompt collection, and it isn't a code generator you have to trust blindly. Every decision is written down where you can read it, every stage waits for your go-ahead, and every claim that something works comes with proof.
 
-![Status](https://img.shields.io/badge/status-active-2ea44f)
-![Lifecycle](https://img.shields.io/badge/lifecycle-end--to--end-blue)
-![Approach](https://img.shields.io/badge/approach-lightweight-0a66c2)
-![AI](https://img.shields.io/badge/AI-orchestrated-orange)
-![Artifacts](https://img.shields.io/badge/artifacts-docs%2Bcode-brightgreen)
-![License](https://img.shields.io/badge/license-MIT-black)
+![The MDE Workbench: an entity's specification, its relationships, and its history](docs/assets/workbench/entity-spec.png)
 
+## What you get
 
-MDE helps teams turn business intent into specifications, plans, generated application artifacts, validation evidence, and controlled releases.
+- **Specifications you can read.** The AI writes your business story up as a domain, capabilities, entities, use cases, roles, and business rules, plus the diagrams that show them: the data model, each entity's lifecycle, and who does what. They're plain Markdown in your repository, linked to each other and versioned with the code.
+- **A prototype that runs before anything is built.** The MDE runtime runs the entity specifications as written, against sample data. You browse real-looking records, act as each role, and correct the model while correcting is cheap.
+- **A real application, built to an architecture you chose.** The AI builds the backend, frontend, and database for your stack, following the Method's Targets: what good looks like for an API, for persistence, for a web UI, for tests.
+- **Evidence instead of claims.** `mde verify` builds the application, runs its tests, measures coverage against the specifications, and writes it all up on one page. You see how many of the specified operations, use cases, and rules are built and tested, and what's still missing. A second agent then audits what no script can judge.
 
-It is not a prompt collection and not a code-generation shortcut. MDE gives AI a disciplined engineering process so generated work can be reviewed, changed, and trusted.
+![The Evidence page: build, tests, and coverage of the specifications](docs/assets/workbench/evidence.png)
 
-## Why MDE?
+In the serviceProvider sample, that page reads: 87 of 87 API operations tested, 15 of 15 use cases, 12 of 12 business rules, and 98% of the backend code exercised by the tests.
 
-MDE is designed around five release-level goals:
+## How it works
 
-- **Methodical engineering** — work follows a governed process instead of ad hoc prompting.
-- **Captured intent and specifications** — business and design knowledge are preserved as durable assets.
-- **Highly functional applications** — MDE aims to generate complete application capability, not skeletons.
-- **Validated and verified output** — generated work is checked against rules, targets, specs, and evidence.
-- **Managed change** — plans, branches, manifests, evidence, and releases make change controlled and reviewable.
+You set a **Goal** ("Build the first version of the service-provider application") and choose a **Strategy**. Then you type `/proceed`.
 
-## Main Flow
+The work moves through stages: Requirements → Architecture → Design → Skeleton → Backend → Frontend → Testing → Docs. The AI takes only the stages your Goal needs. After each one it reports where it stands, and **moving on is your decision**. You can correct it at any time, in the chat or by annotating the page in the Workbench.
 
-```text
-mde init
-mde start branch <branch-name>
-mde start <intent>
-mde go
-mde review app
-mde release 
+| Strategy | When it checks the work | Choose it to |
+|---|---|---|
+| **Prototype** | when you ask | see the application before building it: diagrams, sample data, and pages on the MDE runtime |
+| **Guided** | when you ask, and before a release | build with momentum; gaps stay visible, and you decide what matters |
+| **Controlled** | at the end of every stage | build with rigor: choices confirmed, every stage verified, releases proven |
+
+Three kinds of checking, with three different actors:
+
+- **Verify** is what MDE does by script: build, tests, coverage, schema, diagrams.
+- **Audit** is a second AI agent, one that didn't build the work, judging what no script can.
+- **Review** is yours: your decisions on the work, through the Workbench and `/review`.
+
+![Work: the Goal, the stage, what was approved, and what's next](docs/assets/workbench/work.png)
+
+## Quick start
+
+MDE needs Node.js 24 or newer. Until it's published to npm, build it from source:
+
+```sh
+git clone https://github.com/AI-MDE/mde.git
+cd mde/tools
+npm install
+npm run build
+npm link              # puts `mde` on your PATH
 ```
 
-The user describes intent. MDE clarifies the scope, evaluates impact, produces a plan, generates or updates artifacts, validates the result, records evidence, and releases completed branch work.
+Create an application, and open the Workbench:
 
-## Install and Start
-
-Install the MDE CLI from the method repository:
-
-```bash
-
-git clone https://github.com/AI-MDE/mde.git mde
-npm install -g ./mde/tools
-mde --version
-```
-
-Initialize an application repository:
-
-```bash
-mkdir my-app
+```sh
+mde init my-app       # asks for the Goal, the Strategy, the architecture, and the stack
 cd my-app
-mde workbench
+mde workbench         # http://localhost:3091
 ```
 
-Then open the repository in your AI coding agent. If the agent does not automatically load the method, ask it to read:
+Open `my-app` in your AI tool, tell it about the business in a few plain paragraphs ([how to write it](docs/guides/entering-business-requirements.md)), and type `/proceed`.
+
+## What's in a project
 
 ```text
-read .mde/method/boot.md
-```
-
-## Repository Areas
-
-```text
-specs/        durable business and application specifications
-plans/        governed work items, evidence, and status
-manifest/     artifact ownership and traceability
-.mde/method/  rules, targets, templates, validation, and boot files
+my-app/
+  mde.json      the map of the project's areas
+  specs/        what the application is: requirements, architecture, design
+  app/          the application itself: code, data, its own docs
+  work/         what's being done: the Goal, the status, questions, findings, your reviews
+  evidence/     the proof that it works: test reports, coverage, audits
+  method/       the project's own copy of the Method, which it can adapt
 ```
 
 ## Documentation
 
-### Getting Started
+- [Quick start](docs/quickstart.md): install, create a project, and start the work.
+- [The Workbench](docs/workbench.md): reading the project, running it live, the Evidence page, and giving feedback.
+- [Goals and Strategies](docs/goals-and-strategies.md): how the work moves, stage by stage, and how it's checked.
+- [Prototyping](docs/prototyping.md): from a business story to a running prototype.
+- [Writing the business story](docs/guides/entering-business-requirements.md): what to tell the AI, with examples.
+- [Product summary](docs/product-summary.md): why MDE, and how teams adopt it.
+- [Operating concepts](docs/operating-concepts.md): the Meta-model, Architecture, Goal, Strategy, and Work, and how they fit together.
+- [Installation](docs/installation.md): the installation model, and keeping a project's Method up to date.
+- [All documentation](docs/README.md)
 
-- [Quick Start](quickstart.md) — a simple user story and minimal first workflow.
+## Status
 
-### Learn MDE
+MDE is in active development. The Method and tools are used to build sample applications end to end, but MDE isn't yet published to npm, and its installation hasn't yet been tested on every operating system. Expect changes between versions; `mde update-app` brings a project's Method up to date without overwriting your own changes to it.
 
-- [Overview](overview.md) — vision, principles, long-term direction, and core concepts.
-- [Method](method.md) — one-page explanation of rules, targets, templates, and validation.
-- [Architecture](architecture.md) — one-page high-level architecture.
-
-### Reference
-
-- [Commands](reference/commands.md) — command reference.
-- [Plans](reference/plans.md) — plan lifecycle, state transitions, tasks, evidence, and release.
-- [Glossary](reference/glossary.md) — authoritative terminology.
-- [Specifications](reference/specifications.md) — specs as durable project knowledge.
-
-### Deferred / Later Documentation
-
-Walkthroughs, screenshots, live Workbench links, live demo links, and detailed capability references are deferred to later documentation passes.
+MDE is released under the MIT licence.

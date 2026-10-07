@@ -41,7 +41,7 @@ per layer:
 | `principalId` | the acting principal (`PrincipalContext.principalId`) | resolved at the boundary from the request |
 | transaction / connection | the unit-of-work handle where writes occur | opened at the boundary of a write; passed to repositories |
 
-## Checks
+## Audit
 
 - Is a **single request context** (`correlationId`, `principalId`, and the transaction/connection
   where writes occur) established once at the boundary and **passed** through the service/repository

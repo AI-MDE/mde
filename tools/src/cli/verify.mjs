@@ -3,7 +3,7 @@
 // `mde:test` scripts (the role contract in method/features/server/app-runtime-scripts.md), checks
 // that rendered diagrams are current, and writes the results into the Evidence area (evidence/):
 // the Evidence Package (README.md), the one page a reviewer reads, with a status table linking to
-// the details (this run's report and logs under tests/, coverage, the architecture review, the
+// the details (this run's report and logs under tests/, coverage, the audits, the
 // guides in the App area's docs/) and the open findings from work/current/findings.md.
 // It starts nothing: if the tests need the running app, `mde:test` (or the user) handles that.
 import fs from 'node:fs';
@@ -13,8 +13,11 @@ import { renderDiagrams } from './render-diagrams.mjs';
 import { checkSchema } from './schema-check.mjs';
 import { checkUi } from './ui-check.mjs';
 import { checkUseCases } from './authorization.mjs';
-import { checkDesign } from './design-model.mjs';
+import { checkDesign, readEntities } from './design-model.mjs';
 import { checkReuse } from './reuse-check.mjs';
+import { checkTerms } from './terms-check.mjs';
+import { writeApiCoverage, writePagesCoverage } from './coverage-report.mjs';
+import { testCounts, buildParts, storageChecked, diagramInventory, architectureDecisions, auditedDecisions, architectureAuditFile, auditReports, guideWants } from './evidence-facts.mjs';
 
 export const ROLES = ['mde:build', 'mde:test'];
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
@@ -92,33 +95,93 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     checks.push({ check: role, status, detail: run.timedOut ? `timed out after ${Math.round(timeoutMs / 1000)}s` : `exit ${run.exitCode}, ${run.seconds}s`, log: rel(log) });
   }
 
+  // Conformance checks, each with its report under evidence/checks/ (metamodel/evidence/README.md).
+  const checksDir = path.join(evidenceDir, 'checks');
+
+  // Diagrams: the ones the Method requires of these Specs, delivered or not (evidence-facts.mjs),
+  // and every DOT source rendered and current.
   const diagrams = await renderDiagrams({ project, check: true });
   const behind = diagrams.diagrams.filter((d) => d.status !== 'current');
-  checks.push(diagrams.diagrams.length
-    ? { check: 'diagrams', status: behind.length ? 'failed' : 'passed', detail: behind.length ? `${behind.length} of ${diagrams.diagrams.length} SVGs ${behind.map((d) => `${d.svg} ${d.status}`).join(', ')} — run mde render-diagrams` : `${diagrams.diagrams.length} SVGs current` }
-    : { check: 'diagrams', status: 'passed', detail: 'no DOT diagrams' });
+  const inventory = diagramInventory(project, manifest);
+  const missingDiagrams = inventory.filter((d) => !d.exists);
+  const byKind = (list) => [...list.reduce((m, d) => m.set(d.kind, (m.get(d.kind) || 0) + 1), new Map())].map(([k, n]) => `${n} ${k.toLowerCase()}`).join(', ');
+  const diagramParts = [
+    inventory.length ? `${inventory.length - missingDiagrams.length} of ${inventory.length} required diagrams delivered (${Math.round((100 * (inventory.length - missingDiagrams.length)) / inventory.length)}%)${missingDiagrams.length ? `; to do: ${byKind(missingDiagrams)}` : ''}` : 'no diagrams required yet',
+    behind.length ? `${behind.length} of ${diagrams.diagrams.length} rendered SVGs out of date (run mde render-diagrams)` : '',
+  ].filter(Boolean);
+  const diagramsReport = path.join(checksDir, 'diagrams.md');
+  fs.mkdirSync(checksDir, { recursive: true });
+  fs.writeFileSync(diagramsReport, [
+    '# Diagrams — required, delivered, current', '',
+    `**${diagramParts.join('; ')}.** The Method requires a conceptual data model, a logical data model per ABE, the use-case diagram, a behavior diagram per use case, a state diagram per entity with business states, and, once there is a design, the physical data model.`, '',
+    '| Diagram | Of | File | Delivered |', '|---|---|---|---|',
+    ...inventory.map((d) => `| ${d.kind} | ${d.name} | \`${d.file}\` | ${d.exists ? '✅' : '❌ missing'} |`), '',
+    ...(diagrams.diagrams.length ? ['## Rendered from DOT', '', '| SVG | Status |', '|---|---|', ...diagrams.diagrams.map((d) => `| \`${d.svg}\` | ${d.status === 'current' ? '✅ current' : `❌ ${d.status}`} |`), ''] : []),
+  ].join(NL), 'utf8');
+  checks.push({ check: 'diagrams', status: behind.length ? 'failed' : missingDiagrams.length ? 'partial' : 'passed', detail: diagramParts.join('; '), report: rel(diagramsReport) });
+  const conformance = [
+    // The capability designs apply only terms the design catalog defines, to real entities and operations (design-model.mjs).
+    ['design', () => checkDesign({ project, manifest, reportFile: path.join(checksDir, 'design.md') })],
+    // Every applied design term described, implemented once, and verified by passing scenarios (terms-check.mjs).
+    ['terms', () => checkTerms({ project, manifest, reportFile: path.join(checksDir, 'terms.md') })],
+    // No repeated code in the backend (reuse-check.mjs).
+    ['reuse', () => checkReuse({ project, manifest, reportFile: path.join(checksDir, 'reuse.md') })],
+    // Entities, their Storage Views, and the real database must agree (schema-check.mjs).
+    ['schema', () => checkSchema({ project, manifest, reportFile: path.join(checksDir, 'schema.md') })],
+    // Every use case and guard rule is proven by a scenario in the vocabulary (ui-check.mjs).
+    ['scenarios', () => checkUi({ project, manifest, reportFile: path.join(checksDir, 'scenarios.md') })],
+    // Each use case is more than one operation, and authorization.json is the one they derive (authorization.mjs).
+    ['use-cases', () => checkUseCases({ project, manifest, reportFile: path.join(checksDir, 'use-cases.md') })],
+  ];
+  for (const [id, run] of conformance) {
+    const r = await run();
+    checks.push({ check: id, status: r.status, detail: r.detail, report: r.report ? rel(r.report) : null });
+  }
+  // The layout before evidence/checks/: one folder per check holding a report.md. Gone, so no stale report stays beside a new one.
+  for (const old of ['design', 'terms', 'reuse', 'schema', 'ui', 'use-cases']) {
+    const dir = path.join(evidenceDir, old);
+    const file = path.join(dir, 'report.md');
+    if (isFile(file)) fs.rmSync(file);
+    if (isDir(dir) && !fs.readdirSync(dir).length) fs.rmdirSync(dir);
+  }
 
-  // The capability designs apply only terms the design catalog defines, to real entities and operations (design-model.mjs).
-  const design = checkDesign({ project, manifest, reportFile: path.join(evidenceDir, 'design', 'report.md') });
-  checks.push({ check: 'design', status: design.status, detail: design.detail, report: design.report ? rel(design.report) : null });
+  // Schema against the real database: the entities whose storage passing scenarios checked against
+  // the migrated test database (evidence-facts.mjs).
+  const schemaCheck = checks.find((c) => c.check === 'schema');
+  const entityCount = readEntities(path.resolve(project, manifest.specs || 'specs')).size;
+  if (schemaCheck && entityCount) {
+    const storage = storageChecked(project, manifest);
+    const specOnly = schemaCheck.detail.replace(/\s*\((?:spec only; )?database not checked\)/, '');
+    if (storage.failing.size) {
+      schemaCheck.status = 'failed';
+      schemaCheck.detail = `${specOnly}; storage differs from the design in the migrated database for ${[...storage.failing].join(', ')}`;
+    } else if (storage.checked.size) {
+      schemaCheck.detail = `${specOnly}; ${storage.checked.size} of ${entityCount} checked against the migrated test database by passing scenarios`;
+    } else if (!/with the database/.test(schemaCheck.detail)) {
+      schemaCheck.detail = `${specOnly}; the database is not checked: no passing scenario checks storage (a vocabulary phrase marked "checks": "storage")`;
+    }
+  }
 
-  // Every applied design term implemented once, and no repeated code in the backend (reuse-check.mjs).
-  const reuse = checkReuse({ project, manifest, reportFile: path.join(evidenceDir, 'reuse', 'report.md') });
-  checks.push({ check: 'reuse', status: reuse.status, detail: reuse.detail, report: reuse.report ? rel(reuse.report) : null });
+  // Coverage by surface, built and tested together: the Specs, the current work's scope, the
+  // application's implementation map, the test reports and the instrumented runs (coverage-report.mjs).
+  const apiCoverage = writeApiCoverage({ project, manifest, reportFile: path.join(evidenceDir, 'coverage', 'api.md') });
+  const pagesCoverage = writePagesCoverage({ project, manifest, reportFile: path.join(evidenceDir, 'coverage', 'pages.md') });
+  for (const old of ['code.md', 'tests.md', 'implementation.md']) if (isFile(path.join(evidenceDir, 'coverage', old))) fs.rmSync(path.join(evidenceDir, 'coverage', old)); // the layouts before api.md and pages.md
 
-  // Entities, their Storage Views, and the real database must agree (schema-check.mjs).
-  const schema = await checkSchema({ project, manifest, reportFile: path.join(evidenceDir, 'schema', 'report.md') });
-  checks.push({ check: 'schema', status: schema.status, detail: schema.detail, report: schema.report ? rel(schema.report) : null });
+  // What the build produced, and how many tests each suite ran (evidence-facts.mjs).
+  const buildCheck = checks.find((c) => c.check === 'mde:build');
+  if (buildCheck?.status === 'passed') {
+    const parts = buildParts(project, manifest);
+    buildCheck.detail += parts ? ` · built ${parts.map((p) => `${p.name}${p.output ? ` (${p.output}${p.files ? `, ${p.files} files` : ''})` : ''}`).join(', ')}` : ' · the build does not say what it built (tests/raw/build.json)';
+  }
+  const testCheck = checks.find((c) => c.check === 'mde:test');
+  const counts = testCounts(project, manifest);
+  if (testCheck && counts.length) {
+    testCheck.detail += ` · ${counts.map((s) => `${s.passed} of ${s.passed + s.failed + s.skipped} ${s.kind} passed${s.failed ? `, ${s.failed} failed` : ''}${s.skipped ? `, ${s.skipped} skipped` : ''} (${s.suite})`).join(' · ')}`;
+  }
 
-  // Every use case is proven by a test scenario (ui-check.mjs).
-  const ui = checkUi({ project, manifest, reportFile: path.join(evidenceDir, 'ui', 'report.md') });
-  checks.push({ check: 'ui', status: ui.status, detail: ui.detail, report: ui.report ? rel(ui.report) : null });
-
-  // Each use case is more than one operation, and authorization.json is the one they derive (authorization.mjs).
-  const useCases = checkUseCases({ project, manifest, reportFile: path.join(evidenceDir, 'use-cases', 'report.md') });
-  checks.push({ check: 'use-cases', status: useCases.status, detail: useCases.detail, report: useCases.report ? rel(useCases.report) : null });
-
-  const ok = checks.every((c) => c.status === 'passed');
+  const ok = checks.every((c) => c.status === 'passed' || c.status === 'partial');
+  const partialChecks = checks.filter((c) => c.status === 'partial');
   const commit = headCommit(project);
   const dirty = commit ? hasUncommittedChanges(project) : false;
   const at = new Date().toISOString();
@@ -140,46 +203,107 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     '',
   ].join(NL), 'utf8');
 
-  // The Evidence Package (metamodel/evidence/evidence-package.md): the one page a reviewer reads.
+  // The Evidence Package (metamodel/evidence/evidence-package.md): the one page a reviewer reads,
+  // as README.md for people and package.json for the Workbench's Evidence dashboard. Every item
+  // says, in plain words, what it proves.
   const summaryPath = path.join(evidenceDir, 'README.md');
   const workDir = path.resolve(project, manifest.work || 'work');
-  const findings = readFindings(path.join(workDir, 'current', 'findings.md'));
-  const findingsLink = posixRelative(evidenceDir, path.join(workDir, 'current', 'findings.md'));
+  const findingsFile = path.join(workDir, 'current', 'findings.md');
+  const findings = readFindings(findingsFile);
   const blockingOpen = findings.open.filter((f) => f.blocking);
-  const verdict = !ok ? 'Failed' : blockingOpen.length ? 'Partial' : 'Passed';
+  const verdict = !ok ? 'Failed' : blockingOpen.length || partialChecks.length ? 'Partial' : 'Passed';
   const byCheck = Object.fromEntries(checks.map((c) => [c.check, c]));
-  const logLink = (c) => (c?.log ? `[log](${posixRelative(evidenceDir, path.join(project, c.log))})` : '');
   const docsDir = path.resolve(project, manifest.app || 'app', 'docs'); // the guides ship with the product (metamodel/documentation.md)
   const guides = isDir(docsDir) ? fs.readdirSync(docsDir).filter((n) => /guide.*\.md$/i.test(n)).sort() : [];
-  const present = (relPath) => fs.existsSync(path.join(evidenceDir, ...relPath.split('/')));
-  const lineCoverage = readLineCoverage(path.join(evidenceDir, 'coverage'));
-  const icon = { passed: '✅ Passed', failed: '❌ Failed', missing: '➖ Missing', skipped: '⏭️ Skipped', present: '📄 Present' };
-  const row = (name, status, result, details) => `| ${name} | ${icon[status] || status} | ${result} | ${details} |`;
-  const build = byCheck['mde:build'], tests = byCheck['mde:test'], diagramCheck = byCheck.diagrams, schemaCheck = byCheck.schema, uiCheck = byCheck.ui, useCaseCheck = byCheck['use-cases'], designCheck = byCheck.design, reuseCheck = byCheck.reuse;
+  const inEvidence = (relPath) => (fs.existsSync(path.join(evidenceDir, ...relPath.split('/'))) ? rel(path.join(evidenceDir, ...relPath.split('/'))) : null);
+  // Test suite reports the application's runs write (tests/<suite>.md: api, e2e), besides this run's own.
+  const suites = isDir(testsDir) ? fs.readdirSync(testsDir).filter((n) => n.endsWith('.md') && n !== 'mde-test.md').sort() : [];
+  const SUITE_TITLES = { api: 'API scenarios', e2e: 'End-to-end (UI)' };
+  // Every item states its count: what is wanted (from the Specs and the Method), what there is, and
+  // the share. The card shows the count; its report lists the details.
+  const pctOf = (have, want) => (want ? Math.round((100 * have) / want) : 0);
+  const count = (have, want, unit) => (!want ? null : have == null ? `not reported (want ${want} ${unit})` : `${have} of ${want} ${unit} (${pctOf(have, want)}%)`);
+  const share = (pct, want) => (pct == null ? `not measured (want ${want}%)` : `${Math.round(pct)}% of its lines (want ${want}%)`);
+  const graded = (have, want) => (!want || have == null ? 'missing' : have >= want ? 'passed' : 'partial');
+  const threshold = Number(manifest.coverage?.threshold) || 80;
+  const counted = testCounts(project, manifest);
+  const testsWant = counted.reduce((n, s) => n + s.passed + s.failed + s.skipped, 0), testsHave = counted.reduce((n, s) => n + s.passed, 0);
+  const parts = buildParts(project, manifest);
+  const decisions = architectureDecisions(project, manifest), audited = Math.min(auditedDecisions(project, manifest), decisions.length);
+  const archAudit = architectureAuditFile(project, manifest), audits = auditReports(project, manifest);
+  const wantedGuides = guideWants(project, manifest), guidesHave = wantedGuides.filter((g) => g.exists);
+  const item = (id, title, proves, c, extra = {}) => ({ id, title, proves, status: c?.status || 'missing', detail: c?.detail || 'Not run', report: c?.report || null, log: c?.log || null, ...extra });
+  const groups = [
+    { name: 'Build and tests', items: [
+      item('build', 'Build', 'The application builds from its sources, every part.', byCheck['mde:build'], parts ? { count: count(byCheck['mde:build']?.status === 'passed' ? parts.length : 0, parts.length, parts.length === 1 ? 'part built' : 'parts built') } : {}),
+      item('tests', 'Tests', "The application's own test suites pass (mde:test).", byCheck['mde:test'], { report: rel(reportPath), ...(counted.length ? { count: count(testsHave, testsWant, 'tests passed') } : {}) }),
+      ...suites.map((n) => {
+        const suite = n.replace(/\.md$/, '');
+        const head = fs.readFileSync(path.join(testsDir, n), 'utf8').match(/\*\*([^*]+)\*\*/)?.[1] || 'Report present';
+        return { id: `suite-${suite}`, title: SUITE_TITLES[suite] || `${suite} tests`, proves: 'Scenario by scenario: what ran, and the result.', status: 'present', detail: head, report: rel(path.join(testsDir, n)), log: null };
+      }),
+    ] },
+    { name: 'Built and tested', items: [
+      item('api-built', 'API built', 'Everything the server realizes (operations, use cases, rules, design terms) has its code.', { status: graded(apiCoverage.built, apiCoverage.want), detail: apiCoverage.detail, report: inEvidence('coverage/api.md') }, { count: count(apiCoverage.built, apiCoverage.want, 'requirements') }),
+      item('api-tested', 'API tested', 'Each of those is proven by passing tests through the API.', { status: apiCoverage.status, detail: apiCoverage.detail, report: inEvidence('coverage/api.md') }, { count: count(apiCoverage.tested, apiCoverage.want, 'requirements') }),
+      item('backend-exercised', 'Backend exercised', "The share of the backend's code the tests ran.", { status: graded(apiCoverage.exercised, threshold), detail: share(apiCoverage.exercised, threshold), report: inEvidence('coverage/api.md') }, { count: share(apiCoverage.exercised, threshold) }),
+      item('pages-built', 'Pages built', 'The pages the application reports it generated (its page inventory) exist and read the real API.', { status: !pagesCoverage.mapped ? 'missing' : graded(pagesCoverage.built, pagesCoverage.listed), detail: pagesCoverage.detail, report: inEvidence('coverage/pages.md') }, { count: pagesCoverage.mapped ? count(pagesCoverage.built, pagesCoverage.listed, 'pages on the real API') : 'not reported by the application' }),
+      item('specs-on-pages', 'Specs on pages', "The Specs' entities, operations and use cases are on the pages built.", { status: !pagesCoverage.mapped ? 'missing' : pagesCoverage.entities.on === pagesCoverage.entities.want && pagesCoverage.operations.on === pagesCoverage.operations.want && pagesCoverage.useCases.on === pagesCoverage.useCases.want ? 'passed' : 'partial', detail: pagesCoverage.detail, report: inEvidence('coverage/pages.md') }, { count: pagesCoverage.mapped ? [count(pagesCoverage.entities.on, pagesCoverage.entities.want, 'entities'), count(pagesCoverage.operations.on, pagesCoverage.operations.want, 'operations'), count(pagesCoverage.useCases.on, pagesCoverage.useCases.want, 'use cases')].filter(Boolean).join(' · ') : 'not reported by the application' }),
+      item('pages-tested', 'Pages tested', 'Each page is used by passing end-to-end tests in the browser, with a screenshot after every step.', { status: !pagesCoverage.mapped ? 'missing' : graded(pagesCoverage.tested, pagesCoverage.listed), detail: pagesCoverage.detail, report: inEvidence('coverage/pages.md') }, { count: pagesCoverage.mapped ? count(pagesCoverage.tested, pagesCoverage.listed, 'pages') : 'not reported by the application' }),
+      item('page-operations', 'Operations tested through pages', 'Every operation of the Specs is performed through a page by a passing end-to-end test.', { status: graded(pagesCoverage.operations.tested, pagesCoverage.operations.want), detail: pagesCoverage.detail, report: inEvidence('coverage/pages.md') }, { count: count(pagesCoverage.operations.tested, pagesCoverage.operations.want, 'operations') }),
+      item('frontend-exercised', 'Frontend exercised', "The share of the frontend's code the tests ran.", { status: graded(pagesCoverage.exercised, threshold), detail: share(pagesCoverage.exercised, threshold), report: inEvidence('coverage/pages.md') }, { count: share(pagesCoverage.exercised, threshold) }),
+    ] },
+    { name: 'Conformance', items: [
+      item('design', 'Design', 'The capability designs use only terms of the design catalog, on real entities and operations.', byCheck.design),
+      item('terms', 'Design terms', 'Every design term applied is described, implemented once, and verified by passing scenarios.', byCheck.terms),
+      item('scenarios', 'Scenarios', 'Every use case and guard rule is proven by a scenario, written in the test vocabulary.', byCheck.scenarios),
+      item('use-cases', 'Use cases', 'Each use case is more than one operation, and authorization is the one they derive.', byCheck['use-cases']),
+      item('schema', 'Schema', 'Entities, their storage, and the database agree.', byCheck.schema),
+      item('reuse', 'Reuse', 'Code is not repeated: duplication stays under the threshold.', byCheck.reuse),
+      item('documentation', 'Documentation', 'The guides that ship with the product: for users, administrators, and operators, as they apply.', wantedGuides.length
+        ? { status: graded(guidesHave.length, wantedGuides.length), detail: guidesHave.map((g) => g.name).join(', ') || `No guides in ${posixRelative(project, docsDir)}/`, report: guidesHave[0]?.file || null }
+        : guides.length ? { status: 'present', detail: guides.map((g) => g.replace(/\.md$/, '')).join(', '), report: rel(path.join(docsDir, guides[0])) } : { status: 'missing', detail: `No guides in ${posixRelative(project, docsDir)}/` }, wantedGuides.length ? { count: count(guidesHave.length, wantedGuides.length, 'guides') } : {}),
+      item('diagrams', 'Diagrams', 'The diagrams the Method requires of these Specs are delivered, and those rendered from DOT are current.', byCheck.diagrams, inventory.length ? { count: count(inventory.length - missingDiagrams.length, inventory.length, 'diagrams') } : {}),
+    ] },
+    { name: 'Audit', items: [
+      item('architecture', 'Architecture audit', 'A second agent judged each architecture decision: where it is realized, how it is checked, and whether the code conforms.', decisions.length
+        ? { status: graded(audited, decisions.length), detail: `${audited} of ${decisions.length} decisions audited`, report: archAudit && rel(archAudit) }
+        : archAudit ? { status: 'present', detail: 'Written audit', report: rel(archAudit) } : { status: 'missing', detail: 'Not audited' }, decisions.length ? { count: count(audited, decisions.length, 'decisions audited') } : {}),
+      ...audits.map((a) => {
+        const total = a.genuine == null ? null : a.genuine + a.fake + a.notExercised;
+        const status = total == null ? 'present' : a.fake ? 'failed' : a.notExercised ? 'partial' : 'passed';
+        const detail = total == null ? 'Audit report without its summary counts' : `${a.genuine} genuine · ${a.fake} fake · ${a.notExercised} not exercised`;
+        return item(`audit-${a.target}`, `${a.target} audit`, `A second agent judged the ${a.target} Target's Audit concerns, each with a verdict and a witness.`, { status, detail, report: rel(a.file) }, total ? { count: count(a.genuine, total, 'concerns genuine') } : {});
+      }),
+    ] },
+  ];
+  const base = partialChecks.length ? `All checks ran; ${partialChecks.length === 1 ? 'one is' : `${partialChecks.length} are`} incomplete (${partialChecks.map((c) => c.check).join(', ')})` : 'All checks pass';
+  const summary = !ok ? 'A check failed or is missing.'
+    : blockingOpen.length ? `${base}; ${blockingOpen.length} blocking finding${blockingOpen.length === 1 ? ' is' : 's are'} open.`
+    : partialChecks.length ? `${base}.` : 'All checks pass and no blocking finding is open.';
+  const pkg = {
+    type: 'evidence-package', producedBy: 'mde verify', producedAt: at, commit, dirty, verdict, summary, groups,
+    findings: { file: rel(findingsFile), exists: findings.exists, open: findings.open, closed: findings.closed.length },
+  };
+  fs.writeFileSync(path.join(evidenceDir, 'package.json'), JSON.stringify(pkg, null, 2) + NL, 'utf8');
 
+  const icon = { passed: '✅ Passed', failed: '❌ Failed', partial: '⚠️ Partial', missing: '➖ Missing', skipped: '⏭️ Skipped', present: '📄 Present' };
+  const link = (p, text) => (p ? `[${text}](${posixRelative(evidenceDir, path.join(project, p))})` : '');
+  const findingsLink = posixRelative(evidenceDir, findingsFile);
   fs.writeFileSync(summaryPath, [
     '---', 'type: evidence-package', `commit: ${commit ?? 'none'}`, 'produced-by: mde verify', `produced-at: ${at}`, '---', '',
     '# Evidence',
     '',
-    `**${verdict}${verdict === 'Passed' ? '' : ' — not release-ready'}.** ${!ok ? 'A check failed or is missing.' : blockingOpen.length ? `All checks pass; ${blockingOpen.length} blocking finding${blockingOpen.length === 1 ? ' is' : 's are'} open.` : 'All checks pass and no blocking finding is open.'}`,
+    `**${verdict}${verdict === 'Passed' ? '' : ' — not release-ready'}.** ${summary}`,
     '',
     `Produced by \`mde verify\` at ${at}${commit ? `, commit \`${commit}\`${dirty ? ' plus uncommitted changes' : ''}` : ', not in a Git repository'}.`,
     '',
-    '| Check | Status | Result | Details |',
-    '|---|---|---|---|',
-    row('Build', build.status, build.detail, logLink(build)),
-    row('Tests', tests.status, tests.detail, [`[report](tests/mde-test.md)`, logLink(tests)].filter(Boolean).join(' · ')),
-    row('Diagrams', diagramCheck.status, diagramCheck.detail, ''),
-    row('Design', designCheck.status, designCheck.detail, designCheck.report ? `[catalog and capability designs](${posixRelative(evidenceDir, path.join(project, designCheck.report))})` : ''),
-    row('Reuse', reuseCheck.status, reuseCheck.detail, reuseCheck.report ? `[terms implemented, duplicated code](${posixRelative(evidenceDir, path.join(project, reuseCheck.report))})` : ''),
-    row('Schema', schemaCheck.status, schemaCheck.detail, schemaCheck.report ? `[entities, Storage Views, database](${posixRelative(evidenceDir, path.join(project, schemaCheck.report))})` : ''),
-    row('UI', uiCheck.status, uiCheck.detail, uiCheck.report ? `[use cases, tests](${posixRelative(evidenceDir, path.join(project, uiCheck.report))})` : ''),
-    row('Use cases', useCaseCheck.status, useCaseCheck.detail, useCaseCheck.report ? `[operations, authorization](${posixRelative(evidenceDir, path.join(project, useCaseCheck.report))})` : ''),
-    row('Test coverage', present('coverage/tests.md') ? 'present' : 'missing', present('coverage/tests.md') ? 'Requirements proven by tests' : 'Not produced', present('coverage/tests.md') ? '[by requirement](coverage/tests.md)' : ''),
-    row('Code coverage', present('coverage/code.md') || lineCoverage != null ? 'present' : 'missing', lineCoverage != null ? `${lineCoverage}% lines` : present('coverage/code.md') ? 'Measured' : 'Not produced', present('coverage/code.md') ? '[by file](coverage/code.md)' : ''),
-    row('Architecture review', present('architecture/review.md') ? 'present' : 'missing', present('architecture/review.md') ? 'Written review' : 'Not written', present('architecture/review.md') ? '[review](architecture/review.md)' : ''),
-    row('Documentation', guides.length ? 'present' : 'missing', guides.length ? guides.map((g) => g.replace(/\.md$/, '')).join(', ') : `No guides in ${posixRelative(project, docsDir)}/`, guides.map((g) => `[${g.replace(/\.md$/, '')}](${posixRelative(evidenceDir, path.join(docsDir, g))})`).join(' · ')),
-    '',
+    ...groups.flatMap((g) => [
+      `## ${g.name}`, '',
+      '| Evidence | Status | Result | What it proves |', '|---|---|---|---|',
+      ...g.items.map((i) => `| ${link(i.report, i.title) || i.title}${i.log ? ` · ${link(i.log, 'log')}` : ''} | ${icon[i.status] || i.status} | ${i.count || i.detail} | ${i.proves} |`),
+      '',
+    ]),
     '## Open findings',
     '',
     ...(findings.exists
@@ -190,7 +314,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
         '',
         `${findings.closed.length ? `${findings.closed.length} more resolved or accepted. ` : ''}All findings: [findings](${findingsLink}).`,
       ]
-      : [`No findings recorded (\`${posixRelative(project, path.join(workDir, 'current', 'findings.md'))}\`).`]),
+      : [`No findings recorded (\`${posixRelative(project, findingsFile)}\`).`]),
     '',
   ].join(NL), 'utf8');
 
@@ -232,19 +356,3 @@ export function readFindings(file) {
   return { exists: true, open, closed };
 }
 
-/** Total line coverage from an Istanbul/V8 coverage-summary.json anywhere under evidence/coverage/. */
-function readLineCoverage(coverageDir) {
-  if (!isDir(coverageDir)) return null;
-  const stack = [coverageDir];
-  while (stack.length) {
-    const dir = stack.pop();
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) stack.push(p);
-      else if (e.name === 'coverage-summary.json') {
-        try { const pct = JSON.parse(fs.readFileSync(p, 'utf8')).total?.lines?.pct; if (typeof pct === 'number') return Math.round(pct * 10) / 10; } catch { /* unreadable: keep looking */ }
-      }
-    }
-  }
-  return null;
-}

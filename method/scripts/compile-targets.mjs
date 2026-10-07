@@ -4,12 +4,12 @@
 // Targets are NOT fully generated: each has an authored SKELETON (identity:
 // id, title, applies_when, Purpose) carried over from the current authored
 // target (one-time bootstrap), and a COMPOSED body — the contributing
-// features' `Impact on <target>` and `Checks`, copied in with a
+// features' `Impact on <target>` and `Verify`, copied in with a
 // [feature: <id>] ref so every section traces back to its source.
 //
 //   skeleton (authored)  +  feature sections (composed, with refs)  =  target
 //
-// Input : .mde/method/features/**/*.md   (impacts: + Impact on <t> + Checks)
+// Input : .mde/method/features/**/*.md   (impacts: + Impact on <t> + Verify + Audit)
 //         .mde/method/targets/<t>.md          (skeleton source: id/title/applies_when/Purpose)
 // Output: .mde/method/targets/<t>.md  (skeleton from targets.old/)
 //
@@ -129,7 +129,7 @@ function parseFrontmatter(text, file) {
   return { fm, body: text.slice(m[0].length), warnings };
 }
 
-// Filter a `## Checks` section for one target. A ```check``` block may carry a
+// Filter a `## Verify` section for one target. A ```check``` block may carry a
 // `target=<id>` attribute in its header, meaning "compose me ONLY into that target's
 // profile" — so a source-level check on a feature that also impacts a design target
 // does not leak into the design target (and fire on a design-only plan). A block with
@@ -186,7 +186,7 @@ for (const file of walk(capsDir)) {
 }
 
 // ---- stranded-rule warning -------------------------------------------------
-// The compiler copies `## Impact on <target>` and `## Checks`. Anything ABOVE the first such
+// The compiler copies `## Impact on <target>`, `## Verify` and `## Audit`. Anything ABOVE the first such
 // heading — a Purpose that quietly carries a decision rule — reaches no target and therefore no
 // agent. That is invisible: the rule is in the feature, readable by a human, unreachable by the
 // phase that must apply it.
@@ -202,7 +202,7 @@ for (const file of walk(capsDir)) {
 const NORMATIVE = /(\bis the default\b|\bdefault is\b|\bmust not\b|\bmust be\b|\bdo not generate\b|\bnever generate\b|\bis omitted\b|\bopt-in\b|\bfails? closed\b)/i;
 const stranded = [];
 for (const c of caps) {
-  const firstCompiled = c.body.search(/^## (Impact on |Checks|Audit|Template impact)/m);
+  const firstCompiled = c.body.search(/^## (Impact on |Verify\r?$|Audit\r?$|Template impact)/m);
   if (firstCompiled < 0) continue;
   const preamble = c.body.slice(0, firstCompiled);
   const lines = preamble.split('\n')
@@ -316,7 +316,8 @@ for (const target of TARGETS) {
   for (const c of contributors) {
     const impact = section(c.body, impactRe) && rebase(section(c.body, impactRe), c.file, outFileFor);
     if (impact) behaviorBlocks.push(`### ${c.title}  \`[feature: ${c.id}]\`\n\n${impact}`);
-    const checks = checksForTarget(section(c.body, /Checks/i), target) && rebase(checksForTarget(section(c.body, /Checks/i), target), c.file, verificationFileFor);
+    const verify = checksForTarget(section(c.body, /^## Verify$/), target);
+    const checks = verify && rebase(verify, c.file, verificationFileFor);
     if (checks) checkBlocks.push(`### ${c.title}  \`[feature: ${c.id}]\`\n\n${checks}`);
   }
 
@@ -343,9 +344,9 @@ ${sk.outputs ? `\n## Outputs\n\n${sk.outputs}\n` : ''}
 
 ${behaviorBlocks.join('\n\n') || '_(no feature impacts this target)_'}
 
-## Validation checks
+## Verify and Audit
 
-See \`targets/verification/${target}.md\` — the checks for this target compile there, not here.
+${checkBlocks.length ? `The Checks \`mde verify\` proves for this target compile to \`targets/verification/${target}.md\`` : 'No Feature gives this target a Check `mde verify` proves'}; what a second agent judges compiles to \`targets/audit/\`, under each Feature's first Target.
 `;
 
   // ── PHASE PARTITION ───────────────────────────────────────────────────────
@@ -372,10 +373,11 @@ type: verification-view
 title: Verification — ${target}
 ---
 
-# Verification — ${target} — COMPILED from features' \`## Checks\`
+# Verification — ${target} — COMPILED from features' \`## Verify\`
 
-<!-- COMPILED by compile-targets.mjs. Do not hand-edit — edit each feature's ## Checks and
-     recompile. This is the VERIFICATION PART of the ${target} target: these check blocks live
+<!-- COMPILED by compile-targets.mjs. Do not hand-edit — edit each feature's ## Verify and
+     recompile. These are the Checks \`mde verify\` proves by script or test run; what needs
+     judgment is in targets/audit/. This is the VERIFICATION PART of the ${target} target: these check blocks live
      HERE and nowhere else. targets/${TARGET_REL.get(target) || `${target}.md`} holds the
      generation behavior; targets/audit/${target}.md holds the audit concerns. -->
 
@@ -431,7 +433,7 @@ for (const target of TARGETS) {
   const blocks = caps
     .filter((c) => primaryTargetOf(c) === target)
     .sort((a, b) => a.id.localeCompare(b.id))
-    .map((c) => ({ id: c.id, title: c.title, audit: section(c.body, /Audit/i) && rebase(section(c.body, /Audit/i), c.file, path.join(auditDir, `${target}.md`)) }))
+    .map((c) => ({ id: c.id, title: c.title, audit: section(c.body, /^## Audit$/) && rebase(section(c.body, /^## Audit$/), c.file, path.join(auditDir, `${target}.md`)) }))
     .filter((c) => c.audit)
     .map((c) => `### ${c.title}  \`[feature: ${c.id}]\`\n\n${c.audit}`);
   if (!blocks.length) continue;
@@ -447,7 +449,7 @@ title: Audit — ${target}
      section and recompile. Each ## Audit speaks in GENERAL terms (what quality looks like
      for this concern). SCOPE is applied by the CALLER at run time, not authored here: an
      audit run for a plan adds "perform these checks for this plan's scope only"; an
-     app-wide run (review app) adds none. The auditor is a FRESH session — it did not build this. -->
+     app-wide run adds none. The auditor is a FRESH session — it did not build this. -->
 
 You did not build this. Do not trust that an artifact or control *exists* — judge whether
 it *behaves*, by driving the real running app (or reading the specs, for BA/design targets)
@@ -461,7 +463,7 @@ Do not write a vague narrative. For **each concern** you audit, produce one row:
 | field | what it must contain |
 |---|---|
 | **concern** | the specific artifact/control/operation judged (name it: \`client.create\`, "Employee Directory save button", "review-period-constraint") — never "the API" or "the UI" in general |
-| **verdict** | **genuine** · **fake** · **not-exercised** (you could not drive it — say why) |
+| **verdict** | **genuine** · **fake** · **not-exercised** (you could not drive it — say why). For a Spec: genuine when it meets the concern, fake when it only appears to |
 | **witness** | the concrete evidence you observed: a server-log line, a read-back result after a mutation, the missing route/operation, the placeholder text quoted. A verdict with no witness is not a finding |
 | **severity** | **high** (core substance is fake — a mutating action that never persists, a rule not enforced) · **medium** · **low** |
 | **fix** | the concrete next action to make it genuine (name the file + what to change) — so the finding is directly actionable in a repair plan |

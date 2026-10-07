@@ -1,6 +1,6 @@
 # MDE Work Model: Project Concepts vs Method Concepts
 
-This document captures the corrected two-column model that separates **Project Concepts** from **Method Concepts**.
+This document presents the two-column model that separates **Project Concepts** from **Method Concepts**.
 
 ---
 
@@ -24,7 +24,7 @@ These represent the application and its deliverables.
 - **Project**
 - **Architecture**
 - **Goal**
-- **Step**
+- **Stage**
 - **App / Output**
 - **Evidence**
 
@@ -35,25 +35,31 @@ These represent the process and control used to achieve the goals.
 - **Strategy**
 - **Target**
 - **Feature**
-- **Verification Rule**
+- **Check**
+- **Audit concern**
 - **Verification**
+- **Audit**
+- **Review**
+
+Three words, three actors: **verify** is what MDE does by script, **audit** is what MDE asks a second agent to judge, **review** is the user's decision.
 
 ---
 
-## 3. Corrected Relationships
+## 3. Relationships
 
-The corrected key relationships are:
+The key relationships are:
 
 - **Goal defines Strategy**
 - **Strategy organizes Targets**
-- **Step produces Targets**
+- **Stage produces Targets**
 - **Target uses Features**
-- **Feature defines Verification Rules**
-- **Verification Rules are executed by Verification**
-- **Verification produces Evidence**
-- **Step also produces App / Output**
+- **Feature defines Checks and Audit concerns**
+- **Checks are run by Verification** (`mde verify`)
+- **Audit concerns are judged by Audit** (a second agent)
+- **Verification and Audit produce Evidence**
+- **Review decides on the Evidence** (the user)
+- **Stage also produces App / Output**
 
-This corrects the earlier confusion around some of the arrows.
 
 ---
 
@@ -81,12 +87,12 @@ Defines what we want to achieve.
 
 - One or more goals per project
 - Realized through a strategy
-- Achieved by completing steps and collecting evidence
+- Achieved by completing stages and collecting evidence
 
-#### Step
+#### Stage
 A unit of project work.
 
-- One or more steps per goal
+- One or more stages per goal (Requirements, Architecture, Design, and on)
 - Produces outputs
 - Produces one or more targets
 - Invokes verification for its results
@@ -116,48 +122,66 @@ The durable record of what verification established.
 Defines how the goal is achieved.
 
 - Guides the approach and workflow
-- Defines the sequence and type of steps
+- Defines the sequence and type of stages
 - Determines verification rigor
 - Adapts to the goal (for example: prototype, build, release)
 
 #### Target
-The contracted outcome produced by a step.
+The contracted outcome produced by a stage.
 
 - Specific architectural element or deliverable
 - Derived from the project architecture
 - Carries applicable features
 
 #### Feature
-Defines what must be true about the target.
+Defines what must be true about the target: one piece of guidance, composed into each Target it impacts.
 
-- Includes expectations
-- Includes verification rules
-- May represent framework capabilities or design concerns
+- Its impact on each Target: what to produce, and how
+- Its *Verify*: the Checks a script or test run proves
+- Its *Audit*: the concerns a second agent judges
 
-Examples:
+Examples (`method/features/`):
 
-- auditing
-- validation
-- security
-- versioning
+- engineering-for-reuse
+- readable-test-data
+- end-to-end-tests
+- captured-command-output
 
-#### Verification Rule
-A concrete rule derived from the feature.
+Auditing, validation, security, and versioning are not Features: they are **Aspects**, concerns the application declares on its requirements and realizes through design terms (see below).
 
-- Defines how to verify the expectation
-- May be automated or manual
+#### Check
+One question a script settles, in a Feature's *Verify*, compiled into the verification of each Target the Feature impacts (`targets/verification/<target>.md`). Each Check has an id (its Feature and position, such as `readable-test-data.3`) and says how it is verified:
+
+- **tool**: `mde verify` computes it
+- **run**: a test suite proves it, from its report
+- **environment**: it needs something not present (a deployment), and stays "not verified" until it can run
+
+A question that needs judgment is not a Check: it is an Audit concern.
+
+#### Audit concern
+One question a Feature's *Audit* asks a second agent to judge, compiled into the audit view of the Feature's first Target (`targets/audit/<target>.md`): what no script settles, judged from the Specs and the running application, with a verdict (genuine, fake, not exercised) and a witness.
+
+"Rule" is kept for the application's business rules, which the `guard` design term enforces.
 
 #### Verification
-Executes the verification rules.
+What MDE does by script: `mde verify` runs the Checks of each Target in scope, and reports per Target.
 
 Examples:
 
 - test runner
 - schema validator
-- code inspection
-- AI review
-- human review
+- code inspection by a tool
 - runtime check
+
+#### Audit
+What MDE asks a second agent to do: a fresh session that did not build the work judges the Audit concerns of each Target in scope, and writes an Audit Report (`evidence/audit/<target>.md`). `/verify` runs the verification, then the audit.
+
+#### Review
+The user's decisions on the work and its Evidence, through the Workbench's Reviews and Annotations and `/review`. Verification and audit inform a review; they never replace it.
+
+#### Checks and proofs
+
+Only Features have Checks and Audit concerns. The application's own concepts are proven, not checked: an **Aspect** (versioning, declared on ServiceRequest) is realized by a **design term** (`concurrency.version`), which scenarios tagged `@term:concurrency.version` prove. A Feature's Check counts those proofs ("is every applied design term verified by passing scenarios?"), and the result is reported under the Target.
 
 ---
 
@@ -168,7 +192,7 @@ Project Concepts
   Project
     ├── Architecture
     ├── Goal
-    ├── Step
+    ├── Stage
     ├── App / Output
     └── Evidence
 
@@ -176,8 +200,11 @@ Method Concepts
   Strategy
     ├── Target
     ├── Feature
-    ├── Verification Rule
-    └── Verification
+    ├── Check
+    ├── Audit concern
+    ├── Verification
+    ├── Audit
+    └── Review
 ```
 
 ---
@@ -187,12 +214,16 @@ Method Concepts
 ```text
 Goal ──defines──> Strategy
 Strategy ──organizes──> Target
-Step ──produces──> Target
-Step ──produces──> App / Output
+Stage ──produces──> Target
+Stage ──produces──> App / Output
 Target ──uses──> Feature
-Feature ──defines──> Verification Rule
-Verification Rule ──executed by──> Verification
+Feature ──defines──> Check
+Feature ──defines──> Audit concern
+Check ──run by──> Verification
+Audit concern ──judged by──> Audit
 Verification ──produces──> Evidence
+Audit ──produces──> Evidence
+Review ──decides on──> Evidence
 ```
 
 ---
@@ -208,24 +239,33 @@ flowchart LR
  subgraph P["Project Concepts"]
         P2["Architecture"]
         P3["Goal"]
-        P4["Step"]
+        P4["Stage"]
         P5["App / Output"]
         P6["Evidence"]
   end
  subgraph M["Method Concepts"]
         M1["Strategy"]
         M2["Target"]
-        M4["Verification Rule"]
+        M3["Feature"]
+        M4["Check"]
         M5["Verification"]
+        M6["Audit concern"]
+        M7["Audit"]
+        M8["Review"]
   end
     P4 --> P5
     M1 --> M2
-    M4 --> M5
+    M4 -- run by --> M5
     P3 --> P4
-    M2 -- has --> M4
+    M2 -- uses --> M3
+    M3 -- has --> M4
     P3 -- defines --> M1
     P4 -- produces --> M2
     M5 -- produces --> P6
+    M3 -- has --> M6
+    M6 -- judged by --> M7
+    M7 -- produces --> P6
+    M8 -- decides on --> P6
 ```
 
 ---
@@ -237,10 +277,10 @@ A compact way to state the model is:
 - **Project concepts describe the application and its deliverables.**
 - **Method concepts describe the process used to achieve the goals.**
 - **Goals define strategies.**
-- **Steps produce targets and outputs.**
+- **Stages produce targets and outputs.**
 - **Targets carry features.**
-- **Features define verification rules.**
-- **Verification produces evidence.**
+- **Features define Checks and Audit concerns.**
+- **Verification (script) and audit (second agent) produce evidence; review (the user) decides.**
 
 ---
 

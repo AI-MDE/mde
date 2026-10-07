@@ -31,8 +31,7 @@ Never introduce a second authority for the same thing: one fact, one home.
 
 Every change to the Method increments `method/VERSION.md` and adds a `method/CHANGELOG.md` entry (`YYYY-MM-DD — x.y.z — headline`, then what changed and why), so an application's `mde update-app` sees it. A change to the tools does the same in `tools/package.json` and `tools/CHANGELOG.md`.
 
-## Checks
+## Verify
 
 - Does every type definition stay shape only (the contract test passes), and does each rule live in exactly one layer?
-
 - Were the Method's version and changelog (and the tools', if changed) incremented for this change?

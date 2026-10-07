@@ -25,6 +25,6 @@ Applies to documentation and evidence relevant to the requested scope. Durable a
 - Update the documentation in the same step as the change it describes, and only what the change affects: the user guide sections of the use cases it changed (and their screenshots), the operations guide when configuration or deployment changed, and the API documentation when a contract changed.
 - A guide or screenshot that no longer matches is a [Finding](../../metamodel/work/finding.md), never left as if current.
 
-## Checks
+## Audit
 
 - Did each change update the documentation it affected, and does each guide match the application as built?

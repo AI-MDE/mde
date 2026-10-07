@@ -33,11 +33,13 @@ One documented script brings the development environment up from nothing, so a n
 
 The script is idempotent and reports blockers clearly (a missing tool, an unreachable database, a busy port) rather than failing opaquely or carrying on with a broken environment. On a connection or authentication failure it reports the exact connection it tried (host, port, database, never the password), directs the user to fix the configuration, and stops; it never skips or defers.
 
-## Checks
+## Verify
 
-- Does the application ship an `install-dev` script that sets up configuration without overwriting it, installs dependencies and tools, checks the database, and runs a smoke test, reporting blockers clearly?
 - Does every import resolve to a declared dependency?
 
+## Audit
+
+- Does the application ship an `install-dev` script that sets up configuration without overwriting it, installs dependencies and tools, checks the database, and runs a smoke test, reporting blockers clearly?
 - When the database could not be reached, was the exact connection reported and the user directed to fix it, rather than the step skipped or deferred?
 
 ## Detail

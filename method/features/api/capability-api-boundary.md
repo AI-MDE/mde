@@ -47,7 +47,13 @@ a name-matching heuristic.
 `gherkin-traceability`: the same operation set must appear in both places. Requiring only one
 lets an operation be "implemented" with no test, or "tested" with no endpoint.
 
+## Verify
+
+- Does every entity operation, including lifecycle operations, have a route handler marked `// MDE: <entity>.<op>`, and the same operation set a test scenario?
+
 ## Audit
+
+- Does each implemented capability expose its own boundary, with endpoints mapping to use cases and cross-capability access only through APIs?
 
 Judge whether each endpoint **does real work end to end**, not whether a route merely exists.
 A route that returns hardcoded/canned data, or handles the request without ever touching the
@@ -66,11 +72,6 @@ For each declared operation, call the endpoint against the running app and:
 
 Report each endpoint as **live** (persists + shows a DB-backed path in the log) or **hollow**
 (responds but nothing persists / no DB activity). "The route responds 200" is not a pass.
-
-## Checks
-
-- Does each implemented capability expose its own boundary, with endpoints mapping to use cases and cross-capability access only through APIs?
-- Does every entity operation, including lifecycle operations, have a route handler marked `// MDE: <entity>.<op>`, and the same operation set a test scenario?
 
 ## Detail
 

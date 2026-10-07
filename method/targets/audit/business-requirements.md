@@ -1,14 +1,37 @@
 ---
-type: verification-view
-title: Verification — business-requirements
+type: audit-view
+title: Audit — business-requirements
 ---
 
-# Verification — business-requirements — COMPILED from features' `## Checks`
+# Audit — business-requirements — COMPILED from features' `## Audit`
 
-<!-- COMPILED by compile-targets.mjs. Do not hand-edit — edit each feature's ## Checks and
-     recompile. This is the VERIFICATION PART of the business-requirements target: these check blocks live
-     HERE and nowhere else. targets/requirements\business-requirements.md holds the
-     generation behavior; targets/audit/business-requirements.md holds the audit concerns. -->
+<!-- COMPILED by compile-targets.mjs. Do not hand-edit — edit each feature's ## Audit
+     section and recompile. Each ## Audit speaks in GENERAL terms (what quality looks like
+     for this concern). SCOPE is applied by the CALLER at run time, not authored here: an
+     audit run for a plan adds "perform these checks for this plan's scope only"; an
+     app-wide run adds none. The auditor is a FRESH session — it did not build this. -->
+
+You did not build this. Do not trust that an artifact or control *exists* — judge whether
+it *behaves*, by driving the real running app (or reading the specs, for BA/design targets)
+and corroborating against a witness the author does not control (the app's own request/write
+log, a read-back after a mutation, the spec's own content).
+
+## How to report — every finding must be actionable
+
+Do not write a vague narrative. For **each concern** you audit, produce one row:
+
+| field | what it must contain |
+|---|---|
+| **concern** | the specific artifact/control/operation judged (name it: `client.create`, "Employee Directory save button", "review-period-constraint") — never "the API" or "the UI" in general |
+| **verdict** | **genuine** · **fake** · **not-exercised** (you could not drive it — say why). For a Spec: genuine when it meets the concern, fake when it only appears to |
+| **witness** | the concrete evidence you observed: a server-log line, a read-back result after a mutation, the missing route/operation, the placeholder text quoted. A verdict with no witness is not a finding |
+| **severity** | **high** (core substance is fake — a mutating action that never persists, a rule not enforced) · **medium** · **low** |
+| **fix** | the concrete next action to make it genuine (name the file + what to change) — so the finding is directly actionable in a repair plan |
+
+End with a **summary**: counts (**N genuine · M fake · K not-exercised**), and the **fakes ranked
+most-severe first** with their fix. A `fake` on an in-scope artifact is a real defect — state it
+plainly; do not soften it to "could be improved". "It exists / it responded 200 / the section is
+filled" is never a genuine verdict on its own.
 
 ### ABEs  `[feature: business-requirements-abe]`
 
@@ -77,37 +100,33 @@ title: Verification — business-requirements
 - Does the main flow preserve the business condition named by the trigger and explicitly resolve,
   reduce, defer, reject, or record it in the outcome?
   · evidence: trigger + main flow + outcome
-  · when: AI review
+  · when: audit
 - Is the driving business object identified and carried through the transaction, or is its absence
   explicitly justified because the trigger is an immediate event with no durable business object?
   · evidence: use-case object roles + entity model
-  · when: AI review
+  · when: audit
 - Is the business goal expressed as a business outcome rather than only a record create/update or
   status-change operation?
   · evidence: Business Goal vs. Data Created / Changed / Viewed
-  · when: AI review
+  · when: audit
 - Are result, supporting, and materially impacted objects identified, with their resulting states
   reconciled?
   · evidence: object roles + state-change table + outcome
-  · when: AI review
+  · when: audit
 - Do durable concepts implied by needs, quantities, history, and lifecycle resolve to entities, or
   have a documented reason not to?
   · evidence: use-case wording vs. entity model + open questions
-  · when: AI review
+  · when: audit
 - Where fulfilment is quantified, are requested, fulfilled, remaining, multiplicity, and reversal
   semantics defined?
   · evidence: use case + rules + entity properties
-  · when: AI review
+  · when: audit
 - Does each complex or quantified transaction surface its important situations as **test
   conditions** (situation + one expected business result) that agree with the use case, entity
   cardinalities, lifecycle, and business rules — rather than forcing executable examples or
   per-step state tables into the business use case?
   · evidence: use-case Test Conditions section
-  · when: static + AI review
-
-### Governed values from specs  `[feature: governed-values-from-specs]`
-
-- **Governed values:** Does every categorical value used downstream resolve to one defined in the requirements?
+  · when: static + audit
 
 ### Industry patterns  `[feature: industry-patterns]`
 

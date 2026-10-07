@@ -44,7 +44,7 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 - [🔌 API Contract](design/api-contract.md) — A design contract defining a system operation exposed to consumers.
 - [🔗 Integration](design/integration.md) — A design concept defining interaction with an external system.
 - [📖 Design Catalog](design/design-catalog.md) — The application's design vocabulary: every term its design uses, defined once with what it means and how the application realizes it.
-- [🧪 Test Vocabulary](design/test-vocabulary.md) — The application's test step phrases: each defined once, implemented once, and reused by every scenario.
+- [🧪 Test Vocabulary](design/test-vocabulary.md) — The application's test step phrases: each defined once, implemented once, and reused by every scenario. See the [standard phrases](test-vocabulary.json).
 - [🛠️ Capability Design](design/capability-design.md) — How one capability's entities and operations are realized, stated as the design catalog's terms.
 - [🔐 Authorization](design/authorization.md) — Which roles may run each entity operation, derived from the use cases.
 - [🗄️ Data Model](design/data-model.md) — The physical realization of business entities and relationships in the selected persistence technology.
@@ -66,9 +66,9 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 
 - [🗂️ Evidence Package](evidence/evidence-package.md) — The one page a reviewer reads to judge the application: what was checked, the result, and where the details are.
 - [🧪 Test Report](evidence/test-report.md) — The result of one test suite run, scenario by scenario, with logs and screenshots.
-- [🧾 Test Coverage](evidence/test-coverage.md) — Which requirements are proven by tests, and which are not.
-- [📊 Code Coverage](evidence/code-coverage.md) — For each required operation, whether each layer is implemented and how much of it the tests executed.
-- [🔬 Architecture Review](evidence/architecture-review.md) — A map from each architecture decision to where it is realized, how it is checked, and whether the code conforms.
+- [🧾 Coverage](evidence/coverage.md) — Is it built, and is it tested? For the API and the pages, each requirement tested, built but not tested, deferred to a later slice, or missed.
+- [🕵️ Audit Report](evidence/audit-report.md) — A second agent's verdicts on one Target's Audit concerns, each with a witness and a fix.
+- [🔬 Architecture Audit](evidence/architecture-audit.md) — A second agent's map from each architecture decision to where it is realized, how it is checked, and whether the code conforms.
 
 ## Docs
 

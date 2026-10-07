@@ -42,6 +42,10 @@ breaks.
 rule discriminates, rather than merely proving the endpoint refused something. A test asserting
 only "returns 4xx" passes against an endpoint that rejects everything, including valid input.
 
+## Verify
+
+- Do business-rule failures identify the violated rule in a structured field, with a test that asserts on that field?
+
 ## Audit
 
 Judge whether business rules are **enforced**, not merely **displayed**. A rule shown as
@@ -58,7 +62,3 @@ reached the server and was refused.
 Report each rule as **enforced** (violation rejected + not persisted, server-corroborated)
 or **decorative** (stated in text/spec but the violating input goes through). A rule you can
 break is not enforced, however prominently it is described.
-
-## Checks
-
-- Do business-rule failures identify the violated rule in a structured field, with a test that asserts on that field?

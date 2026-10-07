@@ -13,6 +13,6 @@ impacts:
 
 Checks of the Persistence Target that span several of its Features, so they belong to none of them alone.
 
-## Checks
+## Verify
 
 - Is `db-report.json` present, healthy, and listing every table the migrations declare?

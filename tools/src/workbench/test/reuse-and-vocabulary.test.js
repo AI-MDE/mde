@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { analyzeReuse, checkReuse, duplication, DUP_LINES } from "../../cli/reuse-check.mjs";
 import { analyzeUi, unknownSteps } from "../../cli/ui-check.mjs";
+import { analyzeTerms, checkTerms } from "../../cli/terms-check.mjs";
 
 function project({ catalog, design, files = {} }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "mde-reuse-"));
@@ -19,18 +20,52 @@ function project({ catalog, design, files = {} }) {
 }
 const term = (extra = {}) => ({ appliesTo: "operation", means: "m", realization: "r", ...extra });
 
-test("reuse: every applied term needs an implementedBy that exists; without a backend there is nothing to check", () => {
-  const catalog = { type: "design-catalog", terms: { "tx.aggregate": term({ implementedBy: "app/backend/src/terms/tx.ts" }), guard: term({ options: { rule: "x" } }) }, defaults: { operation: ["tx.aggregate"] } };
+test("terms: every applied term is described, implemented, and verified by passing @term scenarios; without a backend there is nothing to check", () => {
+  const catalog = { type: "design-catalog", terms: {
+    "tx.aggregate": term({ description: "All or nothing.", implementedBy: "app/backend/src/terms/tx.ts" }),
+    guard: term({ options: { rule: "x" } }),
+    "unused.term": term(),
+  }, defaults: { operation: ["tx.aggregate"] } };
   const design = { type: "capability-design", capability: "sales", entities: { Order: { operations: { submit: { guard: { rule: "has a line" } } } } } };
-  assert.equal(analyzeReuse({ project: project({ catalog, design }) }).detail, "no backend yet");
+  assert.equal(analyzeTerms({ project: project({ catalog, design }) }).detail, "no backend yet");
 
-  const root = project({ catalog, design, files: { "app/backend/src/terms/tx.ts": "export const tx = 1;\n" } });
-  const r = analyzeReuse({ project: root });
+  const feature = "@sales\nFeature: Orders\n\n  @term:tx.aggregate\n  Scenario: All or nothing\n    Then it succeeds\n\n  @term:guard @rule:has-a-line\n  Scenario: Refused\n    Then it succeeds\n";
+  const root = project({ catalog, design, files: { "app/backend/src/terms/tx.ts": "export const tx = 1;\n", "app/tests/features/orders.feature": feature } });
+  let r = analyzeTerms({ project: root });
   assert.equal(r.status, "failed");
-  assert.deepEqual(r.terms.map((t) => [t.id, t.ok]), [["guard", false], ["tx.aggregate", true]]);
+  const byId = Object.fromEntries(r.terms.map((t) => [t.id, t]));
+  assert.deepEqual(byId["tx.aggregate"].appliedBy, ["default"]);
+  assert.deepEqual(byId.guard.appliedBy, ["Order.submit"]);
+  assert.deepEqual(byId.guard.problems, ["no description", "no implementedBy", "a verifying scenario has not run"]);
+  assert.deepEqual(byId["unused.term"].problems, [], "a term nothing applies is not checked");
+  assert.equal(byId["tx.aggregate"].scenarios[0].line, 5);
+
+  // The last Cucumber report: the guard's scenario failed, the transaction's passed.
+  const report = [{ uri: "tests/features/orders.feature", elements: [
+    { type: "scenario", line: 5, steps: [{ line: 6, result: { status: "passed" } }] },
+    { type: "scenario", line: 9, steps: [{ line: 10, result: { status: "failed", error_message: "x" } }] },
+  ] }];
+  fs.mkdirSync(path.join(root, "evidence", "tests"), { recursive: true });
+  fs.writeFileSync(path.join(root, "evidence", "tests", "scenarios.json"), JSON.stringify(report));
+  r = analyzeTerms({ project: root });
+  assert.equal(r.terms.find((t) => t.id === "tx.aggregate").verified, "passed");
+  assert.equal(r.terms.find((t) => t.id === "guard").verified, "failed");
+  assert.equal(r.detail, "of 2 applied terms, 1 not described, 1 not implemented, 1 not verified");
+  const reportFile = path.join(root, "evidence", "terms", "report.md");
+  checkTerms({ project: root, manifest: {}, reportFile });
+  assert.match(fs.readFileSync(reportFile, "utf8"), /\| `guard` \| — \| ❌ \| ❌ failed \(1\) \| no description; no implementedBy; a verifying scenario failed \|/);
+  assert.match(fs.readFileSync(reportFile, "utf8"), /\| `tx\.aggregate` \| All or nothing\. \| `app\/backend\/src\/terms\/tx\.ts` \| ✅ passed \(1\) \| — \|/);
+});
+
+test("reuse: duplication and lines per entity; without a backend there is nothing to check", () => {
+  assert.equal(analyzeReuse({ project: project({}) }).detail, "no backend yet");
+  const root = project({ files: { "app/backend/src/a.ts": "export const a = 1;\n" } });
+  const r = analyzeReuse({ project: root });
+  assert.equal(r.status, "passed");
+  assert.equal(r.detail, "0% duplicated code; 1 lines per entity");
   const reportFile = path.join(root, "evidence", "reuse", "report.md");
   checkReuse({ project: root, manifest: {}, reportFile });
-  assert.match(fs.readFileSync(reportFile, "utf8"), /\| `guard` \| ❌ no `implementedBy` \|/);
+  assert.match(fs.readFileSync(reportFile, "utf8"), /# Reuse — no repeated code/);
 });
 
 test("reuse: a block of code repeated in two files counts as duplicated, with where it is", () => {

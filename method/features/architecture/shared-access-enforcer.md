@@ -18,7 +18,7 @@ Enforce declared permissions consistently across application entry points.
 
 Applies where this structural or cross-cutting concern is relevant. An architectural technique is adopted explicitly in Specs; it does not override an existing Architecture or stack decision.
 
-## Checks
+## Audit
 
 - Are permitted and forbidden operations verified for relevant roles and contexts?
 - Do direct API/internal requests receive the required enforcement?

@@ -1,16 +1,20 @@
 # MDE documentation
 
-MDE helps people and AI maintain application knowledge and carry out engineering work. Docs explain the product; Method defines the concepts and guidance; tools provide the CLI and Workbench.
+MDE helps people and AI build and evolve applications together: the AI turns a business story into specifications, a running prototype, a built application, and the evidence that it works, and you steer every step. These docs explain the product; the Method defines the concepts and guidance; the tools provide the CLI and the Workbench. For the short version, start with the [project README](../README.md).
 
 ## Start here
 
-- [Quick start](quickstart.md): build from source, create a project, and start the work with `/proceed`.
-- [The Workbench](workbench.md): reading the project, running it live, the App view (Start, Launch), feedback, and ports.
-- [Goals and Strategies](goals-and-strategies.md): the flow of work: Goal, Strategy, stages, verification, status, and the commands.
+- [Quick start](quickstart.md): install, create a project, and start the work with `/proceed`.
+- [Writing the business story](guides/entering-business-requirements.md): what to tell the AI, in plain language, with examples.
+- [The Workbench](workbench.md): reading the project, the Evidence dashboard, running it live, the App view (Start, Launch), feedback, and ports.
+- [Goals and Strategies](goals-and-strategies.md): how the work moves: Goal, Strategy, stages, verify, audit and review, status, and the commands.
 - [Prototyping and Progressive Visualization](prototyping.md): conceptual-first requirements, and prototypes on the MDE runtime.
-- [Entering business requirements](guides/entering-business-requirements.md): describe business intent in plain language.
-- [Product summary](product-summary.md): purpose, value, and ways of working.
+
+## Understand MDE
+
+- [Product summary](product-summary.md): purpose, value, Strategies, and ways of working.
 - [Operating concepts](operating-concepts.md): how Meta-model, Architecture, Goal, Strategy, and Work fit together.
+- [Work model: Project and Method](MDE_Work_Model_Project_vs_Method.md): the project's concepts and the Method's, and how a Target's Features, Checks and Audit concerns lead to Evidence.
 - [Installation](installation.md): the workstation installation model, and keeping a project's Method up to date (`mde update-app`).
 
 ## Current Method
@@ -30,6 +34,7 @@ A project uses `mde.json` to locate Specs, App, Work, Evidence, and Method. Requ
 
 These documents preserve rationale, proposals, working records, or earlier experiments. Their paths, terminology (including MDEX, the product's earlier name), and workflow descriptions are not current instructions; use the links above for current guidance.
 
+- [Workflow diagram](mde-workflow-diagram.md): an earlier sketch of the flow. Its stage order and its "prototype after Design" predate the current Method; see [Goals and Strategies](goals-and-strategies.md) for the stages, and [Prototyping](prototyping.md) for when a prototype runs.
 - [Architecture principles](architecture-principles.md)
 - [MDEX architecture](mdex-architecture.md)
 - [Entity Class](entity-class.md): runtime behavior and extension concepts, as first designed.

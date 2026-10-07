@@ -38,8 +38,8 @@ The application declares its operations as scripts named by role, which callers,
 | Script | Does | Succeeds when |
 |---|---|---|
 | `mde:install` | install every dependency | exit 0 |
-| `mde:build` | typecheck and build every tier | exit 0 |
-| `mde:test` | run the full test suite (starts nothing; the application is already running if tests need it) | exit 0 |
+| `mde:build` | typecheck and build every tier, and say what it built in `evidence/tests/raw/build.json`: `{ "parts": [{ "name": "backend", "output": "app/backend/dist", "files": 64 }] }` | exit 0 |
+| `mde:test` | run the full test suite (starts nothing; the application is already running if tests need it), each suite leaving its raw results in `evidence/tests/raw/<suite>.json` (Cucumber, Playwright or Vitest JSON) | exit 0 |
 | `mde:start` | stop the application's own previous run, if any, then start every tier on its configured ports | the application answers its health check |
 | `mde:health` | check that the running application identifies itself and its dependencies | reports healthy |
 
@@ -95,7 +95,7 @@ Drive the running application and read its own log. For each capability's operat
 
 ### Source traceability  `[feature: source-trace-header]`
 
-Each entity operation (create, read, update, delete, and lifecycle) a slice implements is marked with the inline `// MDE: <entity>.<op>` marker at its route handler, its service method, and its repository method, and other important enforcement points reference the specification they realize. The markers are what the [Code Coverage](../../metamodel/evidence/code-coverage.md) matrix is derived from; an operation with a marked route but an unmarked or missing service or repository method is a layering gap. A marker helps discovery but is not proof that the behavior works.
+Each entity operation (create, read, update, delete, and lifecycle) a slice implements is marked with the inline `// MDE: <entity>.<op>` marker at its route handler, its service method, and its repository method, and other important enforcement points reference the specification they realize. The markers are what the [Coverage](../../metamodel/evidence/coverage.md) matrix is derived from; an operation with a marked route but an unmarked or missing service or repository method is a layering gap. A marker helps discovery but is not proof that the behavior works.
 
 ### Stack-conformant source  `[feature: stack-conformant-source]`
 
@@ -109,6 +109,6 @@ Each entity operation (create, read, update, delete, and lifecycle) a slice impl
 
 - Routes and controllers stay thin. Business logic lives in services, use cases, or the domain, never in route bodies or UI handlers; data access lives in repositories or adapters, never in pages or route bodies.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/server.md` — the checks for this target compile there, not here.
+The Checks `mde verify` proves for this target compile to `targets/verification/server.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

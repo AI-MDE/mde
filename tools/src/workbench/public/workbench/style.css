@@ -5099,11 +5099,9 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
   /* A dimmed backdrop behind an open overlay panel — pure CSS, no JS change:
      "open" is the ABSENCE of nav-collapsed/right-collapsed at this width (see
      above), so the backdrop shows under that same condition. It sits below
-     the open panel's z-index (8000) so the panel itself remains clickable,
-     and does not intercept clicks itself (pointer-events: none) — closing by
-     tapping outside the panel is a nice-to-have, not implemented here, so a
-     stray click reaching the dimmed backdrop must still reach whatever is
-     under it rather than silently doing nothing. */
+     the open panel's z-index (8000) so the panel itself remains clickable.
+     A tap on it closes the panel (layout-controls.js initNarrowLayout): it is
+     the body's pseudo-element, so the tap targets the body. */
   body:not(.nav-collapsed)::before,
   body:not(.right-collapsed)::after {
     content: "";
@@ -5111,7 +5109,56 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
     inset: var(--workbench-header-h) 0 0 0;
     background: rgba(0, 0, 0, 0.35);
     z-index: 7999;
-    pointer-events: none;
+  }
+
+  /* iPhone Safari zooms the page into any field whose text is under 16px,
+     and does not zoom back out; 16px keeps the layout where it is. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* A phone reads the page whole: nothing in it may be wider than the screen.
+     Long paths and identifiers wrap; images, diagrams and code fit or scroll
+     within themselves, never the page. */
+  #doc {
+    overflow-wrap: anywhere;
+  }
+  #doc img,
+  #doc svg,
+  #doc video {
+    max-width: 100%;
+    height: auto;
+  }
+  #doc pre,
+  #doc .mermaid {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  #doc pre code {
+    overflow-wrap: normal;
+  }
+  .center {
+    min-width: 0;
+    max-width: 100vw;
+  }
+
+  /* Finger-sized targets in the panels. */
+  .file-link,
+  .folder-toggle,
+  .nav-shortcut {
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+  }
+  .nav-toggle {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .right-expand {
+    width: 36px;
+    height: 40px;
   }
 }
 
@@ -5172,6 +5219,23 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
 @media (max-width: 600px) {
   .header-left p {
     display: none;   /* the project path — least essential line at this width */
+  }
+
+  /* The logo and the product name say nothing the project switcher beside
+     them does not; on a phone their width goes to the project's name. */
+  .app-logo,
+  .header-title-block {
+    display: none;
+  }
+  .project-switcher-label {
+    max-width: 45vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .evidence-cards {
+    grid-template-columns: 1fr;
   }
 
   /* Secondary/advisory controls hidden rather than shrunk further: below
@@ -5842,6 +5906,10 @@ body.assist-window .ai-assist-resizer { display: none; }
 .review-bar-menu[hidden] { display: none; }
 .review-bar-menu button { text-align: left; padding: 7px 10px; border: none; border-radius: 6px; background: transparent; color: var(--text); font-size: 13px; cursor: pointer; }
 .review-bar-menu button:hover { background: var(--bg-hover); }
+.review-bar-menu-sep { display: block; height: 1px; margin: 4px 6px; background: var(--border); }
+.review-bar-menu button[role="menuitemcheckbox"]::before { content: ""; display: inline-block; width: 1.2em; }
+.review-bar-menu button[role="menuitemcheckbox"][aria-checked="true"]::before { content: "✓"; color: var(--accent); }
+.review-bar-menu button[data-review-menu="close"] { color: var(--error-strong); }
 @media (max-width: 1100px) { .review-bar-progress, .review-bar-progress-text { display: none; } }
 
 .review-takeaway {
@@ -5933,6 +6001,23 @@ body.review-active .review-header-bar:not([hidden]) + .review-picker-wrap { disp
 .design-term code { background: none; padding: 0; }
 .design-term-options { font-size: 12px; color: var(--text-secondary); }
 .design-term-unknown { border-color: #b42318; color: #b42318; }
+/* A term's state from the Terms check: verified, failing, or still open (not described, implemented or verified). */
+.design-term-ok { border-color: var(--success-border); }
+.design-term-ok::before { content: "✓ "; color: var(--success-strong); font-size: 11px; }
+.design-term-failed { border-color: var(--error-border); background: var(--error-bg); }
+.design-term-failed::before { content: "✗ "; color: var(--error-strong); font-size: 11px; }
+.design-term-open { border-style: dashed; border-color: var(--warning-border); }
+.design-term-description { font-size: 14px; margin: 2px 0 6px; }
+.design-term-means { font-size: 12.5px; color: var(--text-secondary); }
+.design-term-summary { padding: 6px 10px; border-left: 3px solid var(--success-border); background: var(--success-bg); font-size: 13px; }
+.design-term-summary-open { border-left-color: var(--warning-border); background: var(--warning-bg); }
+.design-term-has-problems code { color: var(--warning-strong); }
+.design-problems { margin: 2px 0 6px; padding: 4px 10px 4px 26px; background: var(--warning-bg); border-left: 3px solid var(--warning-border); color: var(--warning-strong); font-size: 12.5px; }
+.design-scenarios { margin: 0 0 6px; padding-left: 20px; font-size: 12.5px; }
+.design-verified-passed { background: var(--success-bg); color: var(--success-strong); }
+.design-verified-failed { background: var(--error-bg); color: var(--error-strong); }
+.design-verified-not-run, .design-verified-none { background: var(--warning-bg); color: var(--warning-strong); }
+.feature-tag-term { border-color: var(--success-border); background: var(--success-bg); color: var(--success-strong); }
 .design-operations { border-collapse: collapse; margin: 6px 0 10px; }
 .design-operations th, .design-operations td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; vertical-align: top; }
 
@@ -5963,3 +6048,87 @@ body.review-active .review-header-bar:not([hidden]) + .review-picker-wrap { disp
 .json-meta p { margin: 2px 0; }
 .json-grouped tbody th[scope="rowgroup"] { background: var(--bg-subtle); vertical-align: top; }
 .json-grouped tbody th[scope="row"] { background: transparent; font-weight: 500; }
+
+/* A Gherkin feature, readable (feature-view.ts): scenarios as cards, steps in the vocabulary, the last results. */
+.feature-view { font-size: 13.5px; }
+.feature-summary { color: var(--text-secondary); font-size: 12.5px; margin: 4px 0 14px; }
+.feature-count { padding: 0 7px; border-radius: 10px; border: 1px solid var(--border); }
+.feature-count.feature-passed { color: var(--success-strong); background: var(--success-bg); border-color: var(--success-border); }
+.feature-count.feature-failed { color: var(--error-strong); background: var(--error-bg); border-color: var(--error-border); }
+.feature-count.feature-not-run, .feature-count.feature-skipped, .feature-count.feature-undefined { color: var(--warning-strong); background: var(--warning-bg); border-color: var(--warning-border); }
+.feature-when { color: var(--muted); }
+.feature-description { color: var(--text-secondary); margin: 2px 0 8px; }
+.feature-background { margin: 0 0 12px; padding: 6px 10px; border: 1px dashed var(--border); border-radius: 6px; background: var(--bg-subtle); }
+.feature-background > summary { cursor: pointer; color: var(--text-secondary); font-size: 12.5px; }
+.feature-scenario { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--border); border-left-width: 4px; border-radius: 6px; }
+.feature-scenario.feature-passed { border-left-color: var(--success); }
+.feature-scenario.feature-failed { border-left-color: var(--error); }
+.feature-scenario.feature-not-run, .feature-scenario.feature-skipped, .feature-scenario.feature-undefined { border-left-color: var(--warning); }
+.feature-scenario > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.feature-scenario h2 { font-size: 15px; margin: 0; }
+.feature-status { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; padding: 1px 6px; border-radius: 4px; vertical-align: 1px; }
+.feature-status.feature-passed { color: var(--success-strong); background: var(--success-bg); }
+.feature-status.feature-failed { color: var(--error-strong); background: var(--error-bg); }
+.feature-status.feature-not-run, .feature-status.feature-skipped, .feature-status.feature-undefined, .feature-status.feature-pending { color: var(--warning-strong); background: var(--warning-bg); }
+.feature-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.feature-tag { padding: 0 7px; border: 1px solid var(--accent-soft-border); border-radius: 10px; background: var(--accent-soft-bg); font-size: 11.5px; }
+.feature-tag-rule { border-color: var(--warning-border); background: var(--warning-bg); color: var(--warning-strong); }
+.feature-tag-link { text-decoration: none; }
+.feature-steps { list-style: none; margin: 6px 0 0; padding: 0; }
+.feature-step { padding: 2px 0 2px 8px; border-left: 2px solid transparent; }
+.feature-step.feature-failed { border-left-color: var(--error); background: var(--error-bg); }
+.feature-step.feature-skipped { color: var(--muted); }
+.feature-step.feature-unknown { border-left-color: var(--warning); }
+.feature-keyword { font-weight: 600; color: var(--accent-strong); display: inline-block; min-width: 3.4em; }
+.feature-value { padding: 0 4px; border-radius: 3px; background: var(--bg-subtle); font-weight: 500; }
+.feature-flag { font-size: 11px; color: var(--warning-strong); background: var(--warning-bg); padding: 0 5px; border-radius: 4px; }
+.feature-table { border-collapse: collapse; font-size: 12.5px; margin: 4px 0 4px 3.6em; }
+.feature-table th, .feature-table td { border: 1px solid var(--border); padding: 2px 8px; text-align: left; }
+.feature-table thead th { background: var(--bg-subtle); font-weight: 600; }
+.feature-doc, .feature-error { margin: 4px 0 4px 3.6em; font-size: 12px; white-space: pre-wrap; }
+.feature-error { color: var(--error-strong); }
+
+/* The Evidence area: raw tool output (logs, coverage files, JSON) stays out of the tree unless the
+   viewer shows it (services/evidence-raw.js); the reports (.md) and the folders holding them stay. */
+body:not(.show-evidence-raw) .file-row:is([data-review-file-row^="evidence/"], [data-review-file-row^="./evidence/"]):not([data-review-file-row$=".md"]) { display: none; }
+body:not(.show-evidence-raw) [data-folder-path]:is([data-folder-path^="evidence/"], [data-folder-path^="./evidence/"]):not(:has([data-review-file-row$=".md"])) { display: none; }
+
+/* The Evidence dashboard (evidence-view.ts): the verdict, then a card per item, by group. */
+.evidence-dashboard { font-size: 14px; }
+.evidence-verdict { padding: 14px 18px; border-radius: 8px; border-left: 5px solid var(--border); background: var(--bg-subtle); margin-bottom: 12px; }
+.evidence-verdict h1 { margin: 0 0 4px; font-size: 22px; }
+.evidence-verdict p { margin: 2px 0; }
+.evidence-verdict-passed { border-left-color: var(--success); background: var(--success-bg); }
+.evidence-verdict-partial { border-left-color: var(--warning); background: var(--warning-bg); }
+.evidence-verdict-failed { border-left-color: var(--error); background: var(--error-bg); }
+.evidence-when { color: var(--text-secondary); font-size: 12.5px; }
+.evidence-stale { padding: 8px 12px; border: 1px solid var(--warning-border); background: var(--warning-bg); color: var(--warning-strong); border-radius: 6px; }
+.evidence-dashboard h2 { font-size: 15px; margin: 18px 0 8px; }
+.evidence-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.evidence-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-left-width: 4px; border-radius: 8px; color: var(--text); text-decoration: none; background: var(--panel, transparent); }
+.evidence-card { user-select: text; }
+.evidence-card-title { color: inherit; text-decoration: none; }
+a.evidence-card-title:hover { text-decoration: underline; }
+.evidence-card-open { align-self: flex-start; font-size: 12px; margin-top: 2px; }
+.evidence-card.evidence-passed { border-left-color: var(--success); }
+.evidence-card.evidence-failed { border-left-color: var(--error); }
+.evidence-card.evidence-partial, .evidence-card.evidence-missing, .evidence-card.evidence-skipped { border-left-color: var(--warning); }
+.evidence-card.evidence-present { border-left-color: var(--accent); }
+.evidence-card-noreport { opacity: 0.85; }
+.evidence-card-head { display: flex; gap: 6px; align-items: baseline; font-weight: 600; }
+.evidence-card-detail { font-size: 13px; }
+.evidence-card-proves { font-size: 12px; color: var(--text-secondary); }
+.evidence-findings { padding-left: 20px; }
+.evidence-blocking { color: var(--error-strong); }
+.evidence-muted { color: var(--muted); font-size: 12.5px; }
+.evidence-footer { margin-top: 18px; color: var(--text-secondary); font-size: 12.5px; }
+
+/* The Evidence bar on a report: back to the dashboard, which report, previous and next. */
+.evidence-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; margin: 0 0 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-subtle); font-size: 13px; }
+.evidence-bar-home { font-weight: 600; }
+.evidence-bar-sep { color: var(--muted); }
+.evidence-bar-item { font-weight: 600; }
+.evidence-bar-proves { flex: 1 1 200px; color: var(--text-secondary); font-size: 12.5px; }
+.evidence-bar-step { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 24px; border: 1px solid var(--border); border-radius: 6px; text-decoration: none; color: var(--text); }
+.evidence-bar-step.is-disabled { opacity: 0.35; }
+.evidence-bar-count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }

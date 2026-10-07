@@ -3,20 +3,13 @@ type: verification-view
 title: Verification — method-change
 ---
 
-# Verification — method-change — COMPILED from features' `## Checks`
+# Verification — method-change — COMPILED from features' `## Verify`
 
-<!-- COMPILED by compile-targets.mjs. Do not hand-edit — edit each feature's ## Checks and
-     recompile. This is the VERIFICATION PART of the method-change target: these check blocks live
+<!-- COMPILED by compile-targets.mjs. Do not hand-edit — edit each feature's ## Verify and
+     recompile. These are the Checks `mde verify` proves by script or test run; what needs
+     judgment is in targets/audit/. This is the VERIFICATION PART of the method-change target: these check blocks live
      HERE and nowhere else. targets/method-change.md holds the
      generation behavior; targets/audit/method-change.md holds the audit concerns. -->
-
-### Commands stay target/feature-agnostic  `[feature: commands-stay-target-agnostic]`
-
-- Is every changed command free of Target-, concept-, or artifact-specific logic?
-
-### Incoming file handling  `[feature: incoming-file-pipeline]`
-
-- Does each incoming file have a recorded source, assessment, disposition, and trace to its results?
 
 ### Method change checks across Features  `[feature: method-change-checks]`
 
@@ -25,12 +18,7 @@ title: Verification — method-change
 ### Method internal consistency  `[feature: method-internal-consistency]`
 
 - Does every type definition stay shape only (the contract test passes), and does each rule live in exactly one layer?
-
 - Were the Method's version and changelog (and the tools', if changed) incremented for this change?
-
-### Method and documentation consistency  `[feature: reference-doc-reconciliation]`
-
-- Was the documentation explaining each changed definition updated with it?
 
 ### Semantic references  `[feature: semantic-references]`
 

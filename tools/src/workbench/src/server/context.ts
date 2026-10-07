@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { abeFolders } from "../../../runtime/meta-model.ts";
+import { isWithin } from "../security/safe-path.ts";
 
 export type WorkbenchMode = "knowledge" | "execution";
 export interface CliArgs { app?: string; project?: string; port?: string; host?: string; mode?: WorkbenchMode; [key: string]: unknown; }
@@ -144,6 +145,16 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
       .map(([label, rel]) => [normalizeViewKey(label), rel]),
   );
 
+  // MDE's own documentation (mde/docs), shown in every project's tree as "MDE Docs": the
+  // checkout's live folder when running from a source checkout (beside mde/method), else the
+  // package's snapshot of it. Only when the Workbench may read it (inside the repository or the
+  // project), and not when the project is MDE itself, whose own Docs section already shows it.
+  const mdeDocsDir = fs.existsSync(path.resolve(packageRoot, "..", "method", "bootstrap.md"))
+    ? path.resolve(packageRoot, "..", "docs") : path.join(knowledgeRoot, "docs");
+  const ownDocsDir = path.join(appConfigDir, "docs");
+  const mdeDocs = fs.existsSync(mdeDocsDir) && isWithin([root, appConfigDir], mdeDocsDir) && path.resolve(mdeDocsDir) !== path.resolve(ownDocsDir)
+    ? { "MDE Docs": path.relative(appConfigDir, mdeDocsDir).split(path.sep).join("/") } : {};
+
   const area = (base: string, child: string) => path.join(base, child);
   const appConfig = {
     ...configured,
@@ -169,8 +180,9 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
             ? { Evidence: manifest.evidence }
             : fs.existsSync(path.join(appConfigDir, "evidence")) ? { Evidence: "./evidence" } : {}),
           Method: manifest.method,
+          ...mdeDocs,
         }
-      : { Files: "." }),
+      : { Files: ".", ...mdeDocs }),
     views: { ...builtInViews, ...configuredViews },
   };
   const specs = appConfig.Application?.specs || {};

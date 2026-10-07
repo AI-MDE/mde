@@ -65,6 +65,8 @@ When the application has roles or users, it has a `/login` page and one shared r
 
 ## Audit
 
+- With roles or users: is there a `/login` page and one shared guard following the server-reported mode, with a server-validated session once a mechanism is on, a visible bypass indicator, no picker in a real production bundle, and server-side sign out?
+
 Judge whether the selected identity is **actually propagated to the API** and **exercises
 role-scoped behaviour** — not just displayed in the shell. The common gap: login stores a local
 selected user used only for greeting/routing, while API calls never send that identity, so
@@ -87,7 +89,3 @@ Report identity as **propagated** (requests carry it, server attributes them, ro
 behaviour) or **cosmetic** (selected user only shown, API calls anonymous / role-agnostic). When
 auth is real, report the guard as **enforced** (server refuses without a valid session) or
 **decorative** (UI-only).
-
-## Checks
-
-- With roles or users: is there a `/login` page and one shared guard following the server-reported mode, with a server-validated session once a mechanism is on, a visible bypass indicator, no picker in a real production bundle, and server-side sign out?

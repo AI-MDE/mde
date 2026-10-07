@@ -30,6 +30,6 @@ External standards are background references, not a declaration of compliance.
 
 - Status codes are intentional and consistent across endpoints: happy path, validation failure, business-rule failure, not found, and conflict each return their own.
 
-## Checks
+## Audit
 
 - Are status codes consistent, with API tests for the happy, validation-failure, rule-failure, and not-found or conflict paths?

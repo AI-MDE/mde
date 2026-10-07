@@ -26,7 +26,13 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 Drive the running application and read its own log. For each capability's operations, call the endpoint and verify the effect independently: a mutation must be visible through a separate read, and the server log must show the request reach route, service, repository, and a real query. A slice whose service or repository is a pass-through, whose repository returns hard-coded rows, or whose route serves canned data is hollow, however complete its files look.
 
+## Verify
+
+- Is every slice live: mutations persist and the log shows the full route-to-query path?
+
 ## Audit
+
+- Is source organized by capability slice, with shared code factored out, one module per layer, thin routes, logic in services, and data access only in repositories?
 
 Judge whether the server slice **does real work end to end** — route → service → repository →
 database — not whether the files merely exist. Drive the running app and inspect its own log.
@@ -44,12 +50,6 @@ Report each slice as **live** (persists + shows a real DB-backed route→service
 the log) or **hollow** (responds but nothing persists / no DB activity / layers are nominal). "The
 route responds 200" and "the files are present" are not passes.
 
-## Checks
-
-- Is source organized by capability slice, with shared code factored out, one module per layer, thin routes, logic in services, and data access only in repositories?
-
-- Is every slice live: mutations persist and the log shows the full route-to-query path?
-
 ## Detail
 
 The fuller guidance behind what the Targets compile from this Feature, with examples. It compiles into no Target.
@@ -58,7 +58,7 @@ The fuller guidance behind what the Targets compile from this Feature, with exam
 
 The Service/Repository `// MDE: <entity>.<op>` markers, together with the Route marker
 (`capability-api-boundary`) and the UI panel's `operations:` list (the [operation coverage](../ui-shared/operation-coverage.md) Feature), are the
-source the **Code Coverage matrix** ([Code Coverage](../../metamodel/evidence/code-coverage.md)) is derived from — the Entity ×
+source the API side of [Coverage](../../metamodel/evidence/coverage.md) is derived from — the Entity ×
 Operation × Layer grid that shows which layers implement each operation.
 
 ### Impact on architecture

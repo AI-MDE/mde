@@ -21,13 +21,17 @@ Applies to the application's behavioral tests and test data, alongside [Gherkin 
 ## Impact on testing
 
 - Write scenarios and their data as Gherkin with tables. Records are created and checked through tables (`Given these Customers exist:`, a column per attribute), and named by their display labels ("Apex Cranes", "LT-1001"), never by ids; a reference to another record is its label.
-- Write steps only in the application's [Test Vocabulary](../../metamodel/design/test-vocabulary.md): generic phrases, each implemented once and driven by the entity model, so one implementation serves every entity. Add a phrase only when no existing one can say what a scenario needs, with its meaning and its implementation; never write a step definition for one entity.
+- Write steps only in the application's [Test Vocabulary](../../metamodel/design/test-vocabulary.md): generic phrases, each implemented once and driven by the entity model, so one implementation serves every entity. Start from the Method's standard phrases (`metamodel/test-vocabulary.json`, API and UI) and extend the vocabulary as the scenarios need: a new phrase is generic, states its meaning, and has one implementation; never a synonym of an existing phrase, and never a step definition for one entity or one page.
 - Share data instead of copying it: records several features need are a shared background, not a table repeated in each file.
-- Tag each scenario with what it proves: the use case (`@log-service-request`), each entity operation it performs (`@service-request.submit`), and, for a guard's rejection, the rule as the design names it (`@rule:each-technician-holds-every-required-skill`).
+- Tag each scenario with what it proves: the use case (`@log-service-request`), each entity operation it performs (`@service-request.submit`), for a guard's rejection, the rule as the design names it (`@rule:each-technician-holds-every-required-skill`), and each design term it verifies (`@term:concurrency.version`).
 - Prove each guard both ways: a scenario where it holds, and one where it is refused with the standard rule-violation error.
 
-## Checks
+## Verify
 
 - Is every step a phrase of the Test Vocabulary, with no undefined step and no step definition outside it (`mde verify`, Tests row)?
-- Are records named by display label, never by id, and is shared data a shared background rather than copied tables?
 - Does every guard the design names have a rejection scenario tagged `@rule:<rule>`, and every use case and entity operation a scenario (`mde verify`, Tests row)?
+- Does every design term the application applies have a passing scenario tagged `@term:<id>` (`mde verify`, Terms row)?
+
+## Audit
+
+- Are records named by display label, never by id, and is shared data a shared background rather than copied tables?

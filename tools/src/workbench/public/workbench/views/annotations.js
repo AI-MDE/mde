@@ -738,11 +738,21 @@ export async function initAnnotations() {
   const main = document.querySelector("main");
   if (main) {
     annotationState.observer = new MutationObserver((mutations) => {
-      const changedOutsideAnnotations = mutations.some((mutation) => {
+      // A Workbench refresh is rebuilding the page: no check until it returns; it renders once then.
+      if (window.mdeRefreshing) return;
+      const outside = mutations.filter((mutation) => {
         const target = mutation.target instanceof Element ? mutation.target : mutation.target.parentElement;
         return !target || !target.closest("[data-annotations-ui]");
       });
-      if (changedOutsideAnnotations) scheduleAnnotationsRender();
+      // Tracing a render loop: window.mdeMutationLog = true prints each change that triggers a
+      // re-render (what changed, and where). A change the render itself makes, repeated every
+      // ~80 ms, is the loop; DevTools' Elements → <main> → Break on → subtree/attribute
+      // modifications then stops at the line that writes it.
+      if (window.mdeMutationLog && outside.length) {
+        const where = (n) => { const e = n instanceof Element ? n : n?.parentElement; return e ? `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${e.classList?.length ? `.${[...e.classList].join(".")}` : ""}` : String(n); };
+        for (const m of outside) console.log("[annotations] re-render after", m.type, m.attributeName || "", where(m.target), m.addedNodes.length ? `+${m.addedNodes.length}` : "", m.removedNodes.length ? `-${m.removedNodes.length}` : "");
+      }
+      if (outside.length) scheduleAnnotationsRender();
     });
     annotationState.observer.observe(main, { subtree: true, childList: true, attributes: true });
   }

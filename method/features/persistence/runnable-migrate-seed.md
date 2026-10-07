@@ -26,8 +26,11 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 - When the application has sign-in, the seed's development accounts are listed in the App area's `data/accounts.md`, written with the seed and kept in step with it: one table, `Email | Password | Role`, the accounts fictional and for development only. The Workbench's App view shows it, so nobody has to read the seed or the tests to sign in.
 - Schema auto-synchronization (an ORM's `synchronize`, auto-migrate on start) is not a migration: it does not version changes, cannot be reviewed, and may drop data. Use real migrations.
 
-## Checks
+## Verify
+
+- From a fresh clone with no database, does `mde:start` create the database, migrate, seed, and start, with no manual step? Is the schema built by migrations rather than auto-synchronization?
+
+## Audit
 
 - Is there a runnable path to apply migrations and seeds and a one-command bring-up, with no orphaned SQL?
 - When the application has sign-in, does `data/accounts.md` in the App area list the seeded accounts (email, password, role) as the seed creates them?
-- From a fresh clone with no database, does `mde:start` create the database, migrate, seed, and start, with no manual step? Is the schema built by migrations rather than auto-synchronization?

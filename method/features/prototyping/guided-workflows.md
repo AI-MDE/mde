@@ -27,6 +27,6 @@ Applies to a preview or prototype requested for the scope. Use the selected real
 
 - **Guided workflows**: for each capability whose workflow defines stages, a guided tour stepping the user through the existing live pages in order, with instructions and progress, deriving from the workflow and its use cases and routing into the live pages, never re-implementing them. Built from a workflow catalog, with a `/workflows` library and an active-step rail on the live pages.
 
-## Checks
+## Audit
 
 - Do guided workflows, behind the development flag, follow the workflow's stages in order and route into the live pages, with missing stages reported as gaps?

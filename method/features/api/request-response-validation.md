@@ -31,6 +31,6 @@ External standards are background references, not a declaration of compliance.
 
 - Validation happens at the API boundary ([server](../server/boundary-validation.md)) and is deterministic: the same input always fails the same way.
 
-## Checks
+## Audit
 
 - Are validation failures deterministic, with an API test covering one?

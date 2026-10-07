@@ -65,6 +65,6 @@ Committed, declarative manifests (Kubernetes YAML, a Helm chart, or equivalent) 
 
 Static checks reject floating base images, a root runtime, baked secrets, missing health checks, unbounded restart or resource behavior, and divergent build paths. When the selected runtime is available, a production-like test builds and starts it, migrates, checks health and runs a smoke transaction, exercises backup, restore, and rollback, and tears it down.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/deployment.md` — the checks for this target compile there, not here.
+The Checks `mde verify` proves for this target compile to `targets/verification/deployment.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

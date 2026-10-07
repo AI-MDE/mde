@@ -23,6 +23,6 @@ Applies to an actual external integration in scope. Resolve the selected contrac
 
 - Asynchronous or synchronized data has an operational reconciliation path: observability and a defined way to detect and correct drift. Unresolved destructive synchronization, conflict, or ownership decisions stay open in `work/current/questions.md`.
 
-## Checks
+## Audit
 
 - Does asynchronous or synchronized data have a reconciliation path, with unresolved decisions kept open as questions?

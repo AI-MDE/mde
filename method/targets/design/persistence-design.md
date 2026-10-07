@@ -60,6 +60,6 @@ It governs: [Data Model](../../metamodel/design/data-model.md), each [Entity](..
 
 - Surrogate identity is one choice, not a mandatory aspect. A business identifier the business actually uses remains a requirement, whatever the key.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/persistence-design.md` — the checks for this target compile there, not here.
+The Checks `mde verify` proves for this target compile to `targets/verification/persistence-design.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

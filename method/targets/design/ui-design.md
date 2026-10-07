@@ -107,6 +107,6 @@ MDE decides page purpose, pattern, canvas intent, panel sources, selection, rela
 - Derive each use case's wizard steps from its spec, reusing the existing page, panel, or component for each step. A step that needs a component the application does not have is a gap in the page set, designed as a component of its own, not drawn into the wizard alone.
 - A use case also remains reachable where its subject is shown: the operation's action on the record's own page. The wizard is the guided way to it, not the only way.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/ui-design.md` — the checks for this target compile there, not here.
+The Checks `mde verify` proves for this target compile to `targets/verification/ui-design.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

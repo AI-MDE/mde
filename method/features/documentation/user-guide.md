@@ -23,7 +23,7 @@ Applies to documentation and evidence relevant to the requested scope. Durable a
 
 - User guide screenshots are taken from the running application, preferably captured by the UI test that proves the use case, so they are refreshed whenever it runs.
 
-## Checks
+## Audit
 
 - When there is a user interface, does the user guide explain how to perform every implemented use case, step by step with a screenshot per step, including its result and what can go wrong? A missing use case, a step without a screenshot, or a screenshot that no longer matches the interface fails.
 - Does the user guide start with what the application is for, its roles, sign-in, and navigation?

@@ -52,38 +52,38 @@ Trigger, preconditions, flow, alternatives, objects, and outcome tell one causal
 - **Quantified fulfilment.** Where a need is measured (staffing, orders, payments, capacity, inventory, budget, quotas), define the requested amount and unit, fulfilled and remaining amounts, whether fulfilment is partial or additive, whether several results may fulfil one need or one result several needs, the over-fulfilment policy, and reconciliation after cancellation or reversal.
 - **Situations become test conditions.** State the important situations (completion, partial fulfilment, exceptions, cancellation, insufficient capacity, unauthorized participation) as conditions with one expected business result each: "the candidate has only 40% available against a 60% demand" → "a 40% assignment is created and the demand stays open for 20%". Concrete values, state tables, and API or UI mechanics belong to the use-case realization in Design.
 
-## Checks
+## Audit
 
 - Does the main flow preserve the business condition named by the trigger and explicitly resolve,
   reduce, defer, reject, or record it in the outcome?
   · evidence: trigger + main flow + outcome
-  · when: AI review
+  · when: audit
 - Is the driving business object identified and carried through the transaction, or is its absence
   explicitly justified because the trigger is an immediate event with no durable business object?
   · evidence: use-case object roles + entity model
-  · when: AI review
+  · when: audit
 - Is the business goal expressed as a business outcome rather than only a record create/update or
   status-change operation?
   · evidence: Business Goal vs. Data Created / Changed / Viewed
-  · when: AI review
+  · when: audit
 - Are result, supporting, and materially impacted objects identified, with their resulting states
   reconciled?
   · evidence: object roles + state-change table + outcome
-  · when: AI review
+  · when: audit
 - Do durable concepts implied by needs, quantities, history, and lifecycle resolve to entities, or
   have a documented reason not to?
   · evidence: use-case wording vs. entity model + open questions
-  · when: AI review
+  · when: audit
 - Where fulfilment is quantified, are requested, fulfilled, remaining, multiplicity, and reversal
   semantics defined?
   · evidence: use case + rules + entity properties
-  · when: AI review
+  · when: audit
 - Does each complex or quantified transaction surface its important situations as **test
   conditions** (situation + one expected business result) that agree with the use case, entity
   cardinalities, lifecycle, and business rules — rather than forcing executable examples or
   per-step state tables into the business use case?
   · evidence: use-case Test Conditions section
-  · when: static + AI review
+  · when: static + audit
 
 ## Detail
 

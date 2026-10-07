@@ -42,7 +42,7 @@ A `PUT` for an entity that does not declare `bookmark`, or a record the user can
 
 - One table (or collection) of `{ user, entity, recordId, createdAt }`, unique per user and record, created by a migration ([versioned migrations](../persistence/versioned-migrations.md)). Deleting a record leaves its bookmarks, which then show as no longer available.
 
-## Checks
+## Audit
 
 - Does every bookmarkable entity's record page have the toggle, and does the Bookmarks list show the user's own bookmarks by label, leading to each record?
 - Is a record the user can no longer see shown as unavailable, without revealing its label, and is the API refused for an entity without the `bookmark` aspect?

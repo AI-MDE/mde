@@ -24,6 +24,6 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 - A business rule needs satisfying and violating cases, including boundaries, and its rejection asserts on the rule's id in the structured error ([API](../api/business-rule-responses.md)), not a generic status. Rules may be exercised through use cases or a dedicated suite; do not require duplicates.
 
-## Checks
+## Audit
 
 - Do all required behavioral obligations have readable, traced scenarios with executed evidence, and are rule cases discriminating (asserting the rule id), not generic?

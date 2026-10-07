@@ -1,10 +1,10 @@
 # Prototyping and Progressive Visualization
 
-This document records MDE's prototyping approach.
+With MDE you see your application running before anything is built: the AI turns your business story into a data model, sample data, and pages you can click through, on the MDE runtime, as soon as the sample data exists. You correct the model while correcting is cheap, then build the real application from the same Specs.
 
 ## Principle: start high, then elaborate
 
-MDE should not begin a new Requirements effort by immediately asking for detailed business rules, edge cases, validations, permissions, field-level decisions, or implementation details.
+MDE does not begin a new Requirements effort by asking for detailed business rules, edge cases, validations, permissions, field-level decisions, or implementation details.
 
 Work begins at the highest useful abstraction level:
 
@@ -63,16 +63,16 @@ This is distinct from Requirements visualization. The first validates the model 
 
 ## How a prototype runs
 
-By default a prototype runs on the MDE runtime, in the Workbench, against JSON data: no backend code, no SQL. The runtime reads the entity specs as written (attributes, operations, states and transitions, the Authorization table), so the prototype is usable as soon as the seed data exists. The user browses it live in the Workbench, from a list to a record to its related records.
+By default a prototype runs on the MDE runtime, in the Workbench, against JSON data: no backend code, no SQL. The runtime reads the entity specs as written (attributes, operations, states and transitions); role-based permissions come from `specs/design/authorization.json`, derived from use-case actors and invoked operations by `mde authorization`. The prototype is usable as soon as the seed data exists. The user browses it live in the Workbench, from a list to a record to its related records.
 
 The [Prototype Strategy](../method/strategy/prototype.md) works in four steps, each shown to the user and corrected before the next:
 
 1. use cases and the data model, as diagrams, each its own page in `specs/requirements/diagrams/`: the conceptual data model (the ABEs, grouped by capability, and how they relate), then each ABE's logical data model (its entities with their attributes);
 2. the data, with navigation: the primary entities, each with a data profile and connected sample data;
-3. the site navigation: the page set and the navigation diagram;
+3. the site navigation: the agreed page set and its links, recorded compactly in `specs/architecture/ui.md` even when no frontend is generated;
 4. optionally, the web pages: a frontend the AI generates in the chosen stack's frontend technology, calling the runtime's API against the same data.
 
-After step 2 you try the data: open an entity in the Workbench and click ⚡ **Live ↗**, which opens the Entity Data window ([The Workbench](workbench.md#live-the-application-running)). Use **Set user** to act as each role; what a role may see and do follows the entity's Authorization table. Use cases are tried in the generated pages of step 4, each as a wizard.
+After step 2 you try the data: open an entity in the Workbench and click ⚡ **Live ↗**, which opens the Entity Data window ([The Workbench](workbench.md#live-the-application-running)). Use **Set user** to act as each role; what a role may see and do follows the generated Authorization derived from the use cases. Use cases are tried in the generated pages of step 4, each as a wizard.
 
 The pages of step 4 live in the App area (for example `app/frontend/`), and the Workbench's **App** view is their home: **Start** runs their development server, **Launch** opens them ([The App view](workbench.md#the-app-view-start-and-launch)). They have no sign-in; a **Role** menu in their header chooses who you act as. Their port is `WEB_PORT` in the project's `.env`.
 
@@ -80,7 +80,7 @@ In terms of the [stages](goals-and-strategies.md#stages), the runtime stands in 
 
 A user may instead choose a full stack, for example to try the real technology; the prototype is then built as the application itself, with its own backend and database, and run before it is reported.
 
-When the next Goal is to build the application, the prototype's Specs and pages carry over as its starting point.
+When the next Goal is to build the application, the prototype's Specs, recorded page set, and generated pages carry over as its starting point. Guided's transition assessment checks them against the applicable Targets and current Meta-model, fills supported gaps, and records remaining questions and work.
 
 ## Relationship to Strategy
 

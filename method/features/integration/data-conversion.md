@@ -33,7 +33,7 @@ Moving a bounded existing or external dataset into the application's governed mo
 - **Tests** cover contract version rejection, mapping and normalization, missing and invalid fields, duplicates, broken references, dependency order, dry-run non-mutation, load, replay idempotence, forced rollback, restart from a checkpoint, reject redaction, and exact source-to-outcome reconciliation, with at least one integration test against the real database and schema.
 - **Operations guide**: source preparation, dry run, reject remediation, backup, confirmation, load, reconciliation, resume, rollback, evidence retention, and extending source adapters.
 
-## Checks
+## Audit
 
 - For a conversion: are source and mapping versions declared; do dry-run and load share one path, with dry-run proven not to mutate; is every record reconciled exactly once; are loads transactional, idempotent, ordered, and restartable, with a forced failure proving rollback; and does production require preflight, backup, confirmation, rollback strategy, reconciliation, and sign-off?
 

@@ -264,16 +264,27 @@ function _clearChanges() {
 // rebuilds arrived meanwhile. (Overlapping refreshes, each reloading the tree and the open view,
 // were what froze the page while many files changed.)
 let _refreshRunning = false, _refreshAgain = false;
+// One refresh at a time: while it runs, new changes only set a flag (_refreshAgain), and nothing
+// else checks the page (window.mdeRefreshing: the annotations observer waits for it to return).
+// When it returns and changes came in, one more refresh follows, once the browser is idle, so
+// clicks that waited are handled first, even while an agent keeps writing files.
+const whenIdle = () => new Promise((resolve) => (window.requestIdleCallback ? requestIdleCallback(() => resolve(), { timeout: 5000 }) : setTimeout(resolve, 0)));
 async function refreshAfterRebuild() {
   if (_refreshRunning) { _refreshAgain = true; return; }
   _refreshRunning = true;
   try {
+    let first = true;
     do {
+      if (!first) await whenIdle();
+      first = false;
       _refreshAgain = false;
       const onDashboard = !normalizeNavPath(router.getCurrentPath());
       const reloadDashboard = onDashboard && _dashboardReloadPending;
       _dashboardReloadPending = false;
-      await refreshWorkbenchView({ reloadDashboard });
+      window.mdeRefreshing = true;
+      try { await refreshWorkbenchView({ reloadDashboard }); }
+      finally { window.mdeRefreshing = false; }
+      scheduleAnnotationsRender(); // the one check the refresh held back
     } while (_refreshAgain);
   } finally {
     _refreshRunning = false;

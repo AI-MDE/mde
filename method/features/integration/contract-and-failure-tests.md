@@ -30,7 +30,7 @@ External standards are background references, not a declaration of compliance.
 
 Contract tests and the applicable failure-path tests exist and run, with output captured in `evidence/tests/`. The environment is recorded accurately and each piece of evidence is labeled as fixture or mock, emulator, sandbox, or production-like: a mock-only test proves local behavior, not live compatibility.
 
-## Checks
+## Verify
 
 - Do contract and failure-path tests exist and run, with captured output and accurately labeled evidence?
 

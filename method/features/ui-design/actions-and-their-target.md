@@ -32,7 +32,7 @@ The "Actions and their target" rules of the ui-design Target that no other Featu
 - An editing List panel declares one of the two List behaviors (navigate to edit, or edit in the row). One that offers `Edit` but declares neither is **incomplete**: resolve it before building.
 - A lifecycle state change is part of `Edit`, committed by Save; `Operate` is for use-case actions only.
 
-## Checks
+## Audit
 
 - Does every modifying action belong to a panel, resolve to a declared operation, and have one unambiguous target? Is it disabled when its required selection is missing, with no fallback to a first or default record, and is bulk partial-failure behavior declared?
 - Is every terminal action scoped to the panel context it completes? Is `Profile` used only as a page pattern and `Tree` only as a panel type? Does every editing List declare its behavior?

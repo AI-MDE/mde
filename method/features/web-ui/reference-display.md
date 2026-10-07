@@ -37,7 +37,7 @@ something the client derives.
 returns the bare row, the caller falls back to the raw id until the next refetch — the
 `row.employeeName ?? row.employeeId` pattern in the UI is the tell.
 
-## Checks
+## Audit
 
 - Do categorical values come from the requirements, are references shown and chosen by display label (with API responses carrying it, through a repository join), and are business dates human-formatted by one helper?
 

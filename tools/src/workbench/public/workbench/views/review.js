@@ -17,6 +17,7 @@
 import { getJson } from "../services/api-client.js";
 import { escapeHtml, el } from "../services/dom.js";
 import { projectApiUrl } from "../services/api-client.js";
+import { restoreStoredTheme } from "../components/theme.js";
 
 export function reviewsApiUrl(suffix = "") {
   return projectApiUrl("/api/reviews" + suffix);
@@ -50,6 +51,11 @@ export const reviewState = {
 };
 
 const ACTIVE_REVIEW_KEY = "mde-workbench:active-review-id";
+// Whether a review page shows what changed since the review's baseline: off unless the viewer asks
+// (the review menu's "Show changes since baseline"), remembered in this browser.
+const SHOW_CHANGES_KEY = "mde-workbench:review-show-changes";
+function showChanges() { try { return localStorage.getItem(SHOW_CHANGES_KEY) === "1"; } catch (_) { return false; } }
+function setShowChanges(on) { try { localStorage.setItem(SHOW_CHANGES_KEY, on ? "1" : "0"); } catch (_) {} }
 
 // Tracks which (reviewId, path) pair the page-review diff was last loaded
 // for, so re-renders triggered by scroll/resize (not real navigation) don't
@@ -531,6 +537,7 @@ function _insertInlineReviewDiff(sections) {
 
 async function loadPageReviewDiff() {
   const path = annotationPagePath();
+  if (!showChanges()) { _pageReviewDiffToken++; _clearInlineReviewDiff(); return; }
   if (!reviewState.activeReviewId || !path) {
     // No path happens whenever a review is made active while no file is open (e.g. from the
     // header picker while on Home/Quick Start) -- there's simply no page to diff yet.
@@ -809,6 +816,10 @@ function buildHeaderBar(bar) {
         <button type="button" role="menuitem" data-review-menu="pdf-findings">Export findings (PDF)</button>
         <button type="button" role="menuitem" data-review-menu="pdf-full">Export full review (PDF)</button>
         <button type="button" role="menuitem" data-review-menu="export">Findings as Markdown</button>
+        <span class="review-bar-menu-sep" role="separator"></span>
+        <button type="button" role="menuitemcheckbox" aria-checked="false" data-review-menu="changes" title="Show, on each page, what changed between the review's baseline and target">Show changes since baseline</button>
+        <span class="review-bar-menu-sep" role="separator"></span>
+        <button type="button" role="menuitem" data-review-menu="close" title="Leave the review: its bar, feedback panel, filters and theme close; your feedback stays saved">Close review</button>
       </span>
     </span>`;
 }
@@ -958,6 +969,7 @@ function wireReviewChrome() {
       if (event.target.closest("[data-review-menu-toggle]")) {
         const menu = bar.querySelector(".review-bar-menu");
         menu.hidden = !menu.hidden;
+        menu.querySelector('[data-review-menu="changes"]')?.setAttribute("aria-checked", String(showChanges()));
         event.target.closest("[data-review-menu-toggle]").setAttribute("aria-expanded", String(!menu.hidden));
         return;
       }
@@ -970,6 +982,8 @@ function wireReviewChrome() {
         return;
       }
       if (item.dataset.reviewMenu === "summary") { openReviewSummary(); return; }
+      if (item.dataset.reviewMenu === "close") { leaveReview(); return; }
+      if (item.dataset.reviewMenu === "changes") { setShowChanges(!showChanges()); loadPageReviewDiff(); return; }
       const link = reviewLink();
       const toggle = bar.querySelector("[data-review-menu-toggle]");
       try { await navigator.clipboard.writeText(link); toggle.title = "Link copied"; toggle.classList.add("is-done"); }
@@ -1000,11 +1014,27 @@ function wireReviewChrome() {
   }
 }
 
-// Leaving review mode: no review is active (the same as the picker's "No active review").
+// Leaving review mode (Close review): no review is active, and what opening it changed is undone:
+// the changes panel and takeaway, the review's tree filters, the review link in the address bar,
+// and a theme the link applied for the session. The feedback stays saved in the review.
 function leaveReview() {
   reviewState.activeReviewId = null;
   reviewState.activeReview = null;
   try { localStorage.removeItem(ACTIVE_REVIEW_KEY); } catch (_) {}
+  _pageReviewDiffToken++;
+  _pageReviewDiffCacheKey = null;
+  _clearInlineReviewDiff();
+  document.getElementById("doc")?.querySelectorAll(":scope > .review-takeaway").forEach((n) => n.remove());
+  for (const id of ["reviewOnlyScope", "reviewOnlyModified"]) {
+    const box = document.getElementById(id);
+    if (box?.checked) box.checked = false;
+  }
+  const url = new URL(window.location.href);
+  if (["review", "scope", "modified", "theme"].some((k) => url.searchParams.has(k))) {
+    for (const k of ["review", "scope", "modified", "theme"]) url.searchParams.delete(k);
+    history.replaceState(history.state, "", url);
+  }
+  restoreStoredTheme();
   hideActiveReview();
   renderReviewPickerHeader();
 }

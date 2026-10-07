@@ -10,7 +10,8 @@ Goal (+ Strategy) → stages, each:
   AI activity guided by Targets (compiled from Features), shaped by the Meta-model
     → output: Specs and/or App
   → Work records it; what was created traces to the Specs it realizes
-  → verification against the Targets' Checks → Evidence
+  → when verification runs: mde verify proves the Targets' Checks,
+    a second agent audits the rest → Evidence
       on a failure: one fix, verify again, then stop and report
   → Status: passed / failed / blocked on a question, + recommended next step
   → the user moves to the next stage (moving on is the approval)
@@ -18,7 +19,7 @@ Goal looks achieved → the AI says so → the user decides, and sets the next G
 
 At any time, outside the flow:
   the user corrects the flow
-  a Review: the user's feedback and corrections to the Specs
+  a Review: the user's feedback and decisions, in the Workbench
 ```
 
 ## Goal
@@ -49,9 +50,15 @@ The Strategy belongs to Method (`method/strategy/`), one file per Strategy; Work
 
 Whatever the Strategy, a failed check gets one fix attempt; if it still fails, the work stops and reports, and the user decides.
 
-## Review
+## Verify, audit, and review
 
-A Review is the user's feedback and corrections to the Specs, given at any time in the Workbench. It is not a step of the flow and does not hold it up. A formal review the work waits for happens only when the user asks for one, for example at a checkpoint in their own Strategy.
+The work is checked three ways, by three different actors:
+
+- **Verify** is what MDE does by script. `mde verify` builds the application, runs its tests, measures what of the Specs is built and tested, and checks the design, the schema, and the diagrams. It writes the result to `evidence/README.md`, the page the Workbench shows as the Evidence dashboard.
+- **Audit** is what MDE asks a second agent to judge: a fresh session that did not build the work reads the Specs, drives the running application, and judges what no script can, each concern with a verdict and the witness behind it. Its reports are kept in `evidence/audit/`.
+- **Review** is yours: your feedback and decisions, given at any time in the Workbench (annotations, and reviews of a set of Specs). It is not a step of the flow and does not hold it up, unless you ask for a formal review, for example at a checkpoint in your own Strategy.
+
+`/verify` runs the verification, then the audit. Verification and audit inform your review; they never replace it.
 
 ## Current Work
 
@@ -59,7 +66,7 @@ A Review is the user's feedback and corrections to the Specs, given at any time 
 
 ## Commands
 
-You move the work with the Method's [commands](../method/commands), said to the AI: `/proceed` (start, continue, or move to the next stage), `/verify`, `/review`, and `/release`. They express intent to the AI, and are distinct from the executable CLI commands `mde init`, `mde workbench`, `mde verify`, and `mde update-app`.
+You move the work with the Method's [commands](../method/commands), said to the AI: `/proceed` (start, continue, or move to the next stage), `/verify` (verify, then audit), `/review` (act on your reviews and annotations), and `/release`. They express intent to the AI, and are distinct from the executable CLI commands `mde init`, `mde workbench`, `mde verify`, and `mde update-app`.
 
 ## Authority
 

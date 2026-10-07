@@ -47,6 +47,6 @@ diverge silently, and the document is the one consumers trust.
 same failure mode `gherkin-traceability` bans for `.feature` files that never run. The schema
 passes review, the implementation drifts from it, and nothing fails.
 
-## Checks
+## Verify
 
 - Is `openapi.yaml` generated from the real routes, with a pinned OpenAPI version, and is the implementation validated against it?

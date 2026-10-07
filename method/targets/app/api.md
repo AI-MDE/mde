@@ -104,6 +104,6 @@ A route that exists is not an API that works.
 
 - Status codes are intentional and consistent across endpoints: happy path, validation failure, business-rule failure, not found, and conflict each return their own.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/api.md` — the checks for this target compile there, not here.
+The Checks `mde verify` proves for this target compile to `targets/verification/api.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

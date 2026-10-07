@@ -13,6 +13,6 @@ impacts:
 
 Checks of the API Target that span several of its Features, so they belong to none of them alone.
 
-## Checks
+## Verify
 
 - Is every endpoint live (persists, with a data-store path in the log) and every business rule enforced (violation rejected and not persisted)?

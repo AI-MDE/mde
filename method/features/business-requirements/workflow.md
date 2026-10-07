@@ -21,6 +21,6 @@ Create a workflow only when a meaningful process spans several use cases, actors
 - Its Steps are a table, `Step | Role | Does | Reaches`, one row per step in order: the role links its Role, Does links the use case (or the entity operation, when no more is involved) the step runs, and Reaches is the state it leaves the main record in. The Workbench draws the workflow from this table; it is also what a later BPMN realization is generated from. Decisions and other paths stay prose.
 - A workflow describes; it does not execute.
 
-## Checks
+## Audit
 
 - **Workflow:** Is it in its capability's `workflows/` folder and linked from the overview? Is every step a row of the Steps table, with a role and what it does linked to specs that exist? Do consecutive steps' states follow the main record's lifecycle?

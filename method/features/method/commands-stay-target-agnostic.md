@@ -28,6 +28,6 @@ Applies to maintenance of the Method itself. This is engineering guidance, not a
 
 - **Commands** express intent and stay Target-agnostic: a command never names a specific Target, concept, or required artifact, or hard-codes a check. A new required artifact or check is added to the Target that owns it, and the command defers to the Targets in scope.
 
-## Checks
+## Audit
 
 - Is every changed command free of Target-, concept-, or artifact-specific logic?

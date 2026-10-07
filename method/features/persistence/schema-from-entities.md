@@ -23,9 +23,11 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 - Migrations create and change the schema and follow the Storage Views. Account for every scoped concept that needs persistence, including changes made only in design.
 
-## Checks
+## Verify
 
 - For each touched entity, does a migration create its Storage View table with every declared column (`create table` and its columns against the entity's Storage View)?
+
+## Audit
 
 - Do APIs and services avoid leaking raw database details?
 

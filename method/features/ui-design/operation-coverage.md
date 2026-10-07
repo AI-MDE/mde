@@ -17,6 +17,6 @@ The "Operation coverage" rules of the ui-design Target that no other Feature sup
 
 Derive the required UI operations from the users, use cases, and declared entity operations that need a UI, not from the pages that happen to exist. Each is offered by an action in the application, bound to its operation, as the authorization and the lifecycle allow. A non-UI or system operation is marked explicitly not applicable, so an intentional exclusion is distinguishable from a missing action.
 
-## Checks
+## Verify
 
 - Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, UI row)?

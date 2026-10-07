@@ -26,7 +26,7 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 - Surrogate identity is one choice, not a mandatory aspect. A business identifier the business actually uses remains a requirement, whatever the key.
 
-## Checks
+## Audit
 
 - Does the physical mapping preserve the logical meaning and the required constraints?
 - Does each persisted entity's storage follow from the catalog's convention, its terms, and its capability design's overrides, with no table or column listed that the convention already gives? Does every attribute have exactly one column, and does every other column say what it is (key, foreign key, audit, version)?

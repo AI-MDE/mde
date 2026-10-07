@@ -23,6 +23,6 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 - Advice, not a rule: where clicking a row selects it, with a visible hover and selected state, a per-row Select button is redundant chrome; add one only when selecting and opening are genuinely different, and keep the distinction keyboard-accessible.
 
-## Checks
+## Audit
 
 - Where a row click selects, is a per-row Select button present only when selecting and opening genuinely differ?

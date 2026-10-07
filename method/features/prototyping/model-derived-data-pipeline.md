@@ -18,7 +18,7 @@ Provide connected fictional records that explain the model and support usable pr
 
 Applies to a preview or prototype requested for the scope. Use the selected real components and connected sample data; any substitute requires an explicit project decision.
 
-## Checks
+## Audit
 
 - Do samples use valid relationships and governed values?
 - Are normal and boundary examples connected and viewable?

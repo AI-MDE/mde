@@ -80,6 +80,10 @@ When the application has roles or users, it has a `/login` page and one shared r
 - Turning authentication on is additive: the picker, the seeded people, and the guard survive; only where identity comes from changes.
 - Tests log in through the page (or a documented shortcut establishing the same identity), using stable selectors for the chooser, the fields, and submit.
 
+### End-to-end tests with screenshots  `[feature: end-to-end-tests]`
+
+- Controls have accessible names (label, `aria-label`) that scenarios select by; a control a scenario cannot name is an accessibility gap, fixed in the page, not worked around with a CSS path.
+
 ### Governed values from specs  `[feature: governed-values-from-specs]`
 
 - Every categorical value a page shows or seeds (roles, statuses, enumerations, departments) resolves to a value defined in the requirements; free text, names, and dates may be fictional.
@@ -139,6 +143,8 @@ Drive the running application in a browser, and for each mutating control click 
 ### Stable selectors  `[feature: stable-selectors]`
 
 - Important elements carry stable selectors or accessible labels (`id` or `data-testid` first), which UI tests and annotations both rely on.
+- Each section of a page (a panel, a card, a tab, a wizard step, a list) is a named region: a `section` or `role="region"` whose accessible name is its visible heading (`aria-labelledby`) or an `aria-label`, so a test finds it by the name a person sees ("the Contacts section"), never by a CSS path or its position among `div`s.
+- In a section showing many records (a table, a list, cards), each row is identified by its record's data: its accessible name carries the record's display label, a table has column headings, and each row's controls are named for what they do ("Remove", not an icon alone), so a test finds "the Contacts row for Dana Reyes" and presses "Remove" in it, never "the third row".
 
 ### UI states (empty/loading/error/success)  `[feature: ui-states]`
 
@@ -155,6 +161,6 @@ Drive the running application in a browser, and for each mutating control click 
 
 - The shell shows who is acting: a user-profile control at the top right of the header on every page (in the shell, not per page), with an avatar (image, or initials as fallback) and the user's display label, and a menu with sign out and, where the role switcher applies, switch user. It shows the current identity; it is not authentication.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/web-ui.md` — the checks for this target compile there, not here.
+The Checks `mde verify` proves for this target compile to `targets/verification/web-ui.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

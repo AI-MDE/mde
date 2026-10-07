@@ -28,6 +28,6 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 - The shell shows who is acting: a user-profile control at the top right of the header on every page (in the shell, not per page), with an avatar (image, or initials as fallback) and the user's display label, and a menu with sign out and, where the role switcher applies, switch user. It shows the current identity; it is not authentication.
 
-## Checks
+## Audit
 
 - Does the shell show the acting user top right on every page, with sign out?

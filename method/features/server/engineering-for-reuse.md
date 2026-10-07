@@ -34,8 +34,10 @@ Applies to the application's server and persistence code, whatever the stack. Th
 ## Impact on application-design
 
 - Implement each [Design Catalog](../../metamodel/design/design-catalog.md) term once, and record the component in the term's `implementedBy`. The first design that applies a term causes its implementation; every later one reuses it. Look up `implementedBy` before writing any mechanism; a second implementation of a term is a defect.
+- Describe each term for people: its `description` says, in plain words, what it gives, so a designer or reviewer understands a design without reading code.
+- Verify each applied term: at least one scenario tagged `@term:<id>` exercises what its `means` says, through the API or, for a structural term, against the migrated test database, and passes. A term whose verification fails, or that has none, is not done, whatever its `implementedBy` says.
 
-## Checks
+## Verify
 
-- Does every term a built capability applies have an `implementedBy` that exists, and no term a second implementation (`mde verify`, Reuse row)?
+- Does every term a built capability applies have a description, an `implementedBy` that exists, and a passing scenario tagged `@term:<id>` (`mde verify`, Terms row)? Does no term have a second implementation?
 - Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?

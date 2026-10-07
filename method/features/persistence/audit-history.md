@@ -29,7 +29,7 @@ For each entity the design marks as audited, the schema has the declared audit f
 
 - **Audit history** is opt-in per entity, driven by a business rule or use case that asks for it. The design names which entities are audited and to what depth: audit fields only (`created_at`, `created_by`, `updated_at`, `updated_by` at least), or full change history (an `<entity>_history` table or an append-only change log), recorded in the Storage View.
 
-## Checks
+## Audit
 
 - For audited entities: are the audit fields and history present, set on the write path (marked), and not editable through the application?
 

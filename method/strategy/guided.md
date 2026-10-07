@@ -8,6 +8,17 @@ order: 2
 
 Use this Strategy when the current Goal is to build the application and the user wants momentum: work through the stages, keep known gaps visible, and decide as you go. Controls are advisory: when one is not met, say what is missing and keep working. Verification is delayed: it runs when the user asks for it, and before a release. Two things never relax: a consequential technology choice is made explicit before it becomes costly to change, and nothing is released that the user has not seen. For verification after every stage, use the [Controlled Strategy](controlled.md), which builds on this one.
 
+## Transition from Prototype
+
+When switching from Prototype to Guided (or Controlled, which inherits this section), first assess the existing work against the new Goal and the applicable Targets. Record the selected Strategy and the assessment in Current Work; switching Strategy does not approve earlier outputs or verify prototype behavior.
+
+- Select and record the Targets in scope in `specs/architecture/`, resolving architecture and stack choices needed for the Goal.
+- Compare existing Specs and App with those Targets' Outputs and the current Meta-model. For each applicable output, distinguish present and sufficient, present but incomplete or legacy-shaped, missing, and inapplicable with a reason. Include required concepts, their structure and relationships, unresolved decisions, and implementation gaps; do not create every Meta-model type regardless of relevance.
+- Carry forward the agreed requirements, data profiles, recorded page set, and generated pages. Fill missing detail supported by existing decisions in its owning Specs; put business policy that needs the user in Questions. Retain known implementation and verification gaps as Findings, and record the remaining work and recommended stages in Status.
+- Use this assessment to choose the stages still needed. Do not skip Requirements or Design solely because a prototype runs. Existing approvals remain scoped to what the user saw; new consequential choices and stage progression follow the selected Strategy's controls.
+
+The assessment is not a mandatory full verification run: Guided verification remains delayed, while Controlled verifies the stages it completes. When resuming after the switch, use the recorded assessment and update it for changed scope rather than repeating it from scratch.
+
 ## Stages
 
 The stages run in this order by default. From the Goal and this Strategy, the AI takes the stages the Goal needs, skips the rest, and says which; a Goal to fix a page may start at Frontend. A stage may revisit an earlier one when it finds a gap there.
@@ -35,7 +46,7 @@ The stack lists candidate Targets; this Strategy selects those that apply, recor
 2. **Plan**: decide what the stage produces (Specs, App, or both) and the activity, from the Goal and this Strategy. Take the Targets in scope whose *Applies when* matches what the stage produces; a stage that adds an endpoint and its table takes API and persistence.
 3. **Produce** the output, guided by those Targets and shaped by the [Meta-model](../metamodel/README.md); follow the stage's control. Ask a question when the work depends on something only the user knows (see [Questions](#questions)).
 4. **Record** the work in Current Work, and keep what was created traceable to the Specs it realizes, as the Targets' traceability rules say.
-5. **Verify**, when verification runs (in this Strategy, when the user asks, and before a release): check the output against the Checks of its Targets and keep the result as [Evidence](../metamodel/evidence/README.md). On a failure, fix it once and verify again; if it still fails, stop, record it as a [Finding](#findings), and leave the decision to the user. Never weaken a Check, a test, or a Target to get a pass.
+5. **Verify**, when verification runs (in this Strategy, when the user asks, and before a release): verify the output against the Checks of its Targets (`mde verify`), have a second agent audit it against their Audit, and keep the result as [Evidence](../metamodel/evidence/README.md). On a failure, fix it once and verify again; if it still fails, stop, record it as a [Finding](#findings), and leave the decision to the user. Never weaken a Check, a test, or a Target to get a pass.
 6. **Report** in [Status](../metamodel/work/status.md): passed, failed, or blocked on a question, with the recommended next step.
 7. **Commit** coherent work with its Specs references. A commit may contain work awaiting verification or a known gap; say so rather than calling it passed.
 
@@ -55,9 +66,9 @@ Fix a failure in the concept or code that owns it; never hide it with compensati
 
 ## Findings
 
-[Findings](../metamodel/work/finding.md) (`work/current/findings.md`) hold what verification or review found:
+[Findings](../metamodel/work/finding.md) (`work/current/findings.md`) hold what verification, audit, or the user's review found:
 
-- Record failures, gaps, or violations found during verification or review; keep known unresolved gaps visible during work.
+- Record failures, gaps, or violations found during verification, audit, or review; keep known unresolved gaps visible during work.
 - A finding stays open until it is fixed and verified, or the user accepts it. Only the user accepts a blocking finding, and the acceptance says why.
 - A release needs every blocking finding fixed or explicitly accepted. Completed current work moves to `work/history/` with its findings.
 

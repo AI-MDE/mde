@@ -23,7 +23,7 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 Validation happens where inputs cross into the system, at the API and UI boundaries and at important business-rule boundaries: explicit, consistent, deterministic, and testable, never scattered or skipped.
 
-## Checks
+## Audit
 
 - Is validation explicit and deterministic at the API, UI, and business-rule boundaries?
 

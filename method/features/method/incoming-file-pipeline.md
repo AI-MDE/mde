@@ -22,6 +22,6 @@ Applies to maintenance of the Method itself. This is engineering guidance, not a
 
 An imported file or an existing modification is identified (its source and affected scope recorded in Work), analyzed against the existing Specs and Method, and given a disposition: accepted, rejected, or partly used, with its resulting changes traced. Unrelated existing modifications are never claimed as newly produced work.
 
-## Checks
+## Audit
 
 - Does each incoming file have a recorded source, assessment, disposition, and trace to its results?

@@ -46,7 +46,8 @@ export function readEntities(specs) {
     const attributes = section(text, 'Attributes').split('\n').filter((l) => /^\s*\|/.test(l)).slice(2)
       .map((l) => l.replace(/^\s*\||\|\s*$/g, '').split('|')[0].replace(/[`*]/g, '').trim()).filter(Boolean);
     const operations = new Set([...section(text, 'Operations').matchAll(/^\s*[-*]\s+\*\*([^*]+)\*\*(.*)$/gm)].filter((m) => !/not permitted|prohibited|not allowed/i.test(m[2])).map((m) => camel(m[1])));
-    for (const m of section(text, 'Transitions').matchAll(/^\s*[-*]\s+.*?(?:→|->).*?:\s*([^(\n]+)/gm)) operations.add(camel(m[1].replace(/[`*]/g, '').trim()));
+    // A transition marked provisional (or future, planned) has no operation yet.
+    for (const m of section(text, 'Transitions').matchAll(/^\s*[-*]\s+.*?(?:→|->).*?:\s*([^(\n]+)(.*)$/gm)) if (!/\((?:provisional|future|planned)\b/i.test(m[2])) operations.add(camel(m[1].replace(/[`*]/g, '').trim()));
     const capability = path.relative(path.join(specs, 'requirements', 'capabilities'), file).split(path.sep)[0];
     out.set(name, { file, capability, attributes, operations });
   }

@@ -22,7 +22,7 @@ Applies to a preview or prototype requested for the scope. Use the selected real
 
 Pages use the resolved data-access boundary and configured endpoints, so changing a supported environment needs configuration, never page rewrites, and operation and error contracts stay the same across environments. A real backend is the normal source, prototype included; never infer that a backend is available from a file name, or substitute a fake data source silently. A substitute, when explicitly chosen, is visible and records what it cannot verify. The same coherent [sample data](../persistence/meaningful-seed-data.md) loads through the selected source, repeatably, apart from operational data.
 
-## Checks
+## Audit
 
 - Do pages use the configured data source, with any substitute explicit and its limits recorded?
 

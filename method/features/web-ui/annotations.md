@@ -52,7 +52,7 @@ A note is `{ id, target, text, visibility: "private" | "shared", status: "open" 
 
 - Notes are stored by the application, in its own database, one table (or collection) with the note's fields and its target, created by a migration like every other table ([versioned migrations](../persistence/versioned-migrations.md)). They are application data, backed up and kept like it, not files of the project.
 
-## Checks
+## Audit
 
 - When the application declares `annotations`: can a user annotate an element and a record, see the notes again after reloading, share one, and resolve it; does a note whose element is gone show as detached?
 - Does the API follow the interface, and does a user never receive a note on a page or record they cannot view?

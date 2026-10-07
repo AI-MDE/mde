@@ -30,10 +30,13 @@ Persistence is proven against a real schema, never a mock: mocks pass even when 
 - After applying the up migration, dump the real schema with the stack's own tooling (`db:schema-dump`) and read it against every touched entity's Storage View: each declared table exists, with every declared column. Save the dump in `evidence/tests/` with the table-by-table comparison. The design's static check shows a migration declares a table; this shows the database has it.
 - Apply the paired down migration too: it rolls back without error and, where non-destructive, restores the prior state.
 
-## Checks
+## Verify
+
+- Does the schema dump show every touched entity's tables and columns, and does the down migration apply cleanly?
+
+## Audit
 
 - Does an integration test run real migrations and real repository queries against the one reset database, with no faked database and no in-process server or reset?
-- Does the schema dump show every touched entity's tables and columns, and does the down migration apply cleanly?
 
 ## Detail
 

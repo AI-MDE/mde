@@ -51,6 +51,7 @@
 - [Captured command output](testing/captured-command-output.md)
 - [Measured code coverage](testing/coverage-threshold.md)
 - [Dependency resolution (static)](testing/dependency-resolution.md)
+- [End-to-end tests with screenshots](testing/end-to-end-tests.md)
 - [Behavior scenario traceability](testing/gherkin-traceability.md)
 - [Required-operation UI coverage (§7)](testing/required-operation-ui-coverage.md)
 - [Verification check classification](testing/static-vs-executable-classification.md)

@@ -17,6 +17,6 @@ The "Domain" rules of the business-requirements Target that no other Feature sup
 
 The Domain overview identifies the business problem or opportunity, the business goals, what is in and out of scope, assumptions, constraints, and stakeholders. Missing or deferred items are marked explicitly rather than presented as complete.
 
-## Checks
+## Audit
 
 - **Domain:** Are the problem, goals, scope boundaries, assumptions, constraints, and stakeholders identified, with gaps marked as such?

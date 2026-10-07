@@ -24,6 +24,6 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 - The same operation set that has endpoints ([API](../api/capability-api-boundary.md)) has scenarios.
 
-## Checks
+## Verify
 
 - Are behavioral scenarios readable and traced: each tagged with the spec it proves, and every entity operation with an endpoint also covered by a scenario?

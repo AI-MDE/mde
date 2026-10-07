@@ -40,13 +40,23 @@ This allows an organization to progressively teach its AI agents how that organi
 
 ## Adjustable rigor
 
-MDE is a suggestive framework, not a rigid methodology. The team chooses the level of discipline appropriate to the work.
+MDE is a suggestive framework, not a rigid methodology. The team chooses the level of discipline appropriate to the work by choosing a [Strategy](goals-and-strategies.md#strategy):
 
-- **Light** — minimal structure and guidance for fluid individual or small-team work.
-- **Standard** — stronger knowledge capture, architecture awareness, verification, impact analysis, traceability, and review.
-- **Enterprise** — stronger governance, architecture controls, organizational standards, security, compliance, evidence, traceability, and approval requirements.
+- **Prototype** — show the application before building it: diagrams, sample data, and pages on the MDE runtime, with the lightest touch.
+- **Guided** — build with momentum: gaps stay visible, controls are advisory, and the work is verified when the user asks and before a release.
+- **Controlled** — build with rigor: choices confirmed, every stage verified as it completes, and releases proven by the Evidence.
 
-These are levels of application of the same framework, not separate products. A team may also make particular aspects lighter or stronger rather than applying one level uniformly.
+These are ways of applying the same framework, not separate products. A project owns its copy of the Method, so a team can make particular controls lighter or stronger, or write a Strategy of its own, such as one with the governance, standards, and approvals an enterprise requires.
+
+## Proof, not claims
+
+Whatever the Strategy, MDE separates three kinds of checking:
+
+- **Verify** — what MDE does by script: `mde verify` builds the application, runs its tests, and measures how much of the specifications is built and tested, on one Evidence page.
+- **Audit** — what a second AI agent, one that did not build the work, judges: the concerns no script can settle.
+- **Review** — what people decide: their feedback and approvals, in the Workbench.
+
+The result is a statement a reviewer can check, such as "87 of 87 operations tested, 15 of 15 use cases", rather than an assurance that the work is done.
 
 ## Adaptive by design
 
@@ -80,7 +90,7 @@ MDE does not attempt to make engineering methodology disappear. It makes the met
 
 The [MDE Workbench](workbench.md) is the visual companion to the framework. A team can do its engineering through its AI agent, commands, repository, and existing development environment; the Workbench provides a richer way to navigate and understand the same knowledge and work, useful particularly for exploration, review, impact understanding, history, and governance.
 
-It is also where an application runs before it is built: a prototype runs on the MDE runtime in the Workbench, against sample data, and its generated pages start from the Workbench's App view.
+It shows the Evidence as a dashboard, item by item, each with its count and its report. It is also where an application runs before it is built: a prototype runs on the MDE runtime in the Workbench, against sample data, and its generated pages start from the Workbench's App view.
 
 The Workbench enhances the framework; it does not own it.
 

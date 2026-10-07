@@ -28,7 +28,7 @@ Its status, questions, findings, and release notes sit beside it, and the user's
 
 ## Evidence — proof of the built application
 
-Evidence is optional: the active Strategy decides whether verification and an Evidence Package serve the current Goal. Prototyping requires neither. When Guided work verifies a Goal, `evidence/README.md` reports the verdict and links to the relevant test reports, coverage, architecture review, and findings as required by the selected Targets. `mde verify` generates the checks it supports; it does not itself prove every Target Check. The concepts are defined in `metamodel/evidence/`.
+Evidence is optional: the active Strategy decides whether verification and an Evidence Package serve the current Goal. Prototyping requires neither. When Guided work verifies a Goal, `evidence/README.md` reports the verdict and links to the relevant test reports, coverage, audit reports, and findings as required by the selected Targets. `mde verify` proves the Checks a script settles; a second agent audits the rest (see [`/verify`](commands/verify.md)). The concepts are defined in `metamodel/evidence/`.
 
 Work records how the job was done; Evidence shows the result.
 
@@ -63,7 +63,7 @@ Work proceeds through a default sequence of stages (Requirements, Architecture, 
 
 Architecture is the complementary structural realization: it records durable structural decisions and constraints. **Architecture constrains behavior; Strategy guides behavior.** A Strategy may discover or refine Architecture, but must not silently override an established architectural decision.
 
-`strategy/` offers three Strategies, one file each. [Prototype](strategy/prototype.md) permits direct creation without required Targets, formal design artifacts, or Evidence. [Guided](strategy/guided.md) works through the stage pages (`strategy/stages/`) with advisory controls and delayed verification (when the user asks, and before a release). [Controlled](strategy/controlled.md) is Guided with immediate verification at the end of every stage, confirmed choices, and verified releases. Review is the user's feedback, at any time; it never gates the flow unless the user sets a review to wait on. Current Work links the selected Strategy.
+`strategy/` offers three Strategies, one file each. [Prototype](strategy/prototype.md) applies the Prototype Target on the MDE runtime, or its runnable baseline on a full stack; further Targets, formal design detail, and Evidence are optional unless requested. [Guided](strategy/guided.md) works through the stage pages (`strategy/stages/`) with advisory controls and delayed verification (when the user asks, and before a release). [Controlled](strategy/controlled.md) is Guided with immediate verification at the end of every stage, confirmed choices, and verified releases. Review is the user's feedback, at any time; it never gates the flow unless the user sets a review to wait on. Current Work links the selected Strategy.
 
 ## Architecture and stacks — choices to resolve
 

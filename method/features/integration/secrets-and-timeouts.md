@@ -23,6 +23,6 @@ Applies to an actual external integration in scope. Resolve the selected contrac
 
 - External calls have explicit timeouts and never block forever. Committed source contains no secrets; they are externalized, and sensitive data handling is explicit.
 
-## Checks
+## Audit
 
 - Do external calls have explicit timeouts, with no committed secrets?

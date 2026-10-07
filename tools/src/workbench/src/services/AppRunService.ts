@@ -169,17 +169,26 @@ export class AppRunService {
     return action as AppAction;
   }
 
-  // The last `mde verify` result, from the Evidence Package (evidence/README.md): its verdict, the
-  // commit and time it describes, and its Build and Tests rows.
+  // The last `mde verify` result, from the Evidence Package: its verdict, the commit and time it
+  // describes, and its Build and Tests rows — from evidence/package.json when verify wrote one,
+  // else from evidence/README.md.
   private evidence() {
     const manifest = this.manifest();
-    const rel = posix(path.join(typeof manifest.evidence === "string" && manifest.evidence.trim() ? manifest.evidence : "evidence", "README.md")).replace(/^\.\//, "");
+    const dir = typeof manifest.evidence === "string" && manifest.evidence.trim() ? manifest.evidence : "evidence";
+    const rel = posix(path.join(dir, "README.md")).replace(/^\.\//, "");
+    let pkg: any = null;
+    try { pkg = JSON.parse(fs.readFileSync(path.join(this.project, dir, "package.json"), "utf8")); } catch { /* none: read the README */ }
+    if (pkg?.type === "evidence-package" && Array.isArray(pkg.groups)) {
+      const LABEL: Record<string, string> = { passed: "✅ Passed", failed: "❌ Failed", partial: "⚠️ Partial", missing: "➖ Missing", skipped: "⏭️ Skipped", present: "📄 Present" };
+      const item = (id: string) => { const i = pkg.groups.flatMap((g: any) => g.items || []).find((x: any) => x.id === id); return i ? { status: LABEL[i.status] || i.status, result: i.detail } : null; };
+      return { path: rel, verdict: pkg.verdict ? `${pkg.verdict}${pkg.verdict === "Passed" ? "" : " — not release-ready"}.` : null, commit: pkg.commit, producedAt: pkg.producedAt, build: item("build"), tests: item("tests") };
+    }
     let text: string;
     try { text = fs.readFileSync(path.join(this.project, rel), "utf8"); } catch { return null; }
     const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] || "";
     const field = (key: string) => frontmatter.match(new RegExp(`^${key}:\\s*(.+)$`, "m"))?.[1].trim() || null;
     const row = (check: string) => {
-      const cells = text.match(new RegExp(`^\\|\\s*${check}\\s*\\|([^|]*)\\|([^|]*)\\|`, "m"));
+      const cells = text.match(new RegExp(`^\\|\\s*\\[?${check}(?:\\][^|]*)?\\s*\\|([^|]*)\\|([^|]*)\\|`, "m"));
       return cells ? { status: cells[1].trim(), result: cells[2].trim() } : null;
     };
     return {

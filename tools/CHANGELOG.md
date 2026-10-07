@@ -2,6 +2,197 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-07 — 0.3.114 — The documentation, reviewed for a first-time reader.
+
+- **The project README is rewritten.**
+  - The old one described commands, folders and links that no longer exist (`mde start`, `mde go`, `plans/`, `manifest/`, `.mde/method/boot.md`, a missing logo).
+  - It now says what MDE gives you (readable Specs, a running prototype, a built application, Evidence), how the work moves (Goal, Strategy, stages, your go-ahead), and the three Strategies, with a current quick start and project layout.
+  - It is illustrated with Workbench screenshots of the serviceProvider sample (`docs/assets/workbench/`).
+- **Verify, audit, and review are used throughout:** [Quick start](../docs/quickstart.md), [Goals and Strategies](../docs/goals-and-strategies.md) (a new section), [Operating concepts](../docs/operating-concepts.md), and [Product summary](../docs/product-summary.md).
+- **The Product summary's rigor levels are the real Strategies.** Light, Standard and Enterprise are now Prototype, Guided and Controlled. A new "Proof, not claims" section explains the Evidence.
+- **[The Workbench](../docs/workbench.md)** documents:
+  - the Evidence dashboard;
+  - MDE Docs in the tree;
+  - that each browser remembers its own project;
+  - using it on a phone.
+- **Quick start is rewritten** as four clean steps (install, create, tell the AI, watch and steer), with a list of what `mde init` creates.
+- **The docs index:**
+  - It gains an "Understand MDE" section and links the work-model page, which now says "stage" instead of "Step" and no longer reads as a correction note.
+  - The workflow diagram moves to Background, noting that its stage order predates the Method.
+- [Prototyping](../docs/prototyping.md) opens with what a prototype gives you.
+
+2026-10-07 — 0.3.113 — MDE Docs in every project's tree.
+
+- **The tree has an "MDE Docs" section**, MDE's own documentation (`mde/docs`), below Method, and below Files in a folder without `mde.json`.
+  - From a source checkout it is the live `mde/docs`; from an installed package, the package's copy.
+  - It is shown only when the Workbench may read it (inside the repository or the project). It is left out for MDE's own project, whose Docs section already shows it, and when a project's `workbench.json` sets its own navigation.
+- **The search box's "MDE Docs" scope works:** a scope matches a tree section whose label, lowercased with hyphens for spaces, equals it.
+
+2026-10-07 — 0.3.112 — The Workbench on a phone.
+
+- **The side panels behave as overlays on a phone** (900px wide or less):
+  - They always start closed. A remembered "open" no longer covers the page on load, and what you do on a phone isn't remembered.
+  - The navigation closes once you pick a file or shortcut, and a tap on the dimmed page closes an open panel.
+  - The panels hang under the header at its measured height, not an assumed 96px.
+- **Nothing is wider than the screen.** Long paths wrap; images, diagrams and code fit, or scroll within themselves.
+- **Fields use 16px text**, so iPhone Safari no longer zooms in when you tap one.
+- **Finger-sized targets** for tree rows, shortcuts, the menu button and the right panel's tab.
+- **At 600px or less:** the logo and product name give their room to the project's name, and the Evidence cards stack in one column.
+
+2026-10-07 — 0.3.111 — Verify, audit, and review; the Evidence Package's Audit group.
+
+- **`mde verify` reports audits.** The "Reviews" group is now **Audit**:
+  - **Architecture audit** reads `evidence/audit/architecture.md` and counts the decisions audited. It falls back to the old `evidence/architecture/review.md`.
+  - **One item per Audit Report** (`evidence/audit/<target>.md`), counted from its summary line, as in "3 of 4 concerns genuine (75%)". It fails on any fake and is partial when a concern was not exercised.
+  - Documentation moves to Conformance.
+- `evidence-facts.mjs`: `reviewedDecisions` is now `auditedDecisions`. New: `architectureAuditFile` and `auditReports`.
+- **Tests.**
+  - The Feature/Target test accepts `## Verify` or `## Audit` in place of `## Checks`, and fails on a leftover `## Checks`.
+  - The verify and evidence-view tests use the audit names.
+- **`docs/MDE_Work_Model_Project_vs_Method.md`:**
+  - A Feature defines Checks (Verify) and Audit concerns.
+  - Verification (script) and Audit (second agent) produce Evidence, and Review (the user) decides. The diagram shows both paths.
+  - The Check class "review" is gone: a question that needs judgment is an Audit concern.
+- Help and scaffold text say "the audits" instead of "the architecture review".
+
+2026-10-07 — 0.3.110 — "Check", not "Verification Rule", in the work model.
+
+- **`docs/MDE_Work_Model_Project_vs_Method.md`** now uses the Method's own word: a Feature defines **Checks** (its `## Checks`), and Verification runs them. "Rule" stays with the application's business rules, which the `guard` design term enforces.
+  - A Check has an id (its Feature and position, such as `readable-test-data.3`) and says how it is verified: tool, run, review, or environment.
+  - The Mermaid diagram now shows Target → Feature → Check → Verification → Evidence; Feature was missing.
+- **The Feature examples are corrected.** Auditing, validation, security and versioning are Aspects, not Features; the examples are now engineering-for-reuse, readable-test-data, end-to-end-tests and captured-command-output.
+- **New "Checks and proofs" section:** only Features have Checks. An Aspect is realized by a design term, which scenarios prove, and a Feature's Check counts and judges those proofs.
+
+2026-10-07 — 0.3.109 — Every evidence card is a count: Have of Want (Method 0.3.70).
+
+- **Cards show only the count,** *Have of Want unit (p%)*; the report behind the card lists the details. The README's result column shows the same count.
+- **Built and tested** (was Coverage) has eight cards: API built, API tested, Backend exercised (`coverage/api.md`); Pages built, Specs on pages, Pages tested, Operations tested through pages, Frontend exercised (`coverage/pages.md`).
+- **Pages come from the application's page inventory.** Pages are not designed, so the application reports the pages it generated and what each covers.
+  - Pages built: those of the reported pages that exist and read the real API.
+  - Specs on pages: how many of the Specs' entities, operations and use cases the built pages cover, of all of them (19, 87, 15 for serviceProvider).
+  - Operations tested through pages: of the Specs' operations.
+  - Until the application reports its pages, these cards say "not reported by the application".
+- **Reviews count too:**
+  - Architecture review: decisions reviewed of the decisions in `specs/architecture/` (each leaf section);
+  - Documentation: guides written of the guides that apply (user, admin, operations).
+- **Other counts:** Build counts parts built, Tests counts tests passed of tests run, Diagrams counts delivered of required. An item with nothing wanted reads missing, never "0 of 0".
+- **`evidence-facts.mjs`:** new `architectureDecisions`, `reviewedDecisions` and `guideWants`; Playwright tests keep their tags, so a browser test tagged `@<use-case>` walks it.
+- **Tests:** `coverage-report.test.js` (pages against wants and the inventory) and `diagrams-and-verify.test.js` updated.
+
+2026-10-07 — 0.3.108 — Evidence cards you can copy from; the Pages card leads with what ran.
+
+- **Dashboard cards are plain text**, selectable and copyable. Only the card's title and its "Open report ›" link to the report; the whole card used to be one link, so dragging over it dragged the link.
+- **The Pages card states what is known first:**
+  - the browser tests and how many passed, named when there are three or fewer: end-to-end scenarios, and Playwright tests from their JSON report;
+  - the use cases walked, only when there are end-to-end scenarios;
+  - the frontend code exercised.
+
+  Only then does it say what is not counted yet, and why: "1 of 1 browser test passed (dispatcher can add a customer through the wizard) · frontend code exercised 2%; pages and their operations not counted yet: the application does not list its pages". It used to open with what it could not see, and said "0 of 15 use cases walked" beside a passing browser test.
+- **`evidence-facts.mjs`:** a Playwright report's tests are read with their names, as browser tests.
+
+2026-10-07 — 0.3.107 — Coverage by surface: API and Pages, each built and tested (Method 0.3.69).
+
+- **Two coverage cards, one per surface, replacing Built and Tested.** Each requirement on a surface is tested, built but not tested, has failing tests, deferred to a later slice, or missed. Cards lead with what is done.
+  - **API** (`coverage/api.md`): operations, use cases, rules and design terms proven through the API, then the backend code exercised. For example: "87 of 87 operations tested (100%), on 19 entities in 4 capabilities · 15 of 15 use cases · 12 of 12 rules · 32 of 32 design terms · backend code exercised 98%".
+  - **Pages** (`coverage/pages.md`): the pages the application lists, built on the real API and tested in the browser, their operations, the use cases walked, then the frontend code exercised. Until the application lists its pages, the card says so.
+- **Deferred or missed** comes from the current work's scope, `work/current/scope.json`: the slice, and what it defers until when and why. Without one, a requirement not built is missed.
+- **End-to-end scenarios count for the pages, not the API:** those tagged `@e2e`, or using vocabulary phrases marked `surface: "ui"` (whose `{page}` names the page).
+- **Wording:** test counts read "75 of 75 scenarios passed", diagrams "12 of 30 delivered (40%); to do: …".
+- **`coverage-report.mjs`:**
+  - new `analyzeSurfaces`, `readScope`, `writeApiCoverage` and `writePagesCoverage`;
+  - `writeTestCoverage` and `writeImplementation` are gone;
+  - verify removes the old `code.md`, `tests.md` and `implementation.md`.
+- **Tests:** `coverage-report.test.js` rewritten (requirements, API with scope, pages from the map); `diagrams-and-verify.test.js` updated.
+
+2026-10-07 — 0.3.106 — Coverage in two directions; evidence that says what it found (Method 0.3.68).
+
+- **Coverage has two cards, one per direction:**
+  - **Built (Specs → code)** writes `coverage/implementation.md`: each requirement, and the code that builds it per layer. Sources are the catalog's `implementedBy`, tables in the migrations, and the application's map `coverage/raw/implementation.json`. A mapped file that does not exist is a broken claim; a requirement nothing shows built is not built.
+  - **Tested (tests → app)** writes `coverage/tests.md`: the requirements passing tests prove, counted by kind, then "the code the tests ran" by run and file. This replaces `code.md`, which verify removes.
+- **Each card now says what it found** (from the notes on the dashboard):
+  - **Build:** names the parts it built, from `tests/raw/build.json`.
+  - **Tests:** counts each suite's tests, passed and failed, from its runner JSON (Cucumber, Playwright, Vitest).
+  - **Tested:** breaks the requirements down: use cases, rules, operations on entities in capabilities, design terms.
+  - **Schema:** says how many entities passing scenarios checked against the migrated database (a vocabulary phrase marked `checks: "storage"`), not "database not checked". A failing Schema check names its first problem.
+  - **Diagrams:** counts the diagrams the Method requires against those delivered, names the missing kinds, and has its own report (`checks/diagrams.md`); it no longer just says "no DOT diagrams".
+- **Verdict:** an incomplete item (partial) makes the verdict Partial, not Failed.
+- **New `cli/evidence-facts.mjs`** reads test counts, build parts, the storage checks and the diagram inventory.
+- **Tests:** `coverage-report.test.js` rewritten for the two directions; `diagrams-and-verify.test.js` updated.
+
+2026-10-07 — 0.3.105 — The Evidence dashboard, and a tidy Evidence area (Method 0.3.67).
+
+- **Workbench, the Evidence dashboard** (`services/evidence-view.ts`). Opening the Evidence area's `README.md` shows:
+  - the verdict, with when and for which commit;
+  - a warning when the evidence is older than the project: another commit, or files changed since it was produced;
+  - one card per item, grouped Build and tests, Coverage, Conformance, Reviews, each with its status, its result, what it proves in one plain sentence, and a link to its report;
+  - the open findings, blocking first;
+  - the README as Markdown, one click away.
+- **Workbench, the Evidence bar** on each report the package links, like the review bar: back to the dashboard, which report it is (with its status and what it proves), previous and next, "n of N".
+- **Workbench, the tree:** raw tool output in the Evidence area (logs, coverage files, JSON) is hidden unless the dashboard's "Show raw tool output" is ticked (remembered in this browser). Reports, and the folders holding them, stay.
+- **`mde verify`:**
+  - writes the package whole as `README.md` (items grouped, each with what it proves) and as `evidence/package.json`, which the dashboard and the App view read;
+  - writes each conformance check's report to `evidence/checks/<check>.md`, and removes the old folder-per-check reports;
+  - lists each suite report the application writes (`tests/api.md`, `tests/e2e.md`) under Build and tests;
+  - test and code coverage now report passed, partial or missing.
+- **App view:** reads Build and Tests from `package.json` when there is one.
+- **Tests:** new `evidence-view.test.js`; `diagrams-and-verify.test.js` updated for the new package (its expectations were out of date).
+
+2026-10-07 — 0.3.104 — Responsive while an agent writes files; tracing re-renders.
+
+- **One refresh at a time, and nothing else checks meanwhile.** While files keep changing, as when an agent is building the application, the Workbench used to refresh the tree and page back to back, and the annotations re-rendered on every change the refresh made; the tab could hang until the agent stopped.
+  - While a refresh runs, new changes only set a flag, and the annotations don't check the page; when it returns they render once.
+  - If changes arrived, one more refresh follows once the browser is idle, so clicks that waited are handled first.
+- **`window.mdeMutationLog = true`** (in the browser console) logs each change in `<main>` that makes the annotations re-render: its type, the attribute, and the element (tag, id, classes). A render loop shows as the same change repeating about every 80 ms. The comment beside the observer says how to stop at the writing line: DevTools' Break on subtree and attribute modifications.
+
+2026-10-07 — 0.3.103 — Test coverage and code coverage reports (Method 0.3.65).
+
+- **`mde verify` writes `evidence/coverage/tests.md`** (`cli/coverage-report.mjs`):
+  - one row per requirement from the Specs: use cases, guard rules, entity operations, design terms;
+  - each row has the scenarios that prove it, with their last result and links, and a summary counts proven, failing, not run and without a scenario;
+  - operations are read from the scenarios' steps through the Test Vocabulary (a phrase's `operation`, and `refusal` for an operation refused to a role).
+- **`mde verify` writes `evidence/coverage/code.md`** from every instrumented run under `evidence/coverage/<run>/` (Istanbul `coverage-summary.json`, plus the run's `run.json`):
+  - lines and branches overall and per run, against the threshold (`coverage.threshold` in `mde.json`, 80% by default), with a link to each run's HTML report;
+  - the operations-by-layer matrix: API (performed by a passing scenario), Service (coverage of the code implementing the operation's design terms), DB (its table is in the migrations);
+  - per-file tables, with files below the threshold marked, and what was not measured and why.
+- **Evidence Package rows:** Test coverage and Code coverage now give the counts and percentages, linking to these pages.
+- **Scenarios carry their steps** (`cli/scenarios.mjs`), and `cli/ui-check.mjs` exports `vocabularyParser`.
+- **Spec reading:** a transition marked provisional (or future, planned) is no operation.
+- **Test:** new `coverage-report.test.js`.
+
+2026-10-07 — 0.3.102 — Review changes on request, and Close review.
+
+- **Changes since the baseline are opt-in.** The changes panel on a review page appears only when the viewer turns on **Show changes since baseline** in the review's ⋯ menu. The choice is remembered in this browser and applies to every review.
+- **Close review** in the ⋯ menu leaves the review. It closes the bar, the takeaway, the feedback panel and the changes panel, unticks the review's tree filters, takes the review out of the address bar, and brings back your own theme if the review link applied one for the session. Your feedback stays saved. "Leave review mode" in the review switcher does the same.
+- **Test:** a new browser test in `review.spec.js`.
+
+2026-10-06 — 0.3.101 — Design terms are described and verified (Method 0.3.64).
+
+- **New Terms check in `mde verify`** (`cli/terms-check.mjs`, report `evidence/terms/report.md`). Every design term the application applies must be:
+  - **described:** a `description` in plain words;
+  - **implemented once:** its `implementedBy` exists (this moved here from the Reuse check);
+  - **verified:** at least one scenario tagged `@term:<id>`, every one of them passing in the last Cucumber report. A scenario the report doesn't have counts as not run.
+
+  The report lists each term with what it gives, its implementation, its verifying scenarios and its problems.
+- **Reuse check:** now duplication and lines per entity only.
+- **Scenarios and results, shared** (`cli/scenarios.mjs`): the feature files, each scenario's tags (the feature's included), the newest Cucumber JSON report under the Evidence area, and each scenario's last status. The Terms check, the UI check and the Workbench's feature reader all read them from here.
+- **Workbench, design catalog:**
+  - each term shows its description first, then its precise meaning, its implementation (linked), the scenarios that verify it with their last status (linked to the scenario), and where it is applied;
+  - problems are marked on the term;
+  - a summary at the top lists the terms not yet done.
+- **Workbench, capability designs (and so reviews of them):** a term chip shows what it gives and its verification on hover, and is marked verified, failing or open.
+- **Workbench, feature files:** `@term:` tags show as terms, with the term's description on hover, linking to the catalog.
+- **Tests:** the Terms check in `reuse-and-vocabulary.test.js`, and new `design-terms-view.test.js`.
+
+2026-10-06 — 0.3.100 — Feature files are readable in the Workbench, with their last results.
+
+- **Feature reader** (`services/feature-view.ts`), for Gherkin `.feature` files:
+  - **Readable scenarios:** the feature and its description; the Background folded; each scenario as a card with its tags, its steps (the keyword picked out, quoted values highlighted) and its data tables as tables. Scenario outlines show their Examples.
+  - **Tags:** a use case's tag links to the use case; `@rule:` tags are marked as rules.
+  - **Inline verification:** when the application has a Test Vocabulary, a step that is not one of its phrases is marked on the step, and a known step names its phrase on hover. It uses the same matcher as `mde verify`'s check (`vocabularyMatcher`, now exported from `cli/ui-check.mjs`).
+  - **Last results:** the newest Cucumber JSON report under the Evidence area that covers the file (matched by its `uri`) marks each scenario passed, failed or not run, its Background's steps included, and shows a failing step's error. The summary counts them, with when they ran.
+  - The source stays one click away.
+- **Test:** new `feature-view.test.js`.
+
 2026-10-06 — 0.3.99 — Every JSON file is readable in the Workbench.
 
 - **Generic JSON reader** (`services/json-view.ts`), for any JSON file without a reader of its own:

@@ -29,6 +29,10 @@ Drive the running application in a browser, and for each mutating control click 
 
 ## Audit
 
+- Is every visible control wired, does every persisting control call a real route with a payload backed by the data path, and does every modifying control act on its panel's declared object, disabled without its selection, never on a default record?
+- Do filter, sort, and paging operate on the real result set?
+- Driven in a browser: does every mutating control persist across reload with a matching server request, does each page offer all its intended operations, and does identity reach the server and change role-scoped behavior?
+
 Judge whether each page realises **every operation it is meant to** — not just the easy
 subset. A page that renders a list and detail but silently omits create, edit, transfer,
 skill-management, the assignment summary, etc. looks coherent while being half-built.
@@ -43,10 +47,3 @@ checks miss.
 Report the page as **complete** (every intended operation is present and operates on real
 data) or **partial** (name the missing/decorative operations). "The main list works" is not a
 pass if half the page's operations are absent.
-
-## Checks
-
-- Is every visible control wired, does every persisting control call a real route with a payload backed by the data path, and does every modifying control act on its panel's declared object, disabled without its selection, never on a default record?
-- Do filter, sort, and paging operate on the real result set?
-
-- Driven in a browser: does every mutating control persist across reload with a matching server request, does each page offer all its intended operations, and does identity reach the server and change role-scoped behavior?

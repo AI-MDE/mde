@@ -26,7 +26,7 @@ Elicit requirements from what is already known about the business's industry. Th
 
 - The first step's conceptual model is proposed from the matching pattern's Simple variant, so the user corrects a plausible model rather than building one from nothing; the pattern's concepts the prototype leaves out stay listed in the Domain for later.
 
-## Checks
+## Audit
 
 - Was the catalog consulted for the domain, and is the pattern and variant used (or that none matched, or that it could not be reached) recorded in the Domain's `## Industry patterns`?
 - Is every concept taken from a pattern one the business needs, named in the business's own words?

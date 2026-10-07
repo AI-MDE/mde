@@ -30,6 +30,6 @@ External standards are background references, not a declaration of compliance.
 
 For every exchanged entity and field, data and decision ownership is explicit (the source of truth, and the direction). The mapping between the external contract and the internal model is defined, and owned by the adapter.
 
-## Checks
+## Audit
 
 - Is ownership explicit for every exchanged entity and field, with the mapping defined?

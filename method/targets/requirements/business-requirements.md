@@ -175,6 +175,6 @@ Every categorical value (roles, statuses, enumerations, departments) is defined 
   - **Action:** what the role does when the factor is at risk, and the use case it does it with (assign the waiting requests: Schedule and Assign Service Request). A factor the role cannot act on belongs to another role.
 - A factor whose target the business has not stated is an open question with the default assumed meanwhile ([Questions](../../metamodel/work/questions.md)).
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/business-requirements.md` — the checks for this target compile there, not here.
+No Feature gives this target a Check `mde verify` proves; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

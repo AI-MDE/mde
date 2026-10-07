@@ -397,7 +397,7 @@
     "id": "evidence",
     "appliesWhen": [
       "the selected Strategy calls for verification or an Evidence Package for the current Goal",
-      "the work produces test reports, coverage, or the architecture review",
+      "the work produces test reports, coverage, or audit reports",
       "the work prepares a release"
     ],
     "requires": [],
@@ -411,32 +411,46 @@
         "when": "when the active Strategy requires it"
       },
       {
+        "output": "Check reports",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per `mde verify` run"
+      },
+      {
         "output": "Test reports, logs, screenshots",
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "per test suite run"
+        "when": "per test suite run, replacing the previous run's"
       },
       {
-        "output": "Test coverage",
+        "output": "Coverage of the API",
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "when behavioral tests exist"
+        "when": "once anything is built"
       },
       {
-        "output": "Code coverage",
+        "output": "Coverage of the pages",
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "when coverage is measured"
+        "when": "once the application has pages"
       },
       {
-        "output": "Architecture review",
+        "output": "Audit reports",
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "when architecture conformance is reviewed"
+        "when": "when `/verify` audits the Target"
+      },
+      {
+        "output": "Architecture audit",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when `/verify` audits the architecture"
       }
     ],
     "path": "app/evidence.md"
@@ -588,11 +602,11 @@
         "when": "step 2: the prototype is usable from here"
       },
       {
-        "output": "Page set",
+        "output": "Agreed page set and navigation",
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "step 3"
+        "when": "step 3, including when step 4 is omitted"
       },
       {
         "output": "The pages, optional: a generated frontend calling the runtime's API",

@@ -35,6 +35,6 @@ It governs: Entity operations and their access, as designed; [API Contract](../.
 - For each operation, design the exposed semantic operation, its inputs and outputs, validation, error mapping, and how its authorization is enforced, as the design catalog's terms on the operation, in its capability's design.
 - An API Contract is written only when an outside consumer depends on an operation's interaction contract (an integration partner, a public API); it then states consumers, request, response, validation, errors, and authorization, and traces to the entity operations and use cases behind it.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/api-design.md` — the checks for this target compile there, not here.
+No Feature gives this target a Check `mde verify` proves; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

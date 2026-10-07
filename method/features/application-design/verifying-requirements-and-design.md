@@ -21,6 +21,6 @@ Verification checks that requirements and design are complete, consistent, and e
 - **A use case** is complete when it can be performed end to end from the specifications: the authorized actor can start it; its business objects can be identified or selected; required attributes can be supplied or derived; relationships can be traversed; the entity operations exist; its rules can execute against the model; the state change or outcome can be represented; the designed page, action, and navigation carry it out when there is a UI; and success and expected failures are observable.
 - **A gap** is diagnostic: identify the owning concept, refine its requirement or design, and verify again. Never solve a gap by duplicating semantics into another artifact.
 
-## Checks
+## Audit
 
 - Can each in-scope rule be evaluated from business objects through the model, and each in-scope use case be performed end to end from the specifications?

@@ -162,14 +162,15 @@ export async function checkSchema({ project, manifest, reportFile }) {
     '# Schema — entities, Storage Views, and the database', '',
     `Each entity's attributes against its Storage View${dbTables ? ', and its Storage View against the real database' : ''}. Database: ${dbNote}.`, '',
     '| Entity | Table | Result |', '|---|---|---|',
-    ...results.map((r) => `| [${r.e.name}](${rel(r.e.file)}) | ${r.e.storageView?.table ? `\`${r.e.storageView.table}\`` : '—'} | ${r.spec.length || r.db.length ? `❌ ${r.spec.length + r.db.length} problem${r.spec.length + r.db.length === 1 ? '' : 's'}` : '✅ agrees'} |`),
+    ...results.map((r) => `| [${r.e.name}](${rel(r.e.file)}) | ${r.e.storageView?.table ? `\`${r.e.storageView.table}\`` : '—'} | ${r.spec.length || r.db.length ? `❌ ${[...r.spec, ...r.db].join('; ')}` : '✅ agrees'} |`),
     '',
-    ...failing.flatMap((r) => [`## ${r.e.name}`, '', ...[...r.spec, ...r.db].map((p) => `- ${p}`), '']),
   ];
   fs.mkdirSync(path.dirname(reportFile), { recursive: true });
   fs.writeFileSync(reportFile, lines.join('\n'), 'utf8');
+  // A failure names its first problem, so the summary says what is wrong, not only how much.
+  const first = failing[0] ? `${failing[0].e.name}: ${[...failing[0].spec, ...failing[0].db][0]}` : '';
   const detail = failing.length
-    ? `${failing.length} of ${entities.length} entities disagree${dbTables ? '' : ' (spec only; database not checked)'}`
+    ? `${failing.length} of ${entities.length} entities disagree (${first}${failing.length > 1 || failing[0].spec.length + failing[0].db.length > 1 ? '; …' : ''})${dbTables ? '' : ' (spec only; database not checked)'}`
     : `${entities.length} entities agree${dbTables ? ' with the database' : ' (spec only; database not checked)'}`;
   return { status: failing.length ? 'failed' : 'passed', detail, report: reportFile };
 }

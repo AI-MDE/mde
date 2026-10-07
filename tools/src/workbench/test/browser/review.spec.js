@@ -101,6 +101,39 @@ test.describe("reviewing in the browser", () => {
     expect(errors).toEqual([]);
   });
 
+  test("changes since the baseline show only when asked; Close review leaves it and undoes what the link set", async ({ page }) => {
+    const errors = collectPageErrors(page);
+    await page.setViewportSize({ width: 1500, height: 900 });
+    await page.goto(`${wb.baseUrl}/?review=${encodeURIComponent(reviewId)}&scope=1&theme=review`);
+    const bar = page.locator("header #reviewHeaderBar");
+    await expect(bar).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator("#doc > .review-takeaway")).toBeVisible();
+    await expect(page.locator("#docReviewDiffBanner")).toHaveCount(0); // not asked for
+
+    // Show changes since baseline: a remembered choice, checked in the menu.
+    await bar.locator("[data-review-menu-toggle]").click();
+    const changes = bar.locator("[data-review-menu='changes']");
+    await expect(changes).toHaveAttribute("aria-checked", "false");
+    await changes.click();
+    expect(await page.evaluate(() => localStorage.getItem("mde-workbench:review-show-changes"))).toBe("1");
+    await bar.locator("[data-review-menu-toggle]").click();
+    await expect(changes).toHaveAttribute("aria-checked", "true");
+    await changes.click();
+    expect(await page.evaluate(() => localStorage.getItem("mde-workbench:review-show-changes"))).toBe("0");
+
+    // Close review: the bar, takeaway and feedback panel go; the filter, the link and the session theme are undone.
+    await bar.locator("[data-review-menu-toggle]").click();
+    await bar.locator("[data-review-menu='close']").click();
+    await expect(bar).toBeHidden();
+    await expect(page.locator("#doc > .review-takeaway")).toHaveCount(0);
+    await expect(page.locator("#pageReview")).toBeHidden();
+    await expect(page.locator("#reviewOnlyScope")).not.toBeChecked();
+    expect(new URL(page.url()).searchParams.has("review")).toBe(false);
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme", "review");
+    expect(await page.evaluate(() => localStorage.getItem("mde-workbench:active-review-id"))).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
   test("the review prints with a table of contents, as findings or in full, and as a PDF", async () => {
     const pageUrl = (p) => `${wb.baseUrl}/api/reviews/${reviewId}/pages/${encodeURIComponent(p)}`;
     await fetch(pageUrl(GLOSSARY), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "Needs change", note: "Customer also covers businesses." }) });

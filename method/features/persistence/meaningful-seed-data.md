@@ -35,8 +35,7 @@ Sample data is a concrete design output, not a plan: a small, coherent set of fi
 
 Use the project's sample or seed location and its existing loader; when none exists, a small readable data file is enough; a database or UI is not a prerequisite. Identify fictional data as such and keep it apart from operational data. Keep the samples in step with entity, relationship, rule, and design changes, and reuse them in prototypes and verification rather than keeping divergent copies. Assumptions the examples expose stay in Work; the examples do not settle them.
 
-## Checks
+## Audit
 
 - Does seed data preserve relationships and constraints, load repeatably, and leave operational records alone?
-
 - Does sample data exist for the scope, connected, realistic, consistent with the model, with rejection inputs kept apart, and loadable as documented?

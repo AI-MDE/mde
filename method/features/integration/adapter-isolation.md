@@ -23,7 +23,7 @@ Applies to an actual external integration in scope. Resolve the selected contrac
 
 Capability domain and services depend on an application-owned interface; a dedicated adapter owns the vendor and transport types, the mapping, authentication, retries, and the translation of external errors. Vendor types in domain code are a failure. The adapter is the integration boundary in the architecture and interaction diagrams.
 
-## Checks
+## Audit
 
 - Does capability code depend on an application-owned interface, with a dedicated adapter owning transport, mapping, authentication, retries, and error translation?
 

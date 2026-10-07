@@ -35,7 +35,7 @@ test("compiling the Features reproduces the committed Targets exactly", () => {
   fs.rmSync(copy, { recursive: true, force: true });
 });
 
-test("every Feature names only existing Targets, and contributes an Impact on section or Checks to each", () => {
+test("every Feature names only existing Targets, and contributes an Impact on section, a Verify, or an Audit to each", () => {
   const catalogue = JSON.parse(read(path.join(METHOD, "targets", "catalogue.json")));
   const ids = new Set(catalogue.map((t) => t.id));
   assert.ok(ids.size > 10);
@@ -44,7 +44,14 @@ test("every Feature names only existing Targets, and contributes an Impact on se
     const impacts = [...(text.match(/^impacts:\n((?:\s+- .+\n?)+)/m)?.[1] || "").matchAll(/- (\S+)/g)].map((m) => m[1]);
     for (const id of impacts) {
       assert.ok(ids.has(id), `${rel} impacts "${id}", which is not a Target`);
-      assert.match(text, new RegExp(`^## (Impact on ${id}|Checks)$`, "m"), `${rel} impacts ${id} but has neither "## Impact on ${id}" nor Checks`);
+      assert.match(text, new RegExp(`^## (Impact on ${id}|Verify|Audit)$`, "m"), `${rel} impacts ${id} but has neither "## Impact on ${id}" nor a Verify or an Audit`);
     }
+  }
+});
+
+test("Features split their checks into Verify (by script) and Audit (by a second agent); none keeps a Checks section", () => {
+  for (const rel of files(path.join(METHOD, "features")).filter((f) => f.endsWith(".md") && !/(README|index)\.md$/.test(f))) {
+    const text = read(path.join(METHOD, "features", rel));
+    assert.doesNotMatch(text, /^## Checks$/m, `${rel} still has "## Checks": split it into "## Verify" and "## Audit"`);
   }
 });

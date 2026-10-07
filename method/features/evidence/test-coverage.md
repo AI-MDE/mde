@@ -19,6 +19,6 @@ The "Test coverage" rules of the evidence Target that no other Feature supplies.
 - A requirement with no scenario is a visible gap, not an omission. A row counts as covered only when a scenario naming it passed in the current report.
 - Totals state covered, failing, and uncovered requirements separately.
 
-## Checks
+## Verify
 
 - Does test coverage list every requirement in scope, with uncovered ones visible and covered ones backed by a passing scenario?

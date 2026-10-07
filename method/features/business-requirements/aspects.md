@@ -23,6 +23,6 @@ Explore the [aspect catalog](../../metamodel/aspects.json) for every concept in 
 
 The catalog is vocabulary, not a promise of support: declaring an aspect states a requirement, and its realization is designed and checked separately ([aspect realization](../application-design/aspect-realization.md)).
 
-## Checks
+## Audit
 
 - **Aspects:** Was every in-scope concept considered against the catalog entries that apply to it? Does each declared aspect name a catalog entry valid for that kind of object, with its options chosen? Is each declaration grounded in a business need, and is each unclear need an open question with a default?

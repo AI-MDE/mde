@@ -201,7 +201,7 @@ export class NavigationService {
       return [];
     }
     const normalizedScope = (scope || "all").toLowerCase();
-    const groups = normalizedScope === "all" ? Object.entries(navigation || {}) : Object.entries(navigation || {}).filter(([label]) => label.toLowerCase() === normalizedScope);
+    const groups = normalizedScope === "all" ? Object.entries(navigation || {}) : Object.entries(navigation || {}).filter(([label]) => label.toLowerCase().replace(/\s+/g, "-") === normalizedScope); // "MDE Docs" is scope "mde-docs"
     const searchIn = groups.length ? groups : Object.entries(navigation || {});
     for (const [, value] of searchIn) {
       for (const leaf of collectStringLeaves(value)) this.walkForSearch(path.resolve(appConfigDir, leaf), leaf, 0, query, results);

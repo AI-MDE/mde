@@ -25,6 +25,6 @@ Applies to documentation and evidence relevant to the requested scope. Durable a
 - Disclose every known limitation the release ships with, each one accepted by the user.
 - At release, the notes become the release tag's message, the lasting record. A project that keeps a `CHANGELOG.md` adds each release's notes to it, newest first; Git stays authoritative for versions.
 
-## Checks
+## Audit
 
 - Do the release notes describe the actual release scope, matching the Git range, with every known limitation disclosed and accepted?

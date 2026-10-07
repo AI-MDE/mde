@@ -35,6 +35,6 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 - Business dates (hire, due, start, end, review, effective) are shown human-readable (for example `Jan 15, 2025`), formatted by one shared helper, never as raw ISO; storage and transport stay ISO. System timestamps (`createdAt`, `updatedAt`, audit times) are not business dates and may be shown as date-time or relative time.
 
-## Checks
+## Audit
 
 - Are business dates human-formatted by one shared helper, with storage and transport in ISO?

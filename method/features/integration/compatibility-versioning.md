@@ -30,6 +30,6 @@ External standards are background references, not a declaration of compliance.
 
 - Contract versioning and compatibility are defined: how a version change is detected and handled, so an external change never breaks the integration silently.
 
-## Checks
+## Audit
 
 - Are versioning and compatibility defined, so an external change never breaks the integration silently?

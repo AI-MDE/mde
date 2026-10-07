@@ -18,6 +18,7 @@ import path from 'node:path';
 import { entityFiles } from './entity-files.mjs';
 import { useCaseFiles, readUseCase } from './authorization.mjs';
 import { readDesigns } from './design-model.mjs';
+import { featureFiles } from './scenarios.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 // "Assign Skill", "AssignSkill", "assignSkill", and "assign-skill" are all `assign-skill`.
@@ -57,20 +58,6 @@ function scenarioTags(appDir) {
   return tags;
 }
 
-// Every .feature file under the App area.
-function featureFiles(appDir) {
-  const out = [];
-  (function walk(dir) {
-    if (!fs.existsSync(dir)) return;
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (['node_modules', '.git', 'dist', 'build'].includes(e.name)) continue;
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p); else if (e.name.endsWith('.feature')) out.push(p);
-    }
-  })(appDir);
-  return out.sort();
-}
-
 // A vocabulary phrase as a regular expression: `{Entity}` and `{operation}` are words, `{role}` a
 // role id, and any other placeholder (`{who}`, `{label}`, `{state}`, `{code}`) a quoted value.
 function phraseRegex(pattern) {
@@ -82,9 +69,50 @@ function phraseRegex(pattern) {
   return new RegExp(`^${body}$`);
 }
 
+/**
+ * What a step does to an entity, by the vocabulary: the phrase's `operation` (a fixed name, or
+ * `{operation}` taken from the step) on the step's `{Entity}`, and whether the phrase proves a
+ * refusal (`refusal: true`), whether it acts through the pages (`surface: "ui"`), and the page its
+ * `{page}` names. Returns (keyword, text) → { phrase, entity, operation, refusal, surface, page } or null.
+ */
+export function vocabularyParser(vocabulary) {
+  const PART = { Entity: '[A-Za-z][A-Za-z0-9]*', operation: '[a-z][A-Za-z0-9]*', role: '[a-z][A-Za-z0-9-]*' };
+  const phrases = Object.entries(vocabulary?.steps || {}).map(([id, s]) => {
+    const names = [];
+    const body = String(s.pattern || '').split(/(\{[A-Za-z]+\})/).map((part) => {
+      const m = part.match(/^\{([A-Za-z]+)\}$/);
+      if (!m) return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      names.push(m[1]);
+      return `(${PART[m[1]] || '"[^"]*"'})`;
+    }).join('');
+    return { id, step: s, names, re: new RegExp(`^${body}$`) };
+  });
+  return (keyword, text) => {
+    for (const p of phrases) {
+      if (p.step.keyword !== keyword) continue;
+      const m = text.match(p.re);
+      if (!m) continue;
+      const values = {};
+      p.names.forEach((n, i) => { if (!(n in values)) values[n] = m[i + 1]; });
+      const op = p.step.operation === '{operation}' ? values.operation : p.step.operation || null;
+      // surface: "ui" marks a phrase acting through the pages (end-to-end), else it acts through the API;
+      // a {page} placeholder names the page, as the application's implementation map names it.
+      const page = values.page ? values.page.replace(/^"|"$/g, '') : null;
+      return { phrase: p.id, entity: values.Entity || null, operation: op, refusal: Boolean(p.step.refusal), surface: p.step.surface === 'ui' ? 'ui' : 'api', page };
+    }
+    return null;
+  };
+}
+
+/** The phrase a step is, by its keyword (Given/When/Then, after And/But are resolved) and text: its id, or null. */
+export function vocabularyMatcher(vocabulary) {
+  const phrases = Object.entries(vocabulary?.steps || {}).map(([id, s]) => ({ id, keyword: s.keyword, re: phraseRegex(String(s.pattern || '')) }));
+  return (keyword, text) => phrases.find((p) => p.keyword === keyword && p.re.test(text))?.id ?? null;
+}
+
 /** The steps of the features that are not phrases of the vocabulary: [{ file, line, keyword, text }]. */
 export function unknownSteps(features, vocabulary) {
-  const phrases = Object.values(vocabulary?.steps || {}).map((s) => ({ keyword: s.keyword, re: phraseRegex(String(s.pattern || '')) }));
+  const phraseOf = vocabularyMatcher(vocabulary);
   const out = [];
   for (const file of features) {
     let last = 'Given';
@@ -93,7 +121,7 @@ export function unknownSteps(features, vocabulary) {
       if (!m) return;
       const keyword = m[1] === 'And' || m[1] === 'But' ? last : m[1];
       last = keyword;
-      if (!phrases.some((p) => p.keyword === keyword && p.re.test(m[2]))) out.push({ file, line: i + 1, keyword, text: m[2] });
+      if (!phraseOf(keyword, m[2])) out.push({ file, line: i + 1, keyword, text: m[2] });
     });
   }
   return out;

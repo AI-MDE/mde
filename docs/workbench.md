@@ -9,14 +9,16 @@ mde workbench                 # the current folder
 mde workbench path/to/app     # another one
 ```
 
-It opens on `http://localhost:3091`, or the port in the project's `.env` (`MDE_WORKBENCH_PORT`; see [Ports](#ports)). One Workbench serves several projects: switch with the project selector at the top left, or open `/picker`.
+It opens on `http://localhost:3091`, or the port in the project's `.env` (`MDE_WORKBENCH_PORT`; see [Ports](#ports)). One Workbench serves several projects: switch with the project selector at the top left, or open `/picker`. Each browser remembers its own project, so a new browser or device starts on the folder the Workbench was started from until you pick one.
+
+![The Workbench: the tree, an entity's specification, and its details](assets/workbench/entity-spec.png)
 
 ## The screen
 
 | Where | What |
 |---|---|
 | Top bar | the project selector; the active review; search (scoped to All, Specs, App, Method, …); **Set user** (who you are acting as, see [Live](#live-the-application-running)); ✨ AI Assist |
-| Left | the tree of the project's areas (Specs, App, Work, Evidence, Method); below it, the changed files, and Types, Tags, and Graph |
+| Left | the tree of the project's areas (Specs, App, Work, Evidence, Method), and MDE Docs, this documentation; below it, the changed files, and Types, Tags, and Graph |
 | Middle | the open document, with its toolbar: ⚡ **Live**, **Annotate**, ✏️ **Edit**, and the table of contents |
 | Right | Details of the open file (path, dates, relationships), and the review form when a review is active |
 
@@ -28,9 +30,16 @@ Click a file in the tree to read it. Links between Specs work as links: an entit
 
 - **Specs → requirements, architecture, design**: an overview of that area.
 - **Work**: the Goal, the current stage and its status, open questions, and progress.
+- **Evidence**: the Evidence dashboard (see [Evidence](#evidence-what-has-been-proven)).
 - **App**: the application's own home (see [The App view](#the-app-view-start-and-launch)).
 
 **Changed files** lists what changed on disk while you were watching (the AI's edits as they happen); click one to open it. The Workbench refreshes on its own as files change.
+
+## Evidence: what has been proven
+
+Click **Evidence** in the tree to see what `mde verify` and the audit found, as a dashboard: the verdict at the top, then one card per item, grouped as Build and tests, Built and tested, Conformance, and Audit. Each card states its count against what the Specs want ("87 of 87 operations tested (100%)"), says in one sentence what it proves, and opens its report: the test scenarios, the coverage requirement by requirement, a check's findings, an audit's verdicts. A warning says when the Evidence is older than the code or the Specs it describes.
+
+![The Evidence dashboard](assets/workbench/evidence.png)
 
 ## Live: the application running
 
@@ -75,6 +84,10 @@ API_PORT=3000             # the API
 ```
 
 Change a port there, never in source or tool configuration. A server whose port is busy stops with that error rather than moving to another, so Launch always opens the right application. Give each project on the machine its own ports.
+
+## On a phone
+
+The Workbench works on a phone. The tree and the details panel slide in over the page: open the tree with the ☰ button at the top left, and it closes again when you pick a file or tap beside it.
 
 ## When something looks wrong
 

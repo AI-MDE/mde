@@ -25,7 +25,7 @@ Applies when the work affects a runnable application. Strategy controls acceptan
 - Build the generated code (`mde:build`), then run the **whole** test suite (`mde:test`), not just the work's new tests. Running everything is what proves the change broke nothing elsewhere.
 - Both logs are real captured output ([testing](../testing/captured-command-output.md)): missing means it did not run, non-zero means it failed.
 
-## Checks
+## Verify
 
 - Is `build.log` present, showing `mde:build` exit 0?
 - Is `test.log` present, showing the whole `mde:test` suite ran and exited 0, not a subset and not a stale run?

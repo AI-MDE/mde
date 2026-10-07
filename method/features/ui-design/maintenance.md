@@ -20,7 +20,7 @@ The "Maintenance" rules of the ui-design Target that no other Feature supplies.
 - A workflow or task canvas exposes only the maintenance its task needs; it never becomes a general editing surface for the lookups it consumes. If the task needs a supporting entity to exist first, the user creates it on that entity's own page and returns.
 - A supporting entity with no page of its own is a **missing page**, not a licence to add its editing to the page that references it.
 
-## Checks
+## Audit
 
 - Does each page capture its structure at the depth its scope needs? With composition: does each canvas have a valid type and real panels, and each panel a resolvable source, type, purpose, placement, and services?
 - Does every in-scope entity have a Maintenance panel, does each page maintain only its subject, and do Reference panels reach the target's own Maintenance page?

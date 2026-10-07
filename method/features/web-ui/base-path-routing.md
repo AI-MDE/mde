@@ -42,7 +42,7 @@ all, so a single-origin allow-list naming only the standalone dev port signals t
 calling cross-origin — which works in dev and breaks under the framed/proxied origin. The
 allow-list is not the defect; it is the symptom of a frontend bypassing the proxy.
 
-## Checks
+## Audit
 
 - Do the web application and API run under a configurable base path, with a same-origin, folder-relative API base, no silent empty fallback, and no hard-coded CORS origin, working the same behind the development proxy and in production?
 

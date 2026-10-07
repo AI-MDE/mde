@@ -12,6 +12,7 @@ function setNavCollapsed(collapsed) {
   document.body.classList.toggle("nav-collapsed", collapsed);
   const btn = document.getElementById("navToggle");
   if (btn) btn.setAttribute("aria-expanded", String(!collapsed));
+  if (isNarrow()) return; // on a phone a panel is a passing overlay: never remember it open
   try {
     localStorage.setItem("mde-workbench:nav-collapsed", collapsed ? "1" : "0");
   } catch (_) { /* storage unavailable; ignore */ }
@@ -21,18 +22,43 @@ function setNavCollapsed(collapsed) {
 // become full-height overlays (see style.css's "Responsive layout" section)
 // — showing one by default there would cover most of the screen, so a first
 // visit at this width should start collapsed regardless of the desktop
-// default. A user's own explicit choice (the localStorage entry below) still
-// wins on later visits, at any width — this only supplies the FIRST-visit
-// default, matching the width the panel actually behaves as an overlay.
+// default. A user's own explicit choice (the localStorage entry below) wins
+// on later visits at desktop width only; at this width a panel always starts
+// closed (see initNarrowLayout).
 const NARROW_LAYOUT_MEDIA = "(max-width: 900px)";
+const isNarrow = () => window.matchMedia(NARROW_LAYOUT_MEDIA).matches;
+
+// On a phone the panels are overlays over the page, so they start closed on every visit (a
+// remembered "open" would cover the page on load), and close again once they have done their job:
+// a file or shortcut picked in the navigation, or a tap on the dimmed page beside a panel.
+// The overlays hang under the header, whose height varies as it wraps; it is measured, not assumed.
+function initNarrowLayout() {
+  const header = document.querySelector("header");
+  if (header && "ResizeObserver" in window) {
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty("--workbench-header-h", `${Math.ceil(header.getBoundingClientRect().height)}px`);
+    }).observe(header);
+  }
+  const closeBoth = () => { setNavCollapsed(true); setRightCollapsed(true); };
+  window.matchMedia(NARROW_LAYOUT_MEDIA).addEventListener("change", (e) => { if (e.matches) closeBoth(); });
+  // The dimmed backdrop is the body's ::before/::after, so a tap on it targets the body itself.
+  document.addEventListener("click", (e) => { if (isNarrow() && e.target === document.body) closeBoth(); });
+  const left = document.querySelector("aside.left");
+  if (left) {
+    left.addEventListener("click", (e) => {
+      if (isNarrow() && e.target.closest("a.file-link, .nav-shortcut, [data-nav-kind]")) setNavCollapsed(true);
+    });
+  }
+}
 
 export function initNavToggle() {
-  let collapsed = window.matchMedia(NARROW_LAYOUT_MEDIA).matches;
+  let collapsed = isNarrow();
   try {
     const stored = localStorage.getItem("mde-workbench:nav-collapsed");
-    if (stored !== null) collapsed = stored === "1";
+    if (stored !== null && !collapsed) collapsed = stored === "1";
   } catch (_) { /* ignore */ }
   setNavCollapsed(collapsed);
+  initNarrowLayout();
 
   const btn = document.getElementById("navToggle");
   if (btn) {
@@ -59,6 +85,7 @@ const PANEL_MAX_PX       = 800;
 
 function setRightCollapsed(collapsed) {
   document.body.classList.toggle("right-collapsed", collapsed);
+  if (isNarrow()) return;
   try {
     localStorage.setItem(RIGHT_COLLAPSE_KEY, collapsed ? "1" : "0");
   } catch (_) { /* ignore */ }
@@ -130,10 +157,10 @@ export function initPanelControls() {
   // Right collapse state. Same narrow-viewport first-visit default as the
   // left panel (see NARROW_LAYOUT_MEDIA above initNavToggle) — a stored
   // user choice still wins over it.
-  let rightCollapsed = window.matchMedia(NARROW_LAYOUT_MEDIA).matches;
+  let rightCollapsed = isNarrow();
   try {
     const stored = localStorage.getItem(RIGHT_COLLAPSE_KEY);
-    if (stored !== null) rightCollapsed = stored === "1";
+    if (stored !== null && !rightCollapsed) rightCollapsed = stored === "1";
   } catch (_) { /* ignore */ }
   setRightCollapsed(rightCollapsed);
 

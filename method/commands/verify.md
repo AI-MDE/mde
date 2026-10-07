@@ -2,11 +2,13 @@
 
 `/verify [scope]`
 
-Checks the output in scope (the current stage's, without a scope) against the Checks of its Targets, and keeps the result as Evidence.
+Checks the output in scope (the current stage's, without a scope) against its Targets, and keeps the result as Evidence. It does two things, and keeps them apart:
 
-1. Run `mde verify` for the checks a tool can run (build, tests, diagrams, schema, use cases, UI); it writes the [Evidence Package](../metamodel/evidence/evidence-package.md) (`evidence/README.md`).
-2. Assess the other Checks of the Targets in scope (`targets/verification/<target>.md`) and record each result.
+1. **Verify.** Run `mde verify`. It proves by script and test run the Checks in each Feature's *Verify* (compiled into `targets/verification/<target>.md`): build, tests, coverage, diagrams, schema, terms, use cases, UI. It writes the [Evidence Package](../metamodel/evidence/evidence-package.md) (`evidence/README.md`).
+2. **Audit.** Ask a second agent, a fresh session that did not build the output, to judge what no script can: each Feature's *Audit* for the Targets in scope (compiled into `targets/audit/<target>.md`), limited to the scope. It judges by reading the Specs and driving the running application, and reports each concern with a verdict and a witness. Keep its report in `evidence/audit/<target>.md` and link it from the Evidence Package. The agent doing the work never audits its own output.
 3. On a failure, fix it once and verify again. If it still fails, stop: record it as a [Finding](../metamodel/work/finding.md) and leave the decision to the user. Never weaken a Check, a test, or a Target to get a pass.
-4. Report in Status: passed, failed, or blocked, with what was checked, what was not, and the recommended next step. Never present an unrun check as passed.
+4. Report in Status: passed, failed, or blocked, for the verification and the audit separately, with what was checked, what was not, and the recommended next step. Never present an unrun check or an unaudited concern as passed.
 
-When verification runs on its own (after every stage, or only when asked) is the Strategy's: see [Controlled](../strategy/controlled.md) and [Guided](../strategy/guided.md).
+When verification runs on its own (after every stage, or only when asked), and whether it includes the audit, is the Strategy's: see [Controlled](../strategy/controlled.md) and [Guided](../strategy/guided.md).
+
+Review is the user's: their decisions on the output, through [`/review`](review.md). Verify and audit inform it; they never replace it.

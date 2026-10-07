@@ -23,6 +23,6 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 - Source follows the declared stack and project conventions, with one consistent error and logging pattern. Placeholder code is allowed only when clearly marked and confirmed or deferred, never silently.
 
-## Checks
+## Audit
 
 - Does source follow the declared stack and conventions, with one error and logging pattern, and no silent placeholder code?

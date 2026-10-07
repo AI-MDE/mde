@@ -32,6 +32,6 @@ External standards are background references, not a declaration of compliance.
 
 - Record each significant choice in `specs/design/design-decisions.md`: what was chosen, why, and the alternatives considered. A pattern in the code traces back to a decision there.
 
-## Checks
+## Audit
 
 - Are significant decisions recorded with their rationale and alternatives?

@@ -22,6 +22,6 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 Use the unit runner for isolated internal behavior; executable behavioral scenarios for use cases, business rules, and acceptance; integration tests for real boundaries; UI tests for interactions that need a browser. Reuse scenario data across layers, and do not prove the same thing twice without purpose.
 
-## Checks
+## Audit
 
 - Does each kind of behavior use the technique suited to it, without proving the same thing twice?

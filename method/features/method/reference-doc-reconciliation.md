@@ -22,6 +22,6 @@ Applies to maintenance of the Method itself. This is engineering guidance, not a
 
 - Documentation explaining a changed definition is updated in the same change. It never adds a control the Strategy does not have, or describes a capability as implemented when it is not.
 
-## Checks
+## Audit
 
 - Was the documentation explaining each changed definition updated with it?

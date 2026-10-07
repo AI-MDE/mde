@@ -33,7 +33,7 @@ External standards are background references, not a declaration of compliance.
 
 Every in-scope external system has a non-placeholder specification recording ownership, mapping, authentication and secrets, timeout, retry, and idempotency, compatibility, failure recovery, observability, and the test environment.
 
-## Checks
+## Audit
 
 - Does every in-scope external system have a complete, non-placeholder specification?
 

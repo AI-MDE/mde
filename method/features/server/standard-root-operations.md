@@ -22,7 +22,7 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 - Map every applicable operation (install, start, stop, build, test, health, and where relevant migrate, seed, schema inspection) to its exact command in the technology Specs, reachable from the project entry point. Commands report failure truthfully. Destructive resets are distinct from ordinary startup and scoped safely.
 
-## Checks
+## Audit
 
 - Is every applicable operation mapped to its command, reporting failure truthfully, with destructive resets kept apart?
 

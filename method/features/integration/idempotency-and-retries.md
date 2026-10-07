@@ -23,6 +23,6 @@ Applies to an actual external integration in scope. Resolve the selected contrac
 
 - Retries and replays are safe, through idempotency or explicit duplicate detection and reconciliation. Timeout, duplicate handling, consistency, and recovery are defined.
 
-## Checks
+## Audit
 
 - Are retries and replays safe, with duplicate handling, consistency, and recovery defined?

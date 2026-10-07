@@ -22,6 +22,6 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 - Pages read records through the selected data source and render the actual dataset with meaningful labels and relationships; a substitute data source is used only by explicit choice, with its limits visible, and never proves the real backend works.
 
-## Checks
+## Audit
 
 - Do pages render the actual dataset through the selected data source, with any substitute explicit and its limits visible?

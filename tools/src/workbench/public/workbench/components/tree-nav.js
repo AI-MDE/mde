@@ -510,7 +510,7 @@ function initTreeFilter() {
 }
 
 function renderTreeNode(node, parentId) {
-  const wrap = el("div", { "data-review-folder-row": "1" });
+  const wrap = el("div", { "data-review-folder-row": "1", "data-folder-path": node.path || "" });
   if (node.leaf_file && (node.files || []).length === 1 && !(node.folders || []).length) {
     return renderFileLink(node.files[0]);
   }

@@ -61,6 +61,6 @@ the install or deployment steps for the in-scope deployment target is incomplete
 
 - User guide screenshots are taken from the running application, preferably captured by the UI test that proves the use case, so they are refreshed whenever it runs.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/documentation.md` — the checks for this target compile there, not here.
+No Feature gives this target a Check `mde verify` proves; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

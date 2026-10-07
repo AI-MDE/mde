@@ -25,6 +25,6 @@ Applies to a preview or prototype requested for the scope. Use the selected real
 
 - **Role and user switcher**: a header control (inside the user-profile menu) to act as a role and, for roles scoped to their own or their team's data, as a specific seeded person; generated from the roles in the requirements and a role-to-navigation map. Navigation filtering by role is a soft view filter: every route stays reachable. Omitted when the project has no roles.
 
-## Checks
+## Audit
 
 - Is the role switcher present when the project has roles, only behind the development flag, with every route still reachable?

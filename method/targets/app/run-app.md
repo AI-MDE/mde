@@ -35,6 +35,6 @@ It governs: The build and regression run, and their logs.
 - Build the generated code (`mde:build`), then run the **whole** test suite (`mde:test`), not just the work's new tests. Running everything is what proves the change broke nothing elsewhere.
 - Both logs are real captured output ([testing](../../features/testing/captured-command-output.md)): missing means it did not run, non-zero means it failed.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/run-app.md` — the checks for this target compile there, not here.
+The Checks `mde verify` proves for this target compile to `targets/verification/run-app.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

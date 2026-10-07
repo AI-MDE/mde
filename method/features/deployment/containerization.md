@@ -23,6 +23,6 @@ Applies when this deployment mechanism or operational concern is selected for th
 
 A committed, reproducible recipe (for example a `Dockerfile` with `.dockerignore`) builds the image through the standard install and build, runs it with the standard start, exposes the documented ports, and takes configuration and secrets from the environment. Base images are pinned and dependencies declared. When the application needs a database, a multi-service local bring-up (for example `docker-compose.yml`) matches the documented install, migrate, seed, and start path.
 
-## Checks
+## Audit
 
 - When containers are selected: is the recipe committed and reproducible, built through the standard operations, with pinned bases and configuration from the environment?

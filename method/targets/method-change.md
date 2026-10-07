@@ -58,6 +58,6 @@ Every change to the Method increments `method/VERSION.md` and adds a `method/CHA
 
 - References resolve to their owning documents, using the Meta-model's names and paths, keeping relationship labels and distinct roles visible; missing or ambiguous references are reported, and referencing a concept does not imply it is implemented.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/method-change.md` — the checks for this target compile there, not here.
+The Checks `mde verify` proves for this target compile to `targets/verification/method-change.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

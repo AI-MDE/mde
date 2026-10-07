@@ -22,7 +22,7 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 - Object metadata (identity, audit, provenance) is shown where the users' tasks need it, accurately and access-controlled; technical identifiers stay stable for navigation and tests but distinct from business labels; secrets and internal paths are never exposed.
 
-## Checks
+## Audit
 
 - Is object metadata shown where tasks need it, accurate and access-controlled, with no secrets or internal paths exposed?
 

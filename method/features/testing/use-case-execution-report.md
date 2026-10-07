@@ -30,7 +30,7 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 - Every scenario names the spec ids it proves (use case, business rule, operation, page), so test coverage can be derived from the reports.
 - A suite that drives the running application keeps the application's own log for the run, so the report shows the server-side path executed, not only the test runner's view.
 
-## Checks
+## Verify
 
 - Do reports come from the current run, with failures and not-executed scenarios visible?
 - Does every test report show not-run and skipped scenarios as such, and does every scenario name the spec ids it proves?

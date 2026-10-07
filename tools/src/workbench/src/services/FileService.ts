@@ -20,8 +20,14 @@ import { ConceptScanner } from "./ConceptScanner.ts";
 import { renderReviewDocument } from "./review-document.ts";
 import { isLinkedSvg, sanitizeSvg, svgPrefix } from "./svg-inline.ts";
 import { workflowSvg } from "./workflow-diagram.ts";
-import { renderCatalog, renderCapabilityDesign, renderTestVocabulary } from "./design-document.ts";
+import { renderCatalog, renderCapabilityDesign, renderTestVocabulary, type TermState } from "./design-document.ts";
 import { renderJsonView } from "./json-view.ts";
+import { renderFeature, resultsFromCucumber } from "./feature-view.ts";
+import { renderEvidenceDashboard, renderEvidenceBar, isEvidencePackage, type EvidencePackage } from "./evidence-view.ts";
+import { latestReport } from "../../../cli/scenarios.mjs";
+import { analyzeTerms } from "../../../cli/terms-check.mjs";
+import { vocabularyMatcher } from "../../../cli/ui-check.mjs";
+import { useCaseFiles } from "../../../cli/authorization.mjs";
 import { isPageFile, pageViewUrl } from "../routes/page-view.ts";
 
 export interface FileServiceContext {
@@ -518,6 +524,11 @@ export class FileService {
   // each term.
   private designDocument(parsed: any, raw: string, resolved: string, requested: string): string {
     const readJson = (file: string) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; } };
+    // Each term's state from the Terms check: described, implemented, verified by its scenarios' last run.
+    const project = this.context.appConfigDir;
+    let states: Map<string, TermState> | null = null;
+    try { states = new Map(analyzeTerms({ project, manifest: readJson(path.join(project, "mde.json")) || {} }).terms.map((t: TermState & { id: string }) => [t.id, t])); } catch { states = null; }
+    const link = (projectPath: string) => path.relative(path.dirname(resolved), path.join(project, projectPath)).split(path.sep).join("/");
     if (parsed.type === "design-catalog") {
       const usage = new Map<string, string[]>();
       const capabilities = path.join(path.dirname(resolved), "capabilities");
@@ -529,13 +540,40 @@ export class FileService {
           for (const [op, applied] of Object.entries((e?.operations || {}) as Record<string, any>)) for (const id of Object.keys(applied || {})) add(id, `${name}.${op}`);
         }
       }
-      return renderCatalog(parsed, raw, usage);
+      return renderCatalog(parsed, raw, usage, states, link);
     }
     let dir = path.dirname(resolved), catalogFile: string | null = null;
     for (let i = 0; i < 4 && !catalogFile; i++, dir = path.dirname(dir)) if (fs.existsSync(path.join(dir, "catalog.json"))) catalogFile = path.join(dir, "catalog.json");
     const catalog = catalogFile ? readJson(catalogFile) : null;
     const href = catalogFile ? path.relative(path.dirname(resolved), catalogFile).split(path.sep).join("/") : null;
-    return renderCapabilityDesign(parsed, raw, catalog, href);
+    return renderCapabilityDesign(parsed, raw, catalog, href, states);
+  }
+
+  /**
+   * A Gherkin feature file (feature-view.ts), checked against the application's Test Vocabulary,
+   * with the newest Cucumber JSON report under the Evidence area that covers it, and its use-case
+   * tags linked to the use cases. Areas follow mde.json, as the `mde verify` checks read them.
+   */
+  private featureDocument(raw: string, resolved: string): string {
+    const dir = this.context.appConfigDir;
+    const readJson = (file: string) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; } };
+    const manifest = readJson(path.join(dir, "mde.json")) || {};
+    const specs = path.resolve(dir, manifest.specs || "specs");
+    const vocabulary = readJson(path.join(specs, "design", "test-vocabulary.json"));
+    const last = latestReport(dir, manifest);
+    const results = last ? resultsFromCucumber(last.report, resolved, last.at) : null;
+    const useCases = new Map(useCaseFiles(specs).map((f: string) => [path.basename(f, ".md"), f]));
+    const catalogFile = path.join(specs, "design", "catalog.json");
+    const catalog = readJson(catalogFile);
+    const from = (file: string) => path.relative(path.dirname(resolved), file).split(path.sep).join("/");
+    // A use case's tag links to the use case; a term's to its entry in the design catalog.
+    const tagLink = (tag: string) => {
+      if (tag.startsWith("term:")) return catalog?.terms?.[tag.slice(5)] ? `${from(catalogFile)}#term-${tag.slice(5).replace(/[^a-z0-9]+/gi, "-")}` : null;
+      const file = useCases.get(tag);
+      return file ? from(file) : null;
+    };
+    const tagTitle = (tag: string) => (tag.startsWith("term:") ? catalog?.terms?.[tag.slice(5)]?.description || catalog?.terms?.[tag.slice(5)]?.means || null : null);
+    return renderFeature(raw, { phraseOf: vocabulary ? vocabularyMatcher(vocabulary) : null, results, tagLink, tagTitle });
   }
 
   /** A project SVG with links, sanitized for inlining; null for any other image. */
@@ -713,6 +751,9 @@ export class FileService {
         bodyHtml = parsed !== null ? renderJsonView(parsed, raw) : `<pre>${escHtml(raw)}</pre>`;
         mode = "json";
       }
+    } else if (ext === ".feature") {
+      bodyHtml = this.featureDocument(raw, resolved);
+      mode = "feature";
     } else if (ext === ".jsonl") {
       // One JSON object per line — each line can have different fields, so the column set is
       // the union across every line, in first-seen order, rather than a fixed uniform schema.
@@ -739,8 +780,56 @@ export class FileService {
       bodyHtml = `<pre>${escHtml(raw)}</pre>`;
       mode = "text";
     }
+    // The Evidence area (evidence-view.ts): its package opens as a dashboard, and each report it
+    // links carries the Evidence bar.
+    const evidence = this.evidencePackage();
+    if (evidence) {
+      const projectPath = path.relative(appConfigDir, resolved).split(path.sep).join("/");
+      const link = (p: string) => path.relative(path.dirname(resolved), path.join(appConfigDir, p)).split(path.sep).join("/");
+      if (ext === ".md" && splitFrontmatter(raw).frontmatter?.type === "evidence-package") {
+        bodyHtml = renderEvidenceDashboard(evidence.pkg, this.evidenceStaleness(evidence.pkg), link, bodyHtml);
+        mode = "evidence";
+      } else {
+        const bar = renderEvidenceBar(evidence.pkg, projectPath, link, link(evidence.readme));
+        if (bar) bodyHtml = bar + bodyHtml;
+      }
+    }
     const specHeader = this.specHeaderFor(artifactType, artifactName);
     return { path: requested, mode, title, html: bodyHtml, raw, version: contentVersion(raw), hasSpecHeader: Boolean(specHeader), specHeaderHtml: specHeader, references: [], artifactType, artifactName };
+  }
+
+  /** The Evidence Package's data (evidence/package.json, written by `mde verify`), or null. */
+  private evidencePackage(): { pkg: EvidencePackage; readme: string } | null {
+    const dir = this.context.appConfigDir;
+    let manifest: any = {};
+    try { manifest = JSON.parse(fs.readFileSync(path.join(dir, "mde.json"), "utf8")); } catch { /* no manifest: the default area */ }
+    const area = typeof manifest.evidence === "string" && manifest.evidence.trim() ? manifest.evidence : "evidence";
+    try {
+      const pkg = JSON.parse(fs.readFileSync(path.join(dir, area, "package.json"), "utf8"));
+      return isEvidencePackage(pkg) ? { pkg, readme: path.posix.join(area.replace(/\\/g, "/").replace(/^\.\//, ""), "README.md") } : null;
+    } catch { return null; }
+  }
+
+  /**
+   * Why the evidence may no longer describe the code: another commit than the one it ran on, or
+   * files changed since it was produced (outside the Evidence and Work areas). Null when it still
+   * holds, or when Git cannot say.
+   */
+  private evidenceStaleness(pkg: EvidencePackage): { reason: string } | null {
+    const dir = this.context.appConfigDir;
+    try {
+      const head = execFileSync("git", ["-C", dir, "rev-parse", "--short", "HEAD"], { encoding: "utf8", timeout: 5000 }).trim();
+      if (pkg.commit && head && !head.startsWith(pkg.commit) && !pkg.commit.startsWith(head)) {
+        return { reason: `It was produced for commit ${pkg.commit}; the project is now at ${head}.` };
+      }
+      const produced = new Date(pkg.producedAt).getTime();
+      const status = execFileSync("git", ["-C", dir, "status", "--porcelain", "--untracked-files=all"], { encoding: "utf8", timeout: 10000 });
+      const changed = status.split("\n").map((l) => l.slice(3).replace(/^.* -> /, "").replace(/^"|"$/g, "").trim()).filter(Boolean)
+        .filter((p) => !/^(evidence|work)\//.test(p))
+        .filter((p) => { try { return fs.statSync(path.join(dir, p)).mtimeMs > produced; } catch { return true; } });
+      if (changed.length) return { reason: `${changed.length} file${changed.length === 1 ? " has" : "s have"} changed since it was produced (${changed.slice(0, 3).join(", ")}${changed.length > 3 ? ", …" : ""}).` };
+    } catch { return null; }
+    return null;
   }
 
   // Saves the raw text getFile() returned, back to whatever file it actually came from — a real

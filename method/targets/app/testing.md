@@ -35,13 +35,23 @@ It governs: The test suites, their scenarios and adapters, and their captured ou
 
 ### Captured command output  `[feature: captured-command-output]`
 
-- Every executable check (install, build, typecheck, tests, coverage, migrate, seed) saves its real output under `evidence/tests/logs/` (`install.log`, `build.log`, `typecheck.log`, `test.log` with a machine-readable report, `migrate.log`, `seed.log`), referenced from the Evidence Package. A check claimed passed with no captured output does not count.
+- Every executable check (install, build, typecheck, tests, coverage, migrate, seed) saves its real output under `evidence/tests/logs/` (`install.log`, `build.log`, `typecheck.log`, `test.log` with a machine-readable report, `migrate.log`, `seed.log`), referenced from the Evidence Package. A check claimed passed with no captured output does not count. Each run replaces its logs: no earlier run's or abandoned attempt's logs are kept beside the current ones (Git keeps the history).
 - Logs are UTF-8 without a byte-order mark. A plain PowerShell redirect or `Out-File` writes UTF-16 with a BOM, which reads as binary; use `Out-File -Encoding utf8`, a shell that writes UTF-8, or let the runner write the file. A UTF-16 log is a defect even when its content is right.
 - Every suite that drives the running application (API, UI, business rules) also captures the application's own log: it sets `LOG_PATH` to a suite-specific file next to its report (for example `evidence/tests/ui/run.log`). The runner's output proves the assertions passed; only the application's log proves the server-side path ran. Each mutating or search scenario's captured log must show the request it claims (and, for a write, its transaction); a silent log for a claimed operation is a defect.
 
 ### Measured code coverage  `[feature: coverage-threshold]`
 
 - Whether code coverage is required, and its threshold and scope, are decided explicitly by the project. Instrument the relevant suites and layers, including integration and UI runs where the stack allows, combine measurements correctly, and name what could not be measured. Values come from real instrumentation, never made-up summaries; behavioral coverage is a separate obligation from the line percentage.
+
+### End-to-end tests with screenshots  `[feature: end-to-end-tests]`
+
+- **The real application, end to end.** Run against the application started the way `mde:start` starts it: its frontend, its backend, and its own end-to-end database, migrated and emptied before each scenario. Every page calls the application's API for every entity it shows or changes. A page that still reads from a prototype runtime or a substitute data source fails its scenario; it is a gap to report, never a reason to point the test at the substitute.
+- **The same language.** End-to-end scenarios are Gherkin in the application's [Test Vocabulary](../../metamodel/design/test-vocabulary.md), tagged `@e2e` and with the use case they walk through. Records are created through the vocabulary's `records.exist` phrase and named by label. Use the standard UI phrases (`metamodel/test-vocabulary.json`: signed in, opens a page or a record, starts a use case, fills in, presses, performs an operation on a page, the page shows, lists, says, cannot, and still shows after a reload; and for a section of the page, found by its accessible name: shown or not shown, shows or does not show a text, shows these field values, lists these records, is empty, a control in it shown, hidden, enabled or disabled, pressing or filling in within it; and in a section showing many records, the row for a record found by its data (its display label, or a column's value, never its position): the rows it shows, a row's values, no row for a record, how many rows, and pressing or performing an operation in that row), each marked `surface: "ui"` and implemented once with the browser tool for every page, never per page; extend them when a scenario needs more; a phrase that performs an entity operation through the page names it (`operation`), so [Coverage](../../metamodel/evidence/coverage.md) counts the page operations each scenario performs.
+- **A use case is walked, not clicked at.** Each use case with a screen has at least one scenario that performs its main flow as its actor, through the controls a person uses (stable selectors from accessible names), and asserts the outcome the user sees and that persists: after a reload, or in another list. Each [required operation a page renders](../../features/testing/required-operation-ui-coverage.md) is performed by some scenario.
+- **Signed in as the actor.** The scenario signs in, or selects the role through the development login, as the use case's actor; a refused operation is shown refused to a role that may not do it.
+- **Screenshots of every step that changes the screen.** After each When step, and at the end of the scenario, pass or fail, and at the point of failure, capture the full page under `evidence/tests/screenshots/e2e/<feature>/<scenario>/NN-<step>.png`, numbered in order. A missing capture is reported. Never substitute a stale or generated image. Data is fictional.
+- **Instrumented.** Run the frontend instrumented, and the backend too where it runs under the test's control, leaving the coverage summary in `evidence/coverage/raw/frontend/` with its `run.json`, so the pages' code exercised is measured by what these scenarios executed ([coverage-threshold](../../features/testing/coverage-threshold.md)).
+- **One command.** Declare `mde:e2e` (and run it from `mde:test`) so `mde verify` runs it. It starts and stops what it needs, and never stops a process it did not start.
 
 ### Behavior scenario traceability  `[feature: gherkin-traceability]`
 
@@ -52,9 +62,9 @@ It governs: The test suites, their scenarios and adapters, and their captured ou
 ### Readable test data  `[feature: readable-test-data]`
 
 - Write scenarios and their data as Gherkin with tables. Records are created and checked through tables (`Given these Customers exist:`, a column per attribute), and named by their display labels ("Apex Cranes", "LT-1001"), never by ids; a reference to another record is its label.
-- Write steps only in the application's [Test Vocabulary](../../metamodel/design/test-vocabulary.md): generic phrases, each implemented once and driven by the entity model, so one implementation serves every entity. Add a phrase only when no existing one can say what a scenario needs, with its meaning and its implementation; never write a step definition for one entity.
+- Write steps only in the application's [Test Vocabulary](../../metamodel/design/test-vocabulary.md): generic phrases, each implemented once and driven by the entity model, so one implementation serves every entity. Start from the Method's standard phrases (`metamodel/test-vocabulary.json`, API and UI) and extend the vocabulary as the scenarios need: a new phrase is generic, states its meaning, and has one implementation; never a synonym of an existing phrase, and never a step definition for one entity or one page.
 - Share data instead of copying it: records several features need are a shared background, not a table repeated in each file.
-- Tag each scenario with what it proves: the use case (`@log-service-request`), each entity operation it performs (`@service-request.submit`), and, for a guard's rejection, the rule as the design names it (`@rule:each-technician-holds-every-required-skill`).
+- Tag each scenario with what it proves: the use case (`@log-service-request`), each entity operation it performs (`@service-request.submit`), for a guard's rejection, the rule as the design names it (`@rule:each-technician-holds-every-required-skill`), and each design term it verifies (`@term:concurrency.version`).
 - Prove each guard both ways: a scenario where it holds, and one where it is refused with the standard rule-violation error.
 
 ### Required-operation UI coverage (§7)  `[feature: required-operation-ui-coverage]`
@@ -65,7 +75,7 @@ It governs: The test suites, their scenarios and adapters, and their captured ou
 
 ### Verification check classification  `[feature: static-vs-executable-classification]`
 
-Classify each check by the evidence it needs: inspecting an artifact, running something, needing an environment, or semantic review. Repair routine setup within scope. A check that cannot run is recorded as blocked or unexecuted, with its cause and the next action; inspecting the code is no substitute for running it. Unexecuted checks are always distinguished from passed ones; the Strategy decides whether they block.
+Classify each check by the evidence it needs: inspecting an artifact, running something, needing an environment, or the judgment of a second agent (an audit). Repair routine setup within scope. A check that cannot run is recorded as blocked or unexecuted, with its cause and the next action; inspecting the code is no substitute for running it. Unexecuted checks are always distinguished from passed ones; the Strategy decides whether they block.
 
 ### Test request correlation  `[feature: test-correlation-id]`
 
@@ -86,6 +96,7 @@ Use the unit runner for isolated internal behavior; executable behavioral scenar
 - Record the command for each test category and for the complete suite, with any setup such as a database, in the technology Specs, so a person or an AI can run them without asking. Declare `mde:test` so `mde verify` runs them.
 - Run focused tests while building where useful; at the dedicated verification activity run tests for the selected scope, and before a guided release run the complete required suite. A commit may remain unverified.
 - A failing, skipped, or missing required test is a [Finding](../../metamodel/work/finding.md): fix it or record it. Never delete, skip, or weaken a test to get a pass.
+- After each `mde verify`, read the Evidence Package's counts: every item below its Want (pages built or tested, page operations, code exercised, diagrams, decisions audited, guides) is work. Close the gap the item's report lists, or defer it in `work/current/scope.json` with the slice and a reason; never lower a Want.
 
 ### UI execution screenshots  `[feature: ui-screenshots]`
 
@@ -100,6 +111,6 @@ Use the unit runner for isolated internal behavior; executable behavioral scenar
 
 - Steps drive the real operations or UI with scenario-visible data and assert effects. Missing step adapters are reported as unexecuted tests, never as passing scenario files; the test entry point actually runs every required suite. A scenario that exists but never ran does not count.
 
-## Validation checks
+## Verify and Audit
 
-See `targets/verification/testing.md` — the checks for this target compile there, not here.
+The Checks `mde verify` proves for this target compile to `targets/verification/testing.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

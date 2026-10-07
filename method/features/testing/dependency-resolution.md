@@ -19,7 +19,7 @@ package not in the scoped output/evidence inventory is a failure, even if the fi
 
 Applies to required verification for the scope. Strategy sets rigor and gate policy; Design resolves the test realization and tooling.
 
-## Checks
+## Verify
 
 - Does every import/require in generated source resolve to a declared manifest dependency?
   · evidence: dependency-resolution check output

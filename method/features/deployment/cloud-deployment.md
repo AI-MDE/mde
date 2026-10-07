@@ -23,6 +23,6 @@ Applies when this deployment mechanism or operational concern is selected for th
 
 The path from the built artifact to a running cloud environment is committed and documented: the deploy pipeline (CI/CD or committed scripts), provisioning as infrastructure-as-code where practical, configuration and secrets from the cloud's secret store, and a documented rollback. Development, staging, and production are parameterized from one definition.
 
-## Checks
+## Audit
 
 - When a cloud is selected: is the deploy path committed and documented, with secrets from the cloud's store, a documented rollback, and environments parameterized from one definition?

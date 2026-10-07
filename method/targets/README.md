@@ -9,8 +9,10 @@ Targets and the Meta-model split one job: the [Meta-model](../metamodel/README.m
 A Target is compiled from the [Features](../features/README.md) by [`scripts/compile-targets.mjs`](../scripts/compile-targets.mjs). Only its skeleton is authored: the frontmatter (`id`, `title`, `applies_when`, and optionally `requires` and `inputs`), its **Purpose**, and its **Outputs**. Everything else comes from the Features whose `impacts` name the Target:
 
 - **Composed behavior**, in the Target: each Feature's *Impact on <target>* section, under the Feature's title and tagged `[feature: <id>]`.
-- **Validation checks**, in `verification/<target>.md`: each Feature's Checks.
-- **Audit**, in `audit/<target>.md`: each Feature's *Audit*, under the first Target it impacts, for a fresh session judging the running application.
+- **Verify**, in `verification/<target>.md`: each Feature's *Verify*, the Checks `mde verify` proves by script or test run.
+- **Audit**, in `audit/<target>.md`: each Feature's *Audit*, under the first Target it impacts, for a second agent, a fresh session that did not build the work, judging what no script can, from the Specs and the running application.
+
+[`/verify`](../commands/verify.md) runs both. Review stays the user's: their decisions, through [`/review`](../commands/review.md).
 - [`catalogue.json`](catalogue.json): every Target's id, *applies when*, requires, inputs, outputs, and path, to decide relevance without opening the Targets.
 
 A Feature's *Rationale* and *Detail* compile nowhere. A rule a Target needs that no existing Feature covers gets a Feature of its own (for example the business-requirements concept rules in `features/business-requirements/`).
@@ -33,14 +35,14 @@ applies_when:
 ## Purpose              what the Target is for and what it governs           (authored)
 ## Outputs              what must exist, and where                           (authored)
 ## Composed behavior    each contributing Feature's Impact on section        (compiled)
-## Validation checks    a pointer to verification/<target>.md                (compiled)
+## Verify and Audit     a pointer to verification/<target>.md and audit/     (compiled)
 ```
 
 A Target is technology-neutral. Stack-specific detail (a framework's conventions, a UI library's profile) belongs to the [stacks](../stacks/README.md), which a Target may point to as "the selected stack's".
 
 ## How the Strategy uses Targets
 
-The stack lists candidate Targets. The active Strategy decides whether to select any, which apply to the Goal, and the verification level. Guided work records the selected Targets in `specs/architecture/` and consults those whose *Applies when* matches the work. A work step may remain unverified; a dedicated verification activity checks the selected Targets, an audit uses their audit views, and they record Findings and Evidence as the Strategy requires. [Prototyping](../strategy/prototype.md) selects none by default and does not require an Evidence Package. A Target's outputs and checks do not create a gate on their own.
+The stack lists candidate Targets. The active Strategy decides whether to select any, which apply to the Goal, and the verification level. Guided work records the selected Targets in `specs/architecture/` and consults those whose *Applies when* matches the work. A work step may remain unverified; a dedicated verification activity runs `mde verify` on the selected Targets and has a second agent audit them through their audit views, and they record Findings and Evidence as the Strategy requires. [Prototyping](../strategy/prototype.md) always applies the Prototype Target on the MDE runtime, or its runnable baseline on a full stack; it selects no further Targets by default and does not require an Evidence Package. A Target's outputs and checks do not create a gate on their own.
 
 ## Catalog
 

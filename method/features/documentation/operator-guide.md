@@ -31,7 +31,7 @@ port conflicts, proxy/base-path). It traces to the deployment target and the app
 config (`.env`/config source, start scripts), not invented values. An operator guide missing
 the install or deployment steps for the in-scope deployment target is incomplete; flag it.
 
-## Checks
+## Audit
 
 - When a deployment is in scope, does the operations guide cover configuration, install, deployment for the selected target, start, stop, health, and troubleshooting, using the real configuration and scripts? Missing install or deployment steps fail.
 
