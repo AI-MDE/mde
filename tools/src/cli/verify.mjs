@@ -350,23 +350,37 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
   const board = evidenceBoard(outline, { groups });
   const failedItems = board.failed;
   const shortItems = board.short;
-  verdict = !ok || failedItems.length ? 'Failed' : blockingOpen.length || partialChecks.length || shortItems.length ? 'Partial' : 'Passed';
+  // Each Check of a Target due is a claim of its own: one failed fails the run; one not run (no row
+  // measures it and no @check scenario proves it) keeps it from passing; waived and not applicable don't count.
+  const { claimsFailed, claimsNotRun } = board;
+  verdict = !ok || failedItems.length || claimsFailed.length ? 'Failed' : blockingOpen.length || partialChecks.length || shortItems.length || claimsNotRun.length ? 'Partial' : 'Passed';
   const base = partialChecks.length ? `All checks ran; ${partialChecks.length === 1 ? 'one is' : `${partialChecks.length} are`} incomplete (${partialChecks.map((c) => c.check).join(', ')})` : 'All checks pass';
   const names = (list) => list.map((i) => i.title).join(', ');
   const summary = (!ok ? 'A check failed or is missing.'
     : blockingOpen.length ? `${base}; ${blockingOpen.length} blocking finding${blockingOpen.length === 1 ? ' is' : 's are'} open.`
     : partialChecks.length ? `${base}.` : 'All checks pass and no blocking finding is open.')
     + (failedItems.length ? ` Failed: ${names(failedItems)}.` : '')
-    + (shortItems.length ? ` Short of what is wanted: ${names(shortItems)}.` : '');
+    + (shortItems.length ? ` Short of what is wanted: ${names(shortItems)}.` : '')
+    + (claimsFailed.length ? ` Checks failed: ${claimsFailed.map((c) => c.id).join(', ')}.` : '')
+    + (claimsNotRun.length ? ` ${claimsNotRun.length} Check${claimsNotRun.length === 1 ? '' : 's'} not run.` : '');
   const pkg = {
     type: 'evidence-package', producedBy: 'mde verify', producedAt: at, commit, dirty, verdict, summary, groups,
     // The outline this run was measured against; the Workbench builds its own, live, and places these results in it.
     outline: { goal: outline.goal, strategy: { id: outline.strategy.id, verification: outline.strategy.verification }, stage: outline.stage, fallback: outline.fallback, targets: outline.targets.map(({ id, title, stage, state, why }) => ({ id, title, stage, state, why })) },
+    // Each Check of each Target kept, as a claim: its state, why (not applicable, waived), and its witness.
+    claims: board.targets.flatMap((t) => t.claims),
     findings: { file: rel(findingsFile), exists: findings.exists, open: findings.open, closed: findings.closed.length },
   };
   const icon ={ passed: '✅ Passed', failed: '❌ Failed', partial: '⚠️ Partial', missing: '➖ Missing', skipped: '⏭️ Skipped', present: '📄 Present' };
   const link = (p, text) => (p ? `[${text}](${posixRelative(evidenceDir, path.join(project, p))})` : '');
   const findingsLink = posixRelative(evidenceDir, findingsFile);
+  const boxStatus = (s) => ({ pending: '⏳ Pending', later: '🕒 Later', waived: '🤝 Waived' })[s] || icon[s] || s;
+  const claimStatus = (s) => ({ 'not-run': '⏳ Not run', 'not-applicable': '◻️ Not applicable', waived: '🤝 Waived', later: '🕒 Later' })[s] || icon[s] || s;
+  const claimTally = (claims) => [['passed', 'passed'], ['failed', 'failed'], ['not-run', 'not run'], ['waived', 'waived'], ['not-applicable', 'not applicable'], ['later', 'later']]
+    .map(([s, label]) => [claims.filter((c) => c.state === s || (s === 'not-run' && ['partial', 'missing'].includes(c.state))).length, label]).filter(([n]) => n).map(([n, label]) => `${n} ${label}`).join(' · ');
+  const claimWitness = (c) => c.witness?.boxes ? c.witness.boxes.map((b) => link(b.report, b.title) || b.title).join(', ')
+    : c.witness?.scenarios ? c.witness.scenarios.map((s) => `${link(s.file, `${path.basename(s.file)}:${s.line}`)}`).join(', ')
+    : c.why ? c.why.replace(/\|/g, '\\|') : '—';
   const readme = [
     '---', 'type: evidence-package', `commit: ${commit ?? 'none'}`, `produced-by: mde verify ${toolsVersion}`, `produced-at: ${at}`, '---', '',
     '# Evidence',
@@ -378,15 +392,22 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     `For: ${outline.goal.scope === 'whole' ? 'the whole application' : `the capabilities ${outline.goal.scope.capabilities.join(', ')}`}, ${outline.strategy.id ? `under the ${outline.strategy.title} Strategy` : 'with no Strategy selected'}${outline.stage ? `, at the ${outline.stage} stage` : ''}${outline.strategy.verification === 'optional' ? ' (verification optional: information, not a gate)' : ''}.${outline.fallback ? ' No architecture Targets are recorded, so every Target is shown.' : ''}`,
     '',
     // One section per Target the Goal's Strategy keeps, in the order the architecture lists them.
-    ...board.targets.filter((t) => t.boxes.length).flatMap((t) => [
+    ...board.targets.filter((t) => t.boxes.length || t.claims.length).flatMap((t) => [
       `## ${t.title}${t.state === 'later' ? ` (later: the ${t.stage} stage)` : ''}`, '',
-      '| Evidence | Status | Result | What it proves |', '|---|---|---|---|',
-      ...t.boxes.map((b) => {
-        const i = groups.flatMap((g) => g.items).find((x) => x.id === b.id);
-        const status = b.state === 'pending' ? '⏳ Pending' : b.state === 'later' ? '🕒 Later' : icon[b.state] || b.state;
-        return `| ${(i && link(i.report, i.title)) || b.title}${i?.log ? ` · ${link(i.log, 'log')}` : ''} | ${status} | ${i ? (i.count || i.detail) : '—'} | ${b.proves} |`;
-      }),
-      '',
+      ...(t.boxes.length ? [
+        '| Evidence | Status | Result | What it proves |', '|---|---|---|---|',
+        ...t.boxes.map((b) => {
+          const i = groups.flatMap((g) => g.items).find((x) => x.id === b.id);
+          return `| ${(i && link(i.report, i.title)) || b.title}${i?.log ? ` · ${link(i.log, 'log')}` : ''} | ${boxStatus(b.state)} | ${b.state === 'waived' ? b.detail : i ? (i.count || i.detail) : '—'} | ${b.proves} |`;
+        }),
+        '',
+      ] : []),
+      ...(t.claims.length ? [
+        `Checks: ${claimTally(t.claims)}`, '',
+        '| Check | Status | Witness | Claim |', '|---|---|---|---|',
+        ...t.claims.map((c) => `| \`${c.id}\` | ${claimStatus(c.state)} | ${claimWitness(c)} | ${c.text.replace(/\|/g, '\\|')} |`),
+        '',
+      ] : []),
     ]),
     ...(board.notKept.length ? [`Not kept for this Goal: ${board.notKept.map((t) => `${t.title} (${t.why})`).join(', ')}.`, ''] : []),
     '## Open findings',

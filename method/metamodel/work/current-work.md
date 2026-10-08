@@ -18,7 +18,7 @@ The `work/` area. These are the only things in it, whatever the Strategy:
 | `work/goal.md` | the [Goal](goal.md) | the user and the agent |
 | `work/current/README.md` | this concept (`type: current-work`): what is being worked on, the active Strategy | the agent |
 | `work/current/status.md` | [Status](status.md) | the agent |
-| `work/current/scope.json` | what the work deliberately defers within the Goal's scope, until when, and why (below) | the agent, agreed with the user |
+| `work/current/scope.json` | what the work deliberately defers within the Goal's scope, until when, and why, and the user's waivers (below) | the agent, agreed with the user |
 | `work/current/questions.md` | [Questions](questions.md) | the agent, answered by the user |
 | `work/current/findings.md` | [Findings](finding.md) | the agent |
 | `work/current/release-notes.md` | [Release Notes](release-notes.md), while a release is prepared | the agent |
@@ -46,6 +46,15 @@ The Goal states the scope (the whole application, or a slice of its capabilities
 (An older `"slice"` here, naming the slice in prose, is read as a note; the scope itself is the Goal's.)
 
 An item is `pages` (every page), `page:<name>`, `capability:<name>`, `use-case:<name>`, `operation:<Entity>.<operation>`, `rule:<slug>`, or `term:<id>`. A requirement not built and not deferred is missed: [Coverage](../evidence/coverage.md) reports it, and it is a [Finding](finding.md). Without the file, everything in the Goal's scope is due. When the slice completes, the next one replaces it; Git keeps the history.
+
+The same file records the user's **waivers** ([Strategy](strategy.md#waivers)): a box of the Evidence (its item id) or a single Check (its id, as `targets/verification/<target>.md` shows it) that the user accepts as not passing, and why. The agent writes a waiver only when the user gives it explicitly:
+
+```json
+{ "waived": [ { "item": "frontend-exercised", "reason": "the admin pages are generated and untested on purpose", "by": "user", "date": "2026-10-08" },
+              { "check": "end-to-end-tests.3", "reason": "no use case has a screen yet", "by": "user", "date": "2026-10-08" } ] }
+```
+
+A deferral says *not yet*; a waiver says *accepted as it is*. Both are visible in the Evidence, and neither is ever counted as passed.
 
 ## Structure
 

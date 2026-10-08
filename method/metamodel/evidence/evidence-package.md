@@ -24,12 +24,26 @@ A box is in one of these states:
 | State | Meaning | In the verdict |
 |---|---|---|
 | out of scope | outside the Goal's capabilities, or deferred within them by Current Work (shown with the deferral's *until* and reason) | no |
+| not applicable | the application does not meet a condition it needs (a Target's or a Check's `needs`), shown with why | no, and never as passed |
 | later | its Target's stage has not been reached | no |
-| pending | due, and no run has measured it yet | as not passed |
+| pending (not run) | due, and no run has measured it yet | as not passed |
 | passed, partial, failed, present, missing | its latest result | yes |
+| waived | the user accepted it as it is ([Strategy](../work/strategy.md#waivers)), shown with the reason | not as a shortfall, and never as passed |
 | out of date | measured, but files it depends on changed since | as not passed |
 
-A Target the Strategy does not keep, or whose `needs` the application does not meet, has no boxes. The verdict covers only what is due within the Goal's scope: a slice can pass while the rest of the application is out of scope, and the page says which. Under a Strategy whose `verification` is `optional` (Prototype), the boxes are information, never a gate.
+A Target the Strategy does not keep, or whose `needs` the application does not meet, has no boxes; the page names it, with why. The verdict covers only what is due within the Goal's scope: a slice can pass while the rest of the application is out of scope, and the page says which. Under a Strategy whose `verification` is `optional` (Prototype), the boxes are information, never a gate.
+
+### Each Check, on its own
+
+Beside its measured boxes, each Target kept reports its *Verify* Checks one by one, as claims (`targets/catalogue.json` `checks`, each with its id `<feature>.<n>` as `targets/verification/<target>.md` shows it). A Check is:
+
+- **passed or failed** as the `mde verify` rows it names (a Check reading "(`mde verify`, Schema row …)" is measured by Schema), with that row's report as its witness;
+- **passed or failed** by the scenarios tagged `@check:<id>`: passed when they all passed in the last test report, failed when one failed, the scenarios being its witness;
+- **not applicable**, when the application does not meet a condition the Check states first ("With a database: …");
+- **waived**, when the user waived it;
+- otherwise **not run**: no row measures it and no scenario proves it. A not-run Check keeps the Evidence from passing; it is never reported as passed, and a count of tagged scenarios is no substitute for it.
+
+Each claim carries its state, the Target and scope it belongs to, the run (commit and time of the package), and its witness.
 
 ## Content
 
@@ -48,7 +62,7 @@ A Target the Strategy does not keep, or whose `needs` the application does not m
 
    Status is one of passed, partial, failed, present (exists, but not judged by a tool), skipped, or missing. A failed check names its first problem.
 
-   **The verdict counts every item.** It is **Failed** when a check or an item failed; **Partial** when any item is partial or missing, a check is incomplete, or a blocking finding is open; **Passed** only when nothing is short of what is wanted. Some shortfalls are failures, not shortfalls: with a user interface, no page inventory, or no page or page operation tested in the browser, or no browser scenario with screenshots; with a database, no entity's storage checked against it. The summary names each failed item and each one short of what is wanted.
+   **The verdict counts every item due, and every Check due.** It is **Failed** when a check, an item, or a Check failed; **Partial** when any item is partial, missing, or pending, a Check is not run, or a blocking finding is open; a waived item or Check is neither; **Passed** only when nothing is short of what is wanted. Some shortfalls are failures, not shortfalls: with a user interface, no page inventory, or no page or page operation tested in the browser, or no browser scenario with screenshots; with a database, no entity's storage checked against it. The summary names each failed item and each one short of what is wanted.
 4. **Open findings** — the open [Findings](../work/finding.md), blocking first, each linked to its entry in `work/current/findings.md`, and a line naming the resolved ones awaiting the user's acceptance.
 
 ## As data

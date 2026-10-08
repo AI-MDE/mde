@@ -2,6 +2,25 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-08 — 0.3.131 — Each Check a claim; waivers; not applicable kept apart from passed (Method 0.3.81).
+
+- **Claims.** The outline carries each kept Target's Checks from the catalogue. The board reports each one once, under the first kept Target that lists it:
+  - passed or failed, as the `mde verify` rows it names (by id or title);
+  - or by its scenarios tagged `@check:<id>` in the last test report (`checkScenarios`, from `scenarios.mjs`);
+  - not applicable, when the application lacks a condition the Check needs;
+  - waived, later, or not run.
+- **Waivers** come from `work/current/scope.json` `waived` (`readWaivers`), by item or Check id. A waived box that did not pass shows as 🤝 Waived, with the reason. Waived boxes and Checks are neither passed nor short.
+- **The verdict:** a failed Check fails the Evidence, and a Check not run keeps it Partial.
+- **`mde verify`:**
+  - the summary names failed Checks and counts those not run;
+  - each Target section of the README adds a Checks table (Check, Status, Witness, Claim) with a tally;
+  - `package.json` carries `claims`.
+- **The Workbench's Evidence page:**
+  - each Target shows its Checks, collapsed under a tally and opened when one failed;
+  - each witness is linked: the row's report, or `file:line` of the scenario;
+  - the header adds the Checks' tally.
+- **Tests:** a board and dashboard test for claims and waivers, and the README's Checks table in the `verify` test.
+
 2026-10-08 — 0.3.130 — The Evidence outline: Goal, Strategy, Targets, then results.
 
 - **The outline exists before any run.**

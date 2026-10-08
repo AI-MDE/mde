@@ -42,6 +42,36 @@
         "when": "always"
       }
     ],
+    "checks": [
+      {
+        "id": "api-checks.1",
+        "feature": "api-checks",
+        "text": "Is every endpoint live (persists, with a data-store path in the log) and every business rule enforced (violation rejected and not persisted)?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "business-rule-responses.1",
+        "feature": "business-rule-responses",
+        "text": "Do business-rule failures identify the violated rule in a structured field, with a test that asserts on that field?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "capability-api-boundary.1",
+        "feature": "capability-api-boundary",
+        "text": "Does every entity operation, including lifecycle operations, have a route handler marked `// MDE: <entity>.<op>`, and the same operation set a test scenario?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "openapi-contract.1",
+        "feature": "openapi-contract",
+        "text": "Is `openapi.yaml` generated from the real routes, with a pinned OpenAPI version, and is the implementation validated against it?",
+        "needs": [],
+        "measures": []
+      }
+    ],
     "path": "app/api.md"
   },
   {
@@ -73,6 +103,7 @@
         "when": "for an operation exposed to an outside consumer"
       }
     ],
+    "checks": [],
     "path": "design/api-design.md"
   },
   {
@@ -132,6 +163,33 @@
         "when": "for the scope being designed"
       }
     ],
+    "checks": [
+      {
+        "id": "design-in-catalog-terms.1",
+        "feature": "design-in-catalog-terms",
+        "text": "Does every capability design apply only terms the catalog defines, each to what it applies to and with only its options, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?",
+        "needs": [],
+        "measures": [
+          "Design"
+        ]
+      },
+      {
+        "id": "engineering-for-reuse.1",
+        "feature": "engineering-for-reuse",
+        "text": "Does every term a built capability applies have a description, an `implementedBy` that exists, and a passing scenario tagged `@term:<id>` (`mde verify`, Terms row)? Does no term have a second implementation?",
+        "needs": [],
+        "measures": [
+          "Terms"
+        ]
+      },
+      {
+        "id": "engineering-for-reuse.2",
+        "feature": "engineering-for-reuse",
+        "text": "Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?",
+        "needs": [],
+        "measures": []
+      }
+    ],
     "path": "design/application-design.md"
   },
   {
@@ -181,6 +239,17 @@
         "path": "",
         "perEach": "",
         "when": "with the architecture diagram; a scenario for each boundary that matters"
+      }
+    ],
+    "checks": [
+      {
+        "id": "architecture-diagrams.1",
+        "feature": "architecture-diagrams",
+        "text": "Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/`, and, with a user interface, the navigation diagram, in `specs/design/diagrams/` (`mde verify`, Diagrams row)?",
+        "needs": [],
+        "measures": [
+          "Diagrams"
+        ]
       }
     ],
     "path": "design/architecture.md"
@@ -297,6 +366,7 @@
         "when": "when it has states"
       }
     ],
+    "checks": [],
     "path": "requirements/business-requirements.md"
   },
   {
@@ -325,6 +395,15 @@
         "path": "",
         "perEach": "",
         "when": "always"
+      }
+    ],
+    "checks": [
+      {
+        "id": "production-runtime.1",
+        "feature": "production-runtime",
+        "text": "Was the production-like runtime actually exercised (build, start, migrate, health, smoke, backup and restore, rollback, teardown) where its engine is available?",
+        "needs": [],
+        "measures": []
       }
     ],
     "path": "app/deployment.md"
@@ -377,6 +456,29 @@
         "when": "always"
       }
     ],
+    "checks": [
+      {
+        "id": "dev-setup-readiness-logs.1",
+        "feature": "dev-setup-readiness-logs",
+        "text": "Are all the required readiness logs present, and does each show success (a live connection and round trip, a passing health check with the right name, exit 0), with none showing an error?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "dev-setup-readiness-logs.2",
+        "feature": "dev-setup-readiness-logs",
+        "text": "Once `db-connect.log` showed a live connection, did every later environment-dependent check actually run?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "install-dev.1",
+        "feature": "install-dev",
+        "text": "Does every import resolve to a declared dependency?",
+        "needs": [],
+        "measures": []
+      }
+    ],
     "path": "app/dev-setup.md"
   },
   {
@@ -421,6 +523,7 @@
         "when": "when a release is prepared"
       }
     ],
+    "checks": [],
     "path": "app/documentation.md"
   },
   {
@@ -486,6 +589,89 @@
         "when": "when `/verify` audits the architecture"
       }
     ],
+    "checks": [
+      {
+        "id": "code-coverage-matrix.1",
+        "feature": "code-coverage-matrix",
+        "text": "Is code coverage instrumented for real, with the instrumented runs named, the matrix rows from the Specs, and exclusions listed?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "end-to-end-tests.1",
+        "feature": "end-to-end-tests",
+        "text": "Is every page operation performed by a passing browser scenario (`mde verify`, Operations tested through pages: every operation, not some), and every page of the inventory used by one (Pages tested)?",
+        "needs": [],
+        "measures": [
+          "Operations tested through pages"
+        ]
+      },
+      {
+        "id": "end-to-end-tests.2",
+        "feature": "end-to-end-tests",
+        "text": "Did every browser scenario leave its screenshots (`mde verify`, Screenshots: one set per scenario)?",
+        "needs": [],
+        "measures": [
+          "Screenshots"
+        ]
+      },
+      {
+        "id": "end-to-end-tests.3",
+        "feature": "end-to-end-tests",
+        "text": "Does every use case with a screen have a scenario walking its main flow in a browser, with screenshots after each step and at failure?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "end-to-end-tests.4",
+        "feature": "end-to-end-tests",
+        "text": "Is `evidence/tests/e2e.md` generated by the run, each step with its screenshot, and is the run instrumented for coverage?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "evidence-architecture-audit.1",
+        "feature": "evidence-architecture-audit",
+        "text": "Does the Evidence Package count each Audit Report from its summary line, and the decisions the Architecture Audit covers?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "evidence-attachment.1",
+        "feature": "evidence-attachment",
+        "text": "If the Strategy requires Evidence, does `evidence/README.md` identify the Goal and assessed revision, with every selected check's status explicit and no failed, missing, or unexecuted check shown as passed?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "evidence-attachment.2",
+        "feature": "evidence-attachment",
+        "text": "Does `evidence/` hold only the page and the details it links to?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "evidence-test-coverage.1",
+        "feature": "evidence-test-coverage",
+        "text": "Does test coverage list every requirement in scope, with uncovered ones visible and covered ones backed by a passing scenario?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "use-case-execution-report.1",
+        "feature": "use-case-execution-report",
+        "text": "Do reports come from the current run, with failures and not-executed scenarios visible?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "use-case-execution-report.2",
+        "feature": "use-case-execution-report",
+        "text": "Does every test report show not-run and skipped scenarios as such, and does every scenario name the spec ids it proves?",
+        "needs": [],
+        "measures": []
+      }
+    ],
     "path": "app/evidence.md"
   },
   {
@@ -524,6 +710,15 @@
         "when": "per external system"
       }
     ],
+    "checks": [
+      {
+        "id": "contract-and-failure-tests.1",
+        "feature": "contract-and-failure-tests",
+        "text": "Do contract and failure-path tests exist and run, with captured output and accurately labeled evidence?",
+        "needs": [],
+        "measures": []
+      }
+    ],
     "path": "app/integration.md"
   },
   {
@@ -551,6 +746,36 @@
         "path": "",
         "perEach": "",
         "when": "every change"
+      }
+    ],
+    "checks": [
+      {
+        "id": "method-change-checks.1",
+        "feature": "method-change-checks",
+        "text": "Do all references resolve, and were the indexes and documentation updated with the definitions?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "method-internal-consistency.1",
+        "feature": "method-internal-consistency",
+        "text": "Does every type definition stay shape only (the contract test passes), and does each rule live in exactly one layer?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "method-internal-consistency.2",
+        "feature": "method-internal-consistency",
+        "text": "Were the Method's version and changelog (and the tools', if changed) incremented for this change?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "semantic-references.1",
+        "feature": "semantic-references",
+        "text": "Do all references resolve to their owning documents?",
+        "needs": [],
+        "measures": []
       }
     ],
     "path": "method-change.md"
@@ -597,6 +822,45 @@
         "when": "always"
       }
     ],
+    "checks": [
+      {
+        "id": "engineering-for-reuse.1",
+        "feature": "engineering-for-reuse",
+        "text": "Does every term a built capability applies have a description, an `implementedBy` that exists, and a passing scenario tagged `@term:<id>` (`mde verify`, Terms row)? Does no term have a second implementation?",
+        "needs": [],
+        "measures": [
+          "Terms"
+        ]
+      },
+      {
+        "id": "engineering-for-reuse.2",
+        "feature": "engineering-for-reuse",
+        "text": "Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "persistence-checks.1",
+        "feature": "persistence-checks",
+        "text": "Is `db-report.json` present, healthy, and listing every table the migrations declare?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "persistence-integration-test.1",
+        "feature": "persistence-integration-test",
+        "text": "Does the schema dump show every touched entity's tables and columns, and does the down migration apply cleanly?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "runnable-migrate-seed.1",
+        "feature": "runnable-migrate-seed",
+        "text": "From a fresh clone with no database, does `mde:start` create the database, migrate, seed, and start, with no manual step? Is the schema built by migrations rather than auto-synchronization?",
+        "needs": [],
+        "measures": []
+      }
+    ],
     "path": "app/persistence.md"
   },
   {
@@ -626,6 +890,31 @@
         "path": "",
         "perEach": "",
         "when": "with the first Storage View"
+      }
+    ],
+    "checks": [
+      {
+        "id": "design-in-catalog-terms.1",
+        "feature": "design-in-catalog-terms",
+        "text": "Does every capability design apply only terms the catalog defines, each to what it applies to and with only its options, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?",
+        "needs": [],
+        "measures": [
+          "Design"
+        ]
+      },
+      {
+        "id": "persistence-design-rules.1",
+        "feature": "persistence-design-rules",
+        "text": "Does the actual database agree with the mapping (a schema dump read against the Storage Views)?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "schema-from-entities.1",
+        "feature": "schema-from-entities",
+        "text": "For each touched entity, does a migration create its Storage View table with every declared column (`create table` and its columns against the entity's Storage View)?",
+        "needs": [],
+        "measures": []
       }
     ],
     "path": "design/persistence-design.md"
@@ -670,6 +959,15 @@
         "when": "step 4, when the user wants them"
       }
     ],
+    "checks": [
+      {
+        "id": "prototype.1",
+        "feature": "prototype",
+        "text": "For role-based behavior: is `specs/design/authorization.json` current with the use cases (`mde authorization --check`)?",
+        "needs": [],
+        "measures": []
+      }
+    ],
     "path": "app/prototype.md"
   },
   {
@@ -696,6 +994,22 @@
         "path": "",
         "perEach": "",
         "when": "always"
+      }
+    ],
+    "checks": [
+      {
+        "id": "build-and-regression.1",
+        "feature": "build-and-regression",
+        "text": "Is `build.log` present, showing `mde:build` exit 0?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "build-and-regression.2",
+        "feature": "build-and-regression",
+        "text": "Is `test.log` present, showing the whole `mde:test` suite ran and exited 0, not a subset and not a stale run?",
+        "needs": [],
+        "measures": []
       }
     ],
     "path": "app/run-app.md"
@@ -741,6 +1055,54 @@
         "path": "",
         "perEach": "",
         "when": "always"
+      }
+    ],
+    "checks": [
+      {
+        "id": "app-start-contract.1",
+        "feature": "app-start-contract",
+        "text": "Does one invocation, from a fresh clone, bring up the application's own database and start all components, does health identify the application and its failing dependencies, does a second start stop the application's own previous run and start afresh, and is a port held by anything else reported and left alone?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "capability-vertical-slices.1",
+        "feature": "capability-vertical-slices",
+        "text": "Is every slice live: mutations persist and the log shows the full route-to-query path?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "engineering-for-reuse.1",
+        "feature": "engineering-for-reuse",
+        "text": "Does every term a built capability applies have a description, an `implementedBy` that exists, and a passing scenario tagged `@term:<id>` (`mde verify`, Terms row)? Does no term have a second implementation?",
+        "needs": [],
+        "measures": [
+          "Terms"
+        ]
+      },
+      {
+        "id": "engineering-for-reuse.2",
+        "feature": "engineering-for-reuse",
+        "text": "Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "env-contract.1",
+        "feature": "env-contract",
+        "text": "Does `.env` declare `SERVER_SOURCE` and `API_BASE`, and, with the application's own backend, is `SERVER_SOURCE` `api` with no frontend code calling the MDE runtime (`mde verify`, Server source row)?",
+        "needs": [],
+        "measures": [
+          "Server source"
+        ]
+      },
+      {
+        "id": "source-trace-header.1",
+        "feature": "source-trace-header",
+        "text": "Does every implemented entity operation carry the `// MDE: <entity>.<op>` marker at its route, service, and repository?",
+        "needs": [],
+        "measures": []
       }
     ],
     "path": "app/server.md"
@@ -800,6 +1162,141 @@
         "when": "when coverage is measured"
       }
     ],
+    "checks": [
+      {
+        "id": "captured-command-output.1",
+        "feature": "captured-command-output",
+        "text": "Is every executable check's output captured as UTF-8 under `evidence/tests/logs/`, and does each suite driving the application capture its server log, showing the requests its scenarios claim?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "coverage-threshold.1",
+        "feature": "coverage-threshold",
+        "text": "Do reports come from the current run, with failures and not-executed scenarios visible? Is coverage instrumented for real, with its threshold explicitly adopted and unmeasured parts named?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "end-to-end-tests.1",
+        "feature": "end-to-end-tests",
+        "text": "Is every page operation performed by a passing browser scenario (`mde verify`, Operations tested through pages: every operation, not some), and every page of the inventory used by one (Pages tested)?",
+        "needs": [],
+        "measures": [
+          "Operations tested through pages"
+        ]
+      },
+      {
+        "id": "end-to-end-tests.2",
+        "feature": "end-to-end-tests",
+        "text": "Did every browser scenario leave its screenshots (`mde verify`, Screenshots: one set per scenario)?",
+        "needs": [],
+        "measures": [
+          "Screenshots"
+        ]
+      },
+      {
+        "id": "end-to-end-tests.3",
+        "feature": "end-to-end-tests",
+        "text": "Does every use case with a screen have a scenario walking its main flow in a browser, with screenshots after each step and at failure?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "end-to-end-tests.4",
+        "feature": "end-to-end-tests",
+        "text": "Is `evidence/tests/e2e.md` generated by the run, each step with its screenshot, and is the run instrumented for coverage?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "gherkin-traceability.1",
+        "feature": "gherkin-traceability",
+        "text": "Are behavioral scenarios readable and traced: each tagged with the spec it proves, and every entity operation with an endpoint also covered by a scenario?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "readable-test-data.1",
+        "feature": "readable-test-data",
+        "text": "Is every step a phrase of the Test Vocabulary, with no undefined step and no step definition outside it (`mde verify`, Tests row)?",
+        "needs": [],
+        "measures": [
+          "Tests"
+        ]
+      },
+      {
+        "id": "readable-test-data.2",
+        "feature": "readable-test-data",
+        "text": "Does every guard the design names have a rejection scenario tagged `@rule:<rule>`, and every use case and entity operation a scenario (`mde verify`, Tests row)?",
+        "needs": [],
+        "measures": [
+          "Tests"
+        ]
+      },
+      {
+        "id": "readable-test-data.3",
+        "feature": "readable-test-data",
+        "text": "Does every design term the application applies have a passing scenario tagged `@term:<id>` (`mde verify`, Terms row)?",
+        "needs": [],
+        "measures": [
+          "Terms"
+        ]
+      },
+      {
+        "id": "readable-test-data.4",
+        "feature": "readable-test-data",
+        "text": "With a database: is every entity's storage checked against the migrated database by a passing scenario (`mde verify`, Schema row: every entity, not some)?",
+        "needs": [
+          "database"
+        ],
+        "measures": [
+          "Schema"
+        ]
+      },
+      {
+        "id": "required-operation-ui-coverage.1",
+        "feature": "required-operation-ui-coverage",
+        "text": "Does every role-permitted operation a page renders have a UI scenario that performs it in a real browser and asserts an observable outcome, with a screenshot from the run?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "static-vs-executable-classification.1",
+        "feature": "static-vs-executable-classification",
+        "text": "Are unexecuted and blocked checks visible, never shown as passed?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "testing-running-the-tests.1",
+        "feature": "testing-running-the-tests",
+        "text": "Are test commands recorded and `mde:test` declared, with scoped tests run for the verification activity and the full required suite before guided release?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "ui-screenshots.1",
+        "feature": "ui-screenshots",
+        "text": "Does every UI scenario have a screenshot from the actual run, pass or fail, with missing captures reported?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "use-case-execution-report.1",
+        "feature": "use-case-execution-report",
+        "text": "Do reports come from the current run, with failures and not-executed scenarios visible?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "use-case-execution-report.2",
+        "feature": "use-case-execution-report",
+        "text": "Does every test report show not-run and skipped scenarios as such, and does every scenario name the spec ids it proves?",
+        "needs": [],
+        "measures": []
+      }
+    ],
     "path": "app/testing.md"
   },
   {
@@ -836,6 +1333,26 @@
         "path": "",
         "perEach": "",
         "when": "when the conventions do not make it"
+      }
+    ],
+    "checks": [
+      {
+        "id": "architecture-diagrams.1",
+        "feature": "architecture-diagrams",
+        "text": "Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/`, and, with a user interface, the navigation diagram, in `specs/design/diagrams/` (`mde verify`, Diagrams row)?",
+        "needs": [],
+        "measures": [
+          "Diagrams"
+        ]
+      },
+      {
+        "id": "ui-design-operation-coverage.1",
+        "feature": "ui-design-operation-coverage",
+        "text": "Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, UI row)?",
+        "needs": [],
+        "measures": [
+          "UI"
+        ]
       }
     ],
     "path": "design/ui-design.md"
@@ -880,6 +1397,40 @@
         "path": "",
         "perEach": "",
         "when": "when the application has roles or users"
+      }
+    ],
+    "checks": [
+      {
+        "id": "end-to-end-tests.1",
+        "feature": "end-to-end-tests",
+        "text": "Is every page operation performed by a passing browser scenario (`mde verify`, Operations tested through pages: every operation, not some), and every page of the inventory used by one (Pages tested)?",
+        "needs": [],
+        "measures": [
+          "Operations tested through pages"
+        ]
+      },
+      {
+        "id": "end-to-end-tests.2",
+        "feature": "end-to-end-tests",
+        "text": "Did every browser scenario leave its screenshots (`mde verify`, Screenshots: one set per scenario)?",
+        "needs": [],
+        "measures": [
+          "Screenshots"
+        ]
+      },
+      {
+        "id": "end-to-end-tests.3",
+        "feature": "end-to-end-tests",
+        "text": "Does every use case with a screen have a scenario walking its main flow in a browser, with screenshots after each step and at failure?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "end-to-end-tests.4",
+        "feature": "end-to-end-tests",
+        "text": "Is `evidence/tests/e2e.md` generated by the run, each step with its screenshot, and is the run instrumented for coverage?",
+        "needs": [],
+        "measures": []
       }
     ],
     "path": "app/web-ui.md"

@@ -32,6 +32,22 @@ It governs: The test suites, their scenarios and adapters, and their captured ou
 | Test reports, logs, screenshots | `evidence/tests/` | per run |
 | Coverage | `evidence/coverage/` | when coverage is measured |
 
+## Baseline
+
+What an application built under this Target must prove, wherever the Target applies. The baseline is defined here once; a Strategy decides when it is verified and whether a shortfall blocks, never what it is. Each obligation applies when its condition holds, and the condition is a fact of the application, not a choice made to lower the bar. A manual check or a smoke test stands in for none of them.
+
+| Obligation | Applies when | What it takes |
+|---|---|---|
+| **Behavior** | always | Every entity operation, use case, and business rule in scope has a passing scenario in the [Test Vocabulary](../../metamodel/design/test-vocabulary.md), tagged with what it proves; every guard rule a scenario that is refused; and every relevant refusal (authorization, a stale version, an invalid state). |
+| **API** | the application has an API | Those scenarios run through the API, against the running application. |
+| **UI** | the application has an interactive user interface | Every operation a page offers is performed by a passing end-to-end scenario in a real browser, against the real backend and database, and every use case with a screen is walked through its main flow. Every step leaves a screenshot, and the suite's report shows them. A page, or a page operation, that no passing browser scenario performed is untested, whatever else proves it. The page inventory (`evidence/built/inventory.json`) reports every page generated, with the entities, operations, and use cases each covers. |
+| **Persistence** | the application has durable storage | Every entity's create, update, and delete is followed, in a passing scenario, by a check of what was stored, read from the database itself (a phrase marked `"checks": "storage"`), and a refused write is checked not stored. |
+| **Security and concurrency** | the Specs or the design name them (roles, authorization, versions, locks) | Each obligation they name has a scenario, including its refusal. |
+| **Coverage** | the code can be instrumented | Backend and frontend runs are instrumented, and the share of code exercised is reported against the project's threshold: 80% of lines unless `mde.json` `coverage.threshold` sets another. A percentage is reported, never taken as proof of behavior. |
+| **Artifacts** | always | The diagrams the Method requires of these Specs (architecture, interaction, and navigation included), the inventories, and the schema are delivered and current. |
+
+An obligation whose condition does not hold is **not applicable**, said so with why; it is never counted as passed. Relaxing an obligation that applies, or making it conditional where it was not, is a decision the user records, not a quiet downgrade. Beyond the baseline, test what the risk calls for. `mde verify` measures each obligation; anything short of it keeps the Evidence from passing, and a page or a database left untested fails it.
+
 ## Composed behavior
 
 ### Captured command output  `[feature: captured-command-output]`
@@ -66,7 +82,7 @@ It governs: The test suites, their scenarios and adapters, and their captured ou
 - Write scenarios and their data as Gherkin with tables. Records are created and checked through tables (`Given these Customers exist:`, a column per attribute), and named by their display labels ("Apex Cranes", "LT-1001"), never by ids; a reference to another record is its label.
 - Write steps only in the application's [Test Vocabulary](../../metamodel/design/test-vocabulary.md): generic phrases, each implemented once and driven by the entity model, so one implementation serves every entity. Start from the Method's standard phrases (`metamodel/test-vocabulary.json`, API and UI) and extend the vocabulary as the scenarios need: a new phrase is generic, states its meaning, and has one implementation; never a synonym of an existing phrase, and never a step definition for one entity or one page.
 - Share data instead of copying it: records several features need are a shared background, not a table repeated in each file.
-- Tag each scenario with what it proves: the use case (`@log-service-request`), each entity operation it performs (`@service-request.submit`), for a guard's rejection, the rule as the design names it (`@rule:each-technician-holds-every-required-skill`), and each design term it verifies (`@term:concurrency.version`).
+- Tag each scenario with what it proves: the use case (`@log-service-request`), each entity operation it performs (`@service-request.submit`), for a guard's rejection, the rule as the design names it (`@rule:each-technician-holds-every-required-skill`), each design term it verifies (`@term:concurrency.version`), and each Target Check it proves that no `mde verify` row measures, by the id `targets/verification/<target>.md` shows (`@check:end-to-end-tests.3`).
 - Prove each guard both ways: a scenario where it holds, and one where it is refused with the standard rule-violation error.
 - **Check every write in the database itself.** When the application has a database, every entity's create, update, and delete is followed, in a passing scenario, by a check of what was stored, read from the database (a vocabulary phrase marked `"checks": "storage"`), not only from the API's answer. An entity whose writes no scenario reads back from the database is not proven stored; `mde verify` fails the Schema row when none is, and keeps it partial until every entity is.
 

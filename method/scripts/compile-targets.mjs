@@ -247,9 +247,40 @@ function skeleton(target) {
     // Authored on the target, carried through compile (like Purpose). The verifier
     // reads this to check the plan's manifest produced each mandated output.
     outputs: section(body, /Outputs/i) || '',
+    // Baseline: what this target always requires where it applies, authored on the target (the
+    // testing baseline lives here, not in a Strategy: metamodel/work/strategy.md).
+    baseline: section(body, /^## Baseline$/) || '',
   };
 }
 
+// The Checks of one feature's `## Verify` for one target, as claims the Evidence reports one by
+// one: id `<feature>.<n>` (1-based, in order), the text, the conditions of the application it
+// needs (a leading "With a database:" / "With a user interface:" / "With a backend:" / "With
+// integrations:"), and the `mde verify` rows it names ("(`mde verify`, Schema row …)"), which
+// measure it. A fenced ```check``` block is one claim.
+const CHECK_NEEDS = [[/^with a database\b/i, 'database'], [/^with a (user interface|ui)\b/i, 'ui'], [/^with a backend\b/i, 'backend'], [/^with integrations?\b/i, 'integration'], [/^with a deployment\b/i, 'deployment']];
+function parseChecks(verifyText, feature) {
+  if (!verifyText) return [];
+  const claims = [];
+  let cur = null, fence = false;
+  for (const line of verifyText.replace(/\r\n/g, '\n').split('\n')) {
+    if (/^```/.test(line)) {
+      if (!fence && /^```check/.test(line)) { cur = { text: '' }; claims.push(cur); }
+      fence = !fence;
+      continue;
+    }
+    if (fence) { if (cur && !cur.text && line.trim()) cur.text = line.trim(); continue; }
+    if (/^- /.test(line)) { cur = { text: line.slice(2).trim(), bullet: true }; claims.push(cur); continue; }
+    if (cur && /^\s+\S/.test(line)) cur.text += ` ${line.trim()}`;
+    else if (!line.trim()) cur = null;
+  }
+  return claims.map((c, i) => {
+    const text = c.text.replace(/\s+/g, ' ').trim();
+    const needs = CHECK_NEEDS.filter(([re]) => re.test(text)).map(([, n]) => n);
+    const measures = [...text.matchAll(/`mde verify`,\s*([A-Z][A-Za-z ]*?)(?=\s+row\b|:|\)|,)/g)].map((m) => m[1].trim());
+    return { id: `${feature}.${i + 1}`, feature, text, needs, measures, bullet: Boolean(c.bullet) };
+  });
+}
 
 // Parse a target's `## Outputs` markdown table (columns: output | path | perEach | when)
 // into structured rows for the catalogue — so catalogue.json is the single source for
@@ -309,6 +340,7 @@ for (const target of TARGETS) {
   const impactRe = new RegExp(`Impact on ${target}\\b`, 'i');
   const behaviorBlocks = [];
   const checkBlocks = [];
+  const claims = [];
 
   // A feature's `## Rationale` is EXPLANATORY REFERENCE: why the method requires the rule, what
   // goes wrong without it, what a bad case looks like. It compiles NOWHERE — not to the app
@@ -324,7 +356,18 @@ for (const target of TARGETS) {
     if (impact) behaviorBlocks.push(`### ${c.title}  \`[feature: ${c.id}]\`\n\n${impact}`);
     const verify = checksForTarget(section(c.body, /^## Verify$/), target);
     const checks = verify && rebase(verify, c.file, verificationFileFor);
-    if (checks) checkBlocks.push(`### ${c.title}  \`[feature: ${c.id}]\`\n\n${checks}`);
+    if (checks) {
+      const parsed = parseChecks(checks, c.id);
+      claims.push(...parsed);
+      // Each Check carries its id, for the Evidence to report it and a scenario to prove it (@check:<id>).
+      const bullets = parsed.filter((p) => p.bullet);
+      let n = 0, inFence = false;
+      const tagged = checks.split('\n').map((l) => {
+        if (/^```/.test(l)) inFence = !inFence;
+        return !inFence && /^- /.test(l) && bullets[n] ? `- \`${bullets[n++].id}\` ${l.slice(2)}` : l;
+      }).join('\n');
+      checkBlocks.push(`### ${c.title}  \`[feature: ${c.id}]\`\n\n${tagged}`);
+    }
   }
 
   const fmList = (arr) => arr.map((x) => `  - ${x}`).join('\n');
@@ -345,7 +388,7 @@ ${fmList(sk.appliesWhen)}${sk.requires && sk.requires.length ? `\nrequires:\n${f
 ## Purpose
 
 ${sk.purpose || '_(authored skeleton purpose — fill in)_'}
-${sk.outputs ? `\n## Outputs\n\n${sk.outputs}\n` : ''}
+${sk.outputs ? `\n## Outputs\n\n${sk.outputs}\n` : ''}${sk.baseline ? `\n## Baseline\n\n${sk.baseline}\n` : ''}
 ## Composed behavior
 
 ${behaviorBlocks.join('\n\n') || '_(no feature impacts this target)_'}
@@ -415,6 +458,9 @@ ${checkBlocks.join('\n\n')}
     // table) — so the catalogue answers "which target produces which output type"
     // without re-parsing every target file.
     outputs: parseOutputs(sk.outputs),
+    // checks: the target's Verify Checks as claims (id, feature, text, needs, measures), each
+    // reported on its own in the Evidence Package (metamodel/evidence/evidence-package.md).
+    checks: claims.map(({ bullet, ...c }) => c),
     path: outRel.replace(/\\/g, '/'),
   });
 }

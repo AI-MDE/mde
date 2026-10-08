@@ -17,6 +17,22 @@ Strategy selects whether Targets are used, which outputs and checks are in scope
 
 Strategy does not define the knowledge types it operates on. It uses the applicable model.
 
+## Who owns what
+
+A standard is defined once, applied deliberately, and verified with real evidence:
+
+| Responsibility | Owner |
+|---|---|
+| Work activities, the Targets that apply, sequencing, gates, verification timing and rigor, waivers | Strategy |
+| What adequate output is, and the Checks that prove it (the Testing Target's [baseline](../../targets/app/testing.md#baseline) among them) | Target |
+| Reusable guarantees, and the Checks they contribute to Targets | Feature |
+| The application's business behavior | Requirements |
+| The mechanisms chosen | Architecture and Design |
+| What was checked, and with what result | Evidence |
+| Approval, acceptance of exceptions, waivers | the user |
+
+A Strategy refers to a Target's criteria; it never copies them, and a Target never creates a workflow gate by itself. A Feature contributes Checks to a Target without activating it.
+
 **Architecture constrains behavior; Strategy guides behavior.**
 
 Strategy may discover or refine Architecture, but must not silently override an established architectural decision.
@@ -34,3 +50,7 @@ verification: delayed        # optional | delayed | immediate
 - `verification`: `optional` (the Evidence is information, never a gate), `delayed` (when the user asks, and before a release), or `immediate` (at the end of every stage).
 
 A Target is due once the work reaches its stage (each Target names its `stage`); before that it is *later*, neither pending nor failed. The Goal's scope then limits what each Target counts. The Strategy's own guidance, in its body, says the rest.
+
+## Waivers
+
+Only the user waives. A waiver names a box of the Evidence (an item id, such as `frontend-exercised`) or a single Check (its id, such as `end-to-end-tests.2`), with the reason and the date, and is recorded in `work/current/scope.json` under `waived` ([Current Work](current-work.md#scope-when-the-work-is-sliced)). The agent records a waiver the user gives explicitly; it never infers one from silence or urgency. A waived box or Check is reported as **waived**, never as passed; the Strategy decides whether waived counts toward a gate (Controlled: passed or waived, before a release).

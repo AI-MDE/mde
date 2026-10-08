@@ -13,4 +13,4 @@ title: Verification — integration
 
 ### Contract and failure-path tests  `[feature: contract-and-failure-tests]`
 
-- Do contract and failure-path tests exist and run, with captured output and accurately labeled evidence?
+- `contract-and-failure-tests.1` Do contract and failure-path tests exist and run, with captured output and accurately labeled evidence?

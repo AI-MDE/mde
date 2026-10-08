@@ -13,12 +13,12 @@ title: Verification — persistence-design
 
 ### Design in catalog terms  `[feature: design-in-catalog-terms]`
 
-- Does every capability design apply only terms the catalog defines, each to what it applies to and with only its options, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?
+- `design-in-catalog-terms.1` Does every capability design apply only terms the catalog defines, each to what it applies to and with only its options, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?
 
 ### persistence-design rules  `[feature: persistence-design-rules]`
 
-- Does the actual database agree with the mapping (a schema dump read against the Storage Views)?
+- `persistence-design-rules.1` Does the actual database agree with the mapping (a schema dump read against the Storage Views)?
 
 ### Schema from entities  `[feature: schema-from-entities]`
 
-- For each touched entity, does a migration create its Storage View table with every declared column (`create table` and its columns against the entity's Storage View)?
+- `schema-from-entities.1` For each touched entity, does a migration create its Storage View table with every declared column (`create table` and its columns against the entity's Storage View)?

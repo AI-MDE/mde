@@ -39,11 +39,19 @@ export function evidenceReports(pkg: EvidencePackage): EvidenceItem[] {
 
 /** A box of the board (evidence-outline.mjs evidenceBoard): an item's latest result, or pending, or later. */
 export type EvidenceBox = { id: string; title: string; proves: string; state: string; detail: string | null; report: string | null; log: string | null; target: string };
-export type EvidenceBoardTarget = { id: string; title: string; stage: string; state: string; why: string | null; boxes: EvidenceBox[] };
+/** A Check of a Target, as a claim: passed, failed, not-run, not-applicable, waived, or later, with its witness. */
+export type EvidenceClaim = {
+  id: string; feature: string; text: string; state: string; why: string | null; target: string;
+  witness: { boxes?: { id: string; title: string; report: string | null }[]; scenarios?: { file: string; line: number; name: string; status: string }[] } | null;
+};
+export type EvidenceBoardTarget = { id: string; title: string; stage: string; state: string; why: string | null; boxes: EvidenceBox[]; claims?: EvidenceClaim[] };
 export type EvidenceBoard = {
   targets: EvidenceBoardTarget[]; verdict: string; informational: boolean;
-  counts: { due: number; passed: number; failed: number; partial: number; missing: number; pending: number; later: number };
-  failed: EvidenceBox[]; short: EvidenceBox[]; notKept: { id: string; title: string; why: string | null }[];
+  counts: {
+    due: number; passed: number; failed: number; partial: number; missing: number; pending: number; later: number; waived?: number;
+    checks?: { due: number; passed: number; failed: number; notRun: number; waived: number; notApplicable: number };
+  };
+  failed: EvidenceBox[]; short: EvidenceBox[]; claimsFailed?: EvidenceClaim[]; claimsNotRun?: EvidenceClaim[]; notKept: { id: string; title: string; why: string | null }[];
 };
 /** What the page is for: the Goal's scope, its Strategy, the stage reached (evidence-outline.mjs evidenceOutline). */
 export type EvidenceScope = { scope: "whole" | { capabilities: string[] }; strategy: string | null; stage: string | null; fallback: boolean };
@@ -51,7 +59,27 @@ export type EvidenceScope = { scope: "whole" | { capabilities: string[] }; strat
 const BOX_STATE: Record<string, { icon: string; label: string }> = {
   pending: { icon: "⏳", label: "Pending verification" },
   later: { icon: "🕒", label: "Later: its stage is not reached" },
+  waived: { icon: "🤝", label: "Waived by the user" },
+  "not-run": { icon: "⏳", label: "Not run" },
+  "not-applicable": { icon: "◻️", label: "Not applicable" },
 };
+
+/** A Target's Checks, one row each: its state, its witness (the rows that measure it, or its @check scenarios), and the claim. */
+function renderClaims(claims: EvidenceClaim[], link: (projectPath: string) => string): string {
+  const n = (s: string) => claims.filter((c) => c.state === s || (s === "not-run" && (c.state === "partial" || c.state === "missing"))).length;
+  const tally = [["passed", "✅", "passed"], ["failed", "❌", "failed"], ["not-run", "⏳", "not run"], ["waived", "🤝", "waived"], ["not-applicable", "◻️", "not applicable"], ["later", "🕒", "later"]]
+    .filter(([s]) => n(s)).map(([s, icon, label]) => `${icon} ${n(s)} ${label}`).join(" · ");
+  const witness = (c: EvidenceClaim) => c.witness?.boxes
+    ? c.witness.boxes.map((b) => (b.report ? `<a href="${esc(link(b.report))}">${esc(b.title)}</a>` : esc(b.title))).join(", ")
+    : c.witness?.scenarios
+      ? c.witness.scenarios.map((s) => `<a href="${esc(link(s.file))}" title="${esc(s.name)}">${esc(s.file.split("/").pop())}:${s.line}</a>`).join(", ")
+      : esc(c.why || "");
+  const open = claims.some((c) => c.state === "failed");
+  return `<details class="evidence-claims"${open ? " open" : ""}><summary>Checks: ${tally}</summary><table class="evidence-claims-table"><tbody>${claims.map((c) => {
+    const s = BOX_STATE[c.state] || status(c.state);
+    return `<tr class="evidence-claim evidence-${esc(c.state)}" data-evidence-check="${esc(c.id)}"><td title="${esc(s.label)}">${s.icon}</td><td><code>${esc(c.id)}</code></td><td>${esc(c.text)}</td><td class="evidence-claim-witness">${witness(c)}</td></tr>`;
+  }).join("")}</tbody></table></details>`;
+}
 
 /**
  * The dashboard: the outline of what the Goal must prove, built now from its Targets and Specs,
@@ -73,22 +101,26 @@ export function renderEvidenceDashboard(board: EvidenceBoard, scope: EvidenceSco
   };
   const forWhat = `${scope.scope === "whole" ? "The whole application" : `The capabilities ${scope.scope.capabilities.join(", ")}`}, ${scope.strategy ? `under the ${esc(scope.strategy)} Strategy` : "with no Strategy selected"}${scope.stage ? `, at the ${esc(scope.stage)} stage` : ""}${board.informational ? " · verification optional: information, not a gate" : ""}${scope.fallback ? " · no architecture Targets recorded, so every Target is shown" : ""}`;
   const c = board.counts;
-  const tally = [[c.passed, "✅", "passed"], [c.failed, "❌", "failed"], [c.partial, "⚠️", "partial"], [c.missing, "➖", "missing"], [c.pending, "⏳", "pending"], [c.later, "🕒", "later"]]
+  const tally = [[c.passed, "✅", "passed"], [c.failed, "❌", "failed"], [c.partial, "⚠️", "partial"], [c.missing, "➖", "missing"], [c.pending, "⏳", "pending"], [c.waived || 0, "🤝", "waived"], [c.later, "🕒", "later"]]
     .filter(([n]) => n).map(([n, icon, label]) => `${icon} ${n} ${label}`).join(" · ");
+  const ch = c.checks;
+  const checkTally = ch && ch.due ? `Checks: ${[[ch.passed, "passed"], [ch.failed, "failed"], [ch.notRun, "not run"], [ch.waived, "waived"], [ch.notApplicable, "not applicable"]].filter(([n]) => n).map(([n, label]) => `${n} ${label}`).join(", ")}` : "";
+  const claimsFailed = board.claimsFailed || [], claimsNotRun = board.claimsNotRun || [];
   const summary = board.verdict === "Pending" ? "Nothing measured yet: every box is pending until `mde verify` runs."
-    : [board.failed.length ? `Failed: ${board.failed.map((b) => b.title).join(", ")}.` : "", board.short.length ? `Short of what is wanted: ${board.short.map((b) => b.title).join(", ")}.` : ""].filter(Boolean).join(" ") || "Every box that is due has passed.";
+    : [board.failed.length ? `Failed: ${board.failed.map((b) => b.title).join(", ")}.` : "", board.short.length ? `Short of what is wanted: ${board.short.map((b) => b.title).join(", ")}.` : "",
+      claimsFailed.length ? `Checks failed: ${claimsFailed.map((x) => x.id).join(", ")}.` : "", claimsNotRun.length ? `${claimsNotRun.length} Check${claimsNotRun.length === 1 ? "" : "s"} not run.` : ""].filter(Boolean).join(" ") || "Every box and Check that is due has passed.";
   const open = pkg ? [...pkg.findings.open].sort((a, b) => Number(b.blocking) - Number(a.blocking)) : [];
-  const empty = board.targets.filter((t) => !t.boxes.length);
+  const empty = board.targets.filter((t) => !t.boxes.length && !t.claims?.length);
   return `<section class="evidence-dashboard">
     <header class="evidence-verdict evidence-verdict-${verdictClass}">
       <h1>Evidence: ${esc(board.informational && board.verdict !== "Pending" ? `${board.verdict} (information)` : board.verdict)}</h1>
       <p>${esc(summary)}</p>
       <p class="evidence-when">${forWhat}</p>
-      <p class="evidence-when">${pkg ? `Last measured by <code>mde verify</code> ${esc(new Date(pkg.producedAt).toLocaleString())}${pkg.commit ? `, commit <code>${esc(pkg.commit)}</code>${pkg.dirty ? " plus uncommitted changes" : ""}` : ""}` : "Not measured yet: run <code>mde verify</code>."}${tally ? ` · ${tally}` : ""}</p>
+      <p class="evidence-when">${pkg ? `Last measured by <code>mde verify</code> ${esc(new Date(pkg.producedAt).toLocaleString())}${pkg.commit ? `, commit <code>${esc(pkg.commit)}</code>${pkg.dirty ? " plus uncommitted changes" : ""}` : ""}` : "Not measured yet: run <code>mde verify</code>."}${tally ? ` · ${tally}` : ""}${checkTally ? ` · ${checkTally}` : ""}</p>
     </header>
     ${stale ? `<p class="evidence-stale" role="status">⚠️ <strong>This evidence may be out of date.</strong> ${esc(stale.reason)} Run <code>mde verify</code> to bring it up to date.</p>` : ""}
-    ${board.targets.filter((t) => t.boxes.length).map((t) => `<h2>${esc(t.title)}${t.state === "later" ? ` <span class="evidence-muted">later: the ${esc(t.stage)} stage</span>` : ""}</h2><div class="evidence-cards">${t.boxes.map(card).join("")}</div>`).join("")}
-    ${empty.length ? `<p class="evidence-muted">Also kept for this Goal, with Checks but no measured boxes yet: ${empty.map((t) => esc(t.title)).join(", ")}.</p>` : ""}
+    ${board.targets.filter((t) => t.boxes.length || t.claims?.length).map((t) => `<h2>${esc(t.title)}${t.state === "later" ? ` <span class="evidence-muted">later: the ${esc(t.stage)} stage</span>` : ""}</h2>${t.boxes.length ? `<div class="evidence-cards">${t.boxes.map(card).join("")}</div>` : ""}${t.claims?.length ? renderClaims(t.claims, link) : ""}`).join("")}
+    ${empty.length ? `<p class="evidence-muted">Also kept for this Goal, with nothing to measure yet: ${empty.map((t) => esc(t.title)).join(", ")}.</p>` : ""}
     ${board.notKept.length ? `<p class="evidence-muted">Not kept for this Goal: ${board.notKept.map((t) => `${esc(t.title)} (${esc(t.why || "")})`).join(", ")}.</p>` : ""}
     <h2>Open findings</h2>
     ${!pkg ? `<p class="evidence-muted">Shown once <code>mde verify</code> has run.</p>`

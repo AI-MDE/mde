@@ -13,8 +13,8 @@ title: Verification — ui-design
 
 ### Diagrams  `[feature: architecture-diagrams]`
 
-- Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/`, and, with a user interface, the navigation diagram, in `specs/design/diagrams/` (`mde verify`, Diagrams row)?
+- `architecture-diagrams.1` Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/`, and, with a user interface, the navigation diagram, in `specs/design/diagrams/` (`mde verify`, Diagrams row)?
 
 ### Operation coverage  `[feature: ui-design-operation-coverage]`
 
-- Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, UI row)?
+- `ui-design-operation-coverage.1` Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, UI row)?

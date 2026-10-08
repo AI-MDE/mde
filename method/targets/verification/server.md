@@ -13,21 +13,21 @@ title: Verification — server
 
 ### Application start and health contract  `[feature: app-start-contract]`
 
-- Does one invocation, from a fresh clone, bring up the application's own database and start all components, does health identify the application and its failing dependencies, does a second start stop the application's own previous run and start afresh, and is a port held by anything else reported and left alone?
+- `app-start-contract.1` Does one invocation, from a fresh clone, bring up the application's own database and start all components, does health identify the application and its failing dependencies, does a second start stop the application's own previous run and start afresh, and is a port held by anything else reported and left alone?
 
 ### Capability vertical slices (source)  `[feature: capability-vertical-slices]`
 
-- Is every slice live: mutations persist and the log shows the full route-to-query path?
+- `capability-vertical-slices.1` Is every slice live: mutations persist and the log shows the full route-to-query path?
 
 ### Engineering for reuse  `[feature: engineering-for-reuse]`
 
-- Does every term a built capability applies have a description, an `implementedBy` that exists, and a passing scenario tagged `@term:<id>` (`mde verify`, Terms row)? Does no term have a second implementation?
-- Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?
+- `engineering-for-reuse.1` Does every term a built capability applies have a description, an `implementedBy` that exists, and a passing scenario tagged `@term:<id>` (`mde verify`, Terms row)? Does no term have a second implementation?
+- `engineering-for-reuse.2` Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?
 
 ### Application configuration contract  `[feature: env-contract]`
 
-- Does `.env` declare `SERVER_SOURCE` and `API_BASE`, and, with the application's own backend, is `SERVER_SOURCE` `api` with no frontend code calling the MDE runtime (`mde verify`, Server source row)?
+- `env-contract.1` Does `.env` declare `SERVER_SOURCE` and `API_BASE`, and, with the application's own backend, is `SERVER_SOURCE` `api` with no frontend code calling the MDE runtime (`mde verify`, Server source row)?
 
 ### Source traceability  `[feature: source-trace-header]`
 
-- Does every implemented entity operation carry the `// MDE: <entity>.<op>` marker at its route, service, and repository?
+- `source-trace-header.1` Does every implemented entity operation carry the `// MDE: <entity>.<op>` marker at its route, service, and repository?

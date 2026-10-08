@@ -13,9 +13,9 @@ title: Verification — application-design
 
 ### Design in catalog terms  `[feature: design-in-catalog-terms]`
 
-- Does every capability design apply only terms the catalog defines, each to what it applies to and with only its options, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?
+- `design-in-catalog-terms.1` Does every capability design apply only terms the catalog defines, each to what it applies to and with only its options, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?
 
 ### Engineering for reuse  `[feature: engineering-for-reuse]`
 
-- Does every term a built capability applies have a description, an `implementedBy` that exists, and a passing scenario tagged `@term:<id>` (`mde verify`, Terms row)? Does no term have a second implementation?
-- Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?
+- `engineering-for-reuse.1` Does every term a built capability applies have a description, an `implementedBy` that exists, and a passing scenario tagged `@term:<id>` (`mde verify`, Terms row)? Does no term have a second implementation?
+- `engineering-for-reuse.2` Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?

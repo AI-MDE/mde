@@ -2,6 +2,20 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-08 — 0.3.81 — Strategy, Targets, and testing: a standard defined once, applied deliberately, verified claim by claim.
+
+The decisions of the [Strategy, Targets, and Testing review](../docs/MDE-Strategy-Targets-Testing-Review.md), all approved:
+
+- **Strategy owns workflow controls; Targets own quality criteria.** [Strategy](metamodel/work/strategy.md) gains "Who owns what": a Strategy refers to a Target's criteria and never copies them; a Target creates no gate by itself; a Feature contributes Checks without activating a Target.
+- **The testing baseline moves into the Testing Target.** A new authored section, [Baseline](targets/app/testing.md#baseline), carried through compile. It covers Behavior, API, UI, Persistence, Security and concurrency, Coverage (80% unless `mde.json` sets another) and Artifacts. Each obligation states the application fact it applies on; one whose condition does not hold is *not applicable*, never passed. Relaxing one that applies is the user's recorded decision.
+  - [Guided](strategy/guided.md) and the stage pages ([Testing](strategy/stages/testing.md), [Backend](strategy/stages/build-backend.md), [Frontend](strategy/stages/build-frontend.md)) refer to it and keep only timing, gates, and waivers.
+- **Each Check is a claim, reported on its own.** `compile-targets.mjs` gives every Verify Check an id, `<feature>.<n>`, shown in `targets/verification/<target>.md`. `targets/catalogue.json` lists each Target's `checks`: id, text, `needs` (from a leading "With a database:" and the like), and the `mde verify` rows it names (`measures`).
+  - The [Evidence Package](metamodel/evidence/evidence-package.md) reports each Check as passed or failed (by the row it names, or by scenarios tagged `@check:<id>`), not run, not applicable, or waived, each with its witness.
+  - A not-run Check keeps the Evidence from passing.
+  - [Readable test data](features/testing/readable-test-data.md) adds the `@check:<id>` tag.
+- **Waivers are the user's, and recorded.** In `work/current/scope.json` under `waived`, by item or Check id, with the reason ([Current Work](metamodel/work/current-work.md), [Strategy: Waivers](metamodel/work/strategy.md#waivers)). A waived box or Check is shown as waived, never as passed. Controlled's release needs every applicable Check passed or waived ([Release](strategy/stages/release.md)).
+- **[`/verify`](commands/verify.md)** reports each Check's state and never presents an inapplicable Check, or a waiver, as passed.
+
 2026-10-06 — 0.3.68 — Reconcile Prototype guidance and strategy handoff.
 
 - Bootstrap permits relevant Evidence reads for verification, diagnosis, review, and release; source-first reading remains the default for specification work.

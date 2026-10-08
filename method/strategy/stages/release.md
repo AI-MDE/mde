@@ -10,7 +10,7 @@ Git is authoritative for release and version history; do not keep a separate rec
 
 The user has seen what is shipping and said go, and nothing known to be broken is left unmentioned. This gate never relaxes: moving fast elsewhere never means releasing something the user has not seen.
 
-**Controlled:** before release, every applicable check of the Targets in scope has passed, as shown by a current [Evidence Package](../../metamodel/evidence/evidence-package.md); any review the user set is complete; blocking findings are fixed or explicitly accepted by the user; and the work is consistent with the Goal and the Specs.
+**Controlled:** before release, every applicable check of the Targets in scope has passed or been waived by the user, as shown by a current [Evidence Package](../../metamodel/evidence/evidence-package.md); any review the user set is complete; blocking findings are fixed or explicitly accepted by the user; and the work is consistent with the Goal and the Specs.
 
 ## Release instructions
 

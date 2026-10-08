@@ -13,4 +13,4 @@ title: Verification — prototype
 
 ### Prototype in four visuals  `[feature: prototype]`
 
-- For role-based behavior: is `specs/design/authorization.json` current with the use cases (`mde authorization --check`)?
+- `prototype.1` For role-based behavior: is `specs/design/authorization.json` current with the use cases (`mde authorization --check`)?

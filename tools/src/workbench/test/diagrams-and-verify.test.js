@@ -86,11 +86,15 @@ test("verify runs mde:build and mde:test and writes the Test Report and Evidence
   // No app/ folder: no user interface, no backend, no database; their Targets are not kept, and said so.
   assert.doesNotMatch(pkg, /Pages tested/);
   assert.match(pkg, /Not kept for this Goal: [^\n]*Web UI \(needs ui\)/);
+  // Each Check of a Target kept, on its own, with its witness; none passed without one, none not run counted as passed.
+  assert.match(pkg, /\| Check \| Status \| Witness \| Claim \|/);
+  assert.match(pkg, /\| `captured-command-output\.1` \| ⏳ Not run \| — \|/, "no row measures it and no scenario proves it");
   // The same package, as data for the Workbench.
   const data = JSON.parse(fs.readFileSync(path.join(project, "evidence/package.json"), "utf8"));
   assert.equal(data.type, "evidence-package");
   assert.equal(data.verdict, "Failed");
   assert.deepEqual(data.groups.map((g) => g.name), ["Build and tests", "Built and tested", "Conformance", "Audit"]);
+  assert.ok(data.claims.length && data.claims.every((c) => c.state !== "passed" || c.witness), "every claim reported; a passed one with its witness");
   const tests = data.groups[0].items.find((i) => i.id === "tests");
   assert.deepEqual([tests.status, tests.report, tests.log], ["failed", "evidence/tests/mde-test.md", "evidence/tests/logs/test.log"]);
   // Fingerprinted: as written, the page and its data match; edited afterwards by hand, they don't.

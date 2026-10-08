@@ -67,6 +67,47 @@ test("evidence dashboard before any run: the outline is there, every box pending
   assert.match(html, /Shown once <code>mde verify<\/code> has run\./);
 });
 
+test("evidence board: each Check a claim (measured by its row, proven by @check scenarios, not applicable, waived, not run); waived boxes", () => {
+  const checks = [
+    { id: "readable-test-data.1", feature: "readable-test-data", text: "Is every step a phrase (`mde verify`, Tests row)?", needs: [], measures: ["Tests"] },
+    { id: "readable-test-data.4", feature: "readable-test-data", text: "With a database: is storage checked (`mde verify`, Schema row)?", needs: ["database"], measures: ["Schema"] },
+    { id: "test-scenarios.1", feature: "test-scenarios", text: "Are scenarios derived from the requirements?", needs: [], measures: [] },
+    { id: "test-scenarios.2", feature: "test-scenarios", text: "Does each rule have both cases?", needs: [], measures: [] },
+    { id: "gherkin-traceability.1", feature: "gherkin-traceability", text: "Are scenarios traced?", needs: [], measures: [] },
+    { id: "end-to-end-tests.1", feature: "end-to-end-tests", text: "Is every page operation performed (`mde verify`, Operations tested through pages: every operation)?", needs: [], measures: ["Operations tested through pages"] },
+  ];
+  const withChecks = {
+    ...outline,
+    targets: outline.targets.map((t) => (t.id === "testing" ? { ...t, checks } : t.id === "run-app" ? { ...t, checks: [checks[2]] } : t)),
+    waived: { items: new Map([["api-tested", { reason: "the API comes next slice" }]]), checks: new Map([["gherkin-traceability.1", { reason: "tags added later" }]]) },
+    checkScenarios: new Map([["test-scenarios.2", [{ file: "app/tests/rules.feature", line: 4, name: "both cases", status: "failed" }]]]),
+  };
+  const passing = { ...pkg, groups: [{ name: "Build and tests", items: [pkg.groups[0].items[0], { ...pkg.groups[0].items[1], status: "passed" }] }] };
+  const board = evidenceBoard(withChecks, passing);
+  const testing = board.targets.find((t) => t.id === "testing");
+  const state = Object.fromEntries(board.targets.flatMap((t) => t.claims).map((c) => [c.id, c.state]));
+  assert.deepEqual(state, {
+    "test-scenarios.1": "not-run", // under run-app, the first kept Target listing it; once
+    "readable-test-data.1": "passed", // measured by the Tests row
+    "readable-test-data.4": "not-applicable", // the application has no database (facts)
+    "test-scenarios.2": "failed", // its @check scenario failed
+    "gherkin-traceability.1": "waived",
+    "end-to-end-tests.1": "not-run", // the row it names is not on this board (no user interface): nothing proves it
+  });
+  assert.equal(testing.claims.find((c) => c.id === "readable-test-data.4").why, "needs database");
+  assert.equal(testing.boxes.find((b) => b.id === "api-tested").state, "waived", "a box the user waived, not passed");
+  assert.equal(board.verdict, "Failed", "a failed Check fails the Evidence");
+  assert.deepEqual(board.claimsFailed.map((c) => c.id), ["test-scenarios.2"]);
+  assert.deepEqual(board.counts.checks, { due: 6, passed: 1, failed: 1, notRun: 2, waived: 1, notApplicable: 1 });
+  const html = renderEvidenceDashboard(board, scope, passing, null, link, "");
+  assert.match(html, /<details class="evidence-claims" open><summary>Checks: ✅ 1 passed · ❌ 1 failed · ⏳ 1 not run · 🤝 1 waived · ◻️ 1 not applicable<\/summary>/, "a Target's Checks, tallied; open when one failed");
+  assert.match(html, /data-evidence-check="test-scenarios\.2"><td title="Failed">❌<\/td>[\s\S]*?<a href="\.\.\/app\/tests\/rules\.feature" title="both cases">rules\.feature:4<\/a>/, "the witness of a scenario-proven Check");
+  assert.match(html, /data-evidence-check="readable-test-data\.1">[\s\S]*?<td class="evidence-claim-witness"><a href="\.\.\/evidence\/tests\/mde-test\.md">Tests<\/a><\/td>/, "the witness of a measured Check is its row");
+  assert.match(html, /data-evidence-check="readable-test-data\.4"><td title="Not applicable">◻️<\/td>[\s\S]*?needs database/);
+  assert.match(html, /data-evidence-item="api-tested">[\s\S]*?Waived: the API comes next slice/);
+  assert.match(html, /Checks failed: test-scenarios\.2\. 2 Checks not run\./);
+});
+
 test("evidence bar: on a report the package links, which one it is, previous, next, and back", () => {
   assert.deepEqual(evidenceReports(pkg).map((i) => i.id), ["tests", "terms"]);
   const bar = renderEvidenceBar(pkg, "evidence/checks/terms.md", link, "../evidence/README.md");

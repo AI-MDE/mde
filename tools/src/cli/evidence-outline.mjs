@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { knowledgeRoot } from '../paths.mjs';
 import { hasUserInterface, hasDatabase, hasOwnBackend } from './evidence-facts.mjs';
+import { scenariosWithResults } from './scenarios.mjs';
 
 export const STAGES = ['requirements', 'architecture', 'design', 'skeleton', 'backend', 'frontend', 'testing', 'docs', 'release'];
 
@@ -119,9 +120,36 @@ export function evidenceOutline(project, manifest = {}) {
     const unmet = (t.needs || []).filter((n) => !facts[n]);
     const at = STAGES.indexOf(t.stage);
     const state = unmet.length ? 'not-kept' : at > reached ? 'later' : 'due';
-    return { id, title: t.title || id, stage: t.stage || 'any', needs: t.needs || [], state, why: unmet.length ? `needs ${unmet.join(', ')}` : state === 'later' ? `its stage (${t.stage}) is not reached` : null, path: t.path || null };
+    return { id, title: t.title || id, stage: t.stage || 'any', needs: t.needs || [], state, why: unmet.length ? `needs ${unmet.join(', ')}` : state === 'later' ? `its stage (${t.stage}) is not reached` : null, path: t.path || null, checks: t.checks || [] };
   });
-  return { goal, strategy, architecture, stage, facts, targets, fallback };
+  return { goal, strategy, architecture, stage, facts, targets, fallback, waived: readWaivers(project, manifest), checkScenarios: checkScenarios(project, manifest) };
+}
+
+/** The user's waivers (work/current/scope.json `waived`): { items: Map(id → waiver), checks: Map(id → waiver) }. */
+export function readWaivers(project, manifest = {}) {
+  const work = path.resolve(project, manifest.work || 'work');
+  const items = new Map(), checks = new Map();
+  try {
+    for (const w of JSON.parse(fs.readFileSync(path.join(work, 'current', 'scope.json'), 'utf8')).waived || []) {
+      const entry = { reason: w.reason || '', by: w.by || null, date: w.date || null };
+      if (w.item) items.set(String(w.item), entry);
+      if (w.check) checks.set(String(w.check), entry);
+    }
+  } catch { /* no scope.json, or no waivers */ }
+  return { items, checks };
+}
+
+/** The scenarios tagged @check:<id>, with their last results: Map(id → [{ file, line, name, status }]). */
+export function checkScenarios(project, manifest = {}) {
+  const out = new Map();
+  let scenarios = [];
+  try { ({ scenarios } = scenariosWithResults(project, manifest)); } catch { /* no feature files */ }
+  for (const s of scenarios) for (const tag of s.tags || []) {
+    if (!tag.startsWith('@check:')) continue;
+    const id = tag.slice('@check:'.length);
+    out.set(id, [...(out.get(id) || []), { file: path.relative(project, s.file).split(path.sep).join('/'), line: s.line, name: s.name, status: s.status }]);
+  }
+  return out;
 }
 
 // Which Target each measured item of the Evidence Package belongs to.
@@ -171,15 +199,36 @@ export const BOXES = [
   { id: 'architecture', title: 'Architecture audit', proves: 'A second agent judged each architecture decision: where it is realized, and whether the code conforms.' },
 ];
 
-const SHORT = new Set(['partial', 'missing', 'pending']);
+const SHORT = new Set(['partial', 'missing', 'pending', 'not-run']);
+const PASSED = new Set(['passed', 'present']);
+const slug = (s) => String(s).toLowerCase().trim().replace(/\s+/g, '-');
+
+/** A Check's state from the boxes that measure it: failed if one failed, not run if one is pending, short if one is short, else passed. */
+function fromBoxes(boxes) {
+  if (boxes.some((b) => b.state === 'failed')) return 'failed';
+  if (boxes.some((b) => b.state === 'pending')) return 'not-run';
+  const short = boxes.find((b) => SHORT.has(b.state));
+  return short ? short.state : 'passed';
+}
+
+/** A Check's state from its @check scenarios: failed if one failed, not run if one did not run, else passed. */
+function fromScenarios(scenarios) {
+  if (scenarios.some((s) => s.status !== 'passed' && s.status !== 'not-run')) return 'failed';
+  return scenarios.some((s) => s.status === 'not-run') ? 'not-run' : 'passed';
+}
 
 /**
  * The board: the outline's Targets, each with its boxes, every box filled from the latest result
  * (an item of package.json, by id) or pending; a box of a Target whose stage is not reached is
- * later. The verdict covers only the boxes that are due. `pkg` may be null (no run yet).
+ * later; a box the user waived and that did not pass is waived. Each Target also carries its Checks
+ * as claims: passed or failed as the boxes they name, or by their @check scenarios; not applicable
+ * (a condition the application does not meet), waived, later, or not run. The verdict covers only
+ * the boxes and Checks that are due. `pkg` may be null (no run yet).
  */
 export function evidenceBoard(outline, pkg) {
   const results = new Map((pkg?.groups || []).flatMap((g) => g.items || []).map((i) => [i.id, i]));
+  const waived = outline.waived || { items: new Map(), checks: new Map() };
+  const tagged = outline.checkScenarios || new Map();
   const kept = outline.targets.filter((t) => t.state !== 'not-kept');
   const keptIds = new Set(kept.map((t) => t.id));
   const placed = new Set();
@@ -190,19 +239,52 @@ export function evidenceBoard(outline, pkg) {
     const boxes = [...expected, ...extra].map((b) => {
       const r = results.get(b.id);
       if (r) placed.add(b.id);
-      const state = t.state === 'later' ? 'later' : r ? r.status : 'pending';
-      return { id: b.id, title: r?.title || b.title, proves: r?.proves || b.proves, state, detail: r ? (r.count || r.detail) : null, report: r?.report || null, log: r?.log || null, target: t.id };
+      const w = waived.items.get(b.id);
+      let state = t.state === 'later' ? 'later' : r ? r.status : 'pending';
+      if (w && t.state !== 'later' && !PASSED.has(state)) state = 'waived';
+      return { id: b.id, title: r?.title || b.title, proves: r?.proves || b.proves, state, detail: state === 'waived' ? `Waived: ${w.reason}` : r ? (r.count || r.detail) : null, report: r?.report || null, log: r?.log || null, target: t.id };
     });
     return { ...t, boxes };
   });
-  const due = targets.filter((t) => t.state === 'due').flatMap((t) => t.boxes);
+  // Every box on the board, by id and by title, for the Checks that name one.
+  const boxNamed = new Map();
+  for (const b of targets.flatMap((t) => t.boxes)) { boxNamed.set(slug(b.id), b); boxNamed.set(slug(b.title), b); }
+  const named = (n) => boxNamed.get(slug(n)) || [...boxNamed.entries()].find(([k]) => k.endsWith(`-${slug(n)}`))?.[1] || null;
+  // A Check compiles into every Target its Feature impacts: report it once, under the first kept.
+  const seen = new Set();
+  for (const t of targets) {
+    t.claims = (t.checks || []).filter((c) => !seen.has(c.id) && seen.add(c.id)).map((c) => {
+      const unmet = (c.needs || []).filter((n) => !outline.facts[n]);
+      const boxes = (c.measures || []).map(named).filter(Boolean);
+      const scenarios = tagged.get(c.id) || [];
+      let state, witness = null, why = null;
+      if (t.state === 'later') state = 'later';
+      else if (unmet.length) { state = 'not-applicable'; why = `needs ${unmet.join(', ')}`; }
+      else if (boxes.length) { state = fromBoxes(boxes); witness = { boxes: boxes.map((b) => ({ id: b.id, title: b.title, report: b.report })) }; }
+      else if (scenarios.length) { state = fromScenarios(scenarios); witness = { scenarios }; }
+      else state = 'not-run';
+      const w = waived.checks.get(c.id);
+      if (w && !['passed', 'later', 'not-applicable'].includes(state)) { state = 'waived'; why = w.reason; }
+      return { id: c.id, feature: c.feature, text: c.text, state, why, witness, target: t.id };
+    });
+    delete t.checks;
+  }
+  const dueTargets = targets.filter((t) => t.state === 'due');
+  const due = dueTargets.flatMap((t) => t.boxes), dueClaims = dueTargets.flatMap((t) => t.claims);
   const failed = due.filter((b) => b.state === 'failed'), short = due.filter((b) => SHORT.has(b.state));
-  const verdict = !due.length || due.every((b) => b.state === 'pending') ? 'Pending' : failed.length ? 'Failed' : short.length ? 'Partial' : 'Passed';
+  const claimsFailed = dueClaims.filter((c) => c.state === 'failed'), claimsNotRun = dueClaims.filter((c) => c.state === 'not-run' || SHORT.has(c.state));
+  const measured = due.some((b) => b.state !== 'pending' && b.state !== 'waived') || dueClaims.some((c) => c.state === 'passed' || c.state === 'failed');
+  const verdict = !measured ? 'Pending' : failed.length || claimsFailed.length ? 'Failed' : short.length || claimsNotRun.length ? 'Partial' : 'Passed';
   const count = (s) => due.filter((b) => b.state === s).length;
+  const claimCount = (s) => dueClaims.filter((c) => c.state === s).length;
   return {
     targets, verdict, informational: outline.strategy.verification === 'optional',
-    counts: { due: due.length, passed: count('passed') + count('present'), failed: failed.length, partial: count('partial'), missing: count('missing'), pending: count('pending'), later: targets.filter((t) => t.state === 'later').reduce((n, t) => n + t.boxes.length, 0) },
-    failed, short,
+    counts: {
+      due: due.length, passed: count('passed') + count('present'), failed: failed.length, partial: count('partial'), missing: count('missing'), pending: count('pending'), waived: count('waived'),
+      later: targets.filter((t) => t.state === 'later').reduce((n, t) => n + t.boxes.length, 0),
+      checks: { due: dueClaims.length, passed: claimCount('passed'), failed: claimsFailed.length, notRun: claimsNotRun.length, waived: claimCount('waived'), notApplicable: claimCount('not-applicable') },
+    },
+    failed, short, claimsFailed, claimsNotRun,
     notKept: outline.targets.filter((t) => t.state === 'not-kept'),
     // Results for boxes no kept Target has (a Target the Strategy dropped): not shown, but counted here.
     unplaced: [...results.keys()].filter((id) => !placed.has(id) && !keptIds.has(targetOfItem(id))),

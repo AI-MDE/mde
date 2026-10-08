@@ -1,6 +1,6 @@
 # MDE Review: Strategy, Targets, and Testing
 
-**Status:** Proposal for review  
+**Status:** Decided, October 8, 2026: all three decisions approved and implemented (Method 0.3.81, tools 0.3.131); see [Decisions](#7-decisions-for-discussion)  
 **Date:** October 8, 2026  
 **Related:** [Unified Features Proposal](MDE-Unified-Features-Proposal.md)
 
@@ -84,5 +84,11 @@ Evidence should report each required claim as **passed, failed, not run, not app
 1. Confirm Strategy as the single owner of workflow controls and Targets as the owner of quality criteria.
 2. Decide whether the existing stringent test baseline applies to every Guided/Controlled full-stack build or is conditional on interfaces, Goals, and selected Targets. I recommend explicit applicability without silently lowering standards.
 3. Approve claim-level evidence reporting and separate verification, audit, and user review.
+
+**Decided (October 8, 2026), all three approved:**
+
+1. **Strategy owns workflow controls; Targets own quality criteria.** Recorded in [Strategy: Who owns what](../method/metamodel/work/strategy.md#who-owns-what). The detailed testing rules left `strategy/guided.md` and the stage pages (`stages/testing.md`, `build-backend.md`, `build-frontend.md`), which now refer to the Testing Target and keep only timing, gates, and waivers.
+2. **The baseline stays stringent and becomes explicitly conditional.** It is the [Testing Target's Baseline](../method/targets/app/testing.md#baseline): Behavior, API, UI, Persistence, Security and concurrency, Coverage (80% default, stated), and Artifacts, each with the application fact it applies on. An obligation whose condition does not hold is *not applicable*, said with why, never passed. Relaxing one that applies is a user decision.
+3. **Claim-level evidence, with verify, audit, and review kept apart.** Every Verify Check has an id (`<feature>.<n>`, shown in `targets/verification/<target>.md`, listed in `targets/catalogue.json`). The Evidence Package reports each one as passed, failed, not run, not applicable, or waived, with its witness: the `mde verify` row it names, or the scenarios tagged `@check:<id>`. Only the user waives, recorded in `work/current/scope.json` `waived` ([Strategy: Waivers](../method/metamodel/work/strategy.md#waivers)). A not-run Check keeps the Evidence from passing.
 
 **Conclusion:** The Method's core separation is sound. Make its application consistent, especially in testing, so a standard is defined once, applied deliberately, and verified with real evidence.

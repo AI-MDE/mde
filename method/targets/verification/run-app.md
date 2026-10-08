@@ -13,5 +13,5 @@ title: Verification — run-app
 
 ### Build and regression run (run-app)  `[feature: build-and-regression]`
 
-- Is `build.log` present, showing `mde:build` exit 0?
-- Is `test.log` present, showing the whole `mde:test` suite ran and exited 0, not a subset and not a stale run?
+- `build-and-regression.1` Is `build.log` present, showing `mde:build` exit 0?
+- `build-and-regression.2` Is `test.log` present, showing the whole `mde:test` suite ran and exited 0, not a subset and not a stale run?
