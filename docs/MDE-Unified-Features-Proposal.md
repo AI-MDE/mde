@@ -2,11 +2,11 @@
 ## Unifying Features, Aspects, and Design Terms
 
 **Product:** Method Driven Engineering (MDE)  
-**Status:** Proposal — For Review (revision 4)  
+**Status:** Proposal — For Review (revision 5)  
 **Date:** October 8, 2026  
 **Reference implementation:** `ralphhanna/serviceProvider`
 
-**Revision 4** clarifies entity-centric implementation without prescribing code generation or a universal class hierarchy. Each entity has a stack-appropriate implementation home for its attributes/types, business rules, operations, and Feature invocation. AI owns code creation according to the selected Architecture; dynamic runtimes follow the same responsibilities. Feature ordering remains a separate design question. **Revision 3** introduced Feature invocation through entity classes and the interaction example. **Revision 2** mapped the existing Aspects and Design Terms, distinguished requirements from design, and introduced individually verifiable promises.
+**Revision 5** clarifies Feature invocation and execution constraints without prescribing a universal execution order or introducing a dependency engine. **Revision 4** clarifies entity-centric implementation without prescribing code generation or a universal class hierarchy. Each entity has a stack-appropriate implementation home for its attributes/types, business rules, operations, and Feature invocation. AI owns code creation according to the selected Architecture; dynamic runtimes follow the same responsibilities. Feature ordering remains a separate design question. **Revision 3** introduced Feature invocation through entity classes and the interaction example. **Revision 2** mapped the existing Aspects and Design Terms, distinguished requirements from design, and introduced individually verifiable promises.
 
 ---
 
@@ -316,9 +316,27 @@ class ServiceRequest {
 }
 ```
 
-This example expresses **responsibility and invocation**, not mandatory method signatures or an approved call order. Exact validation/authorization order, transaction boundaries, error handling, post-commit reactions and cross-entity operations must be defined by the selected Architecture and the relevant Feature contracts. **Feature ordering is an open architectural question, to be addressed separately.**
+This example expresses **responsibility and invocation**, not mandatory method signatures or an approved call order. Exact validation/authorization order, transaction boundaries, error handling, post-commit reactions and cross-entity operations must be defined by the selected Architecture and the relevant Feature contracts. **Ordering is governed by Feature guarantees and operational dependencies rather than one universal sequence; see section 9.3.**
 
-### 9.3 Stack-specific architecture and AI implementation
+### 9.3 Feature invocation and execution constraints
+
+Features describe **when their behavior must apply** and any guarantees needed for correct interaction with entity operations and other Features. They do not mandate a universal event-hook framework or fixed global execution order.
+
+An entity's implementation coordinates the applicable Features alongside its own business rules and operations. AI chooses the sequence and mechanics appropriate to the selected Architecture while preserving stated constraints.
+
+| Constraint | Example |
+|---|---|
+| Before | Authorization is established before a protected change. |
+| After | Status history reflects a successful state transition. |
+| Atomic | A transition and its required history records commit or roll back together. |
+| After commit | Notifications are dispatched only for committed business events. |
+| Dependency | An approval action requires an authorized principal. |
+
+These are **behavioral conditions**, not new Feature types or a prescribed ordering language. Constraints may be recorded in the Feature's guidance or contract using clear prose. MDE should not introduce a separate Feature dependency engine until a concrete need justifies it.
+
+For a ServiceRequest submission, authorization, concurrency checking, business guards, transition persistence and status history must interact correctly; the exact implementation sequence is a stack-specific design choice subject to the above guarantees. Verification establishes the observable results, including failures and rollback behavior, rather than inspecting a mandated order of method calls.
+
+### 9.4 Stack-specific architecture and AI implementation
 
 | Concern | MDE responsibility | Selected Architecture / AI responsibility |
 |---|---|---|
@@ -333,7 +351,7 @@ For NestJS/TypeScript, AI may choose entity classes together with services and r
 
 A base Entity class, generic repository, fixed hook vocabulary, unit-of-work pattern, transactional outbox and generated entity-class templates are **possible architecture choices**, not universal obligations imposed by the Feature concept.
 
-### 9.4 What verification establishes
+### 9.5 What verification establishes
 
 Verification checks the observable contract rather than enforcing one code layout:
 
@@ -341,6 +359,7 @@ Verification checks the observable contract rather than enforcing one code layou
 - Each applied Feature has a compatible realization and its applicable promises have supporting evidence.
 - Reusable Feature behavior is not unnecessarily reimplemented independently per entity.
 - Entity behavior follows the selected Architecture's requirements, including its transaction, security and lifecycle guarantees.
+- Essential Feature invocation conditions are respected (before/after, atomic, after-commit, and dependencies), without requiring one prescribed call sequence.
 
 Static checks may validate implementation wiring when the selected Architecture makes it inspectable. **Do not require a fixed class name, feature-call marker, hook method, repository path, or generation workflow across all stacks.**
 
