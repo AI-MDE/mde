@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: ui-design-actions-and-their-target
 title: Actions and their target
 origin: mde

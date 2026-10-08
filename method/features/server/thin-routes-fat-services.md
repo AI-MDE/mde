@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: thin-routes-fat-services
 title: Thin routes, fat services
 origin: mde

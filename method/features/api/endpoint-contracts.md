@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: endpoint-contracts
 title: Endpoint contracts
 origin: mde

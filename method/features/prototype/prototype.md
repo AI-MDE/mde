@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: prototype
 title: Prototype in four visuals
 origin: mde
@@ -49,7 +50,7 @@ Everything behind the pages comes from the Specs and the JSON data: a correction
 
 ## Verify
 
-- For role-based behavior: is `specs/design/authorization.json` current with the use cases (`mde authorization --check`)?
+- `authorization-current` For role-based behavior: is `specs/design/authorization.json` current with the use cases (`mde authorization --check`)?
 
 ## Audit
 

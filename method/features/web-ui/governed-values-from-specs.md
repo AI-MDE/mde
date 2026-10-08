@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: governed-values-from-specs
 title: Governed values from specs
 origin: mde

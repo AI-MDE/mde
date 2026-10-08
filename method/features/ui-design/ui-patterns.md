@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: ui-patterns
 title: UI page patterns (bounded-first composition)
 origin: mde

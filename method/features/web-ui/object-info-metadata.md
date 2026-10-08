@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: object-info-metadata
 title: Object identity and metadata presentation
 origin: mde

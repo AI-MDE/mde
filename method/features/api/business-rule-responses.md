@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: business-rule-responses
 title: Business-rule responses
 origin: mde
@@ -44,7 +45,7 @@ only "returns 4xx" passes against an endpoint that rejects everything, including
 
 ## Verify
 
-- Do business-rule failures identify the violated rule in a structured field, with a test that asserts on that field?
+- `rule-identified` Do business-rule failures identify the violated rule in a structured field, with a test that asserts on that field?
 
 ## Audit
 

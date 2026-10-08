@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: persistence-checks
 title: Persistence checks across Features
 origin: mde
@@ -15,4 +16,4 @@ Checks of the Persistence Target that span several of its Features, so they belo
 
 ## Verify
 
-- Is `db-report.json` present, healthy, and listing every table the migrations declare?
+- `db-report-present` Is `db-report.json` present, healthy, and listing every table the migrations declare?

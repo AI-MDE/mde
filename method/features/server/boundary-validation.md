@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: boundary-validation
 title: Boundary validation
 origin: mde

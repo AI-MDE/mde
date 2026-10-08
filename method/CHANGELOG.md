@@ -2,9 +2,38 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-08 — 0.3.82 — The unified Feature: build Features and optional Features; Aspects and Design Terms become Features.
+
+What `docs/MDE-Unified-Features-Proposal.md` (revision 7, in the MDE repository) proposes, in the Method:
+
+- **One concept, two kinds** ([Feature](metamodel/feature.md)):
+  - A **build Feature** (`kind: build`) always applies, through the Targets it is compiled into: everything in `features/`.
+  - An **optional Feature** applies only where a Spec applies it, and is never compiled into a Target.
+  - Whether an optional Feature is a business need or a technical choice is recorded where it is applied: in the requirements, or in the design. `appliedIn` limits where it may be.
+- **The optional Feature catalog**, [optional-features/](optional-features/index.md): the 37 Features of the proposal's section 6 (7 where an Aspect and a Design Term overlapped, 17 former Aspects, 13 former Design Terms).
+  - Each Feature has its meaning, parameters, realizations, constraints and promises.
+  - The former names are aliases (`softDelete` → `soft-delete`, `concurrency.version` → `optimistic-concurrency`).
+  - `scripts/compile-optional-features.mjs` writes `catalog.json` and `index.md`, and fails if an optional Feature leaks into the build. `compile-targets.mjs` runs it.
+  - Bookmarks and Annotations move here from `features/web-ui/`, with their guidance.
+- **Promise ids.** Every build Feature's Verify Check now begins with an id its author wrote (`` - `page-operations-tested` Is every… ``). The Check's id is `<feature>/<promise>`, and a scenario that proves it is tagged `@feature:<feature>/<promise>`. `targets/catalogue.json` keeps the 0.3.81 positional id as `alias`.
+- **Proof per application.** An optional Feature's promises are proven on each object that applies it ([Evidence Package](metamodel/evidence/evidence-package.md)).
+- **The design.**
+  - The [Design Catalog](metamodel/design/design-catalog.md) records the Features the application uses (`features`: realization, `implementedBy`, `adds`) and its own Features, with the defaults.
+  - [Capability Designs](metamodel/design/capability-design.md) apply `features`.
+  - The verbs of an operation (`guard`, `sets`, `delegates`…) and the model properties (`unique`, `index`, `check`, `label`) are the Method's [design vocabulary](metamodel/design/design-vocabulary.json), not Features.
+  - Older `terms` catalogs are read through the aliases.
+- **The requirements.** Entities, use cases and the Domain list `## Features`. An older `## Aspects` is read the same way. The [Aspect](metamodel/aspect.md) concept and `aspects.json` stay for migration; the MDE runtime still reads `aspects.json`.
+- **Invocation convention** ([Architecture](metamodel/architecture/README.md)). The architecture may declare where each entity's implementation lives and how a Feature call is marked; `mde verify` then checks it.
+- **Elsewhere:**
+  - [business-requirements](features/business-requirements/aspects.md) and [application-design](features/application-design/aspect-realization.md) teach choosing and realizing optional Features;
+  - [Design in Features](features/application-design/design-in-catalog-terms.md), [engineering for reuse](features/server/engineering-for-reuse.md) and [readable test data](features/testing/readable-test-data.md) use Feature ids and `@feature:` tags;
+  - the Evidence row is **Features** (it was Design terms);
+  - the [bootstrap](bootstrap.md) reads the optional catalog's index, and a Feature's file only once applied.
+- **Migration:** `mde migrate-features` (tools 0.3.133) rewrites an application's names, catalog, designs, storage markers and tags.
+
 2026-10-08 — 0.3.81 — Strategy, Targets, and testing: a standard defined once, applied deliberately, verified claim by claim.
 
-The decisions of the [Strategy, Targets, and Testing review](../docs/MDE-Strategy-Targets-Testing-Review.md), all approved:
+The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-Targets-Testing-Review.md` in the MDE repository), all approved:
 
 - **Strategy owns workflow controls; Targets own quality criteria.** [Strategy](metamodel/work/strategy.md) gains "Who owns what": a Strategy refers to a Target's criteria and never copies them; a Target creates no gate by itself; a Feature contributes Checks without activating a Target.
 - **The testing baseline moves into the Testing Target.** A new authored section, [Baseline](targets/app/testing.md#baseline), carried through compile. It covers Behavior, API, UI, Persistence, Security and concurrency, Coverage (80% unless `mde.json` sets another) and Artifacts. Each obligation states the application fact it applies on; one whose condition does not hold is *not applicable*, never passed. Relaxing one that applies is the user's recorded decision.
@@ -44,7 +73,7 @@ The decisions of the [Strategy, Targets, and Testing review](../docs/MDE-Strateg
   - The boxes come from the Targets the Goal applies, the Wants from the Specs within its scope, the Haves from `mde verify` (the items of `package.json`, by id).
   - Box states: out of scope, later, pending, the result, or out of date.
   - The verdict covers only what's due within the scope.
-- **[Goals and Strategies](../docs/goals-and-strategies.md)** gains the contract, for users.
+- **Goals and Strategies** (`docs/goals-and-strategies.md` in the MDE repository) gains the contract, for users.
 
 2026-10-08 — 0.3.79 — A use-case wizard embeds the working page, step by step.
 
@@ -113,7 +142,7 @@ The decisions of the [Strategy, Targets, and Testing review](../docs/MDE-Strateg
   - [readable-test-data](features/testing/readable-test-data.md): "Check every write in the database itself."
   - [coverage-threshold](features/testing/coverage-threshold.md): coverage is always measured.
   - [diagrams](features/architecture/diagrams.md): the three diagrams are required, with a Verify question and a navigation audit question.
-- **New concept: [Navigation Diagram](metamodel/architecture/navigation-diagram.md)** (`specs/architecture/diagrams/navigation.md`). It draws the agreed page set as a map: each role's entry, the pages, and the links between them. It's required with a user interface.
+- **New concept: [Navigation Diagram](metamodel/design/navigation-diagram.md)** (`specs/architecture/diagrams/navigation.md`). It draws the agreed page set as a map: each role's entry, the pages, and the links between them. It's required with a user interface.
   - The Prototype's site-navigation step now draws it.
   - Listed in the [index](metamodel/index.md) and the Architecture area.
 - **[Evidence Package](metamodel/evidence/evidence-package.md):**
@@ -346,10 +375,10 @@ The decisions of the [Strategy, Targets, and Testing review](../docs/MDE-Strateg
 
 2026-10-05 — 0.3.55 — Annotations and bookmarks for the application's own users, each defined by an interface a package implements.
 
-- **Annotations for end users** ([Feature](features/web-ui/annotations.md), in the web-ui, api, and persistence Targets; the new `annotations` application aspect turns it on).
+- **Annotations for end users** ([Feature](optional-features/collaboration/annotations.md), in the web-ui, api, and persistence Targets; the new `annotations` application aspect turns it on).
   - Users note a part of a page or a record. A note is private or shared with everyone who may see its target, open or resolved, and found again by `id`, `data-testid`, then path. A note whose element is gone is shown as detached.
   - It replaces the development-only reviewer annotations, which assumed a library MDE no longer ships and a Workbench embedding handshake.
-- **Bookmarks** ([Feature](features/web-ui/bookmarks.md)) realize the `bookmark` aspect: a ☆/★ toggle on the record's page and a **Bookmarks** list in the shell, both per user. A record that is gone or out of reach stays listed as unavailable, without revealing its label.
+- **Bookmarks** ([Feature](optional-features/collaboration/bookmarks.md)) realize the `bookmark` aspect: a ☆/★ toggle on the record's page and a **Bookmarks** list in the shell, both per user. A record that is gone or out of reach stays listed as unavailable, without revealing its label.
 - **An interface, so one package fits any application.** Both are meant to ship as a front-and-back package, and each Feature defines what joins them:
   - the HTTP contract (`/api/annotations`, `/api/bookmarks`, with the shapes and refusals);
   - the ports the application supplies to the back half: its current user, its `canView` authorization, a `label` for records, and its store with the package's migration;

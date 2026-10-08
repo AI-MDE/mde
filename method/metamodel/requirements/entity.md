@@ -24,12 +24,14 @@ Applications created before ABEs keep their entities in `specs/requirements/enti
 - States
 - Transitions
 - Rules
-- Aspects
+- Features
 - Notes
 
 An entity spec holds the business meaning only. How the entity is realized is design, in its capability's [Capability Design](../design/capability-design.md), in the [Design Catalog](../design/design-catalog.md)'s terms; who may run its operations is the [Authorization](../design/authorization.md) the use cases derive. Neither is repeated here, so reading the requirements does not load them.
 
-Attributes use `Attribute | Type | Required | Description`, optionally followed by Aspects. Operations list the applicable Create, Read, Update, and Delete and the domain operations (such as Submit or Approve).
+Attributes use `Attribute | Type | Required | Description`, optionally followed by Features (the optional Features applied to that attribute, such as `attachments`).
+
+**Features** lists the [optional Features](../feature.md) the business needs on this entity, by id, with the options chosen: `- optimistic-concurrency`, `- audit-trail: createdBy, updatedBy`. Each is a business need the design must realize; one the business does not need is left out. An older `## Aspects` section, with Aspect names, is read the same way (the names are aliases). Operations list the applicable Create, Read, Update, and Delete and the domain operations (such as Submit or Approve).
 
 The MDE runtime runs an entity from this spec as written (so a prototype, and the Workbench's live data, need no other definition of it). It reads:
 

@@ -36,9 +36,9 @@ It governs: [Data Model](../../metamodel/design/data-model.md), each [Entity](..
 
 - **Audit history** is opt-in per entity, driven by a business rule or use case that asks for it. The design names which entities are audited and to what depth: audit fields only (`created_at`, `created_by`, `updated_at`, `updated_by` at least), or full change history (an `<entity>_history` table or an append-only change log), recorded in the Storage View.
 
-### Design in catalog terms  `[feature: design-in-catalog-terms]`
+### Design in Features  `[feature: design-in-catalog-terms]`
 
-- An entity's storage follows from the catalog: its naming convention (an `app` term), the columns its applied terms add, and the capability design's `storage` only where a name differs.
+- An entity's storage follows from the catalog: its naming convention (`storage-naming`), the columns its applied Features add, and the capability design's `storage` only where a name differs.
 
 ### Optimistic locking  `[feature: optimistic-locking]`
 
@@ -59,7 +59,7 @@ It governs: [Data Model](../../metamodel/design/data-model.md), each [Entity](..
 
 - Storage follows the confirmed entity model, not the other way around. Derive it from the entities and their capability's design, resolving keys, columns or documents, constraints, relationships, deletion and retention, audit, and concurrency where they apply.
 
-- Storage follows a naming convention the [Design Catalog](../../metamodel/design/design-catalog.md) states once (a table per entity, a column per attribute), plus the columns the applied terms add; the [Capability Design](../../metamodel/design/capability-design.md) names a table or column only where it differs. Never list tables and columns that follow from the convention, and never create another physical model: the business view and its storage cannot drift apart, and the requirements carry no storage.
+- Storage follows a naming convention the [Design Catalog](../../metamodel/design/design-catalog.md) states once (a table per entity, a column per attribute), plus the columns the applied Features add; the [Capability Design](../../metamodel/design/capability-design.md) names a table or column only where it differs. Never list tables and columns that follow from the convention, and never create another physical model: the business view and its storage cannot drift apart, and the requirements carry no storage.
 
 - Surrogate identity is one choice, not a mandatory aspect. A business identifier the business actually uses remains a requirement, whatever the key.
 

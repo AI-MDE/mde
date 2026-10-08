@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: business-requirements-business-rule
 title: Business Rule
 origin: mde

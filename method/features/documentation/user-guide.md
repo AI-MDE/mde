@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: user-guide
 title: User guide (whole-system, end-user)
 origin: mde

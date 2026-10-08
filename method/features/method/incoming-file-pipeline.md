@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: incoming-file-pipeline
 title: Incoming file handling
 origin: mde

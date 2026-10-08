@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: design-system-styling
 title: Design-system styling
 origin: mde

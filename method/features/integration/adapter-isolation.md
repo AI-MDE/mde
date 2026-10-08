@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: adapter-isolation
 title: Adapter isolation
 origin: mde

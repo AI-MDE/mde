@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: optimistic-locking
 title: Optimistic locking
 origin: mde

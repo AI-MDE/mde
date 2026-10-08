@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: coverage-threshold
 title: Measured code coverage
 origin: mde
@@ -24,4 +25,4 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Verify
 
-- Do reports come from the current run, with failures and not-executed scenarios visible? Is coverage instrumented for real, with its threshold explicitly adopted and unmeasured parts named?
+- `coverage-real` Do reports come from the current run, with failures and not-executed scenarios visible? Is coverage instrumented for real, with its threshold explicitly adopted and unmeasured parts named?

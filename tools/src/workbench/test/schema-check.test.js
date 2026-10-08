@@ -31,7 +31,7 @@ test("spec drift is reported: a missing column, a column for no attribute, an at
     "attribute `employmentType` has no column",
     "attribute `projectRole` has no column",
     "attribute `startDate` is stored in 2 columns (`start_date`, `begin_date`)",
-    "column `role_on_project` names `roleOnProject`, which is not an attribute or a marker (key, foreign key, audit, version, aspect: <name>)",
+    "column `role_on_project` names `roleOnProject`, which is not an attribute or a marker (key, foreign key, audit, version, feature: <name>)",
   ]);
   const old = readEntity(entityFile(dir, "client", ["name"], ["Table: `clients`", "", "| Column | Type |", "|---|---|", "| name | TEXT |"]));
   assert.match(specProblems(old).join(), /no `Attribute` column/);

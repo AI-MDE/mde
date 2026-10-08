@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: status-code-discipline
 title: Status code discipline
 origin: mde

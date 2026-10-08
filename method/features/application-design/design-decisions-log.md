@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: design-decisions-log
 title: Design decisions log
 origin: mde

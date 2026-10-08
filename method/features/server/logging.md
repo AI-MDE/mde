@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: logging
 title: Logging
 origin: mde

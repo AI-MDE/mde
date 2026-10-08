@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: real-dataset
 title: Connected data presentation
 origin: mde

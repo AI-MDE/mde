@@ -106,7 +106,8 @@ MDE installation.
 - `commands/` — optional named user intents.
 - `metamodel/` — definitions and structure of knowledge concepts.
 - `strategy/` — the Prototype, Guided, and Controlled Strategies, and the stage pages they share.
-- `targets/` — what each kind of output must produce and pass, compiled from `features/` (an agent reads the Targets, not the Features).
+- `targets/` — what each kind of output must produce and pass, compiled from the build Features in `features/` (an agent reads the Targets, not the Features).
+- `optional-features/` — the optional Features an application may apply to its objects (soft delete, optimistic concurrency, bookmarks…), indexed in `catalog.json`; never compiled into Targets, read when a Spec applies one.
 - `architecture/` — architecture guidance, and the architecture a project chooses.
 - `stacks/` — technology-stack presets, with their Targets in scope.
 - `markdown-dsl.md` — representation rules for Markdown specification concepts.
@@ -116,4 +117,4 @@ There is no separate universal Workflow or Rules layer. Project behavior is cont
 
 ## Targets
 
-[Targets](targets/README.md) say what good looks like for each kind of output (requirements, design, API, persistence, UI, tests, evidence, documentation, deployment) and how to check it: when each applies, what it governs, its outputs, rules, and checks. The [Meta-model](metamodel/README.md#shape-not-judgment) gives each concept's shape; its Target gives the judgment. The Strategy decides whether Targets are consulted, which are selected, and the timing and rigor of verification; Targets never add a second workflow authority. Targets are compiled from the [Features](features/README.md), the engineering concerns each contributing rules, checks, and audit concerns to the Targets it impacts; `scripts/compile-targets.mjs` compiles each Target from its skeleton and those Features.
+[Targets](targets/README.md) say what good looks like for each kind of output (requirements, design, API, persistence, UI, tests, evidence, documentation, deployment) and how to check it: when each applies, what it governs, its outputs, rules, and checks. The [Meta-model](metamodel/README.md#shape-not-judgment) gives each concept's shape; its Target gives the judgment. The Strategy decides whether Targets are consulted, which are selected, and the timing and rigor of verification; Targets never add a second workflow authority. Targets are compiled from the build [Features](features/README.md), the engineering concerns each contributing rules, checks, and audit concerns to the Targets it impacts; `scripts/compile-targets.mjs` compiles each Target from its skeleton and those Features. The [optional Features](optional-features/index.md) are the other kind ([Feature](metamodel/feature.md)): an application applies them by choice, in its requirements or its design, and proves their promises on each object that applies them.

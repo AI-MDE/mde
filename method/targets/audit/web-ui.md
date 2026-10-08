@@ -58,18 +58,6 @@ in the server log), **placeholder** (screen changed but nothing persisted / no s
 activity), or **mis-wired** (ignores your selection). "The button is there and the screen
 changed" is not a pass.
 
-### Annotations (notes on pages and records, for end users)  `[feature: annotations]`
-
-- When the application declares `annotations`: can a user annotate an element and a record, see the notes again after reloading, share one, and resolve it; does a note whose element is gone show as detached?
-- Does the API follow the interface, and does a user never receive a note on a page or record they cannot view?
-- Are notes stored in the application's own database through a migration, and do the ports come from the application's own sign-in and authorization?
-
-### Bookmarks (a user's quick access to records)  `[feature: bookmarks]`
-
-- Does every bookmarkable entity's record page have the toggle, and does the Bookmarks list show the user's own bookmarks by label, leading to each record?
-- Is a record the user can no longer see shown as unavailable, without revealing its label, and is the API refused for an entity without the `bookmark` aspect?
-- Are bookmarks stored per user in the application's database through a migration?
-
 ### Configured data sources  `[feature: data-source-switch]`
 
 - Do pages use the configured data source, with any substitute explicit and its limits recorded?

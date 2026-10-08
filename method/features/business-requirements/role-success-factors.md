@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: role-success-factors
 title: Role success factors and dashboards
 origin: mde

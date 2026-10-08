@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: install-dev
 title: Dev environment setup (install-dev)
 origin: mde
@@ -35,7 +36,7 @@ The script is idempotent and reports blockers clearly (a missing tool, an unreac
 
 ## Verify
 
-- Does every import resolve to a declared dependency?
+- `imports-declared` Does every import resolve to a declared dependency?
 
 ## Audit
 

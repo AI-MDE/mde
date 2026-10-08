@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: ui-states
 title: UI states (empty/loading/error/success)
 origin: mde

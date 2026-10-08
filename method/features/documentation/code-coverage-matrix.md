@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: code-coverage-matrix
 title: Implementation coverage matrix
 origin: mde
@@ -20,7 +21,7 @@ Applies to documentation and evidence relevant to the requested scope. Durable a
 
 ## Verify
 
-- Is code coverage instrumented for real, with the instrumented runs named, the matrix rows from the Specs, and exclusions listed?
+- `coverage-instrumented` Is code coverage instrumented for real, with the instrumented runs named, the matrix rows from the Specs, and exclusions listed?
 
 ## Detail
 

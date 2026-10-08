@@ -34,46 +34,6 @@ It governs: The application's endpoints, their request and response contracts, a
 
 ## Composed behavior
 
-### Annotations (notes on pages and records, for end users)  `[feature: annotations]`
-
-The interface between the package's halves, mounted on the application's own API at `/api/annotations`, as the current user (the application's session):
-
-| Request | Does |
-|---|---|
-| `GET /api/annotations?page=<route>` | the notes on a page the user can see |
-| `GET /api/annotations?entity=<Entity>&id=<id>` | the notes on a record the user can see |
-| `GET /api/annotations` | every note the user can see, newest first |
-| `POST /api/annotations` | create: `{ target, text, visibility }` |
-| `PATCH /api/annotations/<id>` | change `text` or `visibility` (author), or `status` (anyone who sees it) |
-| `DELETE /api/annotations/<id>` | delete (author) |
-
-A note is `{ id, target, text, visibility: "private" | "shared", status: "open" | "resolved", author: { id, name }, createdAt, updatedAt }`. Its `target` is `{ page, selector?: { id?, testid?, path? }, entity?, recordId? }`: a page and an element on it, or a record. Refusals are `403` (not allowed) and `404` (not found, or not visible to this user), with the reason in the body.
-
-**The ports the application supplies to the back half:**
-
-- `currentUser(request)` → `{ id, name }`, from the application's own sign-in.
-- `canView(user, target)` → whether the user may see that page or record, by the application's own authorization; a shared note is visible only to users who can view its target.
-- `store`: the notes' persistence, a table in the application's database (the package provides its migration) or the application's JSON store.
-
-**The mount the front half needs:** `mountAnnotations({ apiBase, getContext })`, where `getContext()` returns the current `{ page, entity?, recordId? }`; the shell provides the Annotate control's place and the count.
-
-### Bookmarks (a user's quick access to records)  `[feature: bookmarks]`
-
-Mounted on the application's own API at `/api/bookmarks`, as the current user; bookmarks are always the current user's own:
-
-| Request | Does |
-|---|---|
-| `GET /api/bookmarks` | the user's bookmarks, newest first: `[{ entity, recordId, label, available, createdAt }]` |
-| `GET /api/bookmarks?entity=<Entity>&id=<id>` | whether this record is bookmarked |
-| `PUT /api/bookmarks/<Entity>/<id>` | bookmark it (repeating it changes nothing) |
-| `DELETE /api/bookmarks/<Entity>/<id>` | remove it |
-
-A `PUT` for an entity that does not declare `bookmark`, or a record the user cannot view, is refused (`400`, `403`).
-
-**The ports the application supplies:** `currentUser(request)` → `{ id, name }`; `canView(user, entity, recordId)` by its own authorization; `label(entity, recordId)` → the record's display label (or nothing when it no longer exists); and `store`, a table in its database (the package provides its migration).
-
-**The mount:** `mountBookmarks({ apiBase })` gives the shell its Bookmarks entry; `bookmarkToggle({ entity, recordId })` renders the toggle on a record's page.
-
 ### Business-rule responses  `[feature: business-rule-responses]`
 
 - **A business-rule rejection identifies the rule it violated** in a structured field (for example `error.rule`): the rule's concept id (its path minus `.md`), plus a readable reason. One rejection names exactly one rule. A bare status code or prose message cannot be asserted against; the structured field is what lets a test prove that the specific rule fired, not merely that something was refused.

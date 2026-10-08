@@ -6,7 +6,7 @@
 // state on hover, and links to its entry in the catalog. Problems the Terms check finds
 // (cli/terms-check.mjs) are marked on the term. The JSON itself stays one click away.
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
-type Term = { appliesTo?: string; description?: string; means?: string; realization?: string; implementedBy?: string; options?: Record<string, string>; adds?: string[]; adopts?: string };
+type Term = { appliesTo?: string | string[]; description?: string; means?: string; realization?: string; implementedBy?: string; options?: Record<string, string>; adds?: string[]; adopts?: string };
 type Catalog = { terms?: Record<string, Term>; defaults?: Record<string, string[]>; description?: string };
 /** A term's state from the Terms check. */
 export type TermState = { implemented: boolean; verified: string; problems: string[]; appliedBy: string[]; scenarios: { file: string; line: number; name: string; status: string }[] };
@@ -44,19 +44,19 @@ function chip(id: string, options: unknown, catalog: Catalog | null, catalogHref
 export function renderCatalog(catalog: Catalog, raw: string, usage: Map<string, string[]>, states: Map<string, TermState> | null = null, link: (projectPath: string) => string = (p) => p): string {
   const terms = Object.entries(catalog.terms || {});
   const defaults = new Set(Object.values(catalog.defaults || {}).flat());
-  const groups = ["app", "entity", "attribute", "relationship", "operation"].map((k) => [k, terms.filter(([, t]) => t.appliesTo === k)] as const).filter(([, list]) => list.length);
+  const groups = ["app", "entity", "attribute", "relationship", "operation"].map((k) => [k, terms.filter(([, t]) => (Array.isArray(t.appliesTo) ? t.appliesTo[0] : t.appliesTo) === k)] as const).filter(([, list]) => list.length);
   const applied = states ? [...states.entries()].filter(([, s]) => s.appliedBy.length) : [];
   const open = applied.filter(([, s]) => s.problems.length);
   const summary = states
-    ? `<p class="design-term-summary${open.length ? " design-term-summary-open" : ""}">${applied.length} terms applied: ${applied.length - open.length} described, implemented and verified${open.length ? `; <strong>${open.length} not yet</strong>: ${open.map(([id]) => `<a href="#${anchor(id)}"><code>${esc(id)}</code></a>`).join(", ")}` : ""}.</p>`
+    ? `<p class="design-term-summary${open.length ? " design-term-summary-open" : ""}">${applied.length} Features applied: ${applied.length - open.length} described, implemented and verified${open.length ? `; <strong>${open.length} not yet</strong>: ${open.map(([id]) => `<a href="#${anchor(id)}"><code>${esc(id)}</code></a>`).join(", ")}` : ""}.</p>`
     : "";
   const verifiedBy = (id: string, state: TermState) => state.scenarios.length
     ? `<p class="design-term-meta"><strong>Verified by:</strong></p><ul class="design-scenarios">${state.scenarios.map((s) => `<li>${STATUS[s.status] || "❌"} <a href="${esc(link(s.file))}#scenario-${s.line}">${esc(s.name)}</a> <span class="design-term-meta">${esc(s.file.split("/").pop())}:${s.line}</span></li>`).join("")}</ul>`
-    : `<p class="design-term-meta"><strong>Verified by:</strong> <em>no scenario tagged <code>@term:${esc(id)}</code></em></p>`;
+    : `<p class="design-term-meta"><strong>Verified by:</strong> <em>no scenario tagged <code>@feature:${esc(id)}/&lt;promise&gt;</code></em></p>`;
   return `<section class="design-document">
     <h1>Design catalog</h1>
     ${catalog.description ? `<p class="design-intro">${esc(catalog.description)}</p>` : ""}
-    <p>${terms.length} terms · defaults apply to every ${["app", "entity", "operation"].filter((k) => catalog.defaults?.[k]?.length).join(", ")} unless a design says otherwise.</p>
+    <p>${terms.length} Features and design words · defaults apply to every ${["app", "entity", "operation"].filter((k) => catalog.defaults?.[k]?.length).join(", ")} unless a design says otherwise.</p>
     ${summary}
     ${groups.map(([kind, list]) => `<h2>${esc(kind === "app" ? "Application-wide" : `${kind[0].toUpperCase()}${kind.slice(1)} terms`)}</h2>
       <dl class="design-terms">${list.map(([id, t]) => {

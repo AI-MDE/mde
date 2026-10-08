@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: user-profile-header
 title: User profile in header (avatar, top-right)
 origin: mde

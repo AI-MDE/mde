@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: ui-design-maintenance
 title: Maintenance
 origin: mde

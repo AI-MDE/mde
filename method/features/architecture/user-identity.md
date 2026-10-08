@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: user-identity
 title: User identity context
 origin: mde

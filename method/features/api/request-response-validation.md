@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: request-response-validation
 title: Request/response validation
 origin: mde

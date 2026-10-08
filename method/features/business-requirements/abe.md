@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: business-requirements-abe
 title: ABEs
 origin: mde

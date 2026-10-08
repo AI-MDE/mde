@@ -55,3 +55,38 @@ test("Features split their checks into Verify (by script) and Audit (by a second
     assert.doesNotMatch(text, /^## Checks$/m, `${rel} still has "## Checks": split it into "## Verify" and "## Audit"`);
   }
 });
+
+// The unified Feature (method/metamodel/feature.md): build Features compile into Targets; optional
+// Features have their own catalog and never do.
+test("every build Feature says it is one, and gives each Verify Check an id of its own", () => {
+  for (const rel of files(path.join(METHOD, "features")).filter((f) => f.endsWith(".md") && !/(README|index)\.md$/.test(f))) {
+    const text = read(path.join(METHOD, "features", rel));
+    assert.match(text, /^kind: build$/m, `${rel} has no "kind: build"`);
+    const verify = text.match(/^## Verify\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] || "";
+    const bullets = verify.split("\n").filter((l) => /^- /.test(l));
+    for (const b of bullets) assert.match(b, /^- `[a-z0-9][a-z0-9-]*` /, `${rel}: a Check without its id: ${b.slice(0, 60)}`);
+    const ids = bullets.map((b) => b.match(/^- `([^`]+)`/)[1]);
+    assert.equal(new Set(ids).size, ids.length, `${rel}: Check ids repeat`);
+  }
+  const catalogue = JSON.parse(read(path.join(METHOD, "targets", "catalogue.json")));
+  for (const t of catalogue) for (const c of t.checks) assert.match(c.id, /^[a-z0-9-]+\/[a-z0-9-]+$/, `${t.id}: ${c.id} is not <feature>/<promise>`);
+});
+
+test("the optional Feature catalog compiles clean, is current, and nothing of it reaches a Target", () => {
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), "mde-optional-"));
+  for (const part of ["features", "targets", "scripts", "optional-features"]) fs.cpSync(path.join(METHOD, part), path.join(copy, "method", part), { recursive: true });
+  const result = spawnSync(process.execPath, [path.join(copy, "method", "scripts", "compile-optional-features.mjs")], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  for (const f of ["catalog.json", "index.md"]) assert.equal(read(path.join(copy, "method", "optional-features", f)), read(path.join(METHOD, "optional-features", f)), `optional-features/${f} is not current; run node method/scripts/compile-optional-features.mjs`);
+  const catalog = JSON.parse(read(path.join(METHOD, "optional-features", "catalog.json")));
+  assert.equal(catalog.features.length, 37, "the 37 optional Features of the proposal (section 6)");
+  for (const f of catalog.features) assert.ok(f.promises.length, `${f.id} states no promise`);
+  assert.equal(catalog.aliases.softDelete, "soft-delete");
+  assert.equal(catalog.aliases["concurrency.version"], "optimistic-concurrency");
+  // A Feature an application applies by choice is not written into the build.
+  fs.writeFileSync(path.join(copy, "method", "features", "web-ui", "leaky.md"), "---\ntype: feature\nkind: optional\nid: leaky\n---\n");
+  const leaked = spawnSync(process.execPath, [path.join(copy, "method", "scripts", "compile-optional-features.mjs")], { encoding: "utf8" });
+  assert.notEqual(leaked.status, 0);
+  assert.match(leaked.stderr, /a build Feature cannot be `kind: optional`/);
+  fs.rmSync(copy, { recursive: true, force: true });
+});

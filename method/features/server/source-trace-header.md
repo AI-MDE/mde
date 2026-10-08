@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: source-trace-header
 title: Source traceability
 origin: mde
@@ -24,4 +25,4 @@ Each entity operation (create, read, update, delete, and lifecycle) a slice impl
 
 ## Verify
 
-- Does every implemented entity operation carry the `// MDE: <entity>.<op>` marker at its route, service, and repository?
+- `operations-marked` Does every implemented entity operation carry the `// MDE: <entity>.<op>` marker at its route, service, and repository?

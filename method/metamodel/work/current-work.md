@@ -51,7 +51,7 @@ The same file records the user's **waivers** ([Strategy](strategy.md#waivers)): 
 
 ```json
 { "waived": [ { "item": "frontend-exercised", "reason": "the admin pages are generated and untested on purpose", "by": "user", "date": "2026-10-08" },
-              { "check": "end-to-end-tests.3", "reason": "no use case has a screen yet", "by": "user", "date": "2026-10-08" } ] }
+              { "check": "end-to-end-tests/use-cases-walked", "reason": "no use case has a screen yet", "by": "user", "date": "2026-10-08" } ] }
 ```
 
 A deferral says *not yet*; a waiver says *accepted as it is*. Both are visible in the Evidence, and neither is ever counted as passed.

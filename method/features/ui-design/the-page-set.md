@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: ui-design-the-page-set
 title: The page set
 origin: mde

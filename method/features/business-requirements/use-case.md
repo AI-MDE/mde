@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: business-requirements-use-case
 title: Use Case
 origin: mde

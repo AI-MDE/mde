@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: data-conversion
 title: Governed data conversion
 origin: mde

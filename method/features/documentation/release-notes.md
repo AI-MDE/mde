@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: release-notes
 title: Release notes
 origin: mde

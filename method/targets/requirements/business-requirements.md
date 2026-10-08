@@ -55,15 +55,25 @@ Open questions go to `work/current/questions.md`, not into the requirements. Bef
 - **Levels of detail.** When an ABE has more detail than every application needs, list in `## Levels` which supporting entities belong to `Standard` and to `Enterprise`; the rest is `Simple`. Specify and build only the entities at the level the Goal needs (Simple for a prototype), and list the others there for later.
 - **Relationships as a table.** Every relationship is a row of the entity's Relationships table, with its Role, Cardinality, Kind, and Cascade ([Entity](../../metamodel/requirements/entity.md)). A supporting entity is normally a `composition` of its Primary Entity, and a link to another ABE a `reference` or `association`. A relationship that crosses into another ABE is what links two ABEs in the [Conceptual Data Model Diagram](../../metamodel/requirements/conceptual-data-model-diagram.md).
 
-### Aspects  `[feature: business-requirements-aspects]`
+### Optional Features in the requirements  `[feature: business-requirements-aspects]`
 
-Explore the [aspect catalog](../../metamodel/aspects.json) for every concept in scope; never wait to be asked. For the application, each entity, its attributes and relationships, its operations, and each use case, go through the catalog entries whose `appliesTo` includes that kind of object and decide, from the business need:
+Explore the [optional Feature catalog](../../optional-features/index.md) (its index, `optional-features/catalog.json`) for every concept in scope; never wait to be asked. For the application, each entity, its attributes and relationships, its operations, and each use case, go through the Features whose `scope` includes that kind of object and whose `appliedIn` includes `requirements`, and decide, from the business need:
 
-- **Declare it** when the business needs it, with the options chosen, in the concept's `## Aspects` section (or the attribute table's `Aspects` column): an entity edited concurrently needs `versioning`; one whose changes need accountability needs `audit` (with `createdBy`, `updatedBy`, `history` as required); one that must not be physically deleted needs `softDelete`; a lifecycle needs `stateMachine`; a large collection needs `pagination` and `search`; children kept in an order the user sets (an order's line items) need `ordering`; an entity whose instances form a tree through a parent of the same kind needs `hierarchy`; instances users label freely to find them again need `tags`; an attribute that identifies a record to people is `display`; a business key is `unique`.
-- **Leave it out** when the business does not need it. Never declare an aspect to fill a checklist, or because the catalog has it.
+- **Apply it** when the business needs it, with the options chosen, in the concept's `## Features` section (or the attribute table's `Features` column), by its id:
+  - an entity edited concurrently needs `optimistic-concurrency`;
+  - one whose changes need accountability needs `audit-trail` (with `createdBy`, `updatedBy`, `history` as required);
+  - one that must not be physically deleted needs `soft-delete`;
+  - a lifecycle needs `state-machine`;
+  - a large collection needs `pagination` and `search`;
+  - children kept in an order the user sets (an order's line items) need `ordering`;
+  - an entity whose instances form a tree through a parent of the same kind needs `hierarchy`;
+  - instances users label freely to find them again need `tags`.
+  
+  An attribute that identifies a record to people, or a business key, is a property of the model (its label, a unique key), not a Feature.
+- **Leave it out** when the business does not need it. Never apply a Feature to fill a checklist, or because the catalog has it.
 - **Ask** when the need is genuinely unclear (should approvals notify the requester; may employees be deleted, or only deactivated): add a question with the default assumed meanwhile ([Questions](../../metamodel/work/questions.md)).
 
-The catalog is vocabulary, not a promise of support: declaring an aspect states a requirement, and its realization is designed and checked separately ([aspect realization](../../features/application-design/aspect-realization.md)).
+Read a Feature's file once you apply it: its meaning, parameters and promises are what the requirement now asks for. Applying a Feature states a requirement; its realization is designed and checked separately ([realization](../../features/application-design/aspect-realization.md)). An older `## Aspects` section, with Aspect names, is read the same way: the names are aliases.
 
 ### Business Event  `[feature: business-requirements-business-event]`
 

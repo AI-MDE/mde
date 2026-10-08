@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: application-design-capability-design-index
 title: Capability design index
 origin: mde

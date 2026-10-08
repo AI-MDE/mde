@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: page-defaulting
 title: Page baseline recommendations
 origin: mde

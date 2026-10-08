@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: stable-selectors
 title: Stable selectors
 origin: mde

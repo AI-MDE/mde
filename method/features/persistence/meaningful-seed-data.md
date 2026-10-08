@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: meaningful-seed-data
 title: Meaningful sample and seed data
 origin: mde

@@ -22,7 +22,7 @@ import { checkUi } from './ui-check.mjs';
 import { checkUseCases } from './authorization.mjs';
 import { checkDesign, readEntities } from './design-model.mjs';
 import { checkReuse } from './reuse-check.mjs';
-import { checkTerms } from './terms-check.mjs';
+import { checkFeatures } from './features-check.mjs';
 import { writeApiCoverage, writePagesCoverage } from './coverage-report.mjs';
 import { testCounts, buildParts, storageChecked, diagramInventory, architectureDecisions, auditedDecisions, architectureAuditFile, auditReports, guideWants, hasDatabase, hasUserInterface, screenshotScenarios, projectEnv, hasOwnBackend, runtimeCallers } from './evidence-facts.mjs';
 
@@ -126,11 +126,14 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     ...(diagrams.diagrams.length ? ['## Rendered from DOT', '', '| SVG | Status |', '|---|---|', ...diagrams.diagrams.map((d) => `| \`${d.svg}\` | ${d.status === 'current' ? '✅ current' : `❌ ${d.status}`} |`), ''] : []),
   ].join(NL), 'utf8');
   checks.push({ check: 'diagrams', status: behind.length ? 'failed' : missingDiagrams.length ? 'partial' : 'passed', detail: diagramParts.join('; '), report: rel(diagramsReport) });
+  let featuresCount = null;
+  // The Terms check's report, from before the unified Feature: the Features check replaces it.
+  if (isFile(path.join(checksDir, 'terms.md'))) fs.rmSync(path.join(checksDir, 'terms.md'));
   const conformance = [
     // The capability designs apply only terms the design catalog defines, to real entities and operations (design-model.mjs).
     ['design', () => checkDesign({ project, manifest, reportFile: path.join(checksDir, 'design.md') })],
-    // Every applied design term described, implemented once, and verified by passing scenarios (terms-check.mjs).
-    ['terms', () => checkTerms({ project, manifest, reportFile: path.join(checksDir, 'terms.md') })],
+    // Every optional Feature applied: allowed where applied, realized, implemented once, its promises proven on each object (features-check.mjs).
+    ['features', () => { const r = checkFeatures({ project, manifest, reportFile: path.join(checksDir, 'features.md') }); featuresCount = r.count; return r; }],
     // No repeated code in the backend (reuse-check.mjs).
     ['reuse', () => checkReuse({ project, manifest, reportFile: path.join(checksDir, 'reuse.md') })],
     // Entities, their Storage Views, and the real database must agree (schema-check.mjs).
@@ -295,7 +298,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
       }),
     ] },
     { name: 'Built and tested', items: [
-      item('api-built', 'API built', 'Everything the server realizes (operations, use cases, rules, design terms) has its code.', { status: graded(apiCoverage.built, apiCoverage.want), detail: apiCoverage.detail, report: inEvidence('coverage/api.md') }, { count: count(apiCoverage.built, apiCoverage.want, 'requirements') }),
+      item('api-built', 'API built', 'Everything the server realizes (operations, use cases, rules, Features) has its code.', { status: graded(apiCoverage.built, apiCoverage.want), detail: apiCoverage.detail, report: inEvidence('coverage/api.md') }, { count: count(apiCoverage.built, apiCoverage.want, 'requirements') }),
       item('api-tested', 'API tested', 'Each of those is proven by passing tests through the API.', { status: apiCoverage.status, detail: apiCoverage.detail, report: inEvidence('coverage/api.md') }, { count: count(apiCoverage.tested, apiCoverage.want, 'requirements') }),
       item('backend-exercised', 'Backend exercised', "The share of the backend's code the tests ran.", { status: graded(apiCoverage.exercised, threshold), detail: share(apiCoverage.exercised, threshold), report: inEvidence('coverage/api.md') }, { count: share(apiCoverage.exercised, threshold) }),
       ...(pageSet ? [item('page-set', 'Page set', 'The pages the application should have are recorded in the Specs, as what the pages built are measured against.', pageSet)] : []),
@@ -308,8 +311,8 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     ] },
     { name: 'Conformance', items: [
       ...(serverSource ? [item('server-source', 'Server source', "The pages get their data where .env says (SERVER_SOURCE), and, with the application's own backend, never from the MDE runtime.", serverSource)] : []),
-      item('design', 'Design', 'The capability designs use only terms of the design catalog, on real entities and operations.', byCheck.design),
-      item('terms', 'Design terms', 'Every design term applied is described, implemented once, and verified by passing scenarios.', byCheck.terms),
+      item('design', 'Design', 'The capability designs apply only known Features and design vocabulary, on real entities and operations.', byCheck.design),
+      item('features', 'Features', 'Every optional Feature applied is allowed where it is applied, realized, implemented once, and its promises proven on each object that applies it.', byCheck.features, featuresCount ? { count: count(featuresCount.have, featuresCount.want, 'promises proven') } : {}),
       item('scenarios', 'Scenarios', 'Every use case and guard rule is proven by a scenario, written in the test vocabulary.', byCheck.scenarios),
       item('use-cases', 'Use cases', 'Each use case is more than one operation, and authorization is the one they derive.', byCheck['use-cases']),
       item('schema', 'Schema', 'Entities, their storage, and the database agree.', byCheck.schema),

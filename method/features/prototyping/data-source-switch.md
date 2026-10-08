@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: data-source-switch
 title: Configured data sources
 origin: mde

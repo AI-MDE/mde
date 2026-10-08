@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: compatibility-versioning
 title: Compatibility and versioning
 origin: mde

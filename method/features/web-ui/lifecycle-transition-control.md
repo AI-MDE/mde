@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: lifecycle-transition-control
 title: State Transition subpanel (governed lifecycle change)
 origin: mde

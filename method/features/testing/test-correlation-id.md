@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: test-correlation-id
 title: Test request correlation
 origin: mde

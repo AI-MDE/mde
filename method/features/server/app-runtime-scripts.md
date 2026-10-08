@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: app-runtime-scripts
 title: Runtime automation integration
 origin: mde

@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: operation-coverage
 title: UI operation coverage
 origin: mde

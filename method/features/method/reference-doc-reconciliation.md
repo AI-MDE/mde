@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: reference-doc-reconciliation
 title: Method and documentation consistency
 origin: mde

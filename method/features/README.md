@@ -1,6 +1,6 @@
 # Method Features
 
-A Feature brings together the required result, reusable design guidance, implementation obligations and acceptance checks for an engineering concern. Features are the source the [Targets](../targets/README.md) are compiled from.
+A Feature brings together the required result, reusable design guidance, implementation obligations and acceptance checks for an engineering concern. This folder holds the **build Features** (`kind: build`): the rules every build follows wherever their Targets apply, and the source the [Targets](../targets/README.md) are compiled from. The **optional Features**, which apply only where a Spec chooses them, have their own catalog, [optional-features/](../optional-features/index.md), and are never compiled into Targets ([Feature](../metamodel/feature.md)).
 
 ## Compiled into Targets
 
@@ -16,21 +16,21 @@ A Feature may recommend implementation techniques without declaring them selecte
 
 ## Definition format
 
-- Frontmatter: semantic name, title, origin, relevant output concerns in `impacts`, and existing default metadata.
+- Frontmatter: `type: feature`, `kind: build`, semantic name (`id`), title, origin, relevant output concerns in `impacts`, and existing default metadata.
 - Purpose: the required result and why it matters.
 - Applicability: when the concern is relevant and the decisions it depends on.
 - Impact sections: requirements and guidance for each relevant concern; `impacts` must match these sections.
-- Verify: the Checks `mde verify` proves by script or test run (a tool's row, a test suite, a log, a report the run produces). Put a Check here only when a script or a test settles it without judgment.
+- Verify: the Checks `mde verify` proves by script or test run (a tool's row, a test suite, a log, a report the run produces), each a promise with an id its author writes first (``- `page-operations-tested` Is every page operation…``), stable when the list is edited. Its full id is `<feature>/<promise>`; a scenario that proves it is tagged `@feature:<feature>/<promise>`. Put a Check here only when a script or a test settles it without judgment.
 - Audit: what a second agent, a fresh session that did not build the work, judges by reading the Specs and driving the running application: the questions no script settles, and, where useful, how to judge them and what witness to look for.
 - Optional detail: rationale, examples, alternatives and review guidance where useful.
 
-Examples of source paths, tools and report locations must be resolved through the initiative manifest, current Meta-model and selected Design. `default: n/a` is retained historical metadata, not an instruction to activate every Feature. Detailed selection/scope metadata and the proposed unified Feature/Aspect representation remain subsequent decisions.
+Examples of source paths, tools and report locations must be resolved through the initiative manifest, current Meta-model and selected Design. `default: n/a` is retained historical metadata, not an instruction to activate every Feature.
 
 ## Catalog boundaries
 
 Folders support browsing and do not select execution scope. Product behavior, structural choices and engineering practices have different applicability. A Feature selected for a concern does not make every application entity or every layer applicable.
 
-Object-attached concerns currently use the separate [Aspect catalog](../metamodel/aspects.json). This cleanup preserves that state while the proposed unification is discussed. Aspects do not belong to a Target or derive their vocabulary from Method Feature ownership.
+Object-attached concerns are optional Features, in [their own catalog](../optional-features/index.md): they do not belong to a Target, and a capability an application applies by choice (bookmarks, annotations) is never written here. A build Feature that turns out to apply only by choice moves there. The former Aspect catalog (`metamodel/aspects.json`) stays while applications migrate; its names are aliases of the optional Features.
 
 ## Verify, audit, and review
 

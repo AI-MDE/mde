@@ -74,7 +74,8 @@ test("API: each requirement tested, built but not tested, deferred by the curren
   const row = (key) => s.api.groups.flatMap((g) => g.rows).find((x) => x.key === key);
   assert.equal(row("operation:Order.submit").state, "tested");
   assert.equal(row("operation:Order.read").state, "missed", "in scope, nothing shows it built");
-  assert.equal(row("term:guard").state, "tested");
+  assert.equal(row("feature:tx.aggregate").state, "tested", "an application Feature, proven by its older @term tag");
+  assert.equal(row("term:guard"), undefined, "the design vocabulary (guard) is not a Feature: the guard rule is its row");
 
   w("evidence/coverage/raw/implementation.json", { requirements: { "operation:Order.read": { api: ["app/backend/src/tx.ts"] } } });
   s = analyzeSurfaces({ project: root });

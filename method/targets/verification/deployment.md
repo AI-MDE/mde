@@ -13,4 +13,4 @@ title: Verification — deployment
 
 ### Production runtime baseline  `[feature: production-runtime]`
 
-- `production-runtime.1` Was the production-like runtime actually exercised (build, start, migrate, health, smoke, backup and restore, rollback, teardown) where its engine is available?
+- `production-runtime/runtime-exercised` Was the production-like runtime actually exercised (build, start, migrate, health, smoke, backup and restore, rollback, teardown) where its engine is available?

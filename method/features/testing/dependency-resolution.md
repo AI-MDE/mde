@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: dependency-resolution
 title: Dependency resolution (static)
 origin: mde
@@ -21,7 +22,7 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Verify
 
-- Does every import/require in generated source resolve to a declared manifest dependency?
+- `imports-resolve` Does every import/require in generated source resolve to a declared manifest dependency?
   · evidence: dependency-resolution check output
   · when: static
 

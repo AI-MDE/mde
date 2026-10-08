@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: cross-cutting-concerns
 title: Cross-cutting concerns
 origin: mde

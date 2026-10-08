@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: reference-display
 title: Related-entity display (Display Label)
 origin: mde

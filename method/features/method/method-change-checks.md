@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: method-change-checks
 title: Method change checks across Features
 origin: mde
@@ -15,4 +16,4 @@ Checks of the Method change Target that span several of its Features, so they be
 
 ## Verify
 
-- Do all references resolve, and were the indexes and documentation updated with the definitions?
+- `references-resolve` Do all references resolve, and were the indexes and documentation updated with the definitions?

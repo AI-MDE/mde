@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: evidence-architecture-audit
 title: Architecture audit
 origin: mde
@@ -21,7 +22,7 @@ The rules of the evidence Target for the [Architecture Audit](../../metamodel/ev
 
 ## Verify
 
-- Does the Evidence Package count each Audit Report from its summary line, and the decisions the Architecture Audit covers?
+- `audits-counted` Does the Evidence Package count each Audit Report from its summary line, and the decisions the Architecture Audit covers?
 
 ## Audit
 

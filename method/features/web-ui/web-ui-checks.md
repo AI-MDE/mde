@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: web-ui-checks
 title: Web UI checks across Features
 origin: mde

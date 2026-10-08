@@ -1,7 +1,8 @@
 ---
 type: feature
+kind: build
 id: design-in-catalog-terms
-title: Design in catalog terms
+title: Design in Features
 origin: mde
 impacts:
   - application-design
@@ -9,32 +10,33 @@ impacts:
 default: n/a
 ---
 
-# Design in catalog terms
+# Design in Features
 
 ## Purpose
 
-Design is technical and exact: stated in the application's own vocabulary, the [Design Catalog](../../metamodel/design/design-catalog.md), where each term is defined once with what it means and how the application realizes it, and applied by name in each [Capability Design](../../metamodel/design/capability-design.md).
+Design is technical and exact: stated as the [Features](../../metamodel/feature.md) each entity and operation applies, recorded in the application's [Design Catalog](../../metamodel/design/design-catalog.md) with the realization chosen and the component that implements it, plus the Method's design vocabulary, and applied by id in each [Capability Design](../../metamodel/design/capability-design.md).
 
 ## Applicability
 
-Applies to every application design: entity and operation realization, aspects, storage, and the application-wide semantics (paging, errors, access, naming).
+Applies to every application design: entity and operation realization, the optional Features the requirements apply, storage, and the application-wide semantics (paging, errors, access, naming).
 
 ## Impact on application-design
 
-- Write the catalog as you design: start it with the first design work, add a term the first time a design needs one, and reuse it from then on. Adopt the Method's [aspects](../../metamodel/aspects.json) by name, with this application's realization, rather than inventing a synonym.
-- State design only in catalog terms. A sentence of design prose that is not a term's meaning is either a term to add, or a design decision with its rationale in `specs/design/design-decisions.md`.
-- Write nothing that is absent: no term means the default, or none. A default is in the catalog's `defaults`, never repeated in a design.
+- Write the catalog as you design: start it with the first design work, add a Feature the first time a design applies it, and reuse it from then on. Use the Method's [optional Features](../../optional-features/index.md) by id, with this application's realization, rather than inventing a synonym; define an application Feature only when none fits.
+- State design only in Features and the design vocabulary (`guard`, `sets`, `delegates`… for operations; `unique`, `index`, `check`, `label` for entities). A sentence of design prose that is neither is either a Feature to add, or a design decision with its rationale in `specs/design/design-decisions.md`.
+- Write nothing that is absent: no Feature means the default, or none. A default is in the catalog's `defaults`, never repeated in a design.
 - State a fact once, at its source: a cascade in the entity's Relationships, a business rule in the requirements, who may do what in the [Authorization](../../metamodel/design/authorization.md). The design only realizes them.
-- One term per meaning: two names for one meaning, or one name for two, is a defect.
+- One Feature per meaning: two ids for one meaning, or one id for two, is a defect.
+- Realize every optional Feature the requirements apply to an entity, by the capability design or a default; never apply one whose `appliedIn` is `[requirements]` that the requirements did not ask for.
 
 ## Impact on persistence-design
 
-- An entity's storage follows from the catalog: its naming convention (an `app` term), the columns its applied terms add, and the capability design's `storage` only where a name differs.
+- An entity's storage follows from the catalog: its naming convention (`storage-naming`), the columns its applied Features add, and the capability design's `storage` only where a name differs.
 
 ## Verify
 
-- Does every capability design apply only terms the catalog defines, each to what it applies to and with only its options, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?
+- `designs-use-catalog` Does every capability design apply only known Features and design vocabulary, each to what it applies to, with only its options, and only where its `appliedIn` allows, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?
 
 ## Audit
 
-- Is there no design prose left outside the catalog's meanings and the design decisions, and no term defined twice under two names?
+- Is there no design prose left outside the Features' meanings and the design decisions, and no Feature defined twice under two ids?

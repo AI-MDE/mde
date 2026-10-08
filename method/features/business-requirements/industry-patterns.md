@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: industry-patterns
 title: Industry patterns
 origin: mde

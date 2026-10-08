@@ -36,17 +36,19 @@ It governs: [Design](../../metamodel/design/README.md) (design semantics on the 
 
 ## Composed behavior
 
-### Aspect realization  `[feature: application-design-aspect-realization]`
+### Optional Feature realization  `[feature: application-design-aspect-realization]`
 
-Requirements may declare a required aspect, its scope, and its business options; design explains how the chosen runtime or stack implements it. The aspect catalog defines vocabulary and configuration; it does not promise that every entry has an implementation. For each required aspect in scope, identify:
+The requirements may apply an optional Feature, with its options; the design says how the chosen runtime or stack realizes it. The Method's [catalog](../../optional-features/index.md) defines each Feature's meaning, parameters, known realizations and promises; it does not promise that every Feature has an implementation. For each optional Feature in scope, record in the application's [catalog](../../metamodel/design/design-catalog.md) the realization chosen and the one component that implements it, and identify:
 
 - the requirement and the concepts or operations it applies to;
-- the implementation mechanism and its owning component, including how the declaration reaches it;
-- configuration and defaults, required model or storage contributions, and lifecycle hooks or other enforcement points;
-- API and UI behavior, authorization, failure handling, and interactions with other aspects, including transaction or ordering concerns;
-- scenarios that demonstrate the behavior, using sample data where useful.
+- the implementation mechanism and its owning component, including how the application reaches it;
+- configuration and defaults, required model or storage contributions (`adds`), and where it is invoked in the operations;
+- API and UI behavior, authorization, failure handling, and its stated constraints with the operation and with other Features (*Before*, *After*, *Atomic*, *After commit*);
+- the scenarios that prove each of its promises, on each object that applies it.
 
-Reference an existing shared design rather than duplicating it per entity. Check actual support in the selected runtime or stack: a catalog entry, a declared hook, or a checkbox is not support. Where support is missing, specify the reusable capability or application implementation needed. Known gaps and evidence of support are tracked in Work. A design for future implementation is not evidence that the aspect works. (For example, auditing needs the actor context, audit fields or history store, write hooks, and transaction behavior; versioning needs the version token, an atomic compare-and-update, and a conflict response, chosen for the project's stack.)
+A design may apply an optional Feature the requirements did not ask for, as a technical choice, when its `appliedIn` includes `design`; that is recorded in the capability design, not in the requirements. Reference an existing shared implementation rather than duplicating it per entity. Check actual support in the selected runtime or stack: a catalog entry or a checkbox is not support. Where support is missing, specify the reusable capability or application implementation needed. Known gaps and evidence of support are tracked in Work. A design for future implementation is not evidence that the Feature works.
+
+When the stack's Architecture declares an invocation convention (where an entity's implementation lives, and how a Feature call is marked), follow it; `mde verify` checks it ([Architecture](../../metamodel/architecture/README.md)).
 
 ### Capability design index  `[feature: application-design-capability-design-index]`
 
@@ -78,19 +80,20 @@ Verification checks that requirements and design are complete, consistent, and e
 
 - Record each significant choice in `specs/design/design-decisions.md`: what was chosen, why, and the alternatives considered. A pattern in the code traces back to a decision there.
 
-### Design in catalog terms  `[feature: design-in-catalog-terms]`
+### Design in Features  `[feature: design-in-catalog-terms]`
 
-- Write the catalog as you design: start it with the first design work, add a term the first time a design needs one, and reuse it from then on. Adopt the Method's [aspects](../../metamodel/aspects.json) by name, with this application's realization, rather than inventing a synonym.
-- State design only in catalog terms. A sentence of design prose that is not a term's meaning is either a term to add, or a design decision with its rationale in `specs/design/design-decisions.md`.
-- Write nothing that is absent: no term means the default, or none. A default is in the catalog's `defaults`, never repeated in a design.
+- Write the catalog as you design: start it with the first design work, add a Feature the first time a design applies it, and reuse it from then on. Use the Method's [optional Features](../../optional-features/index.md) by id, with this application's realization, rather than inventing a synonym; define an application Feature only when none fits.
+- State design only in Features and the design vocabulary (`guard`, `sets`, `delegates`… for operations; `unique`, `index`, `check`, `label` for entities). A sentence of design prose that is neither is either a Feature to add, or a design decision with its rationale in `specs/design/design-decisions.md`.
+- Write nothing that is absent: no Feature means the default, or none. A default is in the catalog's `defaults`, never repeated in a design.
 - State a fact once, at its source: a cascade in the entity's Relationships, a business rule in the requirements, who may do what in the [Authorization](../../metamodel/design/authorization.md). The design only realizes them.
-- One term per meaning: two names for one meaning, or one name for two, is a defect.
+- One Feature per meaning: two ids for one meaning, or one id for two, is a defect.
+- Realize every optional Feature the requirements apply to an entity, by the capability design or a default; never apply one whose `appliedIn` is `[requirements]` that the requirements did not ask for.
 
 ### Engineering for reuse  `[feature: engineering-for-reuse]`
 
-- Implement each [Design Catalog](../../metamodel/design/design-catalog.md) term once, and record the component in the term's `implementedBy`. The first design that applies a term causes its implementation; every later one reuses it. Look up `implementedBy` before writing any mechanism; a second implementation of a term is a defect.
-- Describe each term for people: its `description` says, in plain words, what it gives, so a designer or reviewer understands a design without reading code.
-- Verify each applied term: at least one scenario tagged `@term:<id>` exercises what its `means` says, through the API or, for a structural term, against the migrated test database, and passes. A term whose verification fails, or that has none, is not done, whatever its `implementedBy` says.
+- Implement each [Feature](../../metamodel/feature.md) the application applies once, and record the component in its [Design Catalog](../../metamodel/design/design-catalog.md) entry's `implementedBy`. The first design that applies a Feature causes its implementation; every later one reuses it. Look up `implementedBy` before writing any mechanism; a second implementation of a Feature is a defect.
+- An application Feature (one the Method does not have) is described for people: its `description` says, in plain words, what it gives, so a designer or reviewer understands a design without reading code. A Method Feature's description is the Method's.
+- Prove each applied Feature's promises on each object that applies it: a scenario tagged `@feature:<id>/<promise>`, with the operation it performs, exercises what the promise says, through the API or, for a structural Feature, against the migrated test database, and passes. A Feature with a promise unproven on an object that applies it is not done there, whatever its `implementedBy` says.
 
 ### Meaningful sample and seed data  `[feature: meaningful-seed-data]`
 

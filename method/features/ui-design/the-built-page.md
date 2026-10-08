@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: ui-design-the-built-page
 title: The built page
 origin: mde

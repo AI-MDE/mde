@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: testing-running-the-tests
 title: Running the tests
 origin: mde
@@ -22,4 +23,4 @@ The "Running the tests" rules of the testing Target that no other Feature suppli
 
 ## Verify
 
-- Are test commands recorded and `mde:test` declared, with scoped tests run for the verification activity and the full required suite before guided release?
+- `commands-recorded` Are test commands recorded and `mde:test` declared, with scoped tests run for the verification activity and the full required suite before guided release?

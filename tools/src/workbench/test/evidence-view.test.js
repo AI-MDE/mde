@@ -117,3 +117,11 @@ test("evidence bar: on a report the package links, which one it is, previous, ne
   assert.match(bar, /<a class="evidence-bar-step" href="\.\.\/evidence\/tests\/mde-test\.md" title="Previous: Tests" aria-label="Previous">‹<\/a><span class="evidence-bar-count">2 of 2<\/span><span class="evidence-bar-step is-disabled" aria-hidden="true">›<\/span>/);
   assert.equal(renderEvidenceBar(pkg, "specs/requirements/domain.md", link, ""), null, "any other page has no bar");
 });
+
+test("evidence board: a Check is found by its promise id, or by the positional alias an older @check tag used", () => {
+  const checks = [{ id: "end-to-end-tests/use-cases-walked", alias: "end-to-end-tests.3", feature: "end-to-end-tests", text: "Is every use case walked?", needs: [], measures: [] }];
+  const withAlias = { ...outline, targets: outline.targets.map((t) => (t.id === "testing" ? { ...t, checks } : t)), waived: { items: new Map(), checks: new Map() },
+    checkScenarios: new Map([["end-to-end-tests.3", [{ file: "app/tests/e2e.feature", line: 3, name: "walked", status: "passed" }]]]) };
+  const claim = evidenceBoard(withAlias, pkg).targets.find((t) => t.id === "testing").claims[0];
+  assert.deepEqual([claim.id, claim.state], ["end-to-end-tests/use-cases-walked", "passed"]);
+});

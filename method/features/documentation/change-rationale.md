@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: change-rationale
 title: Change rationale
 origin: mde

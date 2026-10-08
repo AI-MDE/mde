@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: application-design-verifying-requirements-and-design
 title: Verifying requirements and design
 origin: mde

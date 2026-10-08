@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: static-vs-executable-classification
 title: Verification check classification
 origin: mde
@@ -24,4 +25,4 @@ Classify each check by the evidence it needs: inspecting an artifact, running so
 
 ## Verify
 
-- Are unexecuted and blocked checks visible, never shown as passed?
+- `unexecuted-visible` Are unexecuted and blocked checks visible, never shown as passed?

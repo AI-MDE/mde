@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: test-style-by-layer
 title: Test style by layer
 origin: mde

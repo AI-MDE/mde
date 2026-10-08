@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: shared-access-enforcer
 title: Consistent access enforcement
 origin: mde

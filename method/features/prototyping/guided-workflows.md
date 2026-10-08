@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: guided-workflows
 title: Guided workflows
 origin: mde

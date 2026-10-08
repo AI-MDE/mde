@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: dev-login-page
 title: Login page (login UI)
 origin: mde

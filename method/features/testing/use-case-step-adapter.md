@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: use-case-step-adapter
 title: Behavior test adapters
 origin: mde

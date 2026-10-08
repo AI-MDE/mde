@@ -7,7 +7,7 @@
 // `Column | Attribute | Type | Constraints` table mapping every column to the attribute it stores.
 //
 //   spec   — every attribute has exactly one column; every column names a real attribute or a
-//            marker (key, foreign key, audit, version, aspect: <name>). Needs no database.
+//            marker (key, foreign key, audit, version, feature: <name>). Needs no database.
 //   schema — when the application's configured database is reachable, each Storage View table
 //            exists with exactly its declared columns.
 import fs from 'node:fs';
@@ -16,8 +16,8 @@ import { entityFiles } from './entity-files.mjs';
 import { readCatalog, readDesigns, storageFor } from './design-model.mjs';
 
 // A column that stores no attribute says what it is: the key, a foreign key, audit, version, or
-// a column an aspect needs (`aspect: ordering`, `aspect: softDelete`).
-const MARKER = /^(key|primary key|foreign key\b.*|audit|version|aspect:\s*\S+)$/i;
+// a column a Feature needs (`feature: ordering`, `feature: soft-delete`; the older `aspect: <name>` is read the same way).
+const MARKER = /^(key|primary key|foreign key\b.*|audit|version|(?:feature|aspect):\s*\S+)$/i;
 const cell = (s) => s.trim().replace(/^`|`$/g, '').replace(/\*\*/g, '').trim();
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
 
@@ -79,7 +79,7 @@ export function specProblems(entity) {
     const ref = c.attribute.match(/^foreign key:\s*(\S+)$/i)?.[1];
     if (ref && entity.attributes.includes(ref)) { mapped.set(ref, [...(mapped.get(ref) || []), c.column]); continue; }
     if (MARKER.test(c.attribute)) continue;
-    if (!entity.attributes.includes(c.attribute)) out.push(`column \`${c.column}\` names \`${c.attribute || '(nothing)'}\`, which is not an attribute or a marker (key, foreign key, audit, version, aspect: <name>)`);
+    if (!entity.attributes.includes(c.attribute)) out.push(`column \`${c.column}\` names \`${c.attribute || '(nothing)'}\`, which is not an attribute or a marker (key, foreign key, audit, version, feature: <name>)`);
     else mapped.set(c.attribute, [...(mapped.get(c.attribute) || []), c.column]);
   }
   for (const a of entity.attributes) {

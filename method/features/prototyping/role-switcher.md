@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: role-switcher
 title: Role / user switcher
 origin: mde

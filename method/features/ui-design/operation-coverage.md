@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: ui-design-operation-coverage
 title: Operation coverage
 origin: mde
@@ -19,4 +20,4 @@ Derive the required UI operations from the users, use cases, and declared entity
 
 ## Verify
 
-- Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, UI row)?
+- `use-cases-proven` Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, UI row)?

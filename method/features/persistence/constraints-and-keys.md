@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: constraints-and-keys
 title: Constraints and keys
 origin: mde

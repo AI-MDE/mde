@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: context-propagation
 title: Request context propagation
 origin: mde

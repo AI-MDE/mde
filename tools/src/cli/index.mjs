@@ -12,6 +12,7 @@ import { updateApp, UPDATE_AI_PROMPT } from './update-app.mjs';
 import { methodVersion } from './method-baseline.mjs';
 import { renderDiagrams } from './render-diagrams.mjs';
 import { generateAuthorization } from './authorization.mjs';
+import { migrateFeatures } from './migrate-features.mjs';
 import { verify } from './verify.mjs';
 
 import { packageRoot, workbenchRoot, resolveMdeDirectory } from '../paths.mjs';
@@ -306,6 +307,23 @@ function cmdAuthorization(opts) {
   return result.status === 'passed' ? 0 : 1;
 }
 
+// `mde migrate-features`: Aspects and Design Terms to the unified Feature (migrate-features.mjs).
+function cmdMigrateFeatures(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  let manifest = {};
+  try { manifest = JSON.parse(fs.readFileSync(path.join(project, 'mde.json'), 'utf8')); } catch { /* defaults */ }
+  const r = migrateFeatures({ project, manifest, write: opts.write });
+  if (!r.changes.length) log('Nothing to migrate: the application already uses Feature ids.');
+  for (const c of r.changes) log(`  ${r.write ? 'changed' : 'would change'}  ${c.file}: ${c.what}`);
+  if (r.unknown.length) log(`Kept as the application's own Features (no Method Feature has these names): ${r.unknown.join(', ')}`);
+  if (r.needsPromise.length) {
+    log(`${r.needsPromise.length} scenario tag${r.needsPromise.length === 1 ? '' : 's'} name a Feature but no promise; say which promise each proves (@feature:<id>/<promise>, method/optional-features/):`);
+    for (const n of r.needsPromise.slice(0, 50)) log(`  ${n.file}:${n.line}  @feature:${n.feature}`);
+  }
+  if (!r.write && r.changes.length) log('Run again with --write to apply.');
+  return 0;
+}
+
 async function cmdVerify(opts) {
   const project = path.resolve(opts.project || process.cwd());
   const result = await verify({ project });
@@ -357,6 +375,7 @@ Usage:
   mde verify [project]
   mde render-diagrams [project] [--check]
   mde authorization [project] [--check]
+  mde migrate-features [project] [--write]
   mde workbench [project] [--port <n>] [--host <h>] [--mode <knowledge|execution>] [--site] [--config <file>]
   mde --version
 
@@ -377,6 +396,8 @@ installed, otherwise the bundled WASM build); --check only reports missing or st
 authorization derives specs/design/authorization.json from the use cases: a role may run an
 operation when it is an actor of a use case that invokes it. It also lists use cases that are a
 single operation. --check only reports whether the file is current.
+migrate-features moves an application from Aspects and Design Terms to Feature ids (requirements, catalog,
+designs, storage markers, scenario tags); it reports unless --write.
 workbench launches the initiative's UI; an uninitialized folder opens the setup wizard. Its own
 configuration, workbench.config.json in the project folder (or --config <file>), switches its plugins
 (changedFiles, edit, aiAssist, logs) and restricts which project folders it serves (accessRoot,
@@ -401,7 +422,7 @@ export function parseArgs(argv) {
   const rest = raw.flatMap(arg => arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg]);
   const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode', '--config']);
   for (let i = 0; i < rest.length; i++) if (valueFlags.has(rest[i]) && (!rest[i + 1] || rest[i + 1].startsWith('--'))) throw new Error(`${rest[i]} requires a value`);
-  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, noCommit: false, check: false, site: false, config: null, port: null, host: null, mode: null };
+  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, write: false, noCommit: false, check: false, site: false, config: null, port: null, host: null, mode: null };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--stack') opts.stack = rest[++i] ?? null;
@@ -410,6 +431,7 @@ export function parseArgs(argv) {
     else if (a === '--name') opts.name = rest[++i] ?? null;
     else if (a === '--non-interactive') opts.nonInteractive = true;
     else if (a === '--dry-run') opts.dryRun = true;
+    else if (a === '--write') opts.write = true;
     else if (a === '--no-commit') opts.noCommit = true;
     else if (a === '--check') opts.check = true;
     else if (a === '--site') opts.site = true;
@@ -441,6 +463,7 @@ export async function main(argv) {
     case 'verify': return await cmdVerify(opts);
     case 'render-diagrams': return await cmdRenderDiagrams(opts);
     case 'authorization': return cmdAuthorization(opts);
+    case 'migrate-features': return cmdMigrateFeatures(opts);
     case 'workbench': return await cmdStartWorkbench(opts);
     default:
       process.stderr.write(`ERROR: unknown command: ${opts.command}\n${helpText()}`);

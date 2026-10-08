@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: base-path-routing
 title: Base-path routing — one model for dev and Apache deploy
 origin: mde

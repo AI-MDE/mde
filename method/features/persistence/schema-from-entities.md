@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: schema-from-entities
 title: Schema from entities
 origin: mde
@@ -25,7 +26,7 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 ## Verify
 
-- For each touched entity, does a migration create its Storage View table with every declared column (`create table` and its columns against the entity's Storage View)?
+- `migration-per-entity` For each touched entity, does a migration create its Storage View table with every declared column (`create table` and its columns against the entity's Storage View)?
 
 ## Audit
 

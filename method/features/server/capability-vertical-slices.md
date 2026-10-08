@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: capability-vertical-slices
 title: Capability vertical slices (source)
 origin: mde
@@ -28,7 +29,7 @@ Drive the running application and read its own log. For each capability's operat
 
 ## Verify
 
-- Is every slice live: mutations persist and the log shows the full route-to-query path?
+- `slices-live` Is every slice live: mutations persist and the log shows the full route-to-query path?
 
 ## Audit
 

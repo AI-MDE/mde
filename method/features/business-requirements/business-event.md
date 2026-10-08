@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: business-requirements-business-event
 title: Business Event
 origin: mde

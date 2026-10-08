@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: cloud-deployment
 title: Cloud deployment
 origin: mde

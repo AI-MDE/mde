@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: application-design-what-design-does
 title: What design does
 origin: mde

@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: persistence-design-rules
 title: persistence-design rules
 origin: mde
@@ -22,7 +23,7 @@ The general rules of the persistence-design Target that no other Feature supplie
 
 ## Verify
 
-- Does the actual database agree with the mapping (a schema dump read against the Storage Views)?
+- `database-matches-mapping` Does the actual database agree with the mapping (a schema dump read against the Storage Views)?
 
 ## Audit
 

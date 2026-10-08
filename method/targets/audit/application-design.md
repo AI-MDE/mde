@@ -33,10 +33,10 @@ most-severe first** with their fix. A `fake` on an in-scope artifact is a real d
 plainly; do not soften it to "could be improved". "It exists / it responded 200 / the section is
 filled" is never a genuine verdict on its own.
 
-### Aspect realization  `[feature: application-design-aspect-realization]`
+### Optional Feature realization  `[feature: application-design-aspect-realization]`
 
 - Does the design cover the scoped normal, alternate, and failure behavior?
-- For each required aspect: is the mechanism specified, and is its support in the stack checked rather than assumed?
+- For each applied optional Feature: is the realization recorded, and is its support in the stack checked rather than assumed?
 - Is each capability design index a thin set of references rather than a copy of the detail?
 
 ### Use-case realization  `[feature: application-design-use-case-realization]`
@@ -55,9 +55,9 @@ filled" is never a genuine verdict on its own.
 
 - Are significant decisions recorded with their rationale and alternatives?
 
-### Design in catalog terms  `[feature: design-in-catalog-terms]`
+### Design in Features  `[feature: design-in-catalog-terms]`
 
-- Is there no design prose left outside the catalog's meanings and the design decisions, and no term defined twice under two names?
+- Is there no design prose left outside the Features' meanings and the design decisions, and no Feature defined twice under two ids?
 
 ### Traceability to business specs  `[feature: traceability-to-business-specs]`
 

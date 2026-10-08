@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: versioned-migrations
 title: Versioned migrations
 origin: mde

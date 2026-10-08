@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: runnable-migrate-seed
 title: Runnable migrate/seed (no orphaned SQL)
 origin: mde
@@ -28,7 +29,7 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 ## Verify
 
-- From a fresh clone with no database, does `mde:start` create the database, migrate, seed, and start, with no manual step? Is the schema built by migrations rather than auto-synchronization?
+- `fresh-clone-starts` From a fresh clone with no database, does `mde:start` create the database, migrate, seed, and start, with no manual step? Is the schema built by migrations rather than auto-synchronization?
 
 ## Audit
 

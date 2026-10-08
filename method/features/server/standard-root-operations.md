@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: standard-root-operations
 title: Discoverable application operations
 origin: mde

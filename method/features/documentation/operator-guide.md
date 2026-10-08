@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: operator-guide
 title: Operator guide (install / deploy / run)
 origin: mde

@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: architecture-diagrams
 title: Diagrams
 origin: mde
@@ -27,7 +28,7 @@ The "Diagrams" rules of the architecture Target that no other Feature supplies.
 
 ## Verify
 
-- Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/`, and, with a user interface, the navigation diagram, in `specs/design/diagrams/` (`mde verify`, Diagrams row)?
+- `architecture-interaction-diagrams` Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/`, and, with a user interface, the navigation diagram, in `specs/design/diagrams/` (`mde verify`, Diagrams row)?
 
 ## Audit
 

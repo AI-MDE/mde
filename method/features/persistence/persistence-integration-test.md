@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: persistence-integration-test
 title: Persistence integration test (real schema, no mocked DB)
 origin: mde
@@ -32,7 +33,7 @@ Persistence is proven against a real schema, never a mock: mocks pass even when 
 
 ## Verify
 
-- Does the schema dump show every touched entity's tables and columns, and does the down migration apply cleanly?
+- `schema-dump-complete` Does the schema dump show every touched entity's tables and columns, and does the down migration apply cleanly?
 
 ## Audit
 

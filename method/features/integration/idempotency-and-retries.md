@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: idempotency-and-retries
 title: Idempotency and retries
 origin: mde

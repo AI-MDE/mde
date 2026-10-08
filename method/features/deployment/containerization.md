@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: containerization
 title: Containerization (Docker)
 origin: mde

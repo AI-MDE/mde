@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: architecture-content
 title: Content
 origin: mde

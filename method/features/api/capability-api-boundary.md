@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: capability-api-boundary
 title: Capability API boundary
 origin: mde
@@ -49,7 +50,7 @@ lets an operation be "implemented" with no test, or "tested" with no endpoint.
 
 ## Verify
 
-- Does every entity operation, including lifecycle operations, have a route handler marked `// MDE: <entity>.<op>`, and the same operation set a test scenario?
+- `every-operation-routed` Does every entity operation, including lifecycle operations, have a route handler marked `// MDE: <entity>.<op>`, and the same operation set a test scenario?
 
 ## Audit
 

@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: ui-screenshots
 title: UI execution screenshots
 origin: mde
@@ -24,7 +25,7 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Verify
 
-- Does every UI scenario have a screenshot from the actual run, pass or fail, with missing captures reported?
+- `screenshots-captured` Does every UI scenario have a screenshot from the actual run, pass or fail, with missing captures reported?
 
 ## Detail
 

@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: reconciliation-path
 title: Reconciliation path
 origin: mde

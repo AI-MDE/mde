@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: method-internal-consistency
 title: Method internal consistency
 origin: mde
@@ -33,5 +34,5 @@ Every change to the Method increments `method/VERSION.md` and adds a `method/CHA
 
 ## Verify
 
-- Does every type definition stay shape only (the contract test passes), and does each rule live in exactly one layer?
-- Were the Method's version and changelog (and the tools', if changed) incremented for this change?
+- `types-shape-only` Does every type definition stay shape only (the contract test passes), and does each rule live in exactly one layer?
+- `version-bumped` Were the Method's version and changelog (and the tools', if changed) incremented for this change?

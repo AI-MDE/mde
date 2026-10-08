@@ -13,16 +13,16 @@ title: Verification — api
 
 ### API checks across Features  `[feature: api-checks]`
 
-- `api-checks.1` Is every endpoint live (persists, with a data-store path in the log) and every business rule enforced (violation rejected and not persisted)?
+- `api-checks/endpoints-live` Is every endpoint live (persists, with a data-store path in the log) and every business rule enforced (violation rejected and not persisted)?
 
 ### Business-rule responses  `[feature: business-rule-responses]`
 
-- `business-rule-responses.1` Do business-rule failures identify the violated rule in a structured field, with a test that asserts on that field?
+- `business-rule-responses/rule-identified` Do business-rule failures identify the violated rule in a structured field, with a test that asserts on that field?
 
 ### Capability API boundary  `[feature: capability-api-boundary]`
 
-- `capability-api-boundary.1` Does every entity operation, including lifecycle operations, have a route handler marked `// MDE: <entity>.<op>`, and the same operation set a test scenario?
+- `capability-api-boundary/every-operation-routed` Does every entity operation, including lifecycle operations, have a route handler marked `// MDE: <entity>.<op>`, and the same operation set a test scenario?
 
 ### OpenAPI contract  `[feature: openapi-contract]`
 
-- `openapi-contract.1` Is `openapi.yaml` generated from the real routes, with a pinned OpenAPI version, and is the implementation validated against it?
+- `openapi-contract/openapi-generated` Is `openapi.yaml` generated from the real routes, with a pinned OpenAPI version, and is the implementation validated against it?

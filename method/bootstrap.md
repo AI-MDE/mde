@@ -25,6 +25,7 @@ Read only what the work in hand needs. Most of the Method is source material for
 | Every session | this file; `work/goal.md`; `work/current/README.md` and `work/current/status.md`; the selected Strategy |
 | Working in a stage | its page in `strategy/stages/` |
 | Producing or changing a kind of output | the Target in `targets/` whose *Applies when* matches it (the stage page names them); before writing a Spec, its concept in `metamodel/` (`metamodel/index.md` lists them) |
+| Choosing the optional Features a concept needs, or realizing them | the index, `optional-features/catalog.json` (or `optional-features/index.md`); a Feature's own file only once a Spec applies it |
 | Writing a Markdown DSL block | `markdown-dsl.md` |
 | Verifying (`/verify`) | the Checks in `targets/verification/` for the Targets in scope, which `mde verify` proves |
 | Auditing, as the second agent `/verify` asks to judge the work | `targets/audit/` for the Targets in scope |
@@ -33,7 +34,8 @@ Read only what the work in hand needs. Most of the Method is source material for
 
 Do not read these unless the user asks about them:
 
-- `features/`: the source the Targets are compiled from. Everything they require is in the compiled Target, in one place.
+- `features/`: the build Features, the source the Targets are compiled from. Everything they require is in the compiled Target, in one place.
+- The files of `optional-features/` that no Spec applies: an optional Feature is not a requirement until a Spec applies it.
 - `CHANGELOG.md`: the Method's history. Read it only to tell the user what changed, after `mde update-app`.
 - `metamodel/README.md`, `metamodel/okf.md`, `metamodel/metamodel-view.html`, `scripts/`: conventions for tools that read the Meta-model, not for doing the work.
 

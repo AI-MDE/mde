@@ -54,4 +54,4 @@ filled" is never a genuine verdict on its own.
 ### Physical data realization  `[feature: storage-view-model]`
 
 - Does the physical mapping preserve the logical meaning and the required constraints?
-- Does each persisted entity's storage follow from the catalog's convention, its terms, and its capability design's overrides, with no table or column listed that the convention already gives? Does every attribute have exactly one column, and does every other column say what it is (key, foreign key, audit, version)?
+- Does each persisted entity's storage follow from the catalog's convention, its Features, and its capability design's overrides, with no table or column listed that the convention already gives? Does every attribute have exactly one column, and does every other column say what it is (key, foreign key, audit, version)?

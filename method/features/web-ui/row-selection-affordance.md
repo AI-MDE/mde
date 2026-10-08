@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: row-selection-affordance
 title: Row selection affordance (advisory)
 origin: mde

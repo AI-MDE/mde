@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: api-checks
 title: API checks across Features
 origin: mde
@@ -15,4 +16,4 @@ Checks of the API Target that span several of its Features, so they belong to no
 
 ## Verify
 
-- Is every endpoint live (persists, with a data-store path in the log) and every business rule enforced (violation rejected and not persisted)?
+- `endpoints-live` Is every endpoint live (persists, with a data-store path in the log) and every business rule enforced (violation rejected and not persisted)?

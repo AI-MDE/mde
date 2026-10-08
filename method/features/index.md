@@ -61,8 +61,6 @@
 - [UI execution screenshots](testing/ui-screenshots.md)
 - [Use-case execution evidence and report](testing/use-case-execution-report.md)
 - [Behavior test adapters](testing/use-case-step-adapter.md)
-- [Annotations (notes on pages and records, for end users)](web-ui/annotations.md)
-- [Bookmarks (a user's quick access to records)](web-ui/bookmarks.md)
 - [Actionable controls](web-ui/actionable-controls.md)
 - [Base-path routing — one model for dev and Apache deploy](web-ui/base-path-routing.md)
 - [Human date display (business dates, no raw ISO)](web-ui/date-display-format.md)

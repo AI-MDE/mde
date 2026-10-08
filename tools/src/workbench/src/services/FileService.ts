@@ -28,6 +28,7 @@ import { renderEvidenceDashboard, renderEvidenceBar, isEvidencePackage, type Evi
 import { evidenceOutline, evidenceBoard } from "../../../cli/evidence-outline.mjs";
 import { latestReport } from "../../../cli/scenarios.mjs";
 import { analyzeTerms } from "../../../cli/terms-check.mjs";
+import { readFeatureCatalog, normalizeCatalog, normalizeApplied } from "../../../cli/feature-catalog.mjs";
 import { vocabularyMatcher } from "../../../cli/ui-check.mjs";
 import { useCaseFiles } from "../../../cli/authorization.mjs";
 import { isPageFile, pageViewUrl } from "../routes/page-view.ts";
@@ -533,11 +534,20 @@ export class FileService {
     let states: Map<string, TermState> | null = null;
     try { states = new Map(analyzeTerms({ project, manifest: readJson(path.join(project, "mde.json")) || {} }).terms.map((t: TermState & { id: string }) => [t.id, t])); } catch { states = null; }
     const link = (projectPath: string) => path.relative(path.dirname(resolved), path.join(project, projectPath)).split(path.sep).join("/");
+    // Either form of catalog and design (unified `features`, or older `terms`), by canonical Feature id (feature-catalog.mjs).
+    const fc = readFeatureCatalog(project, readJson(path.join(project, "mde.json")) || {});
+    const catalogOf = (c: any) => {
+      if (!c) return c;
+      const n = normalizeCatalog(c, fc);
+      return { ...n, terms: Object.fromEntries(Object.entries(n.terms || {}).filter(([, t]: [string, any]) => !t?.auto)) };
+    };
+    const designOf = (d: any) => (d?.entities ? { ...d, entities: Object.fromEntries(Object.entries(d.entities as Record<string, any>).map(([name, e]) => [name, e && typeof e === "object" ? { ...e, terms: { ...normalizeApplied(e.terms, fc), ...normalizeApplied(e.features, fc) }, operations: e.operations && Object.fromEntries(Object.entries(e.operations as Record<string, any>).map(([op, a]) => [op, normalizeApplied(a, fc)])) } : e])) } : d);
     if (parsed.type === "design-catalog") {
+      parsed = catalogOf(parsed);
       const usage = new Map<string, string[]>();
       const capabilities = path.join(path.dirname(resolved), "capabilities");
       if (fs.existsSync(capabilities)) for (const cap of fs.readdirSync(capabilities)) {
-        const design = readJson(path.join(capabilities, cap, "design.json"));
+        const design = designOf(readJson(path.join(capabilities, cap, "design.json")));
         for (const [name, e] of Object.entries((design?.entities || {}) as Record<string, any>)) {
           const add = (id: string, where: string) => usage.set(id, [...(usage.get(id) || []), where]);
           for (const id of Object.keys(e?.terms || {})) add(id, name);
@@ -548,9 +558,9 @@ export class FileService {
     }
     let dir = path.dirname(resolved), catalogFile: string | null = null;
     for (let i = 0; i < 4 && !catalogFile; i++, dir = path.dirname(dir)) if (fs.existsSync(path.join(dir, "catalog.json"))) catalogFile = path.join(dir, "catalog.json");
-    const catalog = catalogFile ? readJson(catalogFile) : null;
+    const catalog = catalogFile ? catalogOf(readJson(catalogFile)) : null;
     const href = catalogFile ? path.relative(path.dirname(resolved), catalogFile).split(path.sep).join("/") : null;
-    return renderCapabilityDesign(parsed, raw, catalog, href, states);
+    return renderCapabilityDesign(designOf(parsed), raw, catalog, href, states);
   }
 
   /**

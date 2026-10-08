@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: commands-stay-target-agnostic
 title: Commands stay target/feature-agnostic
 origin: mde

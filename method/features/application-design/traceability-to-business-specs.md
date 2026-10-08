@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: traceability-to-business-specs
 title: Traceability to business specs
 origin: mde

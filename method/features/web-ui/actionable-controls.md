@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: actionable-controls
 title: Actionable controls
 origin: mde

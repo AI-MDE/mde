@@ -60,7 +60,7 @@ test("verify runs mde:build and mde:test and writes the Test Report and Evidence
   const result = await verify({ project });
   assert.equal(result.ok, false, "a failing test suite is not a pass");
   const byCheck = Object.fromEntries(result.checks.map((c) => [c.check, c.status]));
-  assert.deepEqual(byCheck, { "mde:build": "passed", "mde:test": "failed", diagrams: "passed", design: "passed", terms: "passed", reuse: "passed", schema: "passed", scenarios: "passed", "use-cases": "passed" }, "an app without entities or pages passes every conformance check");
+  assert.deepEqual(byCheck, { "mde:build": "passed", "mde:test": "failed", diagrams: "passed", design: "passed", features: "passed", reuse: "passed", schema: "passed", scenarios: "passed", "use-cases": "passed" }, "an app without entities or pages passes every conformance check");
 
   const buildLog = fs.readFileSync(path.join(project, "evidence/tests/logs/build.log"));
   assert.notEqual(buildLog[0], 0xff, "no UTF-16 BOM");
@@ -88,7 +88,7 @@ test("verify runs mde:build and mde:test and writes the Test Report and Evidence
   assert.match(pkg, /Not kept for this Goal: [^\n]*Web UI \(needs ui\)/);
   // Each Check of a Target kept, on its own, with its witness; none passed without one, none not run counted as passed.
   assert.match(pkg, /\| Check \| Status \| Witness \| Claim \|/);
-  assert.match(pkg, /\| `captured-command-output\.1` \| ⏳ Not run \| — \|/, "no row measures it and no scenario proves it");
+  assert.match(pkg, /\| `captured-command-output\/output-captured` \| ⏳ Not run \| — \|/, "no row measures it and no scenario proves it");
   // The same package, as data for the Workbench.
   const data = JSON.parse(fs.readFileSync(path.join(project, "evidence/package.json"), "utf8"));
   assert.equal(data.type, "evidence-package");

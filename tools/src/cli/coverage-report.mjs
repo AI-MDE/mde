@@ -2,7 +2,7 @@
 // evidence/coverage.md), generated, never written:
 //
 //   - API (evidence/coverage/api.md): every requirement the server realizes, from the Specs (use
-//     cases, guard rules, entity operations, design terms), each tested (proven by passing
+//     cases, guard rules, entity operations, applied Features), each tested (proven by passing
 //     scenarios through the API), built but not tested, deferred to a later slice, or missed;
 //     then the backend code the tests exercised.
 //   - Pages (evidence/coverage/pages.md): each page the application lists in its implementation
@@ -11,7 +11,7 @@
 //     the browser; then the frontend code the tests exercised.
 //
 // What is deferred comes from the current work's scope (work/current/scope.json). A scenario
-// proves a use case, rule or term by its tag (@<use-case>, @rule:<rule>, @term:<id>), and an
+// proves a use case, rule or term by its tag (@<use-case>, @rule:<rule>, @feature:<id>/<promise>), and an
 // operation by performing it: a step whose Test Vocabulary phrase names the operation; a phrase
 // marked `surface: "ui"` acts through the pages, and its {page} names the page. Each instrumented
 // run leaves an Istanbul coverage summary under evidence/coverage/raw/<run>/, with a run.json.
@@ -23,6 +23,7 @@ import { entityFiles } from './entity-files.mjs';
 import { scenariosWithResults } from './scenarios.mjs';
 import { vocabularyParser } from './ui-check.mjs';
 import { analyzeTerms } from './terms-check.mjs';
+import { readFeatureCatalog, canonicalId } from './feature-catalog.mjs';
 import { testCounts, runtimeCallers } from './evidence-facts.mjs';
 import { readGoal } from './evidence-outline.mjs';
 
@@ -91,9 +92,9 @@ export function analyzeTestCoverage({ project, manifest = {} }) {
     opRows.push({ key: `operation:${entity}.${op}`, capability: e.capability || null, requirement: `${entity} · ${op}`, entity, operation: op, ref: rel(e.file), scenarios: performing, refusals: refusing, status: statusOf(performing) });
   }
   groups.push({ name: 'Entity operations', rows: opRows });
-  // Design terms: a scenario tagged @term:<id>, for every term the designs apply.
+  // Features: a scenario tagged @feature:<id>/<promise> (or an older @term:<name>), for every Feature the designs apply.
   const terms = analyzeTerms({ project, manifest }).terms.filter((t) => t.appliedBy.length);
-  groups.push({ name: 'Design terms', rows: terms.map((t) => ({ key: `term:${t.id}`, capability: null, requirement: t.id, ref: t.description || '', scenarios: t.scenarios, status: statusOf(t.scenarios), implementedBy: t.implementedBy, implemented: t.implemented })) });
+  groups.push({ name: 'Features', rows: terms.map((t) => ({ key: `feature:${t.id}`, capability: null, requirement: t.id, ref: t.description || '', scenarios: t.scenarios, status: statusOf(t.scenarios), implementedBy: t.implementedBy, implemented: t.implemented })) });
 
   const all = groups.flatMap((g) => g.rows);
   const counts = { total: all.length, proven: 0, failing: 0, 'not-run': 0, uncovered: 0 };
@@ -138,12 +139,15 @@ export function analyzeCodeCoverage({ project, manifest = {} }) {
  * The current work's scope (work/current/scope.json, when the work is sliced): what this slice
  * defers, each entry { items, until, reason }. An item is "pages" (every page), "page:<name>",
  * "capability:<name>", "use-case:<name>", "operation:<Entity>.<operation>", "rule:<slug>" or
- * "term:<id>". Without the file, everything the Specs state is in scope.
+ * "feature:<id>" (an older "term:<id>" is read as the Feature it resolves to). Without the file, everything the Specs state is in scope.
  */
 export function readScope(project, manifest = {}) {
   const work = path.resolve(project, manifest.work || 'work');
   const scope = readJson(path.join(work, 'current', 'scope.json'));
-  const deferred = Array.isArray(scope?.deferred) ? scope.deferred.filter((d) => Array.isArray(d?.items)) : [];
+  // A Feature deferral by any of its names ("term:concurrency.version", "feature:optimistic-concurrency") is one key.
+  const fc = readFeatureCatalog(project, manifest);
+  const featureKey = (i) => (/^(term|feature):/.test(i) ? `feature:${canonicalId(i.replace(/^(term|feature):/, ''), fc)}` : i);
+  const deferred = Array.isArray(scope?.deferred) ? scope.deferred.filter((d) => Array.isArray(d?.items)).map((d) => ({ ...d, items: d.items.map(featureKey) })) : [];
   // The Goal's scope (work/goal.md): a requirement of a capability outside it is out of scope,
   // reported as deferred to another Goal, never as missed.
   const goal = readGoal(project, manifest);

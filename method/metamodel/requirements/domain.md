@@ -19,5 +19,5 @@ One per application: `specs/requirements/domain.md`.
 - Scope / Boundaries
 - Capability Map
 - Glossary, when useful
-- Aspects (application-level, from the [catalog](../aspects.json))
+- Features (application-level [optional Features](../feature.md), such as `inbox` or `annotations`, from the [catalog](../../optional-features/index.md); an older `## Aspects` section is read the same way)
 - Industry patterns: each pattern and variant from the [Industry Patterns](https://github.com/AI-MDE/Industry-Patterns) catalog that informed the model, what was taken from it and what was left out (or that none matched)

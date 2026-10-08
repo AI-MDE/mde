@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: architecture-conformance
 title: Conformance
 origin: mde

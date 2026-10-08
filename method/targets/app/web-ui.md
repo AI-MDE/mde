@@ -41,20 +41,6 @@ It governs: The built pages, the application shell (header, navigation, login), 
 
 - Every visible control does something: actionable, disabled with an explanation, or replaced by a clear placeholder message. Filters and search visibly update the data; tabs, dialogs, confirmations, toasts, and inline validation respond; rule-bearing UI shows its warnings and errors.
 
-### Annotations (notes on pages and records, for end users)  `[feature: annotations]`
-
-- **Annotate mode.** An **Annotate** control in the shell turns the mode on: the user clicks an element on the page, writes a note, and saves it. Off, the page behaves normally. While a record's page is open, a note can be attached to the record itself instead of an element.
-- **Where notes show.** Each note on the current page is a marker on its element; a record's notes are listed on its page. A count in the shell opens the list of the notes the user can see, each leading to its page and element.
-- **Finding the element again.** A note records its element by `id`, then `data-testid`, then a DOM path, and is found again in that order ([stable selectors](../../features/web-ui/stable-selectors.md)). A note whose element no longer exists is listed as **detached**, never lost or silently dropped.
-- **Visibility.** A note is **private** (its author only) or **shared** (everyone who may see its page or record). Private is the default.
-- **Status and ownership.** A note is **open** or **resolved**; whoever can see a shared note can resolve or reopen it. Only its author edits or deletes it.
-
-### Bookmarks (a user's quick access to records)  `[feature: bookmarks]`
-
-- **On the record.** The page of a record of a bookmarkable entity has a ☆ / ★ toggle by its title: ☆ adds it to the user's bookmarks, ★ removes it. Its state is the user's own.
-- **My bookmarks.** The shell has a **Bookmarks** entry listing the user's bookmarks, newest first, each by its record's display label and entity, leading to the record's page. It can be filtered by entity.
-- **A record that is gone or out of reach** stays in the list, marked as no longer available, until the user removes it; it is never silently dropped, and its label is not revealed to a user who can no longer see it.
-
 ### Configured data sources  `[feature: data-source-switch]`
 
 **Every page reads and writes through the `.env` names (`SERVER_SOURCE`, `API_BASE`), never through an address of its own.** A prototype on the MDE runtime sets `SERVER_SOURCE=runtime`; the moment the application has its own backend, every page moves to it (`SERVER_SOURCE=api`) together, never one entity at a time, and no page keeps reading the runtime's sample data behind the backend's back. Pages use the resolved data-access boundary and configured endpoints, so changing a supported environment needs configuration, never page rewrites, and operation and error contracts stay the same across environments. A real backend is the normal source, prototype included; never infer that a backend is available from a file name, or substitute a fake data source silently. A substitute, when explicitly chosen, is visible and records what it cannot verify. The same coherent [sample data](../../features/persistence/meaningful-seed-data.md) loads through the selected source, repeatably, apart from operational data.

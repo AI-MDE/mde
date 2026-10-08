@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: date-display-format
 title: Human date display (business dates, no raw ISO)
 origin: mde

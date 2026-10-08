@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: application-design-policy-stays-in-requirements
 title: Policy stays in Requirements
 origin: mde

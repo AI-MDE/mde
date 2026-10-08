@@ -13,9 +13,9 @@ title: Verification — dev-setup
 
 ### Readiness logs  `[feature: dev-setup-readiness-logs]`
 
-- `dev-setup-readiness-logs.1` Are all the required readiness logs present, and does each show success (a live connection and round trip, a passing health check with the right name, exit 0), with none showing an error?
-- `dev-setup-readiness-logs.2` Once `db-connect.log` showed a live connection, did every later environment-dependent check actually run?
+- `dev-setup-readiness-logs/readiness-logs-present` Are all the required readiness logs present, and does each show success (a live connection and round trip, a passing health check with the right name, exit 0), with none showing an error?
+- `dev-setup-readiness-logs/checks-ran-after-connect` Once `db-connect.log` showed a live connection, did every later environment-dependent check actually run?
 
 ### Dev environment setup (install-dev)  `[feature: install-dev]`
 
-- `install-dev.1` Does every import resolve to a declared dependency?
+- `install-dev/imports-declared` Does every import resolve to a declared dependency?

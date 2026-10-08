@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: application-design-use-case-realization
 title: Use-case realization
 origin: mde

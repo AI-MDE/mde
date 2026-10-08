@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: use-case-execution-report
 title: Use-case execution evidence and report
 origin: mde
@@ -32,5 +33,5 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Verify
 
-- Do reports come from the current run, with failures and not-executed scenarios visible?
-- Does every test report show not-run and skipped scenarios as such, and does every scenario name the spec ids it proves?
+- `reports-current` Do reports come from the current run, with failures and not-executed scenarios visible?
+- `not-run-shown` Does every test report show not-run and skipped scenarios as such, and does every scenario name the spec ids it proves?

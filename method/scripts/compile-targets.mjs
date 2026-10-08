@@ -176,6 +176,9 @@ const caps = [];
 for (const file of walk(capsDir)) {
   const text = fs.readFileSync(file, 'utf8');
   const { fm, body } = parseFrontmatter(text, file);
+  // Only build Features compile into Targets (metamodel/feature.md). An optional Feature belongs in
+  // optional-features/, which compile-optional-features.mjs indexes and checks for leaks.
+  if (fm.kind === 'optional') { console.warn(`! ${path.relative(methodDir, file)} is kind: optional; not compiled (move it to optional-features/)`); continue; }
   caps.push({
     id: fm.id || path.basename(file, '.md'),
     title: fm.title || fm.id,
@@ -275,10 +278,14 @@ function parseChecks(verifyText, feature) {
     else if (!line.trim()) cur = null;
   }
   return claims.map((c, i) => {
-    const text = c.text.replace(/\s+/g, ' ').trim();
+    // An authored id ("- `stale-rejected` Is …") makes the Check `<feature>/<promise>`; without one it
+    // falls back to its position. The position stays as an alias, for `@check:<feature>.<n>` tags.
+    const authored = c.text.match(/^`([a-z0-9][a-z0-9-]*)`\s+/);
+    const text = c.text.replace(/^`[a-z0-9][a-z0-9-]*`\s+/, '').replace(/\s+/g, ' ').trim();
     const needs = CHECK_NEEDS.filter(([re]) => re.test(text)).map(([, n]) => n);
     const measures = [...text.matchAll(/`mde verify`,\s*([A-Z][A-Za-z ]*?)(?=\s+row\b|:|\)|,)/g)].map((m) => m[1].trim());
-    return { id: `${feature}.${i + 1}`, feature, text, needs, measures, bullet: Boolean(c.bullet) };
+    const positional = `${feature}.${i + 1}`;
+    return { id: authored ? `${feature}/${authored[1]}` : positional, alias: authored ? positional : null, feature, text, needs, measures, bullet: Boolean(c.bullet) };
   });
 }
 
@@ -364,7 +371,7 @@ for (const target of TARGETS) {
       let n = 0, inFence = false;
       const tagged = checks.split('\n').map((l) => {
         if (/^```/.test(l)) inFence = !inFence;
-        return !inFence && /^- /.test(l) && bullets[n] ? `- \`${bullets[n++].id}\` ${l.slice(2)}` : l;
+        return !inFence && /^- /.test(l) && bullets[n] ? `- \`${bullets[n++].id}\` ${l.slice(2).replace(/^`[a-z0-9][a-z0-9-]*`\s+/, '')}` : l;
       }).join('\n');
       checkBlocks.push(`### ${c.title}  \`[feature: ${c.id}]\`\n\n${tagged}`);
     }
@@ -542,3 +549,6 @@ console.log('compiled targets/ from features:');
 console.log(summary.join('\n'));
 console.log(`\n-> ${outDir}`);
 console.log(`-> ${catalogueFile} (${catalogue.length} targets)`);
+
+// The optional Feature catalog: indexed, never compiled into Targets, and checked for leaks.
+if (fs.existsSync(path.join(methodDir, 'optional-features'))) await import('./compile-optional-features.mjs');

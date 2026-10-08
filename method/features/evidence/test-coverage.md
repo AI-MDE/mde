@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: evidence-test-coverage
 title: Test coverage
 origin: mde
@@ -21,4 +22,4 @@ The "Test coverage" rules of the evidence Target that no other Feature supplies.
 
 ## Verify
 
-- Does test coverage list every requirement in scope, with uncovered ones visible and covered ones backed by a passing scenario?
+- `requirements-listed` Does test coverage list every requirement in scope, with uncovered ones visible and covered ones backed by a passing scenario?

@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { entityFiles } from './entity-files.mjs';
+import { readFeatureCatalog, normalizeCatalog, normalizeApplied } from './feature-catalog.mjs';
 
 const APPLIES_TO = new Set(['app', 'entity', 'attribute', 'operation', 'relationship']);
 const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return { $error: e.message }; } };
@@ -22,10 +23,19 @@ function section(text, heading) {
   return m ? m[1] : '';
 }
 
-/** specs/design/catalog.json, or null when the application has none. */
+// The Method's Features and design vocabulary, for the project whose Specs these are (its own Method copy, else the tools').
+const featuresFor = (specs) => readFeatureCatalog(path.dirname(specs), {});
+
+/**
+ * specs/design/catalog.json, or null when the application has none, in one shape whichever form it is
+ * written in (feature-catalog.mjs): `terms` keyed by canonical Feature id, Method Features filled from
+ * the Method, the design vocabulary always present (`source: 'vocabulary'`).
+ */
 export function readCatalog(specs) {
   const file = path.join(specs, 'design', 'catalog.json');
-  return fs.existsSync(file) ? { file, ...readJson(file) } : null;
+  if (!fs.existsSync(file)) return null;
+  const raw = readJson(file);
+  return { file, ...(raw.$error ? raw : normalizeCatalog(raw, featuresFor(specs))) };
 }
 
 /** Every capability design: specs/design/capabilities/<capability>/design.json. */
@@ -34,7 +44,20 @@ export function readDesigns(specs) {
   if (!fs.existsSync(root)) return [];
   return fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory())
     .map((e) => path.join(root, e.name, 'design.json')).filter((f) => fs.existsSync(f))
-    .map((file) => ({ file, folder: path.basename(path.dirname(file)), ...readJson(file) }));
+    .map((file) => ({ file, folder: path.basename(path.dirname(file)), ...readJson(file) }))
+    .map((d) => normalizeDesign(d, featuresFor(specs)));
+}
+
+// A capability design with canonical ids: an entity's `features` (or older `terms`) as `terms`, and each operation's map.
+function normalizeDesign(d, fc) {
+  if (d.$error || !d.entities) return d;
+  const entities = Object.fromEntries(Object.entries(d.entities).map(([name, e]) => {
+    if (!e || typeof e !== 'object') return [name, e];
+    const applied = { ...normalizeApplied(e.terms, fc), ...normalizeApplied(e.features, fc) };
+    const operations = e.operations && Object.fromEntries(Object.entries(e.operations).map(([op, a]) => [op, normalizeApplied(a, fc)]));
+    return [name, { ...e, terms: applied, ...(operations ? { operations } : {}) }];
+  }));
+  return { ...d, entities };
 }
 
 /** The application's entities: name -> { file, capability, attributes, operations }. */
@@ -54,6 +77,9 @@ export function readEntities(specs) {
   return out;
 }
 
+/** Whether a Feature (or design word) applies to a kind of object; appliesTo may list several. */
+export const appliesTo = (t, kind) => (Array.isArray(t?.appliesTo) ? t.appliesTo.includes(kind) : t?.appliesTo === kind);
+
 const termsOf = (applied) => (applied && typeof applied === 'object' && !Array.isArray(applied) ? Object.keys(applied) : []);
 
 /**
@@ -71,9 +97,9 @@ export function storageFor(name, attributes, { catalog, designs }) {
   const columns = attributes.map((a) => ({ column: storage.columns?.[a] || snake(a), attribute: a }));
   const applied = [...(catalog.defaults?.entity || []), ...termsOf(entry.terms)];
   for (const term of applied) for (const col of catalog.terms[term]?.adds || []) {
-    if (!columns.some((c) => c.column === col)) columns.push({ column: col, attribute: `aspect: ${term}` });
+    if (!columns.some((c) => c.column === col)) columns.push({ column: col, attribute: `feature: ${term}` });
   }
-  for (const [col, marker] of Object.entries(storage.extra || {})) if (!columns.some((c) => c.column === col)) columns.push({ column: col, attribute: `aspect: ${marker}` });
+  for (const [col, marker] of Object.entries(storage.extra || {})) if (!columns.some((c) => c.column === col)) columns.push({ column: col, attribute: `feature: ${marker}` });
   return { table: storage.table || `${snake(name)}s`, columns, hasAttributeColumn: true, source: design.file };
 }
 
@@ -88,22 +114,24 @@ export function analyzeDesign(specs) {
   if (catalog.$error) { add('catalog.json', `is not valid JSON: ${catalog.$error}`); return { problems, warnings, catalog, designs }; }
   const terms = catalog.terms || {};
   for (const [id, t] of Object.entries(terms)) {
-    if (!APPLIES_TO.has(t?.appliesTo)) add('catalog.json', `\`${id}\` applies to \`${t?.appliesTo}\`; it must be one of ${[...APPLIES_TO].join(', ')}`);
+    if (t?.source === 'vocabulary') continue;
+    const kinds = Array.isArray(t?.appliesTo) ? t.appliesTo : [t?.appliesTo];
+    if (!kinds.length || kinds.some((k) => !APPLIES_TO.has(k))) add('catalog.json', `\`${id}\` applies to \`${t?.appliesTo}\`; it must be one of ${[...APPLIES_TO].join(', ')}`);
     if (!t?.means?.trim()) add('catalog.json', `\`${id}\` does not say what it means`);
     if (!t?.realization?.trim()) add('catalog.json', `\`${id}\` does not say how the application realizes it`);
   }
   for (const [kind, list] of Object.entries(catalog.defaults || {})) for (const id of list || []) {
-    if (!terms[id]) add('catalog.json', `the ${kind} default \`${id}\` is not a term`);
-    else if (terms[id].appliesTo !== kind) add('catalog.json', `the ${kind} default \`${id}\` applies to ${terms[id].appliesTo}`);
+    if (!terms[id]) add('catalog.json', `the ${kind} default \`${id}\` is not a Feature of the catalog`);
+    else if (!appliesTo(terms[id], kind)) add('catalog.json', `the ${kind} default \`${id}\` applies to ${terms[id].appliesTo}`);
   }
   const entities = readEntities(specs);
   const used = new Set(Object.values(catalog.defaults || {}).flat());
   const checkApplied = (where, applied, kind) => {
     for (const [id, options] of Object.entries(applied || {})) {
       const t = terms[id];
-      if (!t) { add(where, `\`${id}\` is not a term of the design catalog`); continue; }
+      if (!t) { add(where, `\`${id}\` is neither a Feature of the design catalog nor a word of the design vocabulary`); continue; }
       used.add(id);
-      if (t.appliesTo !== kind) add(where, `\`${id}\` applies to ${t.appliesTo}, not ${kind}`);
+      if (!appliesTo(t, kind)) add(where, `\`${id}\` applies to ${t.appliesTo}, not ${kind}`);
       for (const opt of Object.keys(options && typeof options === 'object' ? options : {})) if (!Object.hasOwn(t.options || {}, opt)) add(where, `\`${id}\` has no option \`${opt}\``);
     }
   };
@@ -131,7 +159,7 @@ export function analyzeDesign(specs) {
       for (const attr of Object.keys(entry.storage?.columns || {})) if (!entity.attributes.includes(attr)) add(where, `storage names a column for \`${attr}\`, which is not an attribute`);
     }
   }
-  for (const id of Object.keys(terms)) if (!used.has(id)) warnings.push(`\`${id}\` is defined but nothing applies it`);
+  for (const [id, t] of Object.entries(terms)) if (!used.has(id) && t?.source !== 'vocabulary') warnings.push(`\`${id}\` is in the catalog but nothing applies it`);
   return { problems, warnings, catalog, designs };
 }
 
@@ -140,19 +168,21 @@ export function checkDesign({ project, manifest = {}, reportFile }) {
   const specs = path.resolve(project, manifest.specs || 'specs');
   const { problems, warnings, catalog, designs } = analyzeDesign(specs);
   if (!catalog && !designs.length) return { status: 'passed', detail: 'no design catalog', report: null };
-  const termCount = Object.keys(catalog?.terms || {}).length;
+  const termCount = Object.values(catalog?.terms || {}).filter((t) => t?.source !== 'vocabulary').length;
+  const renamed = catalog?.renamed || [];
   const lines = [
     '# Design — the capability designs against the design catalog', '',
-    `The design catalog defines ${termCount} terms; ${designs.length} capability design${designs.length === 1 ? '' : 's'} apply them. Every applied term exists, applies to what it is applied to, and takes only its options; every entity and operation exists in the requirements; delegations name real operations.`, '',
+    `The design catalog records ${termCount} Features; ${designs.length} capability design${designs.length === 1 ? '' : 's'} apply them, with the design vocabulary. Every applied Feature or word exists, applies to what it is applied to, and takes only its options; every entity and operation exists in the requirements; delegations name real operations.`, '',
+    ...(renamed.length ? [`The catalog still uses ${renamed.length} former name${renamed.length === 1 ? '' : 's'}, read as the Features they now are (${renamed.slice(0, 3).map(([a, b]) => `\`${a}\` → \`${b}\``).join(', ')}${renamed.length > 3 ? ', …' : ''}); \`mde migrate-features\` renames them.`, ''] : []),
     problems.length ? `**${problems.length} problem${problems.length === 1 ? '' : 's'}.**` : '**Agrees.**', '',
     ...(problems.length ? ['| Where | Problem |', '|---|---|', ...problems.map((p) => `| ${p.where} | ${p.problem} |`), ''] : []),
-    ...(warnings.length ? ['## Unused terms', '', ...warnings.map((w) => `- ${w}`), ''] : []),
+    ...(warnings.length ? ['## Unused Features', '', ...warnings.map((w) => `- ${w}`), ''] : []),
   ];
   fs.mkdirSync(path.dirname(reportFile), { recursive: true });
   fs.writeFileSync(reportFile, lines.join('\n'), 'utf8');
   return {
     status: problems.length ? 'failed' : 'passed',
-    detail: problems.length ? `${problems.length} problem${problems.length === 1 ? '' : 's'} in the design` : `${designs.length} capability designs agree with ${termCount} catalog terms`,
+    detail: problems.length ? `${problems.length} problem${problems.length === 1 ? '' : 's'} in the design` : `${designs.length} capability designs agree with ${termCount} catalog Features`,
     report: reportFile,
   };
 }

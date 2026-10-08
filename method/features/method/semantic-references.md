@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: semantic-references
 title: Semantic references
 origin: mde
@@ -24,4 +25,4 @@ Applies to maintenance of the Method itself. This is engineering guidance, not a
 
 ## Verify
 
-- Do all references resolve to their owning documents?
+- `references-resolve` Do all references resolve to their owning documents?

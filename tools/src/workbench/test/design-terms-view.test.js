@@ -13,13 +13,13 @@ const states = new Map([
 
 test("catalog view: each term shows what it gives, its problems, and the scenarios that verify it", () => {
   const html = renderCatalog(catalog, "{}", new Map([["concurrency.version", ["Order"]]]), states, (p) => `../../${p}`);
-  assert.match(html, /<p class="design-term-summary design-term-summary-open">2 terms applied: 1 described, implemented and verified; <strong>1 not yet<\/strong>: <a href="#term-guard"><code>guard<\/code><\/a>\.<\/p>/);
+  assert.match(html, /<p class="design-term-summary design-term-summary-open">2 Features applied: 1 described, implemented and verified; <strong>1 not yet<\/strong>: <a href="#term-guard"><code>guard<\/code><\/a>\.<\/p>/);
   assert.match(html, /<p class="design-term-description">Two people cannot overwrite each other\.<\/p>/);
   assert.match(html, /<span class="design-badge design-verified-passed">verified<\/span>/);
   assert.match(html, /<li>✅ <a href="\.\.\/\.\.\/app\/tests\/features\/orders\.feature#scenario-12">A stale version is refused<\/a>/);
   assert.match(html, /<dt id="term-guard" class="design-term-has-problems">/);
   assert.match(html, /<ul class="design-problems"><li>no description<\/li><li>no implementedBy<\/li>/);
-  assert.match(html, /<em>no scenario tagged <code>@term:guard<\/code><\/em>/);
+  assert.match(html, /<em>no scenario tagged <code>@feature:guard\/&lt;promise&gt;<\/code><\/em>/);
 });
 
 test("capability design view: a term chip shows what it gives and its state, and links to the catalog", () => {

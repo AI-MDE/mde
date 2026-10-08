@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: app-start-contract
 title: Application start and health contract
 origin: mde
@@ -27,7 +28,7 @@ One documented invocation starts every component the scoped application needs, f
 
 ## Verify
 
-- Does one invocation, from a fresh clone, bring up the application's own database and start all components, does health identify the application and its failing dependencies, does a second start stop the application's own previous run and start afresh, and is a port held by anything else reported and left alone?
+- `one-command-start` Does one invocation, from a fresh clone, bring up the application's own database and start all components, does health identify the application and its failing dependencies, does a second start stop the application's own previous run and start afresh, and is a port held by anything else reported and left alone?
 
 ## Detail
 

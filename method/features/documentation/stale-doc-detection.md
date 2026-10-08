@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: stale-doc-detection
 title: Stale-doc detection
 origin: mde

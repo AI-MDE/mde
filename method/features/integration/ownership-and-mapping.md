@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: ownership-and-mapping
 title: Ownership and mapping
 origin: mde

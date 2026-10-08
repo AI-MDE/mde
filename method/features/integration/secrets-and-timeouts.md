@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: secrets-and-timeouts
 title: Secrets and timeouts
 origin: mde

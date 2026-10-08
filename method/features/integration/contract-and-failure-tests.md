@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: contract-and-failure-tests
 title: Contract and failure-path tests
 origin: mde
@@ -32,7 +33,7 @@ Contract tests and the applicable failure-path tests exist and run, with output 
 
 ## Verify
 
-- Do contract and failure-path tests exist and run, with captured output and accurately labeled evidence?
+- `failure-tests-run` Do contract and failure-path tests exist and run, with captured output and accurately labeled evidence?
 
 ## Detail
 

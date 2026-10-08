@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: test-scenarios
 title: Test scenarios
 origin: mde

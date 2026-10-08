@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: single-tier-live-page
 title: Reusable live pages
 origin: mde

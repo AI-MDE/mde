@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: model-derived-data-pipeline
 title: Model-aligned sample data
 origin: mde

@@ -35,17 +35,9 @@ The database report is a captured `mde:db-report` run against the live database 
 
 ## Composed behavior
 
-### Annotations (notes on pages and records, for end users)  `[feature: annotations]`
-
-- Notes are stored by the application, in its own database, one table (or collection) with the note's fields and its target, created by a migration like every other table ([versioned migrations](../../features/persistence/versioned-migrations.md)). They are application data, backed up and kept like it, not files of the project.
-
 ### Audit history  `[feature: audit-history]`
 
 For each entity the design marks as audited, the schema has the declared audit fields (`created_at`, `created_by`, `updated_at`, `updated_by` at least) and, when full history is required, the history table or change log. The write path sets them: inserts set the `created_*` fields and updates the `updated_*` fields, in the repository, marked `// MDE: audit-history`. History is written on the same path as the mutation (trigger, repository hook, or service step) so a normal write cannot bypass it. Audit and history rows are not editable through the application. A `created_at` column that no write fills is dead, not auditing.
-
-### Bookmarks (a user's quick access to records)  `[feature: bookmarks]`
-
-- One table (or collection) of `{ user, entity, recordId, createdAt }`, unique per user and record, created by a migration ([versioned migrations](../../features/persistence/versioned-migrations.md)). Deleting a record leaves its bookmarks, which then show as no longer available.
 
 ### Constraints and keys  `[feature: constraints-and-keys]`
 

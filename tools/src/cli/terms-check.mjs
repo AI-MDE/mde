@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readCatalog, readDesigns } from './design-model.mjs';
 import { scenariosWithResults } from './scenarios.mjs';
+import { readFeatureCatalog, provesOf } from './feature-catalog.mjs';
 
 /** Where each term is applied: Map(id → ["default", "Entity", "Entity.operation", …]). */
 export function appliedTerms(catalog, designs) {
@@ -45,18 +46,20 @@ export function analyzeTerms({ project, manifest = {} }) {
   const applied = appliedTerms(catalog, readDesigns(specs));
   const { at, scenarios } = scenariosWithResults(project, manifest);
   const rel = (f) => path.relative(project, f).split(path.sep).join('/');
-  const ids = [...new Set([...Object.keys(catalog?.terms || {}), ...applied.keys()])].sort();
+  const fc = readFeatureCatalog(project, manifest);
+  // The design vocabulary (guard, sets, unique…) is not a Feature: the operations and the schema prove it, not this.
+  const ids = [...new Set([...Object.keys(catalog?.terms || {}), ...applied.keys()])].filter((id) => catalog?.terms?.[id]?.source !== 'vocabulary' && !fc.vocabulary.has(id)).sort();
   const terms = ids.map((id) => {
     const t = catalog?.terms?.[id] || {};
     const implemented = Boolean(t.implementedBy) && fs.existsSync(path.resolve(project, t.implementedBy));
-    const verifying = scenarios.filter((s) => s.tags.includes(`@term:${id}`)).map((s) => ({ file: rel(s.file), line: s.line, name: s.name, status: s.status }));
+    const verifying = scenarios.filter((s) => provesOf(s.tags, id, fc).feature).map((s) => ({ file: rel(s.file), line: s.line, name: s.name, status: s.status }));
     const verified = verification(verifying);
     const problems = [];
     if (applied.has(id)) {
       if (!catalog?.terms?.[id]) problems.push('not in the catalog');
       if (!String(t.description || '').trim()) problems.push('no description');
       if (!implemented) problems.push(t.implementedBy ? `${t.implementedBy} does not exist` : 'no implementedBy');
-      if (verified === 'none') problems.push(`no scenario tagged @term:${id}`);
+      if (verified === 'none') problems.push(`no scenario tagged @feature:${id}/<promise>`);
       else if (verified === 'failed') problems.push('a verifying scenario failed');
       else if (verified === 'not-run') problems.push('a verifying scenario has not run');
     }

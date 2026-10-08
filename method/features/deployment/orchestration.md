@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: orchestration
 title: Orchestration (Kubernetes)
 origin: mde

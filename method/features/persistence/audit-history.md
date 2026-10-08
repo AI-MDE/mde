@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: audit-history
 title: Audit history
 origin: mde

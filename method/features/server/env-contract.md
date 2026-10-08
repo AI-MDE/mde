@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: env-contract
 title: Application configuration contract
 origin: mde
@@ -28,7 +29,7 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Verify
 
-- Does `.env` declare `SERVER_SOURCE` and `API_BASE`, and, with the application's own backend, is `SERVER_SOURCE` `api` with no frontend code calling the MDE runtime (`mde verify`, Server source row)?
+- `env-declares-source` Does `.env` declare `SERVER_SOURCE` and `API_BASE`, and, with the application's own backend, is `SERVER_SOURCE` `api` with no frontend code calling the MDE runtime (`mde verify`, Server source row)?
 
 ## Audit
 

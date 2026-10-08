@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: operations-against-data
 title: Operations against data (not canned swaps)
 origin: mde

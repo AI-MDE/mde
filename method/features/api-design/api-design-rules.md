@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: api-design-rules
 title: api-design rules
 origin: mde

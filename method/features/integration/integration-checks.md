@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: integration-checks
 title: Integration checks across Features
 origin: mde

@@ -78,9 +78,9 @@ Drive the running application and read its own log. For each capability's operat
 ### Engineering for reuse  `[feature: engineering-for-reuse]`
 
 - Declare each entity's model once: its attributes and types, relationships, states and transitions, and storage names, derived from its spec and its capability design. Validation, DTOs, query column lists, and API types use it; never restate an entity's fields elsewhere.
-- Serve the common path generically, once: listing with paging and scope, reading, creating, patching, deleting, transitions, error mapping, and authorization, driven by the model and the design's terms. Per-entity code is only a guard rule, a decision, or a justified override through a clean per-operation hook.
-- Build on mature libraries for routing, injection, SQL, and validation; write only the thin layer that maps the application's model and terms onto them.
-- Never copy a working pattern into another file: extract it, or use the term that names it.
+- Serve the common path generically, once: listing with paging and scope, reading, creating, patching, deleting, transitions, error mapping, and authorization, driven by the model and the Features the design applies. Per-entity code is only a guard rule, a decision, or a justified override through a clean per-operation hook.
+- Build on mature libraries for routing, injection, SQL, and validation; write only the thin layer that maps the application's model and Features onto them.
+- Never copy a working pattern into another file: extract it, or use the Feature that names it.
 
 ### Application configuration contract  `[feature: env-contract]`
 

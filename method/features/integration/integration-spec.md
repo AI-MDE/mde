@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: integration-spec
 title: Integration specification
 origin: mde

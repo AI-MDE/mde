@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: live-page-navigation
 title: Live-page navigation
 origin: mde

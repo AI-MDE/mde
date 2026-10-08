@@ -139,14 +139,19 @@ export function readWaivers(project, manifest = {}) {
   return { items, checks };
 }
 
-/** The scenarios tagged @check:<id>, with their last results: Map(id → [{ file, line, name, status }]). */
+/**
+ * The scenarios that prove a Check, with their last results: Map(id → [{ file, line, name, status }]).
+ * A Check's id is `<feature>/<promise>`, tagged `@feature:<feature>/<promise>`; the older
+ * `@check:<feature>.<n>` is keyed by that alias (the board looks a Check up by its id, then its alias).
+ */
 export function checkScenarios(project, manifest = {}) {
   const out = new Map();
   let scenarios = [];
   try { ({ scenarios } = scenariosWithResults(project, manifest)); } catch { /* no feature files */ }
   for (const s of scenarios) for (const tag of s.tags || []) {
-    if (!tag.startsWith('@check:')) continue;
-    const id = tag.slice('@check:'.length);
+    const m = tag.match(/^@feature:([a-z0-9-]+\/[a-z0-9-]+)$/) || tag.match(/^@check:(\S+)$/);
+    if (!m) continue;
+    const id = m[1];
     out.set(id, [...(out.get(id) || []), { file: path.relative(project, s.file).split(path.sep).join('/'), line: s.line, name: s.name, status: s.status }]);
   }
   return out;
@@ -158,7 +163,7 @@ export const ITEM_TARGET = {
   'api-built': 'api', 'api-tested': 'testing', 'backend-exercised': 'testing',
   'page-set': 'ui-design', 'pages-built': 'web-ui', 'specs-on-pages': 'web-ui', 'server-source': 'web-ui',
   'pages-tested': 'testing', 'page-operations': 'testing', 'screenshots': 'testing', 'frontend-exercised': 'testing',
-  design: 'application-design', terms: 'application-design', 'use-cases': 'application-design',
+  design: 'application-design', features: 'application-design', terms: 'application-design', 'use-cases': 'application-design',
   scenarios: 'testing', schema: 'persistence', reuse: 'server', diagrams: 'business-requirements',
   documentation: 'documentation', architecture: 'architecture',
 };
@@ -177,7 +182,7 @@ export function targetOfItem(id) {
 export const BOXES = [
   { id: 'build', title: 'Build', proves: 'The application builds from its sources, every part.' },
   { id: 'tests', title: 'Tests', proves: "The application's own test suites pass (mde:test)." },
-  { id: 'api-built', title: 'API built', proves: 'Everything the server realizes (operations, use cases, rules, design terms) has its code.' },
+  { id: 'api-built', title: 'API built', proves: 'Everything the server realizes (operations, use cases, rules, Features) has its code.' },
   { id: 'api-tested', title: 'API tested', proves: 'Each of those is proven by passing tests through the API.' },
   { id: 'backend-exercised', title: 'Backend exercised', proves: "The share of the backend's code the tests ran." },
   { id: 'page-set', title: 'Page set', proves: 'The pages the application should have are recorded in the Specs.', needs: 'ui' },
@@ -188,8 +193,8 @@ export const BOXES = [
   { id: 'page-operations', title: 'Operations tested through pages', proves: 'Every operation of the Specs is performed through a page by a passing end-to-end test.', needs: 'ui' },
   { id: 'screenshots', title: 'Screenshots', proves: 'Every end-to-end scenario left a screenshot of each step.', needs: 'ui' },
   { id: 'frontend-exercised', title: 'Frontend exercised', proves: "The share of the frontend's code the tests ran.", needs: 'ui' },
-  { id: 'design', title: 'Design', proves: 'The capability designs use only terms of the design catalog, on real entities and operations.' },
-  { id: 'terms', title: 'Design terms', proves: 'Every design term applied is described, implemented once, and verified by passing scenarios.' },
+  { id: 'design', title: 'Design', proves: 'The capability designs apply only known Features and design vocabulary, on real entities and operations.' },
+  { id: 'features', title: 'Features', proves: 'Every optional Feature applied is allowed where it is applied, realized, implemented once, and its promises proven on each object that applies it.' },
   { id: 'use-cases', title: 'Use cases', proves: 'Each use case is more than one operation, and authorization is the one they derive.' },
   { id: 'scenarios', title: 'Scenarios', proves: 'Every use case and guard rule is proven by a scenario, written in the test vocabulary.' },
   { id: 'schema', title: 'Schema', proves: 'Entities, their storage, and the database agree.' },
@@ -256,7 +261,7 @@ export function evidenceBoard(outline, pkg) {
     t.claims = (t.checks || []).filter((c) => !seen.has(c.id) && seen.add(c.id)).map((c) => {
       const unmet = (c.needs || []).filter((n) => !outline.facts[n]);
       const boxes = (c.measures || []).map(named).filter(Boolean);
-      const scenarios = tagged.get(c.id) || [];
+      const scenarios = tagged.get(c.id) || (c.alias && tagged.get(c.alias)) || [];
       let state, witness = null, why = null;
       if (t.state === 'later') state = 'later';
       else if (unmet.length) { state = 'not-applicable'; why = `needs ${unmet.join(', ')}`; }

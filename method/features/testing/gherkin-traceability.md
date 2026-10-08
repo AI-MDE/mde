@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: gherkin-traceability
 title: Behavior scenario traceability
 origin: mde
@@ -26,4 +27,4 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Verify
 
-- Are behavioral scenarios readable and traced: each tagged with the spec it proves, and every entity operation with an endpoint also covered by a scenario?
+- `scenarios-traced` Are behavioral scenarios readable and traced: each tagged with the spec it proves, and every entity operation with an endpoint also covered by a scenario?

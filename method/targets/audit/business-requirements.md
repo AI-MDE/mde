@@ -40,9 +40,9 @@ filled" is never a genuine verdict on its own.
 - Does every entity list its relationships as the table, each row with Role, Cardinality, Kind, and Cascade?
 - Does each capability's overview list the ABEs it uses, its own first?
 
-### Aspects  `[feature: business-requirements-aspects]`
+### Optional Features in the requirements  `[feature: business-requirements-aspects]`
 
-- **Aspects:** Was every in-scope concept considered against the catalog entries that apply to it? Does each declared aspect name a catalog entry valid for that kind of object, with its options chosen? Is each declaration grounded in a business need, and is each unclear need an open question with a default?
+- **Optional Features:** Was every in-scope concept considered against the Features that apply to it? Does each applied Feature name a catalog id (or an alias) valid for that kind of object and for the requirements, with its options chosen? Is each grounded in a business need, and is each unclear need an open question with a default?
 
 ### Business Event  `[feature: business-requirements-business-event]`
 

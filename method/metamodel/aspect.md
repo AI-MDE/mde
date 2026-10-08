@@ -7,6 +7,8 @@ icon: 🧷
 
 # Aspect
 
+> **Superseded by the [optional Feature](feature.md).** Every Aspect is now an optional Feature in the [optional Feature catalog](../optional-features/index.md), its name an alias of the Feature's id (`softDelete` → `soft-delete`, `versioning` → `optimistic-concurrency`). Declare new needs in a `## Features` section. This page and [aspects.json](aspects.json) stay while applications migrate; the MDE runtime still reads `aspects.json` for the prototype.
+
 An Aspect is a reusable concern attached to a model object (the application, an entity, attribute, relationship, operation, use case, or page) when its definition allows that attachment: auditing, versioning, soft delete, authorization, notification, search, and the like. Which aspects a concept needs is decided by exploring the catalog, as the [business-requirements](../features/business-requirements/aspects.md) Target says; how each is realized, by the [application-design](../features/application-design/aspect-realization.md) Target.
 
 ## Location

@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: stack-conformant-source
 title: Stack-conformant source
 origin: mde

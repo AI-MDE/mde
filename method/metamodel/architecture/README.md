@@ -25,6 +25,18 @@ targets: [business-requirements, architecture, application-design, api-design, u
 
 `targets` starts as the stack's own list (`method/stacks/<stack>.yaml`); the architecture may remove a Target the application will never need, with the reason in the overview. Which of them a Goal uses is its Strategy's to decide ([Goal](../work/goal.md#the-contract-goal-strategy-specs-implementation)).
 
+### Invocation convention (optional)
+
+The architecture may declare where each entity's implementation lives and how a call to a [Feature](../feature.md) is marked there. When it does, `mde verify` checks it:
+
+```yaml
+invocation:
+  entities: app/backend/src/entities       # one file per entity, named after it (ServiceRequest, service-request)
+  marker: "MDE: {feature}"                 # the comment at each Feature call; {feature} is the Feature's id
+```
+
+For each entity, the Features its requirements or its capability design apply are each invoked, by their marker, in that entity's file, and no marker names a Feature the entity does not apply (catalog defaults, realized once for every entity, need no marker). Without a declared convention, only the promises proven on each entity show the wiring. MDE prescribes no class layout; the convention is the architecture's decision, recorded with its rationale like any other.
+
 ## Structure
 
 Each decision or topic:

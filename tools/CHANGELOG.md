@@ -2,6 +2,65 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-08 — 0.3.133 — The unified Feature, implemented (Method 0.3.82).
+
+- **`src/cli/feature-catalog.mjs` (new)** reads:
+  - the Method's optional Feature catalog;
+  - the design vocabulary;
+  - an application's catalog, in either form (unified `features`, or older `terms` resolved by id, then by `adopts`, through the aliases).
+  
+  Every reader (Design, Schema, coverage, the Workbench's design views) sees canonical Feature ids. `provesOf` reads `@feature:<id>/<promise>`, `@feature:<id>`, and the older `@term:<name>`; that last one proves the Feature but no promise.
+- **`mde verify`: the Features check (`src/cli/features-check.mjs`, new) replaces the Terms check.** The Evidence row is **Features**, counted as *promises proven*. For every application of an optional Feature (on an entity, an attribute, an operation, a use case, or the application; in the requirements, the design, or a default), it checks that:
+  - the Feature is known and valid for that kind of object;
+  - it is allowed where it is applied (`appliedIn`);
+  - a requirement is realized by the design or a default;
+  - it is implemented once (`implementedBy`);
+  - each promise is proven **on that object**, by a passing scenario tagged with the promise that performs one of the object's operations (an operation tag, or a Test Vocabulary step naming it);
+  - when the architecture declares an invocation convention (`invocation: { entities, marker }` in the overview's front matter), each entity's file marks a call for every Feature it applies, and for none it does not.
+  
+  It writes `evidence/checks/features.md` and removes the old `checks/terms.md`.
+- **Claims:**
+  - Checks are reported by their authored ids (`<feature>/<promise>`).
+  - A scenario tagged `@feature:<feature>/<promise>`, or by the older positional `@check:<feature>.<n>` (looked up through the catalogue's `alias`), proves its Check.
+  - Check measures may name the Features row.
+- **The design model:**
+  - A capability design's entity `features` (or older `terms`) and operation maps are read by canonical id.
+  - `appliesTo` may list several kinds.
+  - The design vocabulary needs no catalog entry.
+  - The Design report names the former names a catalog still uses.
+- **Coverage.** The "Design terms" group becomes **Features**, keyed `feature:<id>`. An older `term:<name>` deferral in `scope.json` reads as the Feature it resolves to. The design vocabulary has no row of its own: a guard is its rule's row.
+- **The Schema check** reads the Storage View marker `feature: <id>`, and the older `aspect: <name>`.
+- **`mde migrate-features [project] [--write]` (new, `src/cli/migrate-features.mjs`)** rewrites:
+  - requirement `## Aspects` sections (and attribute columns) to `## Features`, with Feature ids;
+  - catalog `terms` to `features`: a Method Feature keeps only the application's realization, `implementedBy`, `adds` and options; the vocabulary leaves; the application's own terms stay whole; `defaults.app` becomes `defaults.application`;
+  - design maps;
+  - `aspect:` markers;
+  - `@term:` and `@check:` tags.
+  
+  It lists the `@feature:<id>` tags that still need their promise, for a person to fill in; it never guesses one. It reports unless `--write`.
+- **The Workbench.** The catalog and capability design views read either form by Feature id, and say "Features applied".
+- **Tests:**
+  - build Features carry `kind` and authored Check ids;
+  - the optional catalog compiles clean, is current, and leaks into no Target;
+  - aliases, normalization, and proof per object;
+  - the `appliedIn`, realization and invocation-convention problems;
+  - `migrate-features`, dry run and written;
+  - a Check found by its positional alias;
+  - the existing coverage, design-view, Terms and `verify` tests are moved to the new names.
+
+2026-10-08 — 0.3.132 — The unified Feature proposal, revision 7: build and optional Features.
+
+- **[The proposal](../docs/MDE-Unified-Features-Proposal.md) is now revision 7.** It resolves the open review items of section 16.
+- **Two kinds of Feature, replacing the single `level`:**
+  - *Build Features* ("rules for the work", renamed) always apply, compiled into Targets.
+  - *Optional Features* (the former Aspects and Design Terms) have their own catalog, `method/optional-features/`. They are never compiled into Targets and apply only where a Spec applies them.
+  - Whether an optional Feature is a business need or a technical choice is recorded where it is applied; `appliedIn` limits where that may be.
+- **Proof per application:** a promise is proven on each object that applies the Feature, through the operation tag beside the promise tag.
+- **Stack-declared wiring:** a stack's Architecture may declare an invocation convention, which `mde verify` then checks. ServiceProvider's entity-class pattern becomes such a convention.
+- **One id scheme:** build-Feature Checks get authored promise ids and `@feature:<id>/<promise>`, with `@check:` kept as an alias.
+- **Section 9.3:** "Dependency" folds into "Before".
+- **Section 16.3** is marked resolved by Method 0.3.81.
+
 2026-10-08 — 0.3.131 — Each Check a claim; waivers; not applicable kept apart from passed (Method 0.3.81).
 
 - **Claims.** The outline carries each kept Target's Checks from the catalogue. The board reports each one once, under the first kept Target that lists it:

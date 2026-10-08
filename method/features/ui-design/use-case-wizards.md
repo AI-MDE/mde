@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: use-case-wizards
 title: Use-case wizards
 origin: mde

@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: changelog
 title: Changelog
 origin: mde

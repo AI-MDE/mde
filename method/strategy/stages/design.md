@@ -1,6 +1,6 @@
 # Design
 
-How the requirements are realized within the selected architecture and stack, captured as the [Design](../../metamodel/design/README.md) concepts define. What good design looks like (design activity, decisions and traceability, aspect realization, sample data, verifying requirements and design) is in its Targets. A stage of the [Guided](../guided.md) and [Controlled](../controlled.md) Strategies.
+How the requirements are realized within the selected architecture and stack, captured as the [Design](../../metamodel/design/README.md) concepts define. What good design looks like (design activity, decisions and traceability, optional Feature realization, sample data, verifying requirements and design) is in its Targets. A stage of the [Guided](../guided.md) and [Controlled](../controlled.md) Strategies.
 
 **Targets:** [application design](../../targets/design/application-design.md), [API design](../../targets/design/api-design.md), [UI design](../../targets/design/ui-design.md), [persistence design](../../targets/design/persistence-design.md).
 

@@ -31,7 +31,7 @@ One file per use case: `specs/requirements/use-cases/<use-case>.md`, or under it
 - Related Use Cases
 - Invoked Entity Operations
 - Related Pages
-- Aspects
+- Features (the [optional Features](../feature.md) the use case needs, such as `notifications` or `save-for-later`; an older `## Aspects` section is read the same way)
 
 ## Relationships
 

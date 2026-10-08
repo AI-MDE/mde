@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: apache-folder-deploy
 title: Apache folder deployment (reverse-proxy, not ports)
 origin: mde

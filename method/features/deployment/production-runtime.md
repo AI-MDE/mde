@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: production-runtime
 title: Production runtime baseline
 origin: mde
@@ -34,7 +35,7 @@ Static checks reject floating base images, a root runtime, baked secrets, missin
 
 ## Verify
 
-- Was the production-like runtime actually exercised (build, start, migrate, health, smoke, backup and restore, rollback, teardown) where its engine is available?
+- `runtime-exercised` Was the production-like runtime actually exercised (build, start, migrate, health, smoke, backup and restore, rollback, teardown) where its engine is available?
 
 ## Audit
 

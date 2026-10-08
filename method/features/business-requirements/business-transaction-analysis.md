@@ -1,5 +1,6 @@
 ---
 type: feature
+kind: build
 id: business-transaction-analysis
 title: Business transaction analysis
 origin: mde
