@@ -2,11 +2,11 @@
 ## Unifying Features, Aspects, and Design Terms
 
 **Product:** Method Driven Engineering (MDE)  
-**Status:** Proposal — For Review (revision 3)  
+**Status:** Proposal — For Review (revision 4)  
 **Date:** October 8, 2026  
 **Reference implementation:** `ralphhanna/serviceProvider`
 
-**Revision 3** adds how Features are invoked: one entity class per entity, its event methods calling the Feature functions, over a generic repository, with an interaction diagram (section 9). **Revision 2** carried the Aspects through the whole proposal: every one of the 28 Aspects and 32 Design Terms is mapped (section 6), where a need is declared and where it is realized are separated (section 7), the model properties that are not Features are named (section 8), and verification promises get identifiers so evidence can count them (section 11).
+**Revision 4** clarifies entity-centric implementation without prescribing code generation or a universal class hierarchy. Each entity has a stack-appropriate implementation home for its attributes/types, business rules, operations, and Feature invocation. AI owns code creation according to the selected Architecture; dynamic runtimes follow the same responsibilities. Feature ordering remains a separate design question. **Revision 3** introduced Feature invocation through entity classes and the interaction example. **Revision 2** mapped the existing Aspects and Design Terms, distinguished requirements from design, and introduced individually verifiable promises.
 
 ---
 
@@ -19,7 +19,7 @@ Proposed decisions:
 - Every existing Aspect and Design Term is accounted for: merged into a Feature, made a Feature of its own, or recognized as a plain property of the model (section 6).
 - Each Feature declares its **level**: `requirement` (a business need on an object), `design` (a technical choice), or `work` (a rule for the work, applied by Targets). Where a need is declared and where it is realized stay separate.
 - Feature identifiers become flat, descriptive, lowercase, and hyphen-separated; aliases keep the old names working during migration.
-- Features are invoked one way: every operation runs through the entity's class, whose event methods (`beforeUpdate`, `afterTransition`, `onQuery`, `afterCommit`…) call the Feature functions it applies, in its own order, over a generic repository (section 9). The Method gives the contract; the AI writes the code.
+- Entity-centric implementation: an entity's stack-appropriate class or equivalent implementation unit owns or coordinates its attributes/types, business rules, operations, and applicable Feature calls (section 9). AI implements this according to the selected Architecture; MDE does not mandate a generation technique, base class, repository pattern, or dynamic-runtime exception.
 - Each Feature states numbered verification **promises**; tests are tagged with the promise they prove, so evidence reports promises proven, not tags counted.
 - Existing ServiceProvider behavior and tests are preserved during migration.
 
@@ -280,144 +280,69 @@ Forcing every design sentence into a Feature risks hundreds of narrowly useful c
 
 **Rule:** use Features for recurring engineering knowledge; use capability designs to compose Features and state application-specific decisions; keep business rules in the requirements. "The scheduling service retrieves technician availability before checking eligibility" is a design decision, not a Feature.
 
-## 9. Realizations and How They Are Invoked
+## 9. Realizations and Entity-Centric Implementation
 
-The Feature states **what the behavior means**; a realization states **how the chosen architecture achieves it**. Optimistic Concurrency may be realized by a PostgreSQL version column, an ETag, a framework facility, or the MDE runtime. The application chooses a compatible realization, and one shared implementation serves every entity that applies the Feature.
+A Feature states **what behavior means**; a realization states **how the selected Architecture achieves it**. The Method defines reusable Feature meanings and verification promises without prescribing an implementation technology or a code-generation mechanism. AI is responsible for the code appropriate to the chosen stack.
 
-Knowing what to implement is half of it; the other half is **who calls it**. A Feature function nobody invokes realizes nothing, and one invoked by hand in some places and not others realizes it partly. This section fixes the pattern.
+### 9.1 Entity responsibility
 
-### 9.1 The pattern: one entity class per entity, over a repository
+Each entity has a coherent, stack-appropriate **implementation unit**, normally an Entity Class, responsible for holding or coordinating:
 
-| Layer | Pattern | Class (ServiceProvider example) | Responsibility | Never |
-|---|---|---|---|---|
-| Route | Controller | `ServiceRequestRoutes` | Maps an HTTP request to an entity class's operation, and its result or refusal to the response | Holds business logic, or touches a repository |
-| Entity class | Domain service per entity, extending a base class (template method) | `ServiceRequest extends Entity` | The entity's operations; at each step of an operation, an **event method** that calls the Feature functions the entity applies, in the order it chooses | Writes SQL |
-| Base entity class | Template method | `Entity` | The flow of every operation (inputs, transaction, read, write, errors), calling the event methods at fixed points; no Feature-specific code | Knows any Feature |
-| Feature functions | Shared module per Feature realization | `concurrency.assertCurrent`, `history.appendStatus`, `softDelete.activeOnly` | One Feature's behavior, written once, used by every entity that applies it | Is called from anywhere but an entity class's event method |
-| Repository | Repository, one generic class parameterized by the entity's model | `Repository<ServiceRequest>` | Reads and writes the entity's rows; builds SQL from the model | Holds business behavior, or is called from outside the entity-class path |
-| Transaction | Unit of Work | `ctx` (the operation's context: its transaction, its principal) | One transaction per operation, passed to every call | Is opened by a Feature function |
-| Outbox | Transactional outbox | `outbox` table | Business events, written in the same transaction | Delivers anything itself |
-| Dispatcher | Event dispatcher, after commit | `Dispatcher` | Delivers committed business events to the handlers of the Features that react to them | Runs inside the operation's transaction |
+- Its attributes and exported types or data contracts, as appropriate to the stack.
+- Its business operations and entity-specific business rules.
+- Its applicable Features, invoking shared Feature implementations rather than copying reusable behavior.
+- The entity's validation, lifecycle behavior, and interactions with other entities.
 
-Records are plain data (a row as an object), not Active Record: the entity class has the behavior, the repository has the persistence, and neither is the other.
+For example, a ServiceRequest entity implementation may expose its status, customer reference and version; execute `submit`, `assign` and `complete`; enforce technician qualification; and invoke optimistic concurrency and status history. Its internal organization is chosen by AI in accordance with the Architecture.
 
-**The rule:** every write goes through an entity class. Routes, use-case services that span several entities (each entity class called with the same `ctx`, so one transaction), and background jobs call entity classes. Repositories are called only on the entity-class path: by an entity class, or by a Feature function it calls with the same `ctx` (status history writes its row this way, step 22 of the diagram). Nothing writes to the database another way.
+**Entity-centric does not mean that every rule or data field must be implemented directly inside one class.** The entity implementation is the coherent place to find and coordinate that behavior. It may delegate persistence, shared Features, and cross-entity coordination to stack-appropriate components.
 
-### 9.2 Event methods: the operation's events, in the entity class
+### 9.2 Feature invocation and reuse
 
-The base class runs each operation and calls, at fixed points, methods named for the event; by default they do nothing:
+An entity applies Features explicitly in its specifications. The implementation of that entity invokes the applicable Feature behavior at the appropriate points in its operations. The code implementing a reusable Feature should normally be shared rather than duplicated across entities.
 
-| Event method | When | Typical Feature calls |
-|---|---|---|
-| `beforeCreate`, `beforeUpdate`, `beforeTransition`, `beforeDelete` | Inside the transaction, before the write | `concurrency.assertCurrent`, `stateMachine.assertFrom`, `immutable.assertMutable`, `guard` checks |
-| `onDelete` | In place of the delete | `softDelete.deactivate`, `restrictedDelete.assertUnreferenced` |
-| `onQuery` | Building a list or a read | `softDelete.activeOnly`, `scope.ownRecordsOnly`, `pagination` |
-| `afterCreate`, `afterUpdate`, `afterTransition` | Inside the transaction, after the write | `history.appendStatus`, `journal.append`, `primary.settle`, `ordering.renumber` |
-| `onSchema` | Generating the migration | `concurrency.versionColumn`, `softDelete.deactivatedAtColumn` |
-| `afterCommit` | After the transaction commits | Nothing in the operation's path: business events go to the outbox, and reactions (notifications, inbox, search) run from the dispatcher |
-
-An entity class overrides the events it needs and calls the Feature functions itself, in the order it chooses:
+Illustrative TypeScript only—not an MDE-prescribed template:
 
 ```ts
-class ServiceRequest extends Entity {
-  async beforeTransition(ctx, change) {
-    await concurrency.assertCurrent(ctx, change);   // MDE: optimistic-concurrency
-    await stateMachine.assertFrom(ctx, change);     // MDE: state-machine
-  }
-  async afterTransition(ctx, change) {
-    await history.appendStatus(ctx, change);        // MDE: status-history
-    await journal.append(ctx, change);              // MDE: business-journal
-  }
-  onQuery(ctx, query) {
-    return scope.ownRecordsOnly(ctx, softDelete.activeOnly(query));  // MDE: own-records-only, soft-delete
+class ServiceRequest {
+  // Entity attributes, types, and business operations as appropriate.
+
+  async submit(ctx: Context) {
+    await this.assertSubmissionRules(ctx);         // entity-specific business rules
+    await concurrency.assertCurrent(ctx, this);    // shared Feature implementation
+    // Perform the approved transition using the selected Architecture.
+    await history.recordTransition(ctx, this);     // shared Feature implementation
   }
 }
 ```
 
-Debugging is reading one file: the entity's class shows what happens, in what order, and a stack trace names the entity and the step.
+This example expresses **responsibility and invocation**, not mandatory method signatures or an approved call order. Exact validation/authorization order, transaction boundaries, error handling, post-commit reactions and cross-entity operations must be defined by the selected Architecture and the relevant Feature contracts. **Feature ordering is an open architectural question, to be addressed separately.**
 
-Two kinds of Feature follow from this:
-- **Features that shape the operation** (optimistic concurrency, soft delete, guards, single primary, ordering, own records only, immutable record, status history, audit trail) are called from the in-transaction event methods. They may change the operation or refuse it, and a refusal rolls everything back.
-- **Features that react to what happened** (notifications, inbox and outbox, messaging, mentions, following, search indexing, integration) handle business events after commit. A failing reaction never undoes the operation. The business events are those the requirements' [Business Events](../method/metamodel/requirements/business-event.md) name.
+### 9.3 Stack-specific architecture and AI implementation
 
-A Feature declares which kind it is, and, for a shaping Feature, the event methods it is called from.
+| Concern | MDE responsibility | Selected Architecture / AI responsibility |
+|---|---|---|
+| Entity | Require a coherent implementation home for attributes/types, operations, business rules and Feature invocation | Choose an idiomatic class/module/service structure for the stack |
+| Feature | Define reusable meaning, applicability and promises | Implement and reuse the selected realization |
+| Persistence | Require correct behavior and verification | Choose repositories, SQL, persistence services, runtime storage or other stack mechanisms |
+| Lifecycle / events | Define applicable behavior and promises | Decide how hooks, methods, handlers or equivalents are wired |
+| Transaction / delivery | State required guarantees where applicable | Choose and implement appropriate transactional and event-delivery mechanisms |
+| Code creation | No universal generation prescription | AI writes or generates code in the manner appropriate to the stack |
 
-### 9.3 Interaction: submitting a service request
+For NestJS/TypeScript, AI may choose entity classes together with services and repositories. Other stacks may use different structures. A metadata-driven or dynamic runtime is **not exempt**: it must satisfy the same entity responsibilities and Feature obligations, realized appropriately for that runtime. MDE neither mandates a generic engine nor requires replacing one.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Dispatcher (user)
-    participant Page as Service request page
-    participant Route as ServiceRequestRoutes
-    participant SR as ServiceRequest (entity class)
-    participant Base as Entity (base class)
-    participant F as Feature functions
-    participant Repo as ServiceRequest repository
-    participant DB as Database
-    participant Outbox
-    participant Disp as Event dispatcher (after commit)
-    participant Notify as Notifications handler
+A base Entity class, generic repository, fixed hook vocabulary, unit-of-work pattern, transactional outbox and generated entity-class templates are **possible architecture choices**, not universal obligations imposed by the Feature concept.
 
-    User->>Page: Submit
-    Page->>Route: POST /api/service-requests/:id/submit { version }
-    Route->>SR: submit(ctx, id, input)
-    SR->>Base: runTransition(ctx, 'submit', id, input)
-    Base->>DB: begin (Unit of Work: ctx)
-    Base->>Repo: findForUpdate(ctx, id)
-    Repo->>DB: SELECT … FOR UPDATE
-    DB-->>Repo: row
-    Repo-->>Base: record
-    Base->>SR: beforeTransition(ctx, change)
-    SR->>F: concurrency.assertCurrent(ctx, change)
-    alt stale version
-        F-->>SR: Conflict
-        SR-->>Base: Conflict
-        Base->>DB: rollback
-        Base-->>Route: 409 Conflict (standard error)
-        Route-->>Page: 409, with the current record
-    else current
-        SR->>F: stateMachine.assertFrom(ctx, change)
-        Base->>Repo: update(ctx, id, values, version + 1)
-        Repo->>DB: UPDATE … WHERE id = ? AND version = ?
-        Base->>SR: afterTransition(ctx, change)
-        SR->>F: history.appendStatus(ctx, change)
-        F->>DB: StatusHistory repository: insert(ctx, …)
-        SR->>F: journal.append(ctx, change)
-        Base->>Outbox: ServiceRequestSubmitted (same transaction)
-        Base->>DB: commit
-        Base-->>Route: the record, in its new state
-        Route-->>Page: 200
-        Disp->>Outbox: read committed events
-        Disp->>Notify: ServiceRequestSubmitted
-        Notify->>Notify: notify the assigned manager
-    end
-```
+### 9.4 What verification establishes
 
-What the diagram fixes:
-- The route only maps; the **entity class** decides which Features run and in what order; the **base class** owns the flow and the transaction; **Feature functions** do one Feature's work; the **repository** is the only thing that speaks SQL.
-- Everything up to the commit is one transaction: a refusal anywhere rolls it back, and no history or journal row survives a failed submit.
-- Reactions run after the commit, from the outbox; a failure there is retried, and never undoes the submit.
+Verification checks the observable contract rather than enforcing one code layout:
 
-### 9.4 Generated, then owned
+- Each specified entity operation and relevant business rule is implemented and tested as required by Strategy.
+- Each applied Feature has a compatible realization and its applicable promises have supporting evidence.
+- Reusable Feature behavior is not unnecessarily reimplemented independently per entity.
+- Entity behavior follows the selected Architecture's requirements, including its transaction, security and lifecycle guarantees.
 
-The entity classes are **generated from the Specs**: each starts as exactly the calls for the Features its entity applies, in a default order, each marked with its Feature (`// MDE: optimistic-concurrency`). The AI, or a person, may then reorder the calls or add logic specific to that entity, in that class; that is where an entity's behavior is read and debugged. Feature functions are never copied into entity classes: each is written once.
-
-### 9.5 The Method gives the contract; the AI writes the code
-
-The Method stays technology-neutral. It defines, for every Feature: its meaning, its promises, its kind (shapes or reacts), the event methods a shaping Feature is called from and what it must do there, the business events a reacting Feature handles, and the test phrases that prove its promises. It also defines the base class's events and the rule that every write goes through an entity class.
-
-The AI writes the realization for the application's stack, against that contract, once per application: the base class, the generic repository, the Feature functions, and the generated entity classes. Writing code to a precise contract with its tests is what an AI does well; inconsistent wiring is what it does badly, and the pattern removes the wiring from its hands. Later, a stack may ship reference realizations harvested from an application where they are proven (for example from ServiceProvider into `method/stacks/<stack>/`), as a library, not as part of the Method.
-
-### 9.6 What `mde verify` checks
-
-- Every Feature applied to an entity, by the requirements or the design, is called in that entity's class (by its marker), and no Feature is called that the Specs do not apply to it.
-- Each applied Feature has exactly one realization (its Feature functions), used by every entity that applies it.
-- Nothing writes to the database except through a repository on the entity-class path (an entity class, or a Feature function it calls); routes, services, and jobs never call repositories.
-- The base class contains no Feature-specific code.
-- Each applied Feature's promises are proven by passing scenarios tagged with them.
-
-ServiceProvider today realizes the first kind of Feature through one generic engine, with each term called by hand from fixed places in `engine/operations.ts`. Its migration replaces those calls with generated entity classes and event methods; the Feature functions in `engine/terms/` stay as they are.
+Static checks may validate implementation wiring when the selected Architecture makes it inspectable. **Do not require a fixed class name, feature-call marker, hook method, repository path, or generation workflow across all stacks.**
 
 ## 10. Relationships to Existing MDE Concepts
 
@@ -474,13 +399,13 @@ Rules for the work keep their *Verify* (proven by `mde verify`) and *Audit* (jud
 - `mde verify`: the Design and Design-terms checks become a **Features** check (every applied Feature valid for its scope, realized, implemented once, and its promises proven); the storage design's `aspect:` column marker becomes `feature:`.
 - The Workbench's catalog views and the design document views read Features.
 - `mde update-app` migrates an application's references through the aliases.
-- The entity-class generator, and the `mde verify` checks of section 9.6: each entity class calls exactly the Features its entity applies, and nothing writes to the database except through an entity class.
+- Architecture-specific implementation guidance and verification of entity responsibilities and applied Feature promises; no universal entity-class generator or mandated repository call path.
 
 ### Application specifications (ServiceProvider)
 - Requirements: Aspect declarations become *Features*.
 - `specs/design/catalog.json` becomes the selection and realization catalog; capability designs use canonical ids.
 - Tests: `@term:` tags become `@feature:<id>/<promise>`.
-- The engine moves to the section 9 pattern: a base `Entity` class with event methods, a generic repository, and generated entity classes calling the Feature functions, in place of the term calls written into `engine/operations.ts`. The Feature functions in `engine/terms/` stay; folders are not renamed for the terminology.
+- Its entity implementations are aligned with the entity-centric responsibility of section 9, using the selected stack's Architecture. Preserve or adapt its generic engine, repositories, and shared Feature functions as the Architecture warrants; no automatic replacement with generated entity classes is required.
 
 ## 13. Proposed Migration Plan
 
@@ -490,7 +415,7 @@ Rules for the work keep their *Verify* (proven by `mde verify`) and *Audit* (jud
 
 **Phase 3 — Tools:** compiler, `mde verify` (the Features check, promises proven), Workbench views, and `mde update-app` migration.
 
-**Phase 4 — ServiceProvider:** migrate requirements, catalog, capability designs, and test tags; generate its entity classes and move the engine to the section 9 pattern; run the full suite; the evidence shows promises proven per applied Feature.
+**Phase 4 — ServiceProvider:** migrate requirements, catalog, capability designs, and test tags; align entity implementations and Feature invocation with the selected Architecture; run the full suite; the evidence shows promises proven per applied Feature.
 
 **Phase 5 — Cleanup:** retire `aspects.json`, the Design Term vocabulary, and the `@term:` and `aspect:` forms once nothing refers to them.
 
@@ -507,7 +432,7 @@ The proposal succeeds when:
 5. Feature meanings are technology-independent; realizations carry the technology.
 6. Canonical identifiers are flat, readable, and stable; aliases enable controlled migration.
 7. Rules for the work still compile into Targets, with their Verify and Audit sections.
-8. Every operation runs through its entity's class, which calls exactly the Features its entity applies; nothing writes to the database another way.
+8. Every entity has a stack-appropriate implementation home for its attributes/types, operations, business rules, and applied Feature invocation; implementation details follow the selected Architecture.
 9. Evidence reports promises proven per applied Feature, not tag counts.
 10. ServiceProvider keeps its behavior, and its suites still pass.
 11. Strategy continues to govern verification rigor.
@@ -522,7 +447,7 @@ The proposal succeeds when:
 5. **Simple identifiers.** No hierarchy hidden in punctuation.
 6. **Not everything is a Feature.** Constraints and an operation's verbs are properties of the model.
 7. **Verify promises, not tags.** Evidence shows what each applied Feature has proven.
-8. **One way in.** Every operation runs through its entity's class; the Features it applies are visible, in order, in one file.
+8. **Entity-centric behavior.** Each entity has a coherent implementation home for operations, rules, attributes/types and Feature invocation, realized according to the selected Architecture.
 9. **Avoid unnecessary abstractions.** Add fields and categories only when needed.
 
 ## 16. Conclusion
