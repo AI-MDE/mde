@@ -2,11 +2,11 @@
 ## Unifying Features, Aspects, and Design Terms
 
 **Product:** Method Driven Engineering (MDE)  
-**Status:** Proposal — For Review (revision 5)  
+**Status:** Proposal — For Review (revision 6)  
 **Date:** October 8, 2026  
 **Reference implementation:** `ralphhanna/serviceProvider`
 
-**Revision 5** clarifies Feature invocation and execution constraints without prescribing a universal execution order or introducing a dependency engine. **Revision 4** clarifies entity-centric implementation without prescribing code generation or a universal class hierarchy. Each entity has a stack-appropriate implementation home for its attributes/types, business rules, operations, and Feature invocation. AI owns code creation according to the selected Architecture; dynamic runtimes follow the same responsibilities. Feature ordering remains a separate design question. **Revision 3** introduced Feature invocation through entity classes and the interaction example. **Revision 2** mapped the existing Aspects and Design Terms, distinguished requirements from design, and introduced individually verifiable promises.
+**Revision 6** consolidates the remaining Feature and Feature–Target concerns into this proposal for joint resolution before migration. **Revision 5** clarifies Feature invocation and execution constraints without prescribing a universal execution order or introducing a dependency engine. **Revision 4** clarifies entity-centric implementation without prescribing code generation or a universal class hierarchy. Each entity has a stack-appropriate implementation home for its attributes/types, business rules, operations, and Feature invocation. AI owns code creation according to the selected Architecture; dynamic runtimes follow the same responsibilities. Feature ordering remains a separate design question. **Revision 3** introduced Feature invocation through entity classes and the interaction example. **Revision 2** mapped the existing Aspects and Design Terms, distinguished requirements from design, and introduced individually verifiable promises.
 
 ---
 
@@ -469,7 +469,64 @@ The proposal succeeds when:
 8. **Entity-centric behavior.** Each entity has a coherent implementation home for operations, rules, attributes/types and Feature invocation, realized according to the selected Architecture.
 9. **Avoid unnecessary abstractions.** Add fields and categories only when needed.
 
-## 16. Conclusion
+## 16. Additional Feature and Target Review Items (Open)
+
+These items consolidate the Feature-related recommendations from the broader Method review. **They are questions and migration requirements, not approved decisions.** Resolve them within this proposal rather than tracking them as unrelated architectural concerns.
+
+### 16.1 Feature classification: intrinsic level or application context?
+
+The current proposal assigns exactly one `level` (`requirement`, `design`, or `work`) to each Feature and treats a need and its technical realization as potentially separate Features. This risks recreating overlapping definitions: optimistic concurrency may be an explicit business requirement in one application but a technical design choice in another.
+
+**Alternative for review:** define each Feature once, independently of where it is used; record requirement/design/work context on the **application** of that Feature. Preserve the distinction between a business need and its chosen technical realization without necessarily creating two Feature identities.
+
+**Decision required:** retain the current intrinsic `level` scheme or adopt usage-context classification. Reconcile sections 3–7, the mapping table, validation rules, and acceptance criteria once decided.
+
+### 16.2 Feature-to-Target compilation and selection
+
+Today, `method/features/` supplies guidance compiled into Targets by `compile-targets.mjs`. Unified Features will also include object capabilities such as bookmarks, soft delete, and optimistic concurrency. Compiling every new Feature's guidance into every related Target could bloat AI context and make an unapplied capability look mandatory.
+
+**Proposed constraint for review:** Target compilation should remain selective and relevant to the Goal, applicable output, and applied Features. Work-oriented engineering guidance may contribute general Target rules; object-level Feature obligations should be surfaced when selected or applied to an entity, operation, or other object. Do not activate an optional capability merely because it exists in the Method catalog.
+
+Retain short, consumable compiled guidance; avoid requiring the AI to load the entire source catalog each session. Specify how `impacts`, the Target compiler, Strategy selection, and application-level Feature application interact, and verify that irrelevant guidance does not leak into active Targets.
+
+### 16.3 Strategy, Target, Feature, and Evidence authority
+
+Preserve a single owner for each decision:
+
+| Concern | Owner |
+|---|---|
+| Whether an activity or verification is required, when it occurs, and its rigor | Selected Strategy |
+| What makes a kind of output sufficient, including coverage criteria | Applicable Target |
+| What an individual reusable capability must guarantee | Feature and its promises |
+| What the application selected or decided | Requirements and Design Specs |
+| What was actually demonstrated or tested | Evidence |
+
+In particular, reconcile any testing obligations stated directly in Guided/Controlled Strategy prose with the relevant Testing Targets. Strategy can require a testing baseline without duplicating or silently changing detailed quality criteria. Targets must not create independent workflow gates.
+
+### 16.4 Coordinated migration across the Method
+
+The unified proposal is not yet implemented. Existing Method assets still legitimately reflect the current separate vocabulary, notably:
+
+- `method/metamodel/design/design-catalog.md`: application-specific dotted Design Terms.
+- `method/metamodel/aspects.json`: separate Aspects.
+- `method/features/README.md`: work guidance compiled into Targets.
+- `method/bootstrap.md`: ordinarily directs agents to compiled Targets rather than source Features.
+- Target compiler, `mde verify`, application catalog references, and Workbench presentation.
+
+When implementation is authorized, update the Meta-model, catalog contracts, compiler, bootstrap reading rules, validation/verification, and relevant docs **coherently**. Maintain backward-compatible aliases and evidence integrity during migration; do not declare consolidation complete merely because names have changed.
+
+### 16.5 Acceptance for these review items
+
+Before considering the unified Feature migration complete:
+
+1. Feature classification has one documented, non-duplicative rule, including the treatment of a Feature used at different stages.
+2. Target compilation and AI reading are selective; catalog membership never implicitly selects a Feature for an application.
+3. Strategy, Targets, Features, Specs, and Evidence have no competing authorities for the same control or obligation.
+4. Existing Method references and ServiceProvider specifications are migrated together, with compatible aliases and passing verification where applicable.
+
+---
+
+## 17. Conclusion
 
 ServiceProvider's design catalog shows that structured design knowledge can drive consistent behavior and verification; the Aspect catalog shows that business needs on objects can be declared and checked; the Features show how rules for the work reach every output. Unifying them makes that knowledge one vocabulary, from the need to the evidence.
 
