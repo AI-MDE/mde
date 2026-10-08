@@ -2,6 +2,41 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-08 — 0.3.129 — The unified Feature proposal: how Features are invoked.
+
+- **[The proposal](../docs/MDE-Unified-Features-Proposal.md) is now revision 3.** Section 9 becomes "Realizations and How They Are Invoked":
+  - **The pattern, layer by layer:**
+    - Controller: routes;
+    - an entity class per entity, extending a base class (template method) whose event methods (`beforeTransition`, `afterTransition`, `onQuery`, `onSchema`, `afterCommit`…) call the Feature functions the entity applies, in its own order;
+    - shared Feature functions;
+    - a generic repository;
+    - Unit of Work (`ctx`);
+    - a transactional outbox and an after-commit dispatcher for reactions.
+  - **The rule:** every write goes through an entity class. Repositories are called only on the entity-class path.
+  - **Two kinds of Feature:** those that shape the operation (in-transaction) and those that react (after commit).
+  - **A Mermaid sequence diagram** of submitting a service request: the stale-version refusal and rollback, the history and journal writes, the outbox event, and the notification after commit. Checked to render with the Workbench's Mermaid.
+  - **Who writes what:** entity classes are generated from the Specs, then owned. The Method gives the contract, the AI writes the code.
+  - **The `mde verify` checks** that keep code and Specs in step.
+- **Elsewhere in the paper:** the summary, repository impact, migration plan, acceptance criteria and principles now include the pattern.
+- **`appliedBy` is renamed `level`** (`requirement`, `design` or `work`): the Feature declares what it is.
+  - Three rules: exactly one level per Feature; the level decides where it may be applied, and `verify` checks it; realizations aren't Features.
+- **All Features compile into the regular Targets, once, as agreed.** A Feature for objects keeps its compiled text short (about 0.6–0.8 KB, roughly 20–25 KB for all 37) and its implementation in code. An earlier line saying the compiler ignores them is corrected.
+
+2026-10-08 — 0.3.128 — The unified Feature proposal, revised, in the docs.
+
+- **[Unifying Features, Aspects, and Design Terms](../docs/MDE-Unified-Features-Proposal.md)** moves from serviceProvider's root to `docs/`, as revision 2.
+- **Every Aspect and Design Term is mapped:**
+  - 7 overlaps merge;
+  - 17 Aspects and 13 Design Terms become Features of their own;
+  - 4 Aspects and 12 Design Terms become model properties.
+
+  That's 37 Features for objects in place of 60 entries in two catalogs.
+- **`appliedBy` (Target, requirements or design)** says who applies a Feature. The need stays in the requirements, the realization in the design.
+- **Promises get ids** (`@feature:<id>/<promise>`), so evidence counts promises proven, not tags.
+- **Rules for the work** keep compiling into Targets with their Verify and Audit.
+- **The repository impact** now covers the tools, and the migration plan has a Tools phase.
+- Linked from the [docs index](../docs/README.md).
+
 2026-10-08 — 0.3.127 — The page set is read from Design.
 
 - The Page set item reads `specs/design/page-set.md` (Method 0.3.78).

@@ -28,6 +28,7 @@ A project uses `mde.json` to locate Specs, App, Work, Evidence, and Method. Requ
 - [UI patterns](ui-patterns.md) and [design-system profile](ui-design-system.md): visual design references.
 - [Tools README](../tools/README.md): package layout and development commands.
 - [Developer guide](developer/README.md): building, testing, and publishing MDE itself.
+- [Unifying Features, Aspects, and Design Terms](MDE-Unified-Features-Proposal.md) (proposal, for review): one Feature concept in place of three, every Aspect and Design Term mapped, the need in the requirements and the realization in the design, and evidence that counts the promises proven.
 - [Engineering for reuse](engineering-for-reuse.md) (proposal): the model and every design term implemented once, AI-written code with no repetition, tests as readable data, JSON made readable by the Workbench.
 
 ## Background and earlier experiments
