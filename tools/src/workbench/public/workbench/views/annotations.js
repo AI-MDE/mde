@@ -241,6 +241,12 @@ export function renderAnnotationsForPage() {
     }
   }
   renderDetailsPageAnnotations(onPage);
+  if (!String(pagePath).startsWith("app:") && !annotationState.suggesting) renderDocMarkups(onPage);
+  // Suggest is offered on a document with text to edit: not on the Workbench's own views or the app.
+  const suggestButton = document.getElementById("suggestMode");
+  if (suggestButton && !suggestSession) {
+    suggestButton.hidden = !pagePath || String(pagePath).startsWith("app:") || String(pagePath).startsWith("__") || !document.querySelector("#doc p, #doc li, #doc td");
+  }
 
   const section = document.getElementById("details-page-annotations-section");
   if (section) {
@@ -456,12 +462,134 @@ export function openAnnotationEditor(target, annotation = null) {
   if (meta) {
     const path = annotation?.pagePath || annotationPagePath() || "";
     meta.innerHTML = `<span class="annotation-meta-path">${escapeHtml(path || "dashboard")}</span>`
-      + `<span class="annotation-meta-target">${escapeHtml(target?.tag ? `<${target.tag}>` : "")}${target?.text ? ` “${escapeHtml(target.text.slice(0, 60))}”` : ""}</span>`;
+      + (target?.markup
+        ? `<span class="annotation-meta-target">Selected: “${escapeHtml(target.markup.quote.slice(0, 120))}”</span>`
+        : `<span class="annotation-meta-target">${escapeHtml(target?.tag ? `<${target.tag}>` : "")}${target?.text ? ` “${escapeHtml(target.text.slice(0, 60))}”` : ""}</span>`);
+  }
+  // Text markup: the change proposed for the selected text (the file itself is never changed).
+  const markupBox = document.getElementById("annotationMarkup");
+  if (markupBox) {
+    markupBox.hidden = !target?.markup;
+    if (target?.markup) {
+      const kind = target.markup.kind || "replace";
+      document.querySelectorAll('input[name="annotationMarkupKind"]').forEach((r) => { r.checked = r.value === kind; });
+      const text = document.getElementById("annotationMarkupText");
+      if (text) text.value = target.markup.text || (kind === "replace" ? target.markup.quote : "");
+      syncMarkupFields();
+      if (!annotation && note) { note.placeholder = "Why (optional)"; text?.focus(); text?.select(); }
+    } else if (note) note.placeholder = "Reviewer note...";
   }
   annotationState.screenshot = annotation?.screenshot || null;
   renderAnnotationScreenshotPreview();
   syncAnnotationEditorActions();
   setAnnotationStatus("");
+}
+
+// The markup's kind decides whether it takes new text: Replace and Insert do; Delete and Comment don't.
+function markupKind() {
+  return document.querySelector('input[name="annotationMarkupKind"]:checked')?.value || "replace";
+}
+function syncMarkupFields() {
+  const text = document.getElementById("annotationMarkupText");
+  if (!text) return;
+  const kind = markupKind();
+  text.hidden = kind === "delete" || kind === "comment";
+  text.placeholder = kind === "insert" ? "Text to insert after the selection" : "Replacement text";
+}
+
+// The selection in the open document, as a markup target, or null.
+function documentSelectionTarget() {
+  const selection = window.getSelection();
+  if (!annotationCore?.describeTextSelection || !selection || selection.isCollapsed || !selection.rangeCount) return null;
+  const range = selection.getRangeAt(0);
+  if (!document.getElementById("doc")?.contains(range.commonAncestorContainer)) return null;
+  return annotationCore.describeTextSelection(range, document.querySelector("main") || document.body);
+}
+
+// Draws the page's text markups. Only when they or the page changed: drawing changes the page, and
+// those changes are taken off the observer so they don't trigger another render.
+function renderDocMarkups(onPage) {
+  const doc = document.getElementById("doc");
+  if (!doc || !annotationCore?.applyMarkups) return;
+  const items = onPage.filter((a) => a?.target?.markup && !a.done);
+  const key = `${annotationPagePath()}|${JSON.stringify(items.map((a) => [a.id, a.note, a.target.markup]))}`;
+  const drawn = doc.querySelector("[data-markup-id]");
+  if (doc.dataset.markupKey === key && (drawn || !items.length)) return;
+  annotationCore.clearMarkups();
+  annotationCore.applyMarkups(items);
+  doc.dataset.markupKey = key;
+  annotationState.observer?.takeRecords();
+}
+
+// ---- Suggest mode: edit the text in place; Done turns the edits into markup annotations -------
+// Each block of the page (paragraph, list item, cell, heading) becomes editable as plain text; the
+// page's own links and views don't react while it is. On Done, every block whose text changed is
+// compared with its original text word by word (annotation-core.mjs markupsForEdit), each change is
+// saved as an annotation, and the page is shown again as the file has it, with the changes drawn on
+// it as markup. Cancel discards the edits. The file is never changed.
+let suggestSession = null;
+
+function setSuggestButtons(on) {
+  const button = document.getElementById("suggestMode");
+  const cancel = document.getElementById("suggestCancel");
+  if (button) {
+    button.textContent = on ? "✓ Done" : "✍ Suggest";
+    button.title = on ? "Done: save your edits as suggestions (markup); the file is not changed" : "Suggest edits: change the text in place; your edits become markup, and the file is not changed";
+    button.classList.toggle("is-suggesting", on);
+  }
+  if (cancel) cancel.hidden = !on;
+  document.body.classList.toggle("suggest-mode", on);
+}
+
+function startSuggest() {
+  const doc = document.getElementById("doc");
+  if (!doc || !annotationCore?.editableBlocks || suggestSession) return;
+  if (annotationState.mode) setAnnotationMode(false);
+  // Edit the page as the file has it: existing markup comes off while editing.
+  annotationCore.clearMarkups();
+  doc.dataset.markupKey = "";
+  annotationState.suggesting = true;
+  annotationState.observer?.takeRecords();
+  const blocks = annotationCore.editableBlocks(document, document.querySelector("main") || document.body);
+  if (!blocks.length) { annotationState.suggesting = false; setAnnotationStatus("Nothing on this page can be edited.", true); return; }
+  suggestSession = { pagePath: annotationPagePath(), blocks };
+  for (const { block } of blocks) {
+    block.setAttribute("contenteditable", "plaintext-only");
+    if (block.contentEditable !== "plaintext-only") block.setAttribute("contenteditable", "true");
+    block.classList.add("suggest-editable");
+  }
+  setSuggestButtons(true);
+  blocks[0].block.focus();
+}
+
+async function finishSuggest(save) {
+  const session = suggestSession;
+  if (!session) return;
+  suggestSession = null;
+  const items = [];
+  for (const { block, target, text } of session.blocks) {
+    const now = save ? annotationCore.blockText(block) : text;
+    block.removeAttribute("contenteditable");
+    block.classList.remove("suggest-editable");
+    if (now === text) continue;
+    for (const markup of annotationCore.markupsForEdit(text, now)) {
+      items.push({ pagePath: session.pagePath, note: annotationCore.describeMarkup(markup), target: { ...target, markup }, screenshot: null });
+    }
+  }
+  setSuggestButtons(false);
+  annotationState.suggesting = false;
+  try {
+    for (const item of items) await postAnnotation(item);
+    setAnnotationStatus(!save ? "Edits discarded." : items.length ? `${items.length} suggestion${items.length === 1 ? "" : "s"} saved as annotations; the file is unchanged.` : "No changes.");
+  } catch (err) {
+    setAnnotationStatus(`Saving the suggestions failed: ${String(err)}`, true);
+  }
+  // The page as the file has it again, with the suggestions drawn on it. (Emptied first: the file is
+  // unchanged, and loadFile keeps a page whose document didn't change, which would keep the edits.)
+  const doc = document.getElementById("doc");
+  if (doc) doc.innerHTML = "";
+  await loadFile(session.pagePath, { historyMode: "none" });
+  await fetchAnnotations();
 }
 
 function closeAnnotationEditor(options = {}) {
@@ -550,7 +678,14 @@ function setAnnotationMode(enabled) {
   annotationState.mode = Boolean(enabled);
   document.body.classList.toggle("annotation-mode", annotationState.mode);
   const button = document.getElementById("annotationMode");
-  if (button) button.textContent = annotationState.mode ? "Annotating: click an element" : "Annotate";
+  if (button) {
+    // The button shows the annotation icon; its label (for screen readers and tests) and tooltip
+    // say the mode, and a highlight shows it while annotating.
+    const label = button.querySelector(".annotation-mode-label") || button;
+    label.textContent = annotationState.mode ? "Annotating: click an element" : "Annotate";
+    button.title = annotationState.mode ? "Annotating: click part of the page, or select text to mark it up (click again to stop)" : "Annotate: click part of the page, or select text to mark it up";
+    button.classList.toggle("is-annotating", annotationState.mode);
+  }
   const section = document.getElementById("details-page-annotations-section");
   if (section && annotationState.mode) section.hidden = false;
   else if (section) renderAnnotationsForPage();
@@ -625,7 +760,12 @@ export async function initAnnotations() {
     return;
   }
   annotationApi = buildAnnotationApi();
-  document.getElementById("annotationMode")?.addEventListener("click", () => setAnnotationMode(!annotationState.mode));
+  document.getElementById("annotationMode")?.addEventListener("click", () => {
+    // Text already selected in the document: Annotate marks it up straight away.
+    const selected = !annotationState.mode && documentSelectionTarget();
+    if (selected) { openAnnotationEditor(selected); return; }
+    setAnnotationMode(!annotationState.mode);
+  });
   const countButton = document.getElementById("annotationCountBtn");
   countButton?.addEventListener("click", () => loadAnnotationsView());
   if (countButton) countButton.disabled = false;
@@ -659,6 +799,20 @@ export async function initAnnotations() {
     if (!annotationState.editing) {
       setAnnotationStatus("Cannot save annotation: no target is selected.", true);
       return;
+    }
+    // Text markup: the proposed change goes into the target; the note says why, or, left empty,
+    // what the change is.
+    if (annotationState.editing.markup) {
+      const kind = markupKind();
+      const text = document.getElementById("annotationMarkupText")?.value || "";
+      if ((kind === "replace" || kind === "insert") && !text.trim()) {
+        setAnnotationStatus(kind === "insert" ? "Enter the text to insert." : "Enter the replacement text.", true);
+        document.getElementById("annotationMarkupText")?.focus();
+        return;
+      }
+      const markup = { ...annotationState.editing.markup, kind, text: kind === "replace" || kind === "insert" ? text : "" };
+      annotationState.editing = { ...annotationState.editing, markup };
+      if (note && !note.value.trim()) note.value = annotationCore.describeMarkup(markup);
     }
     if (!note || !note.value.trim()) {
       setAnnotationStatus("Enter a note before saving.", true);
@@ -722,6 +876,27 @@ export async function initAnnotations() {
       setAnnotationStatus(`Annotation update failed: ${String(err)}`, true);
     }
   });
+  document.querySelectorAll('input[name="annotationMarkupKind"]').forEach((r) => r.addEventListener("change", syncMarkupFields));
+  document.getElementById("suggestMode")?.addEventListener("click", () => (suggestSession ? finishSuggest(true) : startSuggest()));
+  document.getElementById("suggestCancel")?.addEventListener("click", () => finishSuggest(false));
+  // While suggesting, the page's own links and views don't react (a click would leave the page and
+  // lose the edits), and Enter doesn't split a block: a block's text is what is being edited.
+  const docEl = document.getElementById("doc");
+  docEl?.addEventListener("click", (event) => {
+    if (!suggestSession || !(event.target instanceof Element)) return;
+    if (event.target.closest("a, [data-workbench-file], button")) { event.preventDefault(); event.stopPropagation(); }
+  }, true);
+  docEl?.addEventListener("keydown", (event) => {
+    if (suggestSession && event.key === "Enter") event.preventDefault();
+    if (suggestSession && event.key === "Escape") finishSuggest(false);
+  });
+  // A drawn markup opens its annotation.
+  document.getElementById("doc")?.addEventListener("click", (event) => {
+    const mark = event.target instanceof Element ? event.target.closest("[data-markup-id]") : null;
+    if (!mark || annotationState.mode) return;
+    event.preventDefault();
+    openAnnotationContext(mark.dataset.markupId);
+  });
   document.addEventListener("click", (event) => {
     if (!annotationState.mode) return;
     const target = event.target;
@@ -731,7 +906,8 @@ export async function initAnnotations() {
     event.stopPropagation();
     const root = document.querySelector("main") || document.body;
     setAnnotationMode(false);
-    openAnnotationEditor(describeAnnotationTarget(target, root));
+    // Text selected in the document: a markup on that text; otherwise a note on the clicked element.
+    openAnnotationEditor(documentSelectionTarget() || describeAnnotationTarget(target, root));
   }, true);
   window.addEventListener("resize", scheduleAnnotationsRender);
   window.addEventListener("scroll", scheduleAnnotationsRender, true);
@@ -739,7 +915,8 @@ export async function initAnnotations() {
   if (main) {
     annotationState.observer = new MutationObserver((mutations) => {
       // A Workbench refresh is rebuilding the page: no check until it returns; it renders once then.
-      if (window.mdeRefreshing) return;
+      // Nor while the reader is editing the page in Suggest mode: each keystroke changes it.
+      if (window.mdeRefreshing || annotationState.suggesting) return;
       const outside = mutations.filter((mutation) => {
         const target = mutation.target instanceof Element ? mutation.target : mutation.target.parentElement;
         return !target || !target.closest("[data-annotations-ui]");

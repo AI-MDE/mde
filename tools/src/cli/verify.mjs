@@ -10,6 +10,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { renderDiagrams } from './render-diagrams.mjs';
+import { evidenceFingerprint } from './evidence-fingerprint.mjs';
+import { unmatchedReportFeatures } from './scenarios.mjs';
+import { packageRoot } from '../paths.mjs';
+
+// The tools' version, stamped on the Evidence Package it writes.
+const toolsVersion = (() => { try { return JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')).version || ''; } catch { return ''; } })();
 import { checkSchema } from './schema-check.mjs';
 import { checkUi } from './ui-check.mjs';
 import { checkUseCases } from './authorization.mjs';
@@ -17,7 +23,7 @@ import { checkDesign, readEntities } from './design-model.mjs';
 import { checkReuse } from './reuse-check.mjs';
 import { checkTerms } from './terms-check.mjs';
 import { writeApiCoverage, writePagesCoverage } from './coverage-report.mjs';
-import { testCounts, buildParts, storageChecked, diagramInventory, architectureDecisions, auditedDecisions, architectureAuditFile, auditReports, guideWants } from './evidence-facts.mjs';
+import { testCounts, buildParts, storageChecked, diagramInventory, architectureDecisions, auditedDecisions, architectureAuditFile, auditReports, guideWants, hasDatabase, hasUserInterface, screenshotScenarios, projectEnv, hasOwnBackend, runtimeCallers } from './evidence-facts.mjs';
 
 export const ROLES = ['mde:build', 'mde:test'];
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
@@ -157,9 +163,25 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
       schemaCheck.detail = `${specOnly}; storage differs from the design in the migrated database for ${[...storage.failing].join(', ')}`;
     } else if (storage.checked.size) {
       schemaCheck.detail = `${specOnly}; ${storage.checked.size} of ${entityCount} checked against the migrated test database by passing scenarios`;
+      // An application with a database proves every entity's storage, not some (readable-test-data).
+      if (hasDatabase(project, manifest) && storage.checked.size < entityCount && schemaCheck.status === 'passed') schemaCheck.status = 'partial';
     } else if (!/with the database/.test(schemaCheck.detail)) {
       schemaCheck.detail = `${specOnly}; the database is not checked: no passing scenario checks storage (a vocabulary phrase marked "checks": "storage")`;
+      // With a database of its own, an unchecked database is a failure, not a footnote.
+      if (hasDatabase(project, manifest) && schemaCheck.status !== 'failed') schemaCheck.status = 'failed';
     }
+  }
+
+  // A test report that names feature files that don't exist (a file moved, a converter writing an
+  // old path) is matched to nothing: its scenarios are counted nowhere. Said, and failed, rather than
+  // passed over in silence (scenarios.mjs unmatchedReportFeatures).
+  const scenariosCheck = checks.find((c) => c.check === 'scenarios');
+  const unmatched = unmatchedReportFeatures(project, manifest);
+  if (scenariosCheck && unmatched.missing.length) {
+    const report = path.basename(unmatched.report);
+    const lost = unmatched.missing.reduce((n, m) => n + m.scenarios, 0);
+    scenariosCheck.status = 'failed';
+    scenariosCheck.detail = `${report} names ${unmatched.missing.map((m) => m.uri).join(', ')}, which ${unmatched.missing.length === 1 ? "doesn't" : "don't"} exist: ${unmatched.missing.length === 1 ? (lost === 1 ? 'its scenario is' : `its ${lost} scenarios are`) : `their ${lost} scenarios are`} not counted. Fix the path the report is written with, then run the tests again. ${scenariosCheck.detail}`;
   }
 
   // Coverage by surface, built and tested together: the Specs, the current work's scope, the
@@ -211,7 +233,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
   const findingsFile = path.join(workDir, 'current', 'findings.md');
   const findings = readFindings(findingsFile);
   const blockingOpen = findings.open.filter((f) => f.blocking);
-  const verdict = !ok ? 'Failed' : blockingOpen.length || partialChecks.length ? 'Partial' : 'Passed';
+  let verdict = !ok ? 'Failed' : blockingOpen.length || partialChecks.length ? 'Partial' : 'Passed'; // final once every item is known, below
   const byCheck = Object.fromEntries(checks.map((c) => [c.check, c]));
   const docsDir = path.resolve(project, manifest.app || 'app', 'docs'); // the guides ship with the product (metamodel/documentation.md)
   const guides = isDir(docsDir) ? fs.readdirSync(docsDir).filter((n) => /guide.*\.md$/i.test(n)).sort() : [];
@@ -233,6 +255,34 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
   const archAudit = architectureAuditFile(project, manifest), audits = auditReports(project, manifest);
   const wantedGuides = guideWants(project, manifest), guidesHave = wantedGuides.filter((g) => g.exists);
   const item = (id, title, proves, c, extra = {}) => ({ id, title, proves, status: c?.status || 'missing', detail: c?.detail || 'Not run', report: c?.report || null, log: c?.log || null, ...extra });
+  // An application with a user interface proves its pages in the browser: every page operation
+  // performed by a passing end-to-end scenario, with screenshots (end-to-end-tests). Nothing tested
+  // there, or no page inventory, is a failure, not a shortfall.
+  const withUi = hasUserInterface(project, manifest);
+  // Where the pages get their data (server/env-contract): .env's SERVER_SOURCE, and what the
+  // frontend's code actually calls. With the application's own backend, it must be `api`, and no
+  // frontend code may call the MDE runtime; a prototype may use the runtime.
+  const env = projectEnv(project), ownBackend = hasOwnBackend(project, manifest);
+  const source = (env.SERVER_SOURCE || '').toLowerCase() || null;
+  const callers = withUi ? runtimeCallers(project, manifest).files : [];
+  const callersText = callers.slice(0, 3).map((c) => `${c.file} ${c.why}`).join('; ') + (callers.length > 3 ? `; and ${callers.length - 3} more` : '');
+  const serverSource = !withUi ? null
+    : ownBackend && callers.length ? { status: 'failed', detail: `the application has its own backend, but its frontend calls the MDE runtime: ${callersText}` }
+    : ownBackend && source !== 'api' ? { status: 'failed', detail: source ? `SERVER_SOURCE=${source} in .env, but the application has its own backend: it must be api` : 'SERVER_SOURCE is not declared in .env (api, with the application\'s own backend)' }
+    : source === 'api' && callers.length ? { status: 'failed', detail: `SERVER_SOURCE=api in .env, but the frontend calls the MDE runtime: ${callersText}` }
+    : !source ? { status: 'partial', detail: 'SERVER_SOURCE is not declared in .env (api, or runtime for a prototype)' }
+    : { status: 'passed', detail: `SERVER_SOURCE=${source}${env.API_BASE ? `, API_BASE=${env.API_BASE}` : ''}; ${callers.length ? `the prototype reads the MDE runtime (${callers.length} file${callers.length === 1 ? '' : 's'})` : 'no frontend code calls the MDE runtime'}` };
+  // The intended page set, a Design Spec (specs/design/page-set.md), is what the pages built are
+  // measured against. One still in its earlier place (a section of specs/architecture/ui.md) counts
+  // as partial, with where it belongs.
+  const specsDir = path.resolve(project, manifest.specs || 'specs');
+  const pageSetFile = path.join(specsDir, 'design', 'page-set.md'), oldPageSet = path.join(specsDir, 'architecture', 'ui.md');
+  const pageSet = !withUi ? null
+    : fs.existsSync(pageSetFile) ? { status: 'present', detail: 'recorded in specs/design/page-set.md', report: rel(pageSetFile) }
+    : fs.existsSync(oldPageSet) && /page set/i.test(fs.readFileSync(oldPageSet, 'utf8')) ? { status: 'partial', detail: 'recorded in specs/architecture/ui.md; it belongs in specs/design/page-set.md', report: rel(oldPageSet) }
+    : { status: 'missing', detail: 'not recorded: no specs/design/page-set.md' };
+  const shots = screenshotScenarios(project, manifest);
+  const browserScenarios = counted.filter((s) => s.browser).reduce((n, s) => n + s.passed + s.failed + s.skipped, 0);
   const groups = [
     { name: 'Build and tests', items: [
       item('build', 'Build', 'The application builds from its sources, every part.', byCheck['mde:build'], parts ? { count: count(byCheck['mde:build']?.status === 'passed' ? parts.length : 0, parts.length, parts.length === 1 ? 'part built' : 'parts built') } : {}),
@@ -247,13 +297,16 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
       item('api-built', 'API built', 'Everything the server realizes (operations, use cases, rules, design terms) has its code.', { status: graded(apiCoverage.built, apiCoverage.want), detail: apiCoverage.detail, report: inEvidence('coverage/api.md') }, { count: count(apiCoverage.built, apiCoverage.want, 'requirements') }),
       item('api-tested', 'API tested', 'Each of those is proven by passing tests through the API.', { status: apiCoverage.status, detail: apiCoverage.detail, report: inEvidence('coverage/api.md') }, { count: count(apiCoverage.tested, apiCoverage.want, 'requirements') }),
       item('backend-exercised', 'Backend exercised', "The share of the backend's code the tests ran.", { status: graded(apiCoverage.exercised, threshold), detail: share(apiCoverage.exercised, threshold), report: inEvidence('coverage/api.md') }, { count: share(apiCoverage.exercised, threshold) }),
+      ...(pageSet ? [item('page-set', 'Page set', 'The pages the application should have are recorded in the Specs, as what the pages built are measured against.', pageSet)] : []),
       item('pages-built', 'Pages built', 'The pages the application reports it generated (its page inventory) exist and read the real API.', { status: !pagesCoverage.mapped ? 'missing' : graded(pagesCoverage.built, pagesCoverage.listed), detail: pagesCoverage.detail, report: inEvidence('coverage/pages.md') }, { count: pagesCoverage.mapped ? count(pagesCoverage.built, pagesCoverage.listed, 'pages on the real API') : 'not reported by the application' }),
       item('specs-on-pages', 'Specs on pages', "The Specs' entities, operations and use cases are on the pages built.", { status: !pagesCoverage.mapped ? 'missing' : pagesCoverage.entities.on === pagesCoverage.entities.want && pagesCoverage.operations.on === pagesCoverage.operations.want && pagesCoverage.useCases.on === pagesCoverage.useCases.want ? 'passed' : 'partial', detail: pagesCoverage.detail, report: inEvidence('coverage/pages.md') }, { count: pagesCoverage.mapped ? [count(pagesCoverage.entities.on, pagesCoverage.entities.want, 'entities'), count(pagesCoverage.operations.on, pagesCoverage.operations.want, 'operations'), count(pagesCoverage.useCases.on, pagesCoverage.useCases.want, 'use cases')].filter(Boolean).join(' · ') : 'not reported by the application' }),
       item('pages-tested', 'Pages tested', 'Each page is used by passing end-to-end tests in the browser, with a screenshot after every step.', { status: !pagesCoverage.mapped ? 'missing' : graded(pagesCoverage.tested, pagesCoverage.listed), detail: pagesCoverage.detail, report: inEvidence('coverage/pages.md') }, { count: pagesCoverage.mapped ? count(pagesCoverage.tested, pagesCoverage.listed, 'pages') : 'not reported by the application' }),
       item('page-operations', 'Operations tested through pages', 'Every operation of the Specs is performed through a page by a passing end-to-end test.', { status: graded(pagesCoverage.operations.tested, pagesCoverage.operations.want), detail: pagesCoverage.detail, report: inEvidence('coverage/pages.md') }, { count: count(pagesCoverage.operations.tested, pagesCoverage.operations.want, 'operations') }),
       item('frontend-exercised', 'Frontend exercised', "The share of the frontend's code the tests ran.", { status: graded(pagesCoverage.exercised, threshold), detail: share(pagesCoverage.exercised, threshold), report: inEvidence('coverage/pages.md') }, { count: share(pagesCoverage.exercised, threshold) }),
+      ...(withUi ? [item('screenshots', 'Screenshots', 'Every end-to-end scenario left a screenshot of each step, so its run can be read screen by screen.', { status: browserScenarios ? graded(shots.scenarios, browserScenarios) : 'failed', detail: `${shots.images} screenshots from ${shots.scenarios} scenarios`, report: inEvidence('tests/e2e.md') }, { count: browserScenarios ? count(shots.scenarios, browserScenarios, 'browser scenarios with screenshots') : 'no browser scenarios ran' })] : []),
     ] },
     { name: 'Conformance', items: [
+      ...(serverSource ? [item('server-source', 'Server source', "The pages get their data where .env says (SERVER_SOURCE), and, with the application's own backend, never from the MDE runtime.", serverSource)] : []),
       item('design', 'Design', 'The capability designs use only terms of the design catalog, on real entities and operations.', byCheck.design),
       item('terms', 'Design terms', 'Every design term applied is described, implemented once, and verified by passing scenarios.', byCheck.terms),
       item('scenarios', 'Scenarios', 'Every use case and guard rule is proven by a scenario, written in the test vocabulary.', byCheck.scenarios),
@@ -277,21 +330,37 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
       }),
     ] },
   ];
+  // With a user interface, pages nobody tested in the browser, or no page inventory, fail: a page
+  // operation is proven by a passing end-to-end scenario, never assumed (end-to-end-tests).
+  if (withUi) {
+    for (const g of groups) for (const i of g.items) {
+      if (!['pages-built', 'specs-on-pages', 'pages-tested', 'page-operations'].includes(i.id)) continue;
+      const nothing = !pagesCoverage.mapped || (i.id === 'pages-tested' && !pagesCoverage.tested) || (i.id === 'page-operations' && !pagesCoverage.operations.tested);
+      if (nothing) i.status = 'failed';
+    }
+  }
+  // The verdict counts every item, not only the checks: an item that failed fails the run, and one
+  // short of what is wanted (partial or missing) keeps it from passing.
+  const allItems = groups.flatMap((g) => g.items);
+  const failedItems = allItems.filter((i) => i.status === 'failed');
+  const shortItems = allItems.filter((i) => i.status === 'partial' || i.status === 'missing');
+  verdict = !ok || failedItems.length ? 'Failed' : blockingOpen.length || partialChecks.length || shortItems.length ? 'Partial' : 'Passed';
   const base = partialChecks.length ? `All checks ran; ${partialChecks.length === 1 ? 'one is' : `${partialChecks.length} are`} incomplete (${partialChecks.map((c) => c.check).join(', ')})` : 'All checks pass';
-  const summary = !ok ? 'A check failed or is missing.'
+  const names = (list) => list.map((i) => i.title).join(', ');
+  const summary = (!ok ? 'A check failed or is missing.'
     : blockingOpen.length ? `${base}; ${blockingOpen.length} blocking finding${blockingOpen.length === 1 ? ' is' : 's are'} open.`
-    : partialChecks.length ? `${base}.` : 'All checks pass and no blocking finding is open.';
+    : partialChecks.length ? `${base}.` : 'All checks pass and no blocking finding is open.')
+    + (failedItems.length ? ` Failed: ${names(failedItems)}.` : '')
+    + (shortItems.length ? ` Short of what is wanted: ${names(shortItems)}.` : '');
   const pkg = {
     type: 'evidence-package', producedBy: 'mde verify', producedAt: at, commit, dirty, verdict, summary, groups,
     findings: { file: rel(findingsFile), exists: findings.exists, open: findings.open, closed: findings.closed.length },
   };
-  fs.writeFileSync(path.join(evidenceDir, 'package.json'), JSON.stringify(pkg, null, 2) + NL, 'utf8');
-
-  const icon = { passed: '✅ Passed', failed: '❌ Failed', partial: '⚠️ Partial', missing: '➖ Missing', skipped: '⏭️ Skipped', present: '📄 Present' };
+  const icon ={ passed: '✅ Passed', failed: '❌ Failed', partial: '⚠️ Partial', missing: '➖ Missing', skipped: '⏭️ Skipped', present: '📄 Present' };
   const link = (p, text) => (p ? `[${text}](${posixRelative(evidenceDir, path.join(project, p))})` : '');
   const findingsLink = posixRelative(evidenceDir, findingsFile);
-  fs.writeFileSync(summaryPath, [
-    '---', 'type: evidence-package', `commit: ${commit ?? 'none'}`, 'produced-by: mde verify', `produced-at: ${at}`, '---', '',
+  const readme = [
+    '---', 'type: evidence-package', `commit: ${commit ?? 'none'}`, `produced-by: mde verify ${toolsVersion}`, `produced-at: ${at}`, '---', '',
     '# Evidence',
     '',
     `**${verdict}${verdict === 'Passed' ? '' : ' — not release-ready'}.** ${summary}`,
@@ -316,9 +385,15 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
       ]
       : [`No findings recorded (\`${posixRelative(project, findingsFile)}\`).`]),
     '',
-  ].join(NL), 'utf8');
+  ].join(NL);
+  // The page and its data, written whole, and fingerprinted together: an edit by hand afterwards is
+  // told apart from what this run produced (evidence-fingerprint.mjs).
+  fs.writeFileSync(summaryPath, readme, 'utf8');
+  pkg.toolsVersion = toolsVersion;
+  pkg.fingerprint = evidenceFingerprint(readme, pkg);
+  fs.writeFileSync(path.join(evidenceDir, 'package.json'), JSON.stringify(pkg, null, 2) + NL, 'utf8');
 
-  return { ok, code: ok ? 0 : 1, verdict, checks, summaryPath: rel(summaryPath), reportPath: rel(reportPath), scriptsDir: found ? rel(found.dir) || '.' : null, commit };
+  return { ok, code: ok && verdict !== 'Failed' ? 0 : 1, verdict, checks, summaryPath: rel(summaryPath), reportPath: rel(reportPath), scriptsDir: found ? rel(found.dir) || '.' : null, commit };
 }
 
 const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };

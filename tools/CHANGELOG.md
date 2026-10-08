@@ -2,6 +2,137 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-08 — 0.3.127 — The page set is read from Design.
+
+- The Page set item reads `specs/design/page-set.md` (Method 0.3.78).
+  - A page set still in its earlier place, a section of `specs/architecture/ui.md`, is partial, with where it belongs.
+  - Missing, it says so.
+- The diagram inventory wants the navigation diagram when the application has a user interface or a page set in `specs/design/`.
+- Tested in `diagrams-and-verify.test.js` (present, partial in the old place, missing).
+
+2026-10-08 — 0.3.126 — `mde verify` checks where the pages get their data, from the code.
+
+- **New item: Server source (Conformance)**, with a user interface:
+  - **Failed** when the application has its own backend but its frontend calls the MDE runtime (naming each file and what it does), or `SERVER_SOURCE` isn't `api`.
+  - **Failed** when `SERVER_SOURCE=api` while the frontend calls the runtime.
+  - **Partial** when `SERVER_SOURCE` isn't declared.
+  - **Passed** for `api` with no runtime calls, or a prototype on `runtime`.
+- **New item: Page set**, whether the intended pages are recorded in `specs/architecture/ui.md`.
+- **Pages built reads the code, not the inventory's word.**
+  - A page counts as built on the real API only if neither it nor a module it imports calls the runtime (`/data/…`, `/model`, `MDE_RUNTIME…`, the Workbench's port) (`evidence-facts.mjs` `runtimeCallers`, `projectEnv`, `hasOwnBackend`).
+  - On serviceProvider this finds `services/api.js` and `vite.config.js`, and all 13 pages reaching the runtime through `services/api.js`, which the inventory reported as "api".
+- **Inventory location:** read from `evidence/built/inventory.json`, falling back to `evidence/coverage/raw/implementation.json`.
+- **`mde init`** writes `SERVER_SOURCE` (`runtime` for a Prototype, `api` otherwise) and `API_BASE=/api` into `.env` and `.env.example`.
+- **Tests:** the failing backend app (with the file named), and api with no runtime calls passes, a prototype on the runtime passes, api while calling the runtime fails.
+
+2026-10-08 — 0.3.125 — The navigation diagram is wanted in Design.
+
+- `mde verify`'s diagram inventory now wants the navigation diagram at `specs/design/diagrams/navigation.md` (Method 0.3.76), no longer under `specs/architecture/diagrams/`.
+
+2026-10-08 — 0.3.124 — The page no longer jumps to the tree's first file.
+
+- **The cause, found with a breakpoint (`app.js`, the `popstate` handler).** The browser fires `popstate` without the Workbench's history state when only the `#fragment` changes: an in-page anchor, a table-of-contents link, or an `href="#"` link whose handler didn't stop it. The handler took that as "no page" and went Home, which opens the tree's first file.
+- **Now, with no Workbench state:**
+  - an address still naming the open page keeps it (only the fragment changed);
+  - an address naming another page opens that page;
+  - only an address with no page goes Home.
+- **Checked in a browser:** a fragment change stays put; opening another page, then Back and Back again, returns to the right pages.
+- **The navigation trace has no false alarms on slow clicks.** A navigation inside the user's own click or key handler isn't reported as "by itself", even when the handler outlasts the browser's few-second "user just acted" window (`services/router.js`).
+
+2026-10-08 — 0.3.123 — The runtime plugin stays dormant until the UI invokes it.
+
+- **The runtime already loaded only on demand:** nothing at startup, and no timers or file watching once loaded. The `/data/…` requests seen in the log came from the Entity Data window (⚡ Live), a UI action.
+- **One leak is closed.** Any `/api/…` request the Workbench core didn't serve fell through to the runtime and loaded it: a typo, an old client, a stray tool. Now only the runtime's own routes wake it: its data, model and use-case routes, and its entity API `/api/<Entity>` (an entity name, capitalized). Any other `/api/…` answers 404 without loading it (`server/lazy-runtime.ts`).
+- **The console says what woke it:** "runtime plugin loaded on demand, for GET /data/Equipment (<project>)".
+
+2026-10-07 — 0.3.122 — A test report naming a missing feature file fails, instead of counting nothing.
+
+- **The problem:** a Cucumber report whose `uri` named a feature file that doesn't exist (a file moved, a converter writing an old path) was matched to nothing. Its scenarios were counted nowhere, and nothing said why. On serviceProvider, the browser scenarios went uncounted until the agent noticed.
+- **Now** `mde verify` lists those entries (`scenarios.mjs` `unmatchedReportFeatures`) and fails the Scenarios check, in plain words: "e2e.json names tests/features/e2e.feature, which doesn't exist: its 2 scenarios are not counted. Fix the path the report is written with, then run the tests again."
+- Tested in `diagrams-and-verify.test.js`.
+
+2026-10-07 — 0.3.121 — `mde verify` holds the testing baseline; the Evidence is fingerprinted; the architecture, interaction and navigation diagrams are counted.
+
+- **The verdict counts every item, not only the checks.** It's Failed when an item failed (and `mde verify` exits 1), and Partial when any item is partial or missing. The summary names each failed item and each one short of what's wanted.
+- **With a user interface** (`app/frontend`, `web`, `ui` or `client`):
+  - Pages built, Specs on pages, Pages tested, and Operations tested through pages fail when the app reports no page inventory or nothing was tested in the browser.
+  - A new **Screenshots** item counts the browser scenarios that left screenshots (`evidence/tests/screenshots/`), and fails with none.
+- **With a database** (a `migrations` folder in the App area), the Schema check fails when no passing scenario checks storage against it, and is partial until every entity is checked. Before, it passed with a footnote.
+- **Diagrams:** the inventory now wants the architecture and interaction diagrams once `specs/architecture/overview.md` exists, and the navigation diagram with a user interface. On serviceProvider that's 33 wanted, 12 delivered.
+- **The Evidence Package is fingerprinted** (`cli/evidence-fingerprint.mjs`).
+  - `mde verify` stamps `package.json` with `toolsVersion` and a `fingerprint` of the page and its data, and `produced-by` names the version.
+  - The Evidence dashboard warns when the page was changed after the run wrote it, or carries no fingerprint.
+- **Tests:**
+  - an app with a frontend and no browser tests fails, with the page and Screenshots items failed;
+  - without a UI, the page items aren't held to the browser;
+  - the fingerprint tells an edited page or edited data apart.
+
+2026-10-07 — 0.3.120 — A trace for the page moving by itself.
+
+- **Reported:** while an agent changes files, the Workbench sometimes moves to the tree's first file on its own.
+- **Not reproduced.** In a browser, with files added, rewritten, deleted and renamed while a file, a folder view, Work, Evidence, and the rewritten open file itself were showing, the page stayed put each time.
+- **So the router now traces it.** Every change of page that no click or key caused is kept in `window.mdeNavLog` (the last 30, also in sessionStorage, so it survives a reload) and reported in the console as "navigated by itself", each with where it went, where it was, and the code path that did it (`services/router.js`).
+
+2026-10-07 — 0.3.119 — Suggest edits in place; the annotate cursor; the review keeps its place in the tree; less repetition on a page.
+
+- **Suggest mode.**
+  - **✍ Suggest** in the document toolbar makes each paragraph, list item, cell and heading editable as plain text. The page's links don't react meanwhile, and Enter doesn't split a block.
+  - **✓ Done** compares each edited block with its original word by word (`annotation-core.mjs` `textChanges`, `markupsForEdit`). Each change is saved as a markup annotation: a replace, a delete, or an insert after the word before it, or at the very start a replace of the first word.
+  - The page is then rendered again from the file, with the suggestions drawn on it. **Cancel** or Esc discards the edits. The file is never changed.
+  - Tested end to end in a browser: a word typed over and a word added to a list item became "Replace “oversees” with “runs”" and "Insert “ weekly” after “skills”", drawn on the unchanged file.
+- **Markup refinements.**
+  - A suggestion whose text another suggestion already marks isn't drawn over it; its annotation still lists it.
+  - A markup's tooltip is its note.
+- **The annotate cursor.** While annotating, the pointer over the page is the annotation icon (`icons/annotate-cursor.png`, 32×32), with the click point at the pencil tip. The Workbench's own controls keep their usual pointer.
+- **Stepping through a review keeps its place in the tree.**
+  - The tree matched the open page's path with its "./" prefix, but a review's Next and Previous open pages without it. So no row was selected, nothing was revealed, and the tree lost your place.
+  - Paths now match with or without "./", for files and for folders.
+- **The frontmatter box shows only what the header doesn't.** Type, title, id and name are already in the page header, so a page with nothing else in its frontmatter shows no box. One with tags, a status or aspects shows just those.
+- **The review takeaway** (the page's point, at the top of a review page) appears only when it shortens a longer paragraph. When the Purpose is two sentences or fewer, it would only repeat it word for word.
+
+2026-10-07 — 0.3.118 — The Annotate button is an icon.
+
+- **The document toolbar's Annotate button shows the annotation icon** (a speech bubble with a pencil, `public/workbench/icons/annotate.png`, scaled to 64×64 from the 1254×1254 original, 6.5 KB) instead of the word.
+  - Its tooltip says what it does: click part of the page, or select text to mark it up.
+  - While annotating, the icon is ringed and highlighted.
+  - The words stay as a visually hidden label, for screen readers and the existing browser tests.
+
+2026-10-07 — 0.3.117 — Text markup in annotations; the avatar alone; the type's description on hover.
+
+- **Mark up text without changing the file.**
+  - Select text in a document, then Annotate. Choose Replace (with new text), Delete, Insert after, or Comment.
+  - The change is saved as an annotation (`work/notes/`): its target is the text's block, plus the quoted text and some context before and after it to find it again.
+  - The page draws it as markup: deleted text struck through in red, new text underlined in green, comments highlighted. Click a markup to open its annotation; a closed annotation's markup is hidden.
+  - Left without a note, the annotation says what the change is ("Replace “A business” with “Each business”").
+  - The drawing wraps each piece of text where it is, so formatting is never split and clearing restores the page exactly. It redraws only when the markups or the page change, and keeps its own changes from re-triggering the page observer.
+  - In `annotation-core.mjs` (`describeTextSelection`, `applyMarkups`, `clearMarkups`, `describeMarkup`) and `views/annotations.js`.
+- **The user button is the avatar alone.**
+  - Who you act as (name and role) and the authorization bypass are in its tooltip, and a bypass rings the avatar in orange.
+  - The header test reads the tooltip instead of the name.
+- **Hovering a concept's type shows its Meta-model description.**
+  - In the page header, the badge's tooltip is now "<Type>: <description>" plus "Click to open <Type> in the Meta-model"; before, it only said "View <Type> in the meta-model".
+  - In the tree, each concept's type icon has the same tooltip (`typeDescriptions`, beside `typeIcons`).
+
+2026-10-07 — 0.3.116 — Every page in a review shows where it stands.
+
+- **The tree marks every page of the active review**, not only those already answered. A page still due shows ○ (muted) until it gets an answer (✓, !, ?, —).
+  - Before, a review with nothing assessed yet ("0 of 12 assessed") showed no marks at all, so its 12 due pages couldn't be told from the rest.
+
+2026-10-07 — 0.3.115 — The Workbench's own configuration: plugins, a site preset, and project access.
+
+- **`workbench.config.json`** (in the folder the Workbench is started for, or `mde workbench --config <file>`) configures the Workbench for every project it serves (`src/workbench/src/server/workbench-config.ts`). With no file, every plugin is on and any project may be opened.
+- **Its plugins:**
+  - `changedFiles: false`: nothing is watched, so there's no changed-files list and no live refresh.
+  - `edit: false`: read-only. The edit icon is hidden, and the server refuses every write (file saves, Live data, App scripts, designers) except annotations, notes, reviews and AI Assist.
+  - `aiAssist`: `"demo"` answers with the prompt and calls no AI; `"off"` hides AI Assist.
+  - `logs: false`: no log files, only the console.
+- **Project access:**
+  - `accessRoot`: only projects inside that folder are served.
+  - `folders`: only those project folders.
+  - The picker and the project selector list only allowed projects. Anything else, including `?folder=<path>`, answers "not found" and isn't registered.
+- **The `site` preset**, from the file or `mde workbench --site`, switches every plugin off with AI Assist in demo mode. It also blocks the setup wizard and opening a folder by path.
+- The [Workbench guide](../docs/workbench.md#configuring-the-workbench) documents the file. The loader has tests (`workbench-config.test.js`).
+
 2026-10-07 — 0.3.114 — The documentation, reviewed for a first-time reader.
 
 - **The project README is rewritten.**

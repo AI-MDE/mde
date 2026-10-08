@@ -76,7 +76,7 @@
       <div id="searchResults" class="header-search-results"></div>
     </div>
     <div class="current-user-wrap">
-      <button id="currentUserToggle" class="current-user-toggle" type="button" title="Set current user/role — instance-data operations (List/Show/Edit, use-case runs) are role-gated"><span class="user-avatar user-avatar-empty" aria-hidden="true">&#128100;</span><span class="user-meta"><span class="user-name">Set user</span></span></button>
+      <button id="currentUserToggle" class="current-user-toggle" type="button" title="Set the user and role you act as" aria-label="Set user"><span class="user-avatar user-avatar-empty" aria-hidden="true">&#128100;</span></button>
       <div id="currentUserPopover" class="current-user-popover" hidden>
         <label class="notes-field-label">Name<input id="currentUserName" class="roles-actor-name"></label>
         <label class="notes-field-label">Role<select id="currentUserRole" class="notes-select"></select></label>
@@ -213,7 +213,10 @@
           <nav id="docBreadcrumb" class="doc-breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
         <button id="docLiveBtn" type="button" class="doc-toolbar-icon-btn" title="Open the live version of this artifact" hidden>⚡ Live</button>
-        <button id="annotationMode" class="doc-toolbar-icon-btn annotation-bar-btn" type="button" data-testid="annotation-mode" title="Annotate" data-annotations-ui>Annotate</button>
+        <button id="annotationMode" class="doc-toolbar-icon-btn annotation-bar-btn" type="button" data-testid="annotation-mode" title="Annotate: click part of the page, or select text to mark it up" data-annotations-ui><img class="annotate-icon" src="/icons/annotate.png" alt="" width="28" height="28"><span class="annotation-mode-label">Annotate</span></button>
+        <!-- Suggest mode (views/annotations.js): edit the text in place; Done turns the edits into markup annotations. -->
+        <button id="suggestMode" class="doc-toolbar-icon-btn suggest-btn" type="button" data-testid="suggest-mode" title="Suggest edits: change the text in place; your edits become markup, and the file is not changed" data-annotations-ui>✍ Suggest</button>
+        <button id="suggestCancel" class="doc-toolbar-icon-btn suggest-btn" type="button" data-testid="suggest-cancel" title="Discard these edits" data-annotations-ui hidden>Cancel</button>
         <button id="docEditToggle" type="button" class="doc-toolbar-icon-btn" title="Edit" hidden aria-label="Edit">✏️</button>
         <button id="docEditSave" type="button" class="doc-toolbar-text-btn doc-toolbar-text-btn-primary" hidden>Save</button>
         <button id="docEditCancel" type="button" class="doc-toolbar-text-btn" hidden>Cancel</button>
@@ -269,6 +272,17 @@
           <div id="annotationSavedTo" class="annotation-saved-to" data-testid="annotation-saved-to" hidden></div>
           <div id="annotationEditor" class="annotation-editor" data-testid="annotation-editor" hidden>
             <div id="annotationTargetMeta" class="annotation-target-meta"></div>
+            <!-- Text markup (annotation-core.mjs describeTextSelection): shown when the annotation is on
+                 selected text; the file is never changed, the page only shows the markup. -->
+            <div id="annotationMarkup" class="annotation-markup" data-testid="annotation-markup" hidden>
+              <div class="annotation-markup-kinds" role="radiogroup" aria-label="Suggested change">
+                <label><input type="radio" name="annotationMarkupKind" value="replace" checked> Replace</label>
+                <label><input type="radio" name="annotationMarkupKind" value="delete"> Delete</label>
+                <label><input type="radio" name="annotationMarkupKind" value="insert"> Insert after</label>
+                <label><input type="radio" name="annotationMarkupKind" value="comment"> Comment</label>
+              </div>
+              <textarea id="annotationMarkupText" data-testid="annotation-markup-text" rows="2" placeholder="New text"></textarea>
+            </div>
             <textarea id="annotationNote" data-testid="annotation-note" rows="3" placeholder="Reviewer note..."></textarea>
             <div id="annotationScreenshotPreview" class="annotation-screenshot-preview" hidden>
               <img id="annotationScreenshotImg" alt="Captured screenshot">

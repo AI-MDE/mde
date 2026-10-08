@@ -49,6 +49,7 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 - [🔐 Authorization](design/authorization.md) — Which roles may run each entity operation, derived from the use cases.
 - [🗄️ Data Model](design/data-model.md) — The physical realization of business entities and relationships in the selected persistence technology.
 - [🗄️ Physical Data Model Diagram](design/physical-data-model-diagram.md) — The persisted representation of the business entities in the selected persistence technology.
+- [🗺️ Navigation Diagram](design/navigation-diagram.md) — How a person moves through the application: each role's entry page, the pages, and the links and actions between them.
 
 ## [Work](work/README.md)
 

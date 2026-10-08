@@ -18,9 +18,14 @@ export function updateCurrentUserToggleLabel() {
   const toggle = document.getElementById("currentUserToggle");
   if (!toggle) return;
   const user = loadCurrentUser();
-  const bypassBadge = user.bypassAuthorization ? `<span class="user-bypass" title="Authorization bypassed (development)">bypass</span>` : "";
+  // The avatar alone: who you act as (name, role) and the bypass are in its tooltip, and a bypass
+  // also rings the avatar, so it stays visible at a glance.
+  const bypass = user.bypassAuthorization ? "\nAuthorization bypassed (development)" : "";
+  toggle.classList.toggle("user-bypassed", Boolean(user.bypassAuthorization));
   if (!user.name && !user.role) {
-    toggle.innerHTML = `<span class="user-avatar user-avatar-empty" aria-hidden="true">&#128100;</span><span class="user-meta"><span class="user-name">Set user</span>${bypassBadge}</span>`;
+    toggle.innerHTML = `<span class="user-avatar user-avatar-empty" aria-hidden="true">&#128100;</span>`;
+    toggle.title = `Set the user and role you act as${bypass}`;
+    toggle.setAttribute("aria-label", "Set user");
     return;
   }
   const label = user.name || user.role;
@@ -28,8 +33,10 @@ export function updateCurrentUserToggleLabel() {
   const initials = (words.length > 1 ? words[0][0] + words[words.length - 1][0] : label.slice(0, 2)).toUpperCase();
   let hash = 0;
   for (const ch of label) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
-  toggle.innerHTML = `<span class="user-avatar" aria-hidden="true" style="background:hsl(${hash} 55% 42%)">${escapeHtml(initials)}</span>`
-    + `<span class="user-meta"><span class="user-name">${escapeHtml(user.name || "(no name)")}</span>${user.role ? `<span class="user-role">${escapeHtml(user.role)}</span>` : ""}${bypassBadge}</span>`;
+  toggle.innerHTML = `<span class="user-avatar" aria-hidden="true" style="background:hsl(${hash} 55% 42%)">${escapeHtml(initials)}</span>`;
+  const who = `${user.name || "(no name)"}${user.role ? ` · ${user.role}` : ""}`;
+  toggle.title = `Acting as ${who}${bypass}\nClick to change`;
+  toggle.setAttribute("aria-label", `Acting as ${who}`);
 }
 
 let assistContext = {};

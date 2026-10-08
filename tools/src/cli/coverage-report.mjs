@@ -23,7 +23,7 @@ import { entityFiles } from './entity-files.mjs';
 import { scenariosWithResults } from './scenarios.mjs';
 import { vocabularyParser } from './ui-check.mjs';
 import { analyzeTerms } from './terms-check.mjs';
-import { testCounts } from './evidence-facts.mjs';
+import { testCounts, runtimeCallers } from './evidence-facts.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8');
 const readJson = (file) => { try { return JSON.parse(read(file)); } catch { return null; } };
@@ -150,10 +150,13 @@ export function readScope(project, manifest = {}) {
   };
 }
 
-/** The application's implementation map (evidence/coverage/raw/implementation.json): { requirements, pages }, or null. */
+/**
+ * The application's inventory of what is built (evidence/built/inventory.json, or its earlier
+ * name evidence/coverage/raw/implementation.json): { requirements, pages }, or null.
+ */
 function readMap(project, manifest) {
   const evidence = path.resolve(project, typeof manifest.evidence === 'string' ? manifest.evidence : 'evidence');
-  const file = path.join(evidence, 'coverage', 'raw', 'implementation.json');
+  const file = [path.join(evidence, 'built', 'inventory.json'), path.join(evidence, 'coverage', 'raw', 'implementation.json')].find((f) => fs.existsSync(f)) || path.join(evidence, 'built', 'inventory.json');
   const map = readJson(file);
   return { file: posix(path.relative(project, file)), requirements: map?.requirements || null, pages: Array.isArray(map?.pages) ? map.pages : null };
 }
@@ -196,11 +199,14 @@ export function analyzeSurfaces({ project, manifest = {} }) {
   const passingUi = ui.filter((s) => s.status === 'passed');
   const browserTests = testCounts(project, manifest).filter((x) => x.browser).flatMap((x) => x.tests || []);
   const listed = map.pages || [];
-  const usesPage = (s, name) => s.steps.some((st) => st.page && st.page.toLowerCase() === String(name).toLowerCase());
+  const runtime = runtimeCallers(project, manifest);
+  const usesPage =(s, name) => s.steps.some((st) => st.page && st.page.toLowerCase() === String(name).toLowerCase());
   const pageRows = listed.map((p) => {
     const name = String(p.page || p.name || p.file || '');
     const file = p.file || null;
-    const dataSource = p.dataSource || 'api';
+    // The data source is what the page's code calls, not what the inventory says: a page that
+    // reaches the MDE runtime (itself or through a module it imports) is not built on the real API.
+    const dataSource = runtime.reaches(file) ? 'runtime' : (p.dataSource || 'api');
     const built = Boolean(file && exists(file)) && dataSource === 'api';
     const by = passingUi.filter((s) => usesPage(s, name) || (p.useCase && s.tags.includes(`@${p.useCase}`)));
     const deferral = scope.deferralOf(`page:${name}`, p.capability || null, true);

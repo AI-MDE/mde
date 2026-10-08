@@ -55,6 +55,7 @@ filled" is never a genuine verdict on its own.
 
 ### Use-case wizards  `[feature: use-case-wizards]`
 
-- Does each role have a use-case launcher listing exactly the use cases whose actors include it, read from the Specs and updated when the role changes?
-- Does each use case a user performs have a wizard whose steps follow its Spec (choose a subject meeting the preconditions, enter its inputs, review, act through its declared operations, show the outcome), with each step reusing an existing page, panel, or component?
-- Does the wizard write nothing before its Act step, show a failed operation's message on that step, and keep entered values on Back?
+- Does each role have a use-case launcher listing exactly the use cases whose actors include it, read from the Specs, in plain words, and updated when the role changes?
+- Does each use case a user performs have a wizard whose steps follow its Spec, each step embedding the application's own working page for it, inside the wizard?
+- Does the wizard never send the user elsewhere to do a step, never ask the user to type or confirm what a step's page did, and move on only when the page signals it has done its part?
+- Does Cancel show which steps were already saved, and does an all-or-nothing use case write only in its final step?

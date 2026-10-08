@@ -10,4 +10,6 @@ Build against the Specs: generate the pages from the requirements (entities, use
 
 Build incrementally; a prototype may come first and drive the design.
 
+**A page is done only when it is proven.** Each page built in this stage, in every Strategy, comes with: its entry in the application's page inventory; a passing end-to-end scenario in a real browser that performs every operation the page offers, against the real backend and database, with a screenshot of each step; and its place in the [navigation diagram](../../metamodel/design/navigation-diagram.md). A page without them is not built, as far as the evidence shows ([Testing](testing.md)).
+
 **Controlled:** before building a page, its use cases and design have passed their controls, and the UI design is accepted.

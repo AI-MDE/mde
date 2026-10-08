@@ -8,6 +8,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { renderDiagrams } from "../../cli/render-diagrams.mjs";
 import { verify, findScriptsDir } from "../../cli/verify.mjs";
+import { evidenceUnchanged } from "../../cli/evidence-fingerprint.mjs";
 import { createApp } from "../../cli/app-scaffold.mjs";
 import { packageRoot } from "../../paths.mjs";
 import { markdownToHtml } from "../public/workbench/markdown.js";
@@ -76,7 +77,7 @@ test("verify runs mde:build and mde:test and writes the Test Report and Evidence
   const pkg = fs.readFileSync(path.join(project, result.summaryPath), "utf8");
   assert.equal(result.summaryPath, "evidence/README.md");
   assert.equal(result.verdict, "Failed");
-  assert.match(pkg, /^---\ntype: evidence-package\ncommit: \S+\nproduced-by: mde verify\nproduced-at: /, "only the package carries provenance");
+  assert.match(pkg, /^---\ntype: evidence-package\ncommit: \S+\nproduced-by: mde verify \S+\nproduced-at: /, "only the package carries provenance, with the tools' version");
   assert.match(pkg, /\*\*Failed — not release-ready\.\*\*/);
   assert.match(pkg, /## Build and tests\n\n\| Evidence \| Status \| Result \| What it proves \|/);
   assert.match(pkg, /\| \[Tests\]\(tests\/mde-test\.md\) · \[log\]\(tests\/logs\/test\.log\) \| ❌ Failed \| exit 1, [\d.]+s \| The application's own test suites pass \(mde:test\)\. \|/);
@@ -89,6 +90,10 @@ test("verify runs mde:build and mde:test and writes the Test Report and Evidence
   assert.deepEqual(data.groups.map((g) => g.name), ["Build and tests", "Built and tested", "Conformance", "Audit"]);
   const tests = data.groups[0].items.find((i) => i.id === "tests");
   assert.deepEqual([tests.status, tests.report, tests.log], ["failed", "evidence/tests/mde-test.md", "evidence/tests/logs/test.log"]);
+  // Fingerprinted: as written, the page and its data match; edited afterwards by hand, they don't.
+  assert.equal(evidenceUnchanged(pkg, data), true);
+  assert.equal(evidenceUnchanged(pkg.replace("Failed — not release-ready", "Passed"), data), false, "an edited page is told apart");
+  assert.equal(evidenceUnchanged(pkg, { ...data, verdict: "Passed" }), false, "edited data is told apart");
 });
 
 test("the Evidence Package links the details that exist, reads coverage, and lists open findings from Work", async () => {
@@ -242,4 +247,83 @@ test("a spec's header links to its type definition in the Meta-model's area fold
     assert.ok(link?.endsWith("method/metamodel/requirements/entity.md"), `header links to the definition in its folder, got ${link}`);
     assert.ok(fs.existsSync(path.resolve(project, link)), "and that definition exists");
   } finally { await server.close(); }
+});
+
+test("an application with a user interface fails verify when no page or page operation is tested in the browser, with screenshots", async () => {
+  const project = app({ "mde:build": "node -e \"0\"", "mde:test": "node -e \"0\"" });
+  write(project, "app/frontend/index.html", "<html></html>");
+  const result = await verify({ project });
+  assert.equal(result.ok, true, "the checks themselves pass");
+  assert.equal(result.verdict, "Failed", "but pages nobody tested in the browser fail the run");
+  assert.equal(result.code, 1);
+  const data = JSON.parse(fs.readFileSync(path.join(project, "evidence/package.json"), "utf8"));
+  const items = Object.fromEntries(data.groups.flatMap((g) => g.items).map((i) => [i.id, i.status]));
+  assert.equal(items["pages-tested"], "failed");
+  assert.equal(items["page-operations"], "failed");
+  assert.equal(items.screenshots, "failed", "no browser scenario left screenshots");
+  assert.match(data.summary, /Failed: .*Pages tested/);
+});
+
+test("without a user interface, the page items are not held to the browser, and no Screenshots item is shown", async () => {
+  const project = app({ "mde:build": "node -e \"0\"", "mde:test": "node -e \"0\"" });
+  const result = await verify({ project });
+  const data = JSON.parse(fs.readFileSync(path.join(project, "evidence/package.json"), "utf8"));
+  const items = Object.fromEntries(data.groups.flatMap((g) => g.items).map((i) => [i.id, i.status]));
+  assert.notEqual(items["pages-tested"], "failed");
+  assert.equal(items.screenshots, undefined);
+  assert.notEqual(result.verdict, "Passed", "items short of what is wanted (no requirements, no guides) keep it from passing");
+});
+
+test("a test report naming a feature file that doesn't exist fails Scenarios, and says so, instead of counting nothing in silence", async () => {
+  const project = app({ "mde:build": "node -e \"0\"", "mde:test": "node -e \"0\"" });
+  write(project, "app/tests/e2e/e2e.feature", "Feature: E2E\n  Scenario: Add a customer\n    Given the app is running\n");
+  // The report still names the feature's old location.
+  write(project, "evidence/tests/raw/e2e.json", JSON.stringify([{ uri: "tests/features/e2e.feature", elements: [{ type: "scenario", line: 2, steps: [{ line: 3, result: { status: "passed" } }] }, { type: "scenario", line: 5, steps: [] }] }]));
+  const result = await verify({ project });
+  const scenarios = result.checks.find((c) => c.check === "scenarios");
+  assert.equal(scenarios.status, "failed");
+  assert.match(scenarios.detail, /^e2e\.json names tests\/features\/e2e\.feature, which doesn't exist: its 2 scenarios are not counted\./);
+  assert.equal(result.verdict, "Failed");
+});
+
+test("Server source: with its own backend, an application whose frontend calls the MDE runtime fails, and names the file", async () => {
+  const project = app({ "mde:build": "node -e \"0\"", "mde:test": "node -e \"0\"" });
+  write(project, "app/backend/package.json", "{}");
+  write(project, "app/frontend/src/services/api.js", "export const list = (e) => fetch(`http://localhost:3091/data/${e}`);\n");
+  write(project, "app/frontend/src/pages/List.jsx", "import { list } from '../services/api';\n");
+  await verify({ project });
+  const data = JSON.parse(fs.readFileSync(path.join(project, "evidence/package.json"), "utf8"));
+  const item = data.groups.flatMap((g) => g.items).find((i) => i.id === "server-source");
+  assert.equal(item.status, "failed");
+  assert.match(item.detail, /its frontend calls the MDE runtime: app\/frontend\/src\/services\/api\.js reads \/data\//);
+});
+
+test("Server source: SERVER_SOURCE=api with no runtime calls passes; a prototype on the runtime passes; api while calling the runtime fails", async () => {
+  const run = async (env, apiJs, backend) => {
+    const project = app({ "mde:build": "node -e \"0\"", "mde:test": "node -e \"0\"" });
+    if (backend) write(project, "app/backend/package.json", "{}");
+    write(project, ".env", env);
+    write(project, "app/frontend/src/services/api.js", apiJs);
+    await verify({ project });
+    const data = JSON.parse(fs.readFileSync(path.join(project, "evidence/package.json"), "utf8"));
+    return data.groups.flatMap((g) => g.items).find((i) => i.id === "server-source").status;
+  };
+  assert.equal(await run("SERVER_SOURCE=api\nAPI_BASE=/api\n", "export const list = (e) => fetch('/api/' + e);\n", true), "passed");
+  assert.equal(await run("SERVER_SOURCE=runtime\n", "export const list = (e) => fetch(`${base}/data/${e}`);\n", false), "passed");
+  assert.equal(await run("SERVER_SOURCE=api\n", "export const list = (e) => fetch(`${base}/data/${e}`);\n", false), "failed");
+});
+
+test("Page set: a Design Spec (specs/design/page-set.md); still in specs/architecture/ui.md it is partial, with where it belongs; absent it is missing", async () => {
+  const status = async (files) => {
+    const project = app({ "mde:build": "node -e \"0\"", "mde:test": "node -e \"0\"" });
+    write(project, "app/frontend/index.html", "<html></html>");
+    for (const [f, text] of Object.entries(files)) write(project, f, text);
+    await verify({ project });
+    const data = JSON.parse(fs.readFileSync(path.join(project, "evidence/package.json"), "utf8"));
+    const i = data.groups.flatMap((g) => g.items).find((x) => x.id === "page-set");
+    return [i.status, i.detail];
+  };
+  assert.deepEqual(await status({ "specs/design/page-set.md": "# Page set\n" }), ["present", "recorded in specs/design/page-set.md"]);
+  assert.deepEqual(await status({ "specs/architecture/ui.md": "## Prototype page set\n" }), ["partial", "recorded in specs/architecture/ui.md; it belongs in specs/design/page-set.md"]);
+  assert.equal((await status({}))[0], "missing");
 });

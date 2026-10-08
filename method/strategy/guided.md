@@ -1,12 +1,14 @@
 ---
 title: Guided
-description: Build with momentum. Verification is delayed; controls are advisory, except the Architecture choice and the release.
+description: Build with momentum. Verification is delayed; controls are advisory, except the Architecture choice, the testing baseline, and the release.
 order: 2
 ---
 
 # Guided Strategy
 
 Use this Strategy when the current Goal is to build the application and the user wants momentum: work through the stages, keep known gaps visible, and decide as you go. Controls are advisory: when one is not met, say what is missing and keep working. Verification is delayed: it runs when the user asks for it, and before a release. Two things never relax: a consequential technology choice is made explicit before it becomes costly to change, and nothing is released that the user has not seen. For verification after every stage, use the [Controlled Strategy](controlled.md), which builds on this one.
+
+**The testing baseline is not advisory.** What [Testing](stages/testing.md#control) says every application must prove holds here as in Controlled: every operation through the API, every page operation in the browser with screenshots, every write checked in the database, the page inventory, code exercised measured, and the required diagrams. Guided delays when it is verified, not whether it is built.
 
 ## Transition from Prototype
 

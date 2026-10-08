@@ -304,7 +304,8 @@ function gitignoreContents() {
 
 // The project's ports, in one place: the Workbench reads MDE_WORKBENCH_PORT, the App view's
 // Launch WEB_PORT, and the application's own servers and tool configuration read theirs.
-function envContents() {
+// A prototype's pages read the MDE runtime; an application's, its own backend (server/env-contract).
+function envContents(strategyId) {
   return [
     '# Every port the project uses. Change them here, never in source or tool configuration.',
     '# The Workbench (mde workbench) for this project',
@@ -312,7 +313,11 @@ function envContents() {
     '# The web pages (the frontend\'s server)',
     'WEB_PORT=5173',
     '# The API (the backend\'s server)',
-    'API_PORT=3000', '',
+    'API_PORT=3000',
+    '# Where the pages get their data: api (the application\'s own backend) or runtime (the MDE runtime, a prototype only)',
+    `SERVER_SOURCE=${strategyId === 'prototype' ? 'runtime' : 'api'}`,
+    '# The backend\'s path prefix, proxied to API_PORT',
+    'API_BASE=/api', '',
   ].join('\n');
 }
 
@@ -417,8 +422,8 @@ ${agentsMdContents()}`);
   if (opts.architecture || opts.stack) write('specs/architecture/overview.md', architectureOverviewContents(opts.architecture, opts.stack, opts.strategy?.id));
   // Every port is set in the project's .env (see the Method's configuration contract);
   // .env.example is the committed list of them with their defaults, .env this machine's copy.
-  if (!isFile(path.join(project, '.env.example'))) write('.env.example', envContents());
-  if (!isFile(path.join(project, '.env'))) write('.env', envContents());
+  if (!isFile(path.join(project, '.env.example'))) write('.env.example', envContents(opts.strategy?.id));
+  if (!isFile(path.join(project, '.env'))) write('.env', envContents(opts.strategy?.id));
   const gitignorePath = path.join(project, '.gitignore');
   if (!isFile(gitignorePath)) write('.gitignore', gitignoreContents());
   else if (!/^\/?\.env\s*$/m.test(fs.readFileSync(gitignorePath, 'utf8'))) fs.appendFileSync(gitignorePath, '\n# This machine\'s configuration; .env.example is committed\n.env\n');

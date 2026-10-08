@@ -20,7 +20,7 @@ Applies to a preview or prototype requested for the scope. Use the selected real
 
 ## Impact on web-ui
 
-Pages use the resolved data-access boundary and configured endpoints, so changing a supported environment needs configuration, never page rewrites, and operation and error contracts stay the same across environments. A real backend is the normal source, prototype included; never infer that a backend is available from a file name, or substitute a fake data source silently. A substitute, when explicitly chosen, is visible and records what it cannot verify. The same coherent [sample data](../persistence/meaningful-seed-data.md) loads through the selected source, repeatably, apart from operational data.
+**Every page reads and writes through the `.env` names (`SERVER_SOURCE`, `API_BASE`), never through an address of its own.** A prototype on the MDE runtime sets `SERVER_SOURCE=runtime`; the moment the application has its own backend, every page moves to it (`SERVER_SOURCE=api`) together, never one entity at a time, and no page keeps reading the runtime's sample data behind the backend's back. Pages use the resolved data-access boundary and configured endpoints, so changing a supported environment needs configuration, never page rewrites, and operation and error contracts stay the same across environments. A real backend is the normal source, prototype included; never infer that a backend is available from a file name, or substitute a fake data source silently. A substitute, when explicitly chosen, is visible and records what it cannot verify. The same coherent [sample data](../persistence/meaningful-seed-data.md) loads through the selected source, repeatably, apart from operational data.
 
 ## Audit
 

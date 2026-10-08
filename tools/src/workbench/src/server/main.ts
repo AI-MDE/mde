@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { parseCliArgs, resolveAppConfigPath, type CliArgs } from "./context.ts";
 import { getOrBuildBundle, closeAllBundles } from "./project-bundle.ts";
 import { registerProject, resolveRegisteredProject } from "./registry.ts";
+import { loadWorkbenchConfig } from "./workbench-config.ts";
 import { resolveProjectForRequest, setProjectCookie } from "./request-project.ts";
 import { createWizardRoutes } from "../routes/wizard.ts";
 import { createPickerRoutes } from "../routes/picker.ts";
@@ -18,8 +19,17 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
   const port = Number(cliArgs.port || process.env.MDE_WORKBENCH_PORT || 3091);
   const host = (cliArgs.host as string) || process.env.MDE_WORKBENCH_HOST || "0.0.0.0";
 
-  const pickerRoutes = createPickerRoutes();
+  // The Workbench's own configuration (workbench-config.ts): its plugins, the site preset, and which
+  // projects it may serve. Read once; it travels to every project's context with cliArgs.
+  const config = loadWorkbenchConfig(cliArgs);
+  cliArgs.workbenchConfig = config;
+  const site = config.site;
+  const pickerRoutes = createPickerRoutes({ allows: config.allows });
   const accessLogFile = path.join(root, ".server.log");
+  // A site also creates no project (no setup wizard) and opens no folder by path.
+  const refuse = (res: http.ServerResponse) => { res.statusCode = 403; res.setHeader("content-type", "text/plain; charset=utf-8"); res.end("This Workbench is a read-only site."); };
+  const notFound = (res: http.ServerResponse) => { res.statusCode = 404; res.setHeader("content-type", "text/plain; charset=utf-8"); res.end("Project not found."); };
+  const looksLikePath = (token: string) => /[/\\]/.test(token) || /^[a-zA-Z]:/.test(token);
 
   // Set once at the bottom of this file, when --app/--project was given at launch and its mde.json
   // already exists — the "convenience default" a request falls back to when NO project resolves at
@@ -31,6 +41,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
 
   function logStartup(message: string) {
     console.log(message);
+    if (!config.plugins.logs) return;
     try { fs.mkdirSync(path.dirname(accessLogFile), { recursive: true }); fs.appendFileSync(accessLogFile, `${new Date().toISOString()} [-] ${message}\n`); } catch { /* best-effort */ }
   }
 
@@ -52,6 +63,14 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
     (async () => {
       // Rendered project pages name their project in the path, not the cookie (see page-view.ts).
       if (servePageView(req, res, url)) return;
+      const requested = url.searchParams.get("folder");
+      if (site) {
+        const creates = url.pathname === "/new" || url.searchParams.get("setup") === "1" || url.pathname.startsWith("/wizard");
+        const opens = req.method !== "GET" && url.pathname.startsWith("/picker/");
+        if (creates || opens) { refuse(res); return; }
+      }
+      // A folder outside what the configuration allows is never opened, nor even registered.
+      if (requested && looksLikePath(requested) && !config.allows(requested)) { notFound(res); return; }
       if (["/wizard.js", "/wizard.css"].includes(url.pathname)) {
         if (await createWizardRoutes({ root, frameworkDir: packageRoot, project: root })(req, res, url)) return;
       }
@@ -81,6 +100,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
       const explicitOnly = url.pathname === "/" || url.pathname === "/index.html";
       const requestedFolder = url.searchParams.get("folder");
       let project = resolveProjectForRequest(req, res, url, { explicitOnly });
+      if (project && !config.allows(project.path)) { notFound(res); return; }
       if (requestedFolder && !project) {
         res.statusCode = 404;
         res.end("Project folder not found. Open /picker to choose a folder or create a project.");
@@ -112,7 +132,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
       // "open by path" — found real content there; see registry.ts's stillHasContent). Only the
       // former goes to the setup wizard; the latter falls through to buildContext(), which
       // synthesizes a default manifest for it (see context.ts's own comment on hasManifest).
-      if (!fs.existsSync(appConfigPath) && isEffectivelyEmpty(path.dirname(appConfigPath))) {
+      if (!site && !fs.existsSync(appConfigPath) && isEffectivelyEmpty(path.dirname(appConfigPath))) {
         // Registered once, but mde.json (and everything else) is gone now — send this one request
         // to the setup wizard scoped to that same folder rather than erroring, since re-running the
         // wizard there is the natural recovery.

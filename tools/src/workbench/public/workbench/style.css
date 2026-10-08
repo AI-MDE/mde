@@ -126,6 +126,16 @@ body[data-spec-mode="off"] #docEditToggle {
   display: none !important;
 }
 
+/* The Workbench's plugins (workbench.config.json): edit off hides the edit icon (the server refuses
+   the writes too); changedFiles off hides the changed-files list (nothing is watched); aiAssist off
+   hides AI Assist. */
+body[data-edit-mode="off"] #docEditToggle,
+body[data-watch-mode="off"] #changes-section,
+body[data-ai-assist="off"] #aiAssistToggle,
+body[data-ai-assist="off"] #aiAssistPanel {
+  display: none !important;
+}
+
 body[data-data-mode="off"] #docLiveBtn,
 body[data-data-mode="off"] #rightTabDetails,
 body[data-data-mode="off"] #rightTabSystem,
@@ -617,9 +627,11 @@ header p {
 
 .current-user-toggle {
   height: 40px;
-  padding: 0 10px 0 4px;
+  width: 40px;
+  padding: 0;
+  justify-content: center;
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: 50%;
   background: var(--bg-panel);
   font-size: 12px;
   cursor: pointer;
@@ -641,6 +653,8 @@ header p {
   font-weight: 700;
 }
 .user-avatar-empty { background: var(--bg-hover, #ddd); color: var(--muted); font-size: 16px; }
+/* Authorization bypassed (development): an orange ring on the avatar; the tooltip says why. */
+.current-user-toggle.user-bypassed .user-avatar { box-shadow: 0 0 0 2px var(--warning, #d97706); }
 .user-meta { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; min-width: 0; }
 .user-name { font-weight: 600; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user-role { color: var(--muted); font-size: 11px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3492,6 +3506,7 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
 .review-status-needs-change { color: var(--review-rust); }
 .review-status-needs-clarification { color: var(--review-amber); }
 .review-status-not-applicable { color: var(--review-navy-soft); }
+.review-status-not-reviewed { color: var(--text-muted); font-weight: 400; }
 
 .review-changed-icon {
   margin-left: 6px;
@@ -6132,3 +6147,34 @@ a.evidence-card-title:hover { text-decoration: underline; }
 .evidence-bar-step { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 24px; border: 1px solid var(--border); border-radius: 6px; text-decoration: none; color: var(--text); }
 .evidence-bar-step.is-disabled { opacity: 0.35; }
 .evidence-bar-count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+/* ============================================================================
+   Text markup (annotation-core.mjs applyMarkups): a reader's suggested changes,
+   drawn on the page; the file itself is never changed. Click one to open it.
+   ============================================================================ */
+.mk-del, .mk-ins, .mk-comment { cursor: pointer; border-radius: 2px; }
+.mk-del { color: var(--error, #b91c1c); text-decoration: line-through; text-decoration-thickness: 2px; background: color-mix(in srgb, var(--error, #b91c1c) 8%, transparent); }
+.mk-ins { color: var(--success, #15803d); text-decoration: underline; text-decoration-thickness: 2px; background: color-mix(in srgb, var(--success, #15803d) 10%, transparent); margin-left: 2px; }
+.mk-comment { background: color-mix(in srgb, #facc15 40%, transparent); color: inherit; }
+.annotation-markup { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.annotation-markup-kinds { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; }
+.annotation-markup-kinds label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.annotation-markup textarea[hidden] { display: none; }
+
+/* The Annotate button: the annotation icon alone; its label is for screen readers (and the tooltip). */
+#annotationMode { display: inline-flex; align-items: center; justify-content: center; padding: 2px 4px; }
+#annotationMode .annotate-icon { width: 28px; height: 28px; display: block; }
+#annotationMode .annotation-mode-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#annotationMode.is-annotating { background: var(--accent-soft-bg-strong, #dbeafe); box-shadow: 0 0 0 2px var(--accent, #2563eb); border-radius: 6px; }
+
+/* While annotating, the pointer is the annotation icon; its pencil tip (14,24) is the click point.
+   The Workbench's own controls keep their usual pointer. */
+body.annotation-mode main,
+body.annotation-mode main * { cursor: url("/icons/annotate-cursor.png") 14 24, crosshair; }
+body.annotation-mode [data-annotations-ui],
+body.annotation-mode [data-annotations-ui] * { cursor: pointer; }
+
+/* Suggest mode: the page's text is editable in place; edited blocks become markup on Done. */
+body.suggest-mode #doc .suggest-editable { outline: 1px dashed color-mix(in srgb, var(--accent, #2563eb) 45%, transparent); outline-offset: 2px; border-radius: 2px; cursor: text; }
+body.suggest-mode #doc .suggest-editable:focus { outline: 2px solid var(--accent, #2563eb); background: color-mix(in srgb, var(--accent, #2563eb) 5%, transparent); }
+#suggestMode.is-suggesting { background: var(--accent, #2563eb); color: var(--text-on-accent, #fff); border-color: var(--accent, #2563eb); }

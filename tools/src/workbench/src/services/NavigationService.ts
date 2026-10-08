@@ -29,11 +29,12 @@ export interface NavigationServiceContext {
   // type's icon: the tree marks its concept files with them, and the tree filter offers the types.
   concepts?: () => Map<string, { type: string; name: string; description?: string }>;
   typeIcons?: () => Map<string, string>;
+  typeDescriptions?: () => Map<string, string>;
   views: Record<string, string>;
   featureCatalog?: unknown;
 }
 
-type TreeFile = { path: string; label: string; type?: string; title?: string; description?: string; icon?: string; primary?: boolean };
+type TreeFile = { path: string; label: string; type?: string; title?: string; description?: string; icon?: string; typeDescription?: string; primary?: boolean };
 type TreeNode = { name: string; label: string; path?: string; files: TreeFile[]; folders: TreeNode[]; type?: string; icon?: string };
 
 const MAX_TREE_DEPTH = 6;
@@ -148,6 +149,8 @@ export class NavigationService {
         if (concept.description) file.description = concept.description; // shown on hover
         const icon = icons.get(concept.type);
         if (icon) file.icon = icon;
+        const typeDescription = this.context.typeDescriptions?.().get(concept.type);
+        if (typeDescription) file.typeDescription = typeDescription; // the type icon's hover
         present.set(concept.type, (present.get(concept.type) || 0) + 1);
       }
       // An ABE: a folder directly inside a capability folder (capabilities/<capability>/<abe>), other

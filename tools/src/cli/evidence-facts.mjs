@@ -196,5 +196,124 @@ export function diagramInventory(project, manifest = {}) {
   if (fs.existsSync(path.join(specs, 'design', 'catalog.json')) || fs.existsSync(path.join(specs, 'design', 'capabilities'))) {
     out.push(need('Physical data model', 'all tables', path.join(specs, 'design', 'diagrams', 'pdm.md')));
   }
+  // The architecture, once written, is drawn: its layers and components, and how they communicate
+  // (metamodel/architecture/architecture-diagram.md, interaction-diagram.md). With a user interface,
+  // its pages are drawn as a map too, in Design (metamodel/design/navigation-diagram.md).
+  const archDiagrams = path.join(specs, 'architecture', 'diagrams');
+  if (fs.existsSync(path.join(specs, 'architecture', 'overview.md'))) {
+    out.push(need('Architecture', 'components and layers', path.join(archDiagrams, 'architecture.md')));
+    out.push(need('Interaction', 'how the layers communicate', path.join(archDiagrams, 'interactions.md')));
+  }
+  if (hasUserInterface(project, manifest) || fs.existsSync(path.join(specs, 'design', 'page-set.md'))) {
+    out.push(need('Navigation', 'the pages and how a person moves through them', path.join(specs, 'design', 'diagrams', 'navigation.md')));
+  }
   return out;
+}
+
+// ---- What the application has, to know what it must prove -----------------------------------
+
+const walkDirs = (dir, depth, visit) => {
+  if (depth < 0 || !fs.existsSync(dir)) return;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!e.isDirectory() || e.name === 'node_modules' || e.name.startsWith('.')) continue;
+    const p = path.join(dir, e.name);
+    if (visit(p, e.name) === false) return;
+    walkDirs(p, depth - 1, visit);
+  }
+};
+
+/** Whether the application has a database of its own: a migrations folder in the App area. */
+export function hasDatabase(project, manifest = {}) {
+  let found = false;
+  walkDirs(path.resolve(project, manifest.app || 'app'), 3, (_p, name) => { if (/^migrations?$/i.test(name)) { found = true; return false; } return true; });
+  return found;
+}
+
+/** Whether the application has a user interface: a frontend (or web) folder in the App area. */
+export function hasUserInterface(project, manifest = {}) {
+  const app = path.resolve(project, manifest.app || 'app');
+  return ['frontend', 'web', 'ui', 'client'].some((n) => fs.existsSync(path.join(app, n)));
+}
+
+/**
+ * The end-to-end scenarios that left screenshots: each folder under evidence/tests/screenshots/
+ * holding at least one image (end-to-end-tests: <suite>/<feature>/<scenario>/NN-<step>.png).
+ */
+export function screenshotScenarios(project, manifest = {}) {
+  const root = path.join(evidenceDir(project, manifest), 'tests', 'screenshots');
+  let scenarios = 0, images = 0;
+  walkDirs(root, 4, (p) => {
+    const pngs = fs.readdirSync(p).filter((n) => /\.(png|jpe?g|webp)$/i.test(n)).length;
+    if (pngs) { scenarios++; images += pngs; }
+    return true;
+  });
+  return { scenarios, images };
+}
+
+// ---- Where the pages get their data (server/env-contract: SERVER_SOURCE, API_BASE) -----------
+
+/** The project-root .env, as { KEY: value }; {} when there is none. */
+export function projectEnv(project) {
+  const file = path.join(project, '.env');
+  if (!fs.existsSync(file)) return {};
+  const out = {};
+  for (const line of read(file).split('\n')) {
+    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (m) out[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2').replace(/\s+#.*$/, '');
+  }
+  return out;
+}
+
+/** Whether the application has a backend of its own: a database, or a backend folder in the App area. */
+export function hasOwnBackend(project, manifest = {}) {
+  const app = path.resolve(project, manifest.app || 'app');
+  return hasDatabase(project, manifest) || ['backend', 'server', 'api'].some((n) => fs.existsSync(path.join(app, n)));
+}
+
+// What, in a frontend file, calls the MDE runtime rather than the application's own backend.
+const RUNTIME_CALLS = [
+  [/[`'"]\/data\/|\/data\/\$\{/, 'reads /data/… (the runtime\'s records)'],
+  [/[`'"$}]\/model[`'"?$]/, 'reads /model (the runtime\'s model)'],
+  [/MDE_RUNTIME/, 'uses the MDE runtime\'s address (MDE_RUNTIME…)'],
+  [/MDE_WORKBENCH_PORT|localhost:3091\b/, 'uses the Workbench\'s port'],
+];
+
+/**
+ * The frontend's files that call the MDE runtime: [{ file, why }] (paths relative to the project),
+ * and `reaches(file)`: whether a page file calls it itself or through a module it imports.
+ */
+export function runtimeCallers(project, manifest = {}) {
+  const app = path.resolve(project, manifest.app || 'app');
+  const roots = ['frontend', 'web', 'ui', 'client'].map((n) => path.join(app, n)).filter((d) => fs.existsSync(d));
+  const callers = new Map();
+  const visit = (dir, depth) => {
+    if (depth > 8) return;
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['node_modules', 'dist', 'build', '.vite', 'coverage'].includes(e.name) || e.name.startsWith('.')) continue;
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { visit(p, depth + 1); continue; }
+      if (!/\.(m?js|jsx|tsx?)$/.test(e.name)) continue;
+      const text = read(p);
+      const hit = RUNTIME_CALLS.find(([re]) => re.test(text));
+      if (hit) callers.set(path.resolve(p), hit[1]);
+    }
+  };
+  for (const r of roots) visit(r, 0);
+  const rel = (p) => path.relative(project, p).split(path.sep).join('/');
+  const resolveImport = (from, spec) => {
+    const base = path.resolve(path.dirname(from), spec);
+    return [base, ...['.js', '.jsx', '.ts', '.tsx', '.mjs'].map((x) => base + x), ...['index.js', 'index.jsx', 'index.ts'].map((x) => path.join(base, x))].find((c) => fs.existsSync(c) && fs.statSync(c).isFile());
+  };
+  const reaches = (file) => {
+    if (!file) return false;
+    const abs = path.resolve(project, file);
+    if (!fs.existsSync(abs)) return false;
+    if (callers.has(abs)) return true;
+    for (const m of read(abs).matchAll(/(?:import\s[^'"]*|import\s*\(\s*|require\s*\(\s*)['"](\.[^'"]+)['"]/g)) {
+      const target = resolveImport(abs, m[1]);
+      if (target && callers.has(path.resolve(target))) return true;
+    }
+    return false;
+  };
+  return { files: [...callers].map(([file, why]) => ({ file: rel(file), why })), reaches };
 }

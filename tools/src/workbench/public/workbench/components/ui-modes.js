@@ -15,6 +15,10 @@ async function applyUiModes() {
   document.body.dataset.specMode = modes.specMode === false ? "off" : "on";
   document.body.dataset.dataMode = modes.dataMode === false ? "off" : "on";
   document.body.dataset.designEditorMode = modes.designEditorMode === false ? "off" : "on";
+  // The Workbench's plugins (its workbench.config.json): edit, changedFiles (watch), aiAssist.
+  document.body.dataset.editMode = modes.edit === false ? "off" : "on";
+  document.body.dataset.watchMode = modes.watch === false ? "off" : "on";
+  document.body.dataset.aiAssist = modes.aiAssist || "live";
 }
 
 function filterManifestTable(input) {

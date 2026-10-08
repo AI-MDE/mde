@@ -75,7 +75,7 @@ test.describe("header", () => {
       await page.locator("#currentUserSave").click();
 
       await expect(page.locator("#currentUserToggle .user-avatar")).toHaveText("AL");
-      await expect(page.locator("#currentUserToggle .user-name")).toHaveText("Ada Lovelace");
+      await expect(page.locator("#currentUserToggle")).toHaveAttribute("title", /Acting as Ada Lovelace/);
     } finally {
       await page.close();
       await wb.close();

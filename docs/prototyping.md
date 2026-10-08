@@ -69,7 +69,7 @@ The [Prototype Strategy](../method/strategy/prototype.md) works in four steps, e
 
 1. use cases and the data model, as diagrams, each its own page in `specs/requirements/diagrams/`: the conceptual data model (the ABEs, grouped by capability, and how they relate), then each ABE's logical data model (its entities with their attributes);
 2. the data, with navigation: the primary entities, each with a data profile and connected sample data;
-3. the site navigation: the agreed page set and its links, recorded compactly in `specs/architecture/ui.md` even when no frontend is generated;
+3. the site navigation: the agreed page set and its links, recorded compactly in `specs/design/page-set.md` even when no frontend is generated;
 4. optionally, the web pages: a frontend the AI generates in the chosen stack's frontend technology, calling the runtime's API against the same data.
 
 After step 2 you try the data: open an entity in the Workbench and click ⚡ **Live ↗**, which opens the Entity Data window ([The Workbench](workbench.md#live-the-application-running)). Use **Set user** to act as each role; what a role may see and do follows the generated Authorization derived from the use cases. Use cases are tried in the generated pages of step 4, each as a wizard.

@@ -1,4 +1,5 @@
 import { packageRoot, knowledgeRoot, repositoryRoot } from '../../../paths.mjs';
+import { evidenceUnchanged } from "../../../cli/evidence-fingerprint.mjs";
 // FileService: the main document viewer/editor — serves and writes back any application
 // knowledge file or artifact, with its metadata, references, and git history. Extracted from
 // routes.js's inline GET/PUT /api/file, /api/file-details, /api/references, /api/file/history,
@@ -143,9 +144,11 @@ export class FileService {
     // mde.json): never show the metamodel link at all, badge text only — see the interface's own
     // header comment on hasManifest for why.
     const linkPath = ref && this.context.hasManifest ? path.relative(this.context.appConfigDir, path.join(knowledgeRoot, ref.path)).split(path.sep).join("/") : null;
+    // Hovering the type says what the type is, from its Meta-model description.
+    const about = metadata?.description ? `${typeLabel}: ${metadata.description}` : typeLabel;
     const badgeHtml = linkPath
-      ? `<a class="spec-header-icon-type" href="?path=${encodeURIComponent(linkPath)}${ref!.anchor ? "#" + encodeURIComponent(ref!.anchor) : ""}" data-workbench-file="${escAttr(linkPath)}" title="View ${escAttr(typeLabel)} in the meta-model">${badgeContent}</a>`
-      : `<span class="spec-header-icon-type">${badgeContent}</span>`;
+      ? `<a class="spec-header-icon-type" href="?path=${encodeURIComponent(linkPath)}${ref!.anchor ? "#" + encodeURIComponent(ref!.anchor) : ""}" data-workbench-file="${escAttr(linkPath)}" title="${escAttr(`${about}\n\nClick to open ${typeLabel} in the Meta-model`)}">${badgeContent}</a>`
+      : `<span class="spec-header-icon-type" title="${escAttr(about)}">${badgeContent}</span>`;
     return `<div class="spec-header">${badgeHtml} <span class="spec-header-id">${escAttr(name)}</span></div>`;
   }
 
@@ -787,7 +790,7 @@ export class FileService {
       const projectPath = path.relative(appConfigDir, resolved).split(path.sep).join("/");
       const link = (p: string) => path.relative(path.dirname(resolved), path.join(appConfigDir, p)).split(path.sep).join("/");
       if (ext === ".md" && splitFrontmatter(raw).frontmatter?.type === "evidence-package") {
-        bodyHtml = renderEvidenceDashboard(evidence.pkg, this.evidenceStaleness(evidence.pkg), link, bodyHtml);
+        bodyHtml = renderEvidenceDashboard(evidence.pkg, this.evidenceStaleness(evidence.pkg, raw), link, bodyHtml);
         mode = "evidence";
       } else {
         const bar = renderEvidenceBar(evidence.pkg, projectPath, link, link(evidence.readme));
@@ -815,8 +818,13 @@ export class FileService {
    * files changed since it was produced (outside the Evidence and Work areas). Null when it still
    * holds, or when Git cannot say.
    */
-  private evidenceStaleness(pkg: EvidencePackage): { reason: string } | null {
+  private evidenceStaleness(pkg: EvidencePackage, readme: string): { reason: string } | null {
     const dir = this.context.appConfigDir;
+    // Written whole by mde verify and fingerprinted: a page edited afterwards, or one no run of
+    // mde verify fingerprinted, is not the run's word (evidence-fingerprint.mjs).
+    const unchanged = evidenceUnchanged(readme, pkg);
+    if (unchanged === false) return { reason: "It was changed after mde verify wrote it: what it shows is not what the run found." };
+    if (unchanged === null) return { reason: "It carries no fingerprint from mde verify: an older run, or written by other means." };
     try {
       const head = execFileSync("git", ["-C", dir, "rev-parse", "--short", "HEAD"], { encoding: "utf8", timeout: 5000 }).trim();
       if (pkg.commit && head && !head.startsWith(pkg.commit) && !pkg.commit.startsWith(head)) {

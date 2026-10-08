@@ -20,7 +20,7 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Impact on testing
 
-- Whether code coverage is required, and its threshold and scope, are decided explicitly by the project. Instrument the relevant suites and layers, including integration and UI runs where the stack allows, combine measurements correctly, and name what could not be measured. Values come from real instrumentation, never made-up summaries; behavioral coverage is a separate obligation from the line percentage.
+- **Code coverage is always measured** for an application this stage builds, backend and frontend, in every Strategy. The threshold is 80% of lines unless the project sets another explicitly (`mde.json` `coverage.threshold`), and a part below it keeps the Evidence from passing. Instrument the relevant suites and layers, including integration and UI runs where the stack allows, combine measurements correctly, and name what could not be measured. Values come from real instrumentation, never made-up summaries; behavioral coverage is a separate obligation from the line percentage.
 
 ## Verify
 

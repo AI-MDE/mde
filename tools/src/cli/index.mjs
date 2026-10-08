@@ -333,9 +333,13 @@ async function cmdStartWorkbench(opts) {
   const host = opts.host || process.env.MDE_WORKBENCH_HOST || '0.0.0.0';
   const mode = opts.mode || process.env.MDE_WORKBENCH_MODE || 'execution';
   if (!['knowledge', 'execution'].includes(mode)) throw new Error('--mode must be knowledge or execution');
-  log(`Workbench: project=${project}, host=${host}, port=${port}, mode=${mode} (runtime loads on demand)`);
+  // --site: a read-only site for every project this Workbench serves (see context.ts's `site`).
+  const site = opts.site || process.env.MDE_WORKBENCH_SITE === '1';
+  log(`Workbench: project=${project}, host=${host}, port=${port}, mode=${mode}${site ? ', read-only site' : ''} (runtime loads on demand)`);
   const { startWorkbench } = await import(pathToFileURL(WORKBENCH_MAIN).href);
-  await startWorkbench({ project, port: String(port), host, mode });
+  // --config: the Workbench's configuration file (plugins, site, project access); see workbench-config.ts.
+  const config = opts.config ? path.resolve(opts.config) : undefined;
+  await startWorkbench({ project, port: String(port), host, mode, ...(site ? { site: true } : {}), ...(config ? { config } : {}) });
   return 0;
 }
 
@@ -353,7 +357,7 @@ Usage:
   mde verify [project]
   mde render-diagrams [project] [--check]
   mde authorization [project] [--check]
-  mde workbench [project] [--port <n>] [--host <h>] [--mode <knowledge|execution>]
+  mde workbench [project] [--port <n>] [--host <h>] [--mode <knowledge|execution>] [--site] [--config <file>]
   mde --version
 
 init creates mde.json, initial Specs, a Work Goal, the application's own copy of the Method, and
@@ -373,7 +377,11 @@ installed, otherwise the bundled WASM build); --check only reports missing or st
 authorization derives specs/design/authorization.json from the use cases: a role may run an
 operation when it is an actor of a use case that invokes it. It also lists use cases that are a
 single operation. --check only reports whether the file is current.
-workbench launches the initiative's UI; an uninitialized folder opens the setup wizard.
+workbench launches the initiative's UI; an uninitialized folder opens the setup wizard. Its own
+configuration, workbench.config.json in the project folder (or --config <file>), switches its plugins
+(changedFiles, edit, aiAssist, logs) and restricts which project folders it serves (accessRoot,
+folders). --site serves every project read-only: no file watching, no edits, no log files, and AI
+Assist in demo mode.
 In execution mode the Workbench also serves the MDE runtime's API for the application (/model, /data/<entity>, /api/<entity> and its operations, /use-cases/<name>/run). A frontend on a local development server may call it directly; MDE_RUNTIME_ORIGINS (comma-separated, or *) replaces the allowed local origins.
 --mode knowledge opens Specs and Workbench editing without application persistence or CRUD execution. The default is execution, which loads its runtime plugin only when requested.
 
@@ -391,9 +399,9 @@ ${architectures.length ? architectures.map((a) => `  ${a.id}${a.default ? ' (rec
 export function parseArgs(argv) {
   const [command, ...raw] = argv;
   const rest = raw.flatMap(arg => arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg]);
-  const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode']);
+  const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode', '--config']);
   for (let i = 0; i < rest.length; i++) if (valueFlags.has(rest[i]) && (!rest[i + 1] || rest[i + 1].startsWith('--'))) throw new Error(`${rest[i]} requires a value`);
-  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, noCommit: false, check: false, port: null, host: null, mode: null };
+  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, noCommit: false, check: false, site: false, config: null, port: null, host: null, mode: null };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--stack') opts.stack = rest[++i] ?? null;
@@ -404,6 +412,8 @@ export function parseArgs(argv) {
     else if (a === '--dry-run') opts.dryRun = true;
     else if (a === '--no-commit') opts.noCommit = true;
     else if (a === '--check') opts.check = true;
+    else if (a === '--site') opts.site = true;
+    else if (a === '--config') opts.config = rest[++i] ?? null;
     else if (a === '--port') opts.port = rest[++i] ?? null;
     else if (a === '--host') opts.host = rest[++i] ?? null;
     else if (a === '--mode') {

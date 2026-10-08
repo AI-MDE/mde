@@ -70,6 +70,8 @@ A prototype's generated pages live here. They have no sign-in: choose the role f
 There are three ways to tell the AI what is wrong, none of which holds the work up.
 
 - **Annotate** a page: click **Annotate** in the document toolbar, then click the part of the page you mean, write a note, and optionally attach a screenshot. Notes are kept in `work/notes/`; the count beside the tree shows them all.
+- **Suggest edits in place**: click **✍ Suggest** in the document toolbar, and the page's text becomes editable: type over words, delete them, add new ones, as in a word processor (the page's links don't react meanwhile, and Enter doesn't split a paragraph). Click **✓ Done**: every change becomes a suggestion, saved as your annotation, and the page shows the file's own text again with your changes drawn on it, deleted words struck through in red and new words underlined in green. **Cancel** (or Esc) discards the edits. The file is never changed.
+- **Mark up text**: select some text in a document and click **Annotate**, or click **Annotate** first and then select the text. Choose **Replace** (and type the new text), **Delete**, **Insert after** (and type what to add), or **Comment**. The file is never changed: the change is kept as your annotation, and the page shows it as markup, with deleted text struck through in red and new text underlined in green. Click a markup to open it; closing the annotation hides its markup.
 - **Review** a set of Specs: from the review menu in the top bar, create a review of Requirements, Architecture, Design, or App. By default it reviews the working tree against the last commit, and shows how many files changed before you create it. Then step through its concepts (◀ ▶ in the right panel), giving each a status (Looks correct, Needs change, Needs clarification, Not applicable) and a note. Reviews are kept in `work/reviews/`.
 - **Ask** with ✨ **AI Assist**, about the page on screen. **End-User** explains the application; **Designer** answers about the model and how to change it. **Pop out** moves the conversation to its own window, and **Dock** brings it back. Each answer shows the tokens it used.
 
@@ -84,6 +86,36 @@ API_PORT=3000             # the API
 ```
 
 Change a port there, never in source or tool configuration. A server whose port is busy stops with that error rather than moving to another, so Launch always opens the right application. Give each project on the machine its own ports.
+
+## Configuring the Workbench
+
+The Workbench reads its own configuration from `workbench.config.json` in the folder it was started for, or from the file named with `mde workbench --config <file>`. It applies to every project the Workbench serves; a project's own `workbench.json` configures that project. With no file, every plugin is on and any project may be opened.
+
+```json
+{
+  "site": false,
+  "plugins": {
+    "changedFiles": true,
+    "edit": true,
+    "aiAssist": "live",
+    "logs": true
+  },
+  "accessRoot": "C:/work/apps",
+  "folders": ["hr", "crm"]
+}
+```
+
+| Setting | Off, it means |
+|---|---|
+| `plugins.changedFiles` | no file watching: no changed-files list, and no live refresh as files change |
+| `plugins.edit` | read-only: no edit icon, and every write is refused except annotations, notes, reviews, and AI Assist |
+| `plugins.aiAssist` | `"demo"`: AI Assist answers with the prompt it would send, calling no AI; `"off"`: no AI Assist |
+| `plugins.logs` | no log files (`logs/workbench.log`, `.server.log`); the console only |
+| `accessRoot` | only projects inside this folder are served |
+| `folders` | only these project folders are served (relative to `accessRoot`, or to the file) |
+| `site` | the preset for showing projects to readers: every plugin off, AI Assist in demo mode, no setup wizard, and no opening a folder by path |
+
+`mde workbench --site` turns the `site` preset on whatever the file says. The picker and the project selector list only the projects the configuration allows; any other answers "not found".
 
 ## On a phone
 

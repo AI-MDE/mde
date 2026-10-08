@@ -733,7 +733,10 @@ function pageTakeaway(doc) {
   if (!para) para = [...doc.querySelectorAll(":scope > p")].find((p) => p.textContent.trim() && !p.closest("[data-annotations-ui]"));
   const text = (para?.textContent || "").replace(/\s+/g, " ").trim();
   const sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g);
-  return sentences ? sentences.slice(0, 2).join("").trim() : text;
+  // A takeaway shortens the page's point; when its paragraph is already that short, the takeaway
+  // would only repeat it, so there is none.
+  if (!sentences || sentences.length <= 2) return "";
+  return sentences.slice(0, 2).join("").trim();
 }
 
 // Where the page sits in the business: its capability (and whether it is a use case or a

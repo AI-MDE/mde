@@ -58,6 +58,7 @@ export function createDesignRoutes(ctx: Ctx) {
     });
   };
   let typeIcons: Map<string, string> | undefined;
+  let typeDescriptions: Map<string, string> | undefined;
   const navigationService = new NavigationService({ ...core,
     get navigation() { return ctx.navigation; },
     get entities() { return sourceEntries("entity"); }, get useCases() { return sourceEntries("use-case"); },
@@ -66,6 +67,7 @@ export function createDesignRoutes(ctx: Ctx) {
     concepts: () => new Map([...conceptScanner.scan().values()].flat().map((entry) => [entry.path, { type: entry.type, name: entry.name, description: entry.description }])),
     // The Meta-model's type icons are read once: they do not change while the Workbench runs.
     typeIcons: () => (typeIcons ??= new Map([...readTypeMetadata()].filter(([, meta]) => meta.icon).map(([type, meta]) => [type, meta.icon]))),
+    typeDescriptions: () => (typeDescriptions ??= new Map([...readTypeMetadata()].filter(([, meta]) => meta.description).map(([type, meta]) => [type, meta.description]))),
   });
   const conceptService = new ConceptService(conceptScanner);
   const liveReload = new LiveReloadService();
@@ -77,7 +79,9 @@ export function createDesignRoutes(ctx: Ctx) {
   const vcs = new VcsService(ctx);
   const annotations = new PageAnnotationsService(ctx);
 
-  liveReload.startWatching(
+  // The changedFiles plugin off (workbench-config.ts): no file watching at all, so no changed-files
+  // list and no live refresh; the page shows what was on disk when it loaded.
+  if (ctx.uiModes.watch) liveReload.startWatching(
     ctx.appConfigDir,
     [ctx.accessLogFile, ctx.dataFile, ctx.notesFile, ctx.pageAnnotationsFile, ctx.architectureFile, ctx.rolesFile, ctx.diagramFile, ctx.layoutFile, ctx.entityViewsFile],
     ctx.appConfigPath,

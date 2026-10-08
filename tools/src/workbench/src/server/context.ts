@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { abeFolders } from "../../../runtime/meta-model.ts";
 import { isWithin } from "../security/safe-path.ts";
+import { loadWorkbenchConfig, type WorkbenchConfig } from "./workbench-config.ts";
 
 export type WorkbenchMode = "knowledge" | "execution";
 export interface CliArgs { app?: string; project?: string; port?: string; host?: string; mode?: WorkbenchMode; [key: string]: unknown; }
@@ -191,19 +192,36 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   // "demo" answers with the constructed prompt instead of actually calling a CLI; access
   // "none" disables AI entirely (503). The CLI always runs in this app's own directory; "app
   // only" additionally tells the agent to stay inside it, "full" (default) lets it look beyond.
+  // The Workbench's plugins, from its own configuration (workbench-config.ts: workbench.config.json,
+  // or the `site` preset), the same for every project it serves:
+  //   changedFiles: false -> no file watching: no changed-files list, no live refresh
+  //   edit: false         -> read-only: no edit icon, and the server refuses every write but
+  //                          annotations, notes, reviews, and AI Assist
+  //   aiAssist: "demo"    -> AI Assist answers with the prompt it would send, calling no AI;
+  //             "off"     -> no AI Assist
+  //   logs: false         -> no log files (the runtime logs to the console instead)
+  const workbenchConfig = (cliArgs.workbenchConfig as WorkbenchConfig | undefined) ?? loadWorkbenchConfig(cliArgs);
+  const plugins = workbenchConfig.plugins;
+  const site = workbenchConfig.site;
   const aiAgentConfig: import("../services/AIService.ts").AiAgentConfig = {
-    mode: appConfig.Application?.ai_agent?.mode === "demo" ? "demo" : "live",
-    access: ["none", "app only", "full"].includes(appConfig.Application?.ai_agent?.access) ? appConfig.Application.ai_agent.access : "full",
+    mode: plugins.aiAssist === "demo" || appConfig.Application?.ai_agent?.mode === "demo" ? "demo" : "live",
+    access: plugins.aiAssist === "off" ? "none" : ["none", "app only", "full"].includes(appConfig.Application?.ai_agent?.access) ? appConfig.Application.ai_agent.access : "full",
   };
   // Application.{specMode,dataMode,designEditorMode}: three independent booleans, each
   // defaulting to true —
   //   specMode         -> the Edit (pencil) and Annotate buttons on a definition/spec document
   //   dataMode         -> the [Live] button and the Details/System right-panel tabs
   //   designEditorMode -> the entity/use-case schema DESIGNER being reachable at all
+  // (a read-only site keeps Annotate, so it turns `edit` off, not specMode, and closes the designer).
   const uiModes = {
     specMode: appConfig.Application?.specMode !== false,
     dataMode: appConfig.Application?.dataMode !== false,
-    designEditorMode: appConfig.Application?.designEditorMode !== false,
+    designEditorMode: !site && appConfig.Application?.designEditorMode !== false,
+    edit: plugins.edit,
+    watch: plugins.changedFiles,
+    logs: plugins.logs,
+    aiAssist: aiAgentConfig.access === "none" ? "off" : aiAgentConfig.mode,
+    site,
   };
 
   const resolveAppPath = (value: string | undefined) => (value ? path.resolve(appConfigDir, value) : undefined) as string;
@@ -244,12 +262,13 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   const layoutFile = resolveAppPath(specs.layout) || path.join(appConfigDir, "layout.json");
   const entityViewsFile = resolveAppPath(specs.entityViews) || path.join(appConfigDir, "entity-views.json");
   const featureCatalogFile = resolveAppPath(specs.aspects || specs.features) || path.join(knowledgeRoot, "method/metamodel/aspects.json");
-  const accessLogFile = resolveAppPath(specs.accessLog) || path.join(appConfigDir, "logs/workbench.log");
+  // No log file when logs are off: "" sends the runtime's log lines to the console (logging.js).
+  const accessLogFile = uiModes.logs ? resolveAppPath(specs.accessLog) || path.join(appConfigDir, "logs/workbench.log") : "";
 
   if (!specs.entities) warn("Application.specs.entities is not set in workbench.json; the application has no entities yet");
   else if (!knowledgeDirs.length) warn(`Entities folder not found (${specs.entities}); the application has no entities yet`);
   // The access log is appended on every request, so its folder must exist.
-  fs.mkdirSync(path.dirname(accessLogFile), { recursive: true });
+  if (accessLogFile) fs.mkdirSync(path.dirname(accessLogFile), { recursive: true });
   // Configured paths that don't exist are reported (a folder not created yet, or a typo) — the
   // Workbench still starts and simply shows nothing there.
   const configuredPaths: [string, string][] = [];

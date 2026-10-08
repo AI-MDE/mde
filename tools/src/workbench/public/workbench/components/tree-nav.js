@@ -268,8 +268,9 @@ function stripLeadingDotSlash(path) {
 }
 
 function pathMatchesNavTarget(current, target) {
-  const currentPathNorm = normalizeNavPath(current);
-  const targetPathNorm = normalizeNavPath(target);
+  // With or without "./": the tree's paths have it, a review's pages (Next/Previous) and links don't.
+  const currentPathNorm = stripLeadingDotSlash(current);
+  const targetPathNorm = stripLeadingDotSlash(target);
   if (!currentPathNorm || !targetPathNorm) return false;
   return currentPathNorm === targetPathNorm || currentPathNorm.startsWith(`${targetPathNorm}/`);
 }
@@ -312,8 +313,10 @@ function applyNavSelection({ reveal = true } = {}) {
     }
   });
 
+  // The open file, whether its path came with "./" (the tree) or without (a review's Next/Previous).
+  const currentFile = stripLeadingDotSlash(current);
   document.querySelectorAll(".file-link[data-path]").forEach((el) => {
-    if (normalizeNavPath(el.dataset.path || "") === current) {
+    if (currentFile && stripLeadingDotSlash(el.dataset.path || "") === currentFile) {
       el.classList.add("selected");
     }
   });
@@ -644,6 +647,8 @@ function renderFileLink(file) {
   // Every file row has the icon slot, empty when the file is no concept, so names line up.
   const icon = el("span", { class: "tree-type-icon", text: file.icon || "" });
   icon.setAttribute("aria-hidden", "true");
+  // Hovering the type icon says what the type is (its Meta-model description); the name says what the concept is.
+  if (file.type) icon.title = `${file.type.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}${file.typeDescription ? `: ${file.typeDescription}` : ""}`;
   link.appendChild(icon);
   // Hovering a concept says what it is: its description, then its name, type, and path.
   if (file.title) link.title = `${file.description ? `${file.description}\n\n` : ""}${file.title} (${file.primary ? "Primary Entity" : file.type}) · ${file.path}`;
@@ -702,8 +707,9 @@ function updateTreeReviewIcons() {
 
   document.querySelectorAll("[data-review-path]").forEach((icon) => {
     const path = stripLeadingDotSlash(icon.dataset.reviewPath);
-    const status = pages[path]?.status;
-    if (status && REVIEW_STATUSES.includes(status) && status !== "Not reviewed") {
+    // Every page in the review shows where it stands: its answer, or ○ until it has one.
+    const status = pages[path] ? (REVIEW_STATUSES.includes(pages[path].status) ? pages[path].status : "Not reviewed") : null;
+    if (status) {
       icon.textContent = REVIEW_STATUS_ICONS[status] || "";
       icon.title = `Review: ${status}`;
       icon.className = `review-status-icon review-status-${status.replace(/\s+/g, "-").toLowerCase()}`;

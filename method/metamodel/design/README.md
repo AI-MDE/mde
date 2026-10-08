@@ -39,4 +39,5 @@ When the application is organized by capability, `specs/design/capabilities/<cap
 - [Test Vocabulary](test-vocabulary.md)
 - [Authorization](authorization.md)
 - [Data Model](data-model.md)
-- Diagrams: [Physical Data Model](physical-data-model-diagram.md)
+- Diagrams: [Physical Data Model](physical-data-model-diagram.md), [Navigation](navigation-diagram.md)
+- The page set, `specs/design/page-set.md`: the pages the [UI conventions](../../architecture/ui.md#ui-conventions-the-pages-are-generated-not-designed) give, as agreed with the user, one line each (its purpose, its main entity or use case, the roles that use it, and its links). It is what the pages built are measured against, and what the navigation diagram draws.

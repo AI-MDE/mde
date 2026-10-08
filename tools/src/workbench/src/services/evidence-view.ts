@@ -15,6 +15,7 @@ const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "
 export type EvidenceItem = { id: string; title: string; proves: string; status: string; detail: string; count?: string | null; report: string | null; log: string | null };
 export type EvidencePackage = {
   type: "evidence-package"; producedAt: string; commit: string | null; dirty: boolean; verdict: string; summary: string;
+  toolsVersion?: string; fingerprint?: string; // stamped by mde verify (evidence-fingerprint.mjs)
   groups: { name: string; items: EvidenceItem[] }[];
   findings: { file: string; exists: boolean; open: { id: string; topic: string; disposition: string; blocking: boolean }[]; closed: number };
 };

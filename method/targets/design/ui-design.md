@@ -32,6 +32,10 @@ It governs: the application's pages and their navigation, and its UI conventions
 
 ## Composed behavior
 
+### Diagrams  `[feature: architecture-diagrams]`
+
+- **The navigation diagram is required, in every Strategy, once the application has a user interface:** the [navigation diagram](../../metamodel/design/navigation-diagram.md) (`specs/design/diagrams/navigation.md`), drawn from the agreed page set (`specs/design/page-set.md`) and kept in step with the pages built. `mde verify` counts it with the other required diagrams.
+
 ### Page baseline recommendations  `[feature: page-defaulting]`
 
 Generate the pages by the conventions: a list and a detail page per ABE, a flow per use case, a landing page per role (its dashboard when it has success factors). Understand the purpose, actors, inputs, actions, and navigation the requirements give before choosing patterns; parent-child, task, and matching pages are the conventions' shapes where a use case calls for them. No page specification is written: the generated pages are the design. A deviation for one page is a design decision, with its reason.
@@ -95,16 +99,15 @@ MDE decides page purpose, pattern, canvas intent, panel sources, selection, rela
 
 ### Use-case wizards  `[feature: use-case-wizards]`
 
-- The page set has a **use-case launcher** for each role (a page, or a panel of the role's start page or dashboard): the use cases whose actors include the role, grouped by capability, each with its goal. The launcher is on the role's landing page.
-- Each use case a user performs is a **wizard**, its steps derived from its Spec:
-  1. **Choose** the subject: a record that meets the preconditions (a Submitted request), from the existing list, filtered to qualifying records. Skipped when the use case creates its subject.
-  2. **Enter** the inputs the use case and its operations take, in the existing form for them.
-  3. **Review** the subject and the inputs, with the existing detail view.
-  4. **Act**: invoke the declared operations, in the flow's order.
-  5. **Outcome**: the result as the use case states it (the record in its new state), with a link to the record's own page.
+- The page set has a **use-case launcher** for each role (a page, or a panel of the role's start page or dashboard): the use cases whose actors include the role, grouped by capability, each with its goal in plain words. The launcher is on the role's landing page.
+- Each use case a user performs is a **wizard**: a shell with the use case's steps, derived from its Spec, and, for the current step, the application's own working page embedded in it.
+  - **Choose** the subject: the existing list, filtered to records that meet the preconditions (a Submitted request); picking one is the step's result. Skipped when the use case creates its subject.
+  - **Each step of the flow** embeds the page where that work is done: the form that creates the record, the record's page where its parties are added, the action that activates it. The page is the same one used outside the wizard, shown without the application's own menus.
+  - **Outcome**: the record in its new state, as the use case states it, with a link to the record's own page.
 
-  A step with nothing to do is skipped; a use case whose flow has more decisions has a step for each. An alternative flow is a branch the wizard offers where the Spec has it.
-- Derive each use case's wizard steps from its spec, reusing the existing page, panel, or component for each step. A step that needs a component the application does not have is a gap in the page set, designed as a component of its own, not drawn into the wizard alone.
+  A step with nothing to do is skipped; an alternative flow is a branch the wizard offers where the Spec has it.
+- **The words are the user's.** Steps, the goal, and the outcome are named as the Spec names them for a person ("Record parties and terms"), never as operation ids. The wizard does not list the operations it invokes.
+- A step that needs a page the application does not have is a gap in the page set, built as a page of its own (and reachable outside the wizard), not drawn into the wizard alone.
 - A use case also remains reachable where its subject is shown: the operation's action on the record's own page. The wizard is the guided way to it, not the only way.
 
 ## Verify and Audit

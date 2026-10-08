@@ -17,7 +17,7 @@ evidence/
   tests/raw/<suite>.json the latest run's raw results per suite (Cucumber, Playwright or Vitest JSON), and build.json: what the build produced
   coverage/api.md        Coverage of the API: built and tested, requirement by requirement, and the backend code exercised
   coverage/pages.md      Coverage of the pages: built and tested, page by page, and the frontend code exercised
-  coverage/raw/implementation.json   the application's map of where each requirement is built
+  built/inventory.json   what is built, as the application reports it from its own code: where each requirement is built, and its page inventory
   coverage/raw/<run>/    each instrumented run's coverage tool output, and its run.json
   audit/<target>.md      the second agent's Audit Report for each Target audited
   audit/architecture.md  the Architecture Audit

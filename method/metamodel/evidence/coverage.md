@@ -37,7 +37,7 @@ The items read as counts, for example *Pages built: 16 of 16 pages on the real A
 
 ## The application's implementation map
 
-`evidence/coverage/raw/implementation.json`, written by the application from its own code (its model, routes, rule registry, pages), never by hand ([code-coverage-matrix](../../features/documentation/code-coverage-matrix.md)):
+`evidence/built/inventory.json`, written by the application from its own code (its model, routes, rule registry, pages), never by hand ([code-coverage-matrix](../../features/documentation/code-coverage-matrix.md)):
 
 ```json
 {

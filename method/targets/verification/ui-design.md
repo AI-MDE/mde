@@ -11,6 +11,10 @@ title: Verification — ui-design
      HERE and nowhere else. targets/design\ui-design.md holds the
      generation behavior; targets/audit/ui-design.md holds the audit concerns. -->
 
+### Diagrams  `[feature: architecture-diagrams]`
+
+- Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/`, and, with a user interface, the navigation diagram, in `specs/design/diagrams/` (`mde verify`, Diagrams row)?
+
 ### Operation coverage  `[feature: ui-design-operation-coverage]`
 
 - Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, UI row)?

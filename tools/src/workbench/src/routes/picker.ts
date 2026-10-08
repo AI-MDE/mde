@@ -20,7 +20,9 @@ const pickerPublicDir = path.join(here, "..", "..", "public", "picker");
 
 function badRequest(message: string) { return Object.assign(new Error(message), { status: 400 }); }
 
-export function createPickerRoutes() {
+// `allows`: which projects the Workbench's configuration lets it serve (workbench-config.ts); the
+// picker lists and opens only those.
+export function createPickerRoutes({ allows = (_project: string) => true }: { allows?: (project: string) => boolean } = {}) {
   return async function handlePickerRoutes(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
     if (req.method === "GET" && url.pathname === "/picker.js") {
       res.statusCode = 200;
@@ -46,7 +48,7 @@ export function createPickerRoutes() {
 
     if (req.method === "GET" && url.pathname === "/picker/projects") {
       pruneMissingProjects();
-      send(res, 200, { projects: listRegisteredProjects() });
+      send(res, 200, { projects: listRegisteredProjects().filter((p) => allows(p.path)) });
       return true;
     }
 
@@ -60,6 +62,7 @@ export function createPickerRoutes() {
       const data = await body(req);
       const token = typeof data?.path === "string" ? data.path.trim() : "";
       if (!token) throw badRequest("A project path is required");
+      if (!allows(token)) { send(res, 404, { error: `No mde.json found at ${token}` }); return true; }
       const resolved = resolveRegisteredProject(token);
       if (!resolved) { send(res, 404, { error: `No mde.json found at ${token}` }); return true; }
       setProjectCookie(res, resolved);

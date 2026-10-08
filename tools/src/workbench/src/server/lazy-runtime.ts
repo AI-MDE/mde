@@ -29,8 +29,14 @@ export class LazyRuntimePlugin {
   async handleRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     const url = new URL(req.url!, "http://localhost");
     if (url.pathname === "/api/runtime") { send(res, 200, { enabled: this.core.workbenchMode === "execution", status: this.status }); return true; }
-    const root = url.pathname.split("/")[1];
-    if (!runtimeRoots.has(root) && root !== "api") return false;
+    // Dormant until the UI invokes it: only the runtime's own routes wake it — its data, model, and
+    // use-case routes, and its entity API (/api/<Entity>, an entity name capitalized, e.g.
+    // /api/ServiceRequest/submit). Any other /api/… the Workbench core doesn't serve is not the
+    // runtime's, and answers 404 without loading it.
+    const [, root, second = ""] = url.pathname.split("/");
+    const entityApi = root === "api" && /^[A-Z]/.test(second);
+    if (!runtimeRoots.has(root) && !entityApi) return false;
+    if (this.state === "unloaded") console.log(`[workbench] runtime plugin loaded on demand, for ${req.method} ${url.pathname} (${this.core.appConfigDir})`);
     const runtime = await this.ensure();
     if (this.closed) throw new HttpError(503, "Project is closing");
     await runtime.handleRequest(req, res);

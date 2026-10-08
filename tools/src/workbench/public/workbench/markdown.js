@@ -252,13 +252,18 @@ registerArtifactViewer("data-model", (r, name) => "", "🗄️", { path: "method
 registerArtifactViewer("architecture", (r, name) => "", "🏛️", { path: "method/metamodel/architecture/README.md", anchor: null });
 registerArtifactViewer("diagram", (r, name) => "", "📊", { path: "method/metamodel/diagram.md", anchor: null });
 
+const HEADER_FRONTMATTER = new Set(["type", "title", "id", "name"]);
+
 export function markdownToHtml(markdown) {
   const { frontmatter, body } = splitFrontmatter(markdown);
   const lines = body.split("\n");
   const blocks = [];
   let list = null, code = null;
   const flushList = () => { if (list) { blocks.push(`<ul>${list.map(item => `<li>${inlineHtml(item)}</li>`).join("")}</ul>`); list = null; } };
-  if (frontmatter) blocks.push(`<dl class="doc-frontmatter">${Object.entries(frontmatter).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`);
+  // The frontmatter shows only what the page's header doesn't: its type, title, id and name are
+  // already there, so a page with nothing else (tags, status, aspects, …) shows no frontmatter box.
+  const extraFrontmatter = frontmatter ? Object.entries(frontmatter).filter(([k]) => !HEADER_FRONTMATTER.has(String(k).toLowerCase())) : [];
+  if (extraFrontmatter.length) blocks.push(`<dl class="doc-frontmatter">${extraFrontmatter.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (code !== null) {

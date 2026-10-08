@@ -103,3 +103,21 @@ export function scenariosWithResults(project, manifest = {}) {
     }),
   };
 }
+
+/**
+ * The features the latest report names that no feature file under the App area matches (its `uri`
+ * points at a path that doesn't exist, often after a file moved): their scenarios are counted
+ * nowhere, so `mde verify` reports them instead of passing over them in silence.
+ * { report: the report's path, or null; missing: [{ uri, scenarios }] }
+ */
+export function unmatchedReportFeatures(project, manifest = {}) {
+  const app = path.resolve(project, manifest.app || 'app');
+  const last = latestReport(project, manifest);
+  if (!last) return { report: null, missing: [] };
+  const norm = (p) => p.split('\\').join('/').toLowerCase().replace(/^\.\//, '');
+  const files = featureFiles(app).map((f) => norm(f));
+  const missing = last.report
+    .filter((f) => typeof f?.uri === 'string' && !files.some((t) => t.endsWith(norm(f.uri))))
+    .map((f) => ({ uri: f.uri.split('\\').join('/'), scenarios: (f.elements || []).filter((e) => e.type !== 'background').length }));
+  return { report: last.file, missing };
+}

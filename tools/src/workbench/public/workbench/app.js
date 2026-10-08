@@ -753,6 +753,19 @@ if (docTitleEl) {
 window.addEventListener("popstate", async (event) => {
   const state = event.state;
   if (!state || !state.workbenchView) {
+    // No Workbench state: the browser fires this when only the #fragment changed too (an in-page
+    // anchor, a table-of-contents link, an href="#" a handler didn't stop). That is not leaving
+    // the page: the address still names it, so stay. Going Home here sent the user to the tree's
+    // first file whenever such a link was followed. A different page in the address opens that
+    // page; only an address with no page goes Home.
+    const urlPath = currentUrlViewPath();
+    if (urlPath && urlPath === normalizeNavPath(router.getCurrentPath() || "")) return;
+    if (urlPath) {
+      router.setCurrentPath(urlPath);
+      await reloadCurrentView({ historyMode: "none" });
+      return;
+    }
+    if (router.getCurrentPath() && location.hash) return; // only a fragment was added to a page's address
     router.setCurrentPath(null);
     await loadHome({ historyMode: "none" });
     return;

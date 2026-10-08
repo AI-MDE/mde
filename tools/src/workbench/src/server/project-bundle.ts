@@ -31,6 +31,9 @@ function cacheKey(appConfigPath: string): string {
 // Concurrent first-requests for the same never-yet-built project share one in-flight build
 // (the Promise itself is cached before it resolves) rather than racing two buildContext() calls
 // against the same files/store.
+// What a read-only Workbench (the edit plugin off) still lets a reader write: their feedback.
+const READ_ONLY_WRITES = ["/api/annotations", "/notes", "/api/reviews", "/ai"];
+
 export async function getOrBuildBundle(appConfigPath: string, cliArgs: CliArgs, root: string): Promise<ProjectBundle> {
   const key = cacheKey(appConfigPath);
   return bundles.get(key, async (): Promise<ProjectBundle> => {
@@ -39,6 +42,18 @@ export async function getOrBuildBundle(appConfigPath: string, cliArgs: CliArgs, 
     const runtime = new LazyRuntimePlugin(ctx);
     const dispatch = async (req: IncomingMessage, res: ServerResponse) => {
       try {
+        // The edit plugin off (workbench-config.ts): every write is refused here, in one place,
+        // whatever route would take it (a file save, the Live data, the App view's scripts, the
+        // designers), except the feedback a reader gives: annotations, notes, reviews, AI Assist.
+        if (!ctx.uiModes.edit && !["GET", "HEAD", "OPTIONS"].includes(req.method || "GET")) {
+          const pathname = new URL(req.url || "/", "http://localhost").pathname;
+          if (!READ_ONLY_WRITES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+            res.statusCode = 403;
+            res.setHeader("content-type", "application/json; charset=utf-8");
+            res.end(JSON.stringify({ error: "This Workbench is read-only: only annotations, notes, reviews, and AI Assist are open." }));
+            return;
+          }
+        }
         if (await handleDesignRequest(req, res)) return;
         // What reaches the runtime is its API: open it to a local development frontend (cors.ts).
         // The Workbench's own routes, handled above, are never opened.

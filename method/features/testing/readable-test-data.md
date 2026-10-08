@@ -25,12 +25,14 @@ Applies to the application's behavioral tests and test data, alongside [Gherkin 
 - Share data instead of copying it: records several features need are a shared background, not a table repeated in each file.
 - Tag each scenario with what it proves: the use case (`@log-service-request`), each entity operation it performs (`@service-request.submit`), for a guard's rejection, the rule as the design names it (`@rule:each-technician-holds-every-required-skill`), and each design term it verifies (`@term:concurrency.version`).
 - Prove each guard both ways: a scenario where it holds, and one where it is refused with the standard rule-violation error.
+- **Check every write in the database itself.** When the application has a database, every entity's create, update, and delete is followed, in a passing scenario, by a check of what was stored, read from the database (a vocabulary phrase marked `"checks": "storage"`), not only from the API's answer. An entity whose writes no scenario reads back from the database is not proven stored; `mde verify` fails the Schema row when none is, and keeps it partial until every entity is.
 
 ## Verify
 
 - Is every step a phrase of the Test Vocabulary, with no undefined step and no step definition outside it (`mde verify`, Tests row)?
 - Does every guard the design names have a rejection scenario tagged `@rule:<rule>`, and every use case and entity operation a scenario (`mde verify`, Tests row)?
 - Does every design term the application applies have a passing scenario tagged `@term:<id>` (`mde verify`, Terms row)?
+- With a database: is every entity's storage checked against the migrated database by a passing scenario (`mde verify`, Schema row: every entity, not some)?
 
 ## Audit
 

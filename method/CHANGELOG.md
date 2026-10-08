@@ -10,6 +10,82 @@ Changes to the Method (`method/`), newest first. The version is in [VERSION.md](
 - Prototype uses Capability Design and generated Authorization instead of instructing new applications to author legacy entity sections.
 - The agreed prototype page set is retained compactly in `specs/architecture/ui.md`, including when no frontend is generated; the Feature, compiled Target, and user guidance agree.
 
+2026-10-08 — 0.3.79 — A use-case wizard embeds the working page, step by step.
+
+- **[Use-case wizards](features/ui-design/use-case-wizards.md) are rewritten around the application's own pages.**
+  - The wizard is a shell (the use case's steps from its Spec, the current step, the subject so far, Back, Next, Cancel) with the current step's real working page embedded in it.
+  - The page is embedded as a nested view in embedded mode, without the application's menus. An `<iframe>` is used only for another application's page, on the same origin.
+- **Context in, completion out.** The shell gives the page what the step needs through its address, and the page signals when its part is done, with the result. Only then is Next enabled.
+- **Forbidden:** sending the user elsewhere to do a step ("Open working page"), and asking the user to type or confirm what a page did (a "Step outcome" box). A page that can't signal completion isn't yet a wizard step; fix the page.
+- **The user's words:** steps, goal and outcome as the Spec names them for a person, never operation ids, and no list of operations.
+- **Writes and Cancel:**
+  - Writes happen where each page makes them.
+  - Cancel shows which steps were already saved.
+  - A use case whose Spec makes the flow all-or-nothing gathers its inputs and writes in one final step.
+- **Tested as walked:** each wizard is walked by an end-to-end scenario through every embedded page, with a screenshot per step.
+- The audit questions are rewritten to match.
+
+2026-10-08 — 0.3.78 — The page set is a Design Spec.
+
+- **The agreed page set moves out of Architecture into Design, as a Spec of its own:** `specs/design/page-set.md` (type `design`), no longer a section of `specs/architecture/ui.md`.
+  - One line per page: its purpose, its main entity or use case, its roles, and its links.
+  - It's what the pages built are measured against, and what the [navigation diagram](metamodel/design/navigation-diagram.md) draws.
+  - Listed in the [Design area](metamodel/design/README.md).
+- The Method's own UI conventions stay in `method/architecture/ui.md`. Only the project's page set moves.
+- **Updated:** the [Prototype](features/prototype/prototype.md) Feature (its site-navigation step and audit question), the [Prototype Strategy](strategy/prototype.md), the [Diagrams](features/architecture/diagrams.md) Feature, the [Evidence Package](metamodel/evidence/evidence-package.md), and the prototype docs.
+
+2026-10-08 — 0.3.77 — Where the pages get their data is spelled out, and checked against the code.
+
+- **[env-contract](features/server/env-contract.md): `.env` declares `SERVER_SOURCE` and `API_BASE`.**
+  - `SERVER_SOURCE` is `api` (the application's own backend) or `runtime` (the MDE runtime, a prototype only).
+  - `API_BASE` is the backend's path prefix, such as `/api`, proxied to `API_PORT`.
+  - The frontend reads its data only through `API_BASE`.
+  - Once the application has its own backend, `SERVER_SOURCE` is `api`, and no frontend code calls the MDE runtime. The Feature gains a Verify question for this.
+- **[data-source-switch](features/prototyping/data-source-switch.md): every page moves to the backend together** when the application gets its own. Never one entity at a time, and no page keeps reading the runtime's sample data behind the backend's back.
+- **The inventory of what's built is `evidence/built/inventory.json`** (formerly `evidence/coverage/raw/implementation.json`, which is still read).
+  - Each page's data source is found from what its code calls, never written as a constant ([code-coverage-matrix](features/documentation/code-coverage-matrix.md)).
+  - Updated in [Coverage](metamodel/evidence/coverage.md), the [Evidence layout](metamodel/evidence/README.md), the [evidence](targets/app/evidence.md) Target and [Testing](strategy/stages/testing.md).
+- **[Evidence Package](metamodel/evidence/evidence-package.md):** new items **Server source** (Conformance) and **Page set** (the intended pages, recorded in `specs/architecture/ui.md`). Pages built no longer credits a page whose code reaches the runtime.
+
+2026-10-08 — 0.3.76 — The navigation diagram belongs to Design.
+
+- **The [Navigation Diagram](metamodel/design/navigation-diagram.md) moves from Architecture to Design.**
+  - The concept is now in `metamodel/design/`, and the diagram itself at `specs/design/diagrams/navigation.md`.
+  - How a person moves through the pages is interaction design, realized within the UI conventions and the page set the Architecture records.
+- **[Diagrams](features/architecture/diagrams.md):**
+  - The architecture and interaction diagrams stay with the architecture Target.
+  - The navigation diagram rule now compiles into the [UI design](targets/design/ui-design.md) Target (a new *Impact on ui-design*).
+- The [index](metamodel/index.md), the Design and Architecture area pages, the Frontend stage, and the Prototype's site-navigation step link to it there.
+
+2026-10-07 — 0.3.75 — A testing baseline in every Strategy; the architecture, interaction and navigation diagrams required.
+
+- **[Testing](strategy/stages/testing.md#control) states what every application must prove, in every Strategy.** These are not chosen by risk, and a manual check or smoke test doesn't stand in for any of them:
+  - every operation through the API;
+  - every page operation in a real browser against the real backend and database, with a screenshot of each step;
+  - every create, update and delete checked in the database itself;
+  - the page inventory;
+  - code exercised, measured against the threshold (80% unless set);
+  - the required diagrams.
+
+  "Test what matters for the risk" now applies only beyond this baseline.
+- **[Guided](strategy/guided.md): the testing baseline isn't advisory.** Guided delays when it's verified, not whether it's built.
+- **[Frontend](strategy/stages/build-frontend.md) and [Backend](strategy/stages/build-backend.md): done means proven.**
+  - A page needs its inventory entry, a passing browser scenario performing every operation it offers (with screenshots), and its place in the navigation diagram.
+  - An operation needs its scenario and, for a write, its database check.
+- **Features say it in so many words:**
+  - [end-to-end-tests](features/testing/end-to-end-tests.md): "Every page operation must be tested in the browser, with screenshots." It applies in every Strategy, with new Verify questions.
+  - [readable-test-data](features/testing/readable-test-data.md): "Check every write in the database itself."
+  - [coverage-threshold](features/testing/coverage-threshold.md): coverage is always measured.
+  - [diagrams](features/architecture/diagrams.md): the three diagrams are required, with a Verify question and a navigation audit question.
+- **New concept: [Navigation Diagram](metamodel/architecture/navigation-diagram.md)** (`specs/architecture/diagrams/navigation.md`). It draws the agreed page set as a map: each role's entry, the pages, and the links between them. It's required with a user interface.
+  - The Prototype's site-navigation step now draws it.
+  - Listed in the [index](metamodel/index.md) and the Architecture area.
+- **[Evidence Package](metamodel/evidence/evidence-package.md):**
+  - **The verdict counts every item.** Any failed item fails the run, and anything short keeps it from passing.
+  - **Some shortfalls are failures:** an untested UI, no screenshots, or an unchecked database.
+  - **New item:** Screenshots.
+  - **Fingerprinted:** written whole by `mde verify`, never edited by hand.
+
 2026-10-07 — 0.3.74 — Verify, audit, and review: three words, three actors.
 
 - **The terms.** *Verify* is what MDE does by script (`mde verify`). *Audit* is what MDE asks a second agent, a fresh session that did not build the work, to judge. *Review* is kept for the user's decisions (`/review`, the Workbench's Reviews and Annotations).

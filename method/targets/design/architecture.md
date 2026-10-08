@@ -46,6 +46,7 @@ The code follows the resolved architecture: its layers, dependency direction, bo
 ### Diagrams  `[feature: architecture-diagrams]`
 
 - Create the architecture diagram with the first specification that introduces a component or layer, and the interaction diagram with it: how the layers communicate on the main request path, and in each key scenario that crosses another boundary (an integration, an event). Create the other diagrams the work relies on (use-case, logical and physical data model, state-transition, navigation) with the first specifications they depict. Update each whenever a change alters what it shows.
+- **These two are required, in every Strategy,** with the architecture's overview: the [architecture diagram](../../metamodel/architecture/architecture-diagram.md) (`specs/architecture/diagrams/architecture.md`) and the [interaction diagram](../../metamodel/architecture/interaction-diagram.md) (`specs/architecture/diagrams/interactions.md`). `mde verify` counts them with the other required diagrams, and a missing one keeps the Evidence from passing.
 - Each diagram lives with the section whose knowledge it shows, in that section's `diagrams/` folder ([Diagram](../../metamodel/diagram.md)): requirements, architecture, or design.
 - When a diagram disagrees with the specifications or the code, resolve it in the owning concept rather than only editing the diagram.
 
@@ -60,4 +61,4 @@ A preset name records a selection, not a complete architecture. During architect
 
 ## Verify and Audit
 
-No Feature gives this target a Check `mde verify` proves; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.
+The Checks `mde verify` proves for this target compile to `targets/verification/architecture.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.
