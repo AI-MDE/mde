@@ -4,6 +4,9 @@ id: deployment
 title: Deployment
 applies_when:
   - a deployment is in scope: the work selects, creates, or changes how the application is deployed
+stage: release
+needs:
+  - deployment
 ---
 
 # Deployment

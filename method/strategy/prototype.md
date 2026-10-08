@@ -2,6 +2,8 @@
 title: Prototype
 description: Show the application before building it: use cases and data model, data, navigation, and pages, on the MDE runtime against JSON data. Evidence is optional.
 order: 1
+targets: [prototype, business-requirements]
+verification: optional
 ---
 
 # Prototyping Strategy

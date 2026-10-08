@@ -4,6 +4,7 @@ id: prototype
 title: Prototype
 applies_when:
   - the current Goal is a prototype under the Prototyping Strategy, shown on the MDE runtime
+stage: prototype
 ---
 
 # Prototype

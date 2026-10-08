@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { renderDiagrams } from './render-diagrams.mjs';
 import { evidenceFingerprint } from './evidence-fingerprint.mjs';
 import { unmatchedReportFeatures } from './scenarios.mjs';
+import { evidenceOutline, evidenceBoard, targetOfItem } from './evidence-outline.mjs';
 import { packageRoot } from '../paths.mjs';
 
 // The tools' version, stamped on the Evidence Package it writes.
@@ -339,11 +340,16 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
       if (nothing) i.status = 'failed';
     }
   }
-  // The verdict counts every item, not only the checks: an item that failed fails the run, and one
-  // short of what is wanted (partial or missing) keeps it from passing.
-  const allItems = groups.flatMap((g) => g.items);
-  const failedItems = allItems.filter((i) => i.status === 'failed');
-  const shortItems = allItems.filter((i) => i.status === 'partial' || i.status === 'missing');
+  // The outline (evidence-outline.mjs): the Targets the Goal's Strategy keeps from the architecture,
+  // each due or later by its stage, with this run's results placed in their boxes by id. The verdict
+  // counts every box that is due, not only the checks: a box that failed fails the run, and one short
+  // of what is wanted (partial, missing, or never measured) keeps it from passing. Boxes of a later
+  // stage, or of a Target the Strategy does not keep, do not count.
+  for (const g of groups) for (const i of g.items) i.target = targetOfItem(i.id);
+  const outline = evidenceOutline(project, manifest);
+  const board = evidenceBoard(outline, { groups });
+  const failedItems = board.failed;
+  const shortItems = board.short;
   verdict = !ok || failedItems.length ? 'Failed' : blockingOpen.length || partialChecks.length || shortItems.length ? 'Partial' : 'Passed';
   const base = partialChecks.length ? `All checks ran; ${partialChecks.length === 1 ? 'one is' : `${partialChecks.length} are`} incomplete (${partialChecks.map((c) => c.check).join(', ')})` : 'All checks pass';
   const names = (list) => list.map((i) => i.title).join(', ');
@@ -354,6 +360,8 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     + (shortItems.length ? ` Short of what is wanted: ${names(shortItems)}.` : '');
   const pkg = {
     type: 'evidence-package', producedBy: 'mde verify', producedAt: at, commit, dirty, verdict, summary, groups,
+    // The outline this run was measured against; the Workbench builds its own, live, and places these results in it.
+    outline: { goal: outline.goal, strategy: { id: outline.strategy.id, verification: outline.strategy.verification }, stage: outline.stage, fallback: outline.fallback, targets: outline.targets.map(({ id, title, stage, state, why }) => ({ id, title, stage, state, why })) },
     findings: { file: rel(findingsFile), exists: findings.exists, open: findings.open, closed: findings.closed.length },
   };
   const icon ={ passed: '✅ Passed', failed: '❌ Failed', partial: '⚠️ Partial', missing: '➖ Missing', skipped: '⏭️ Skipped', present: '📄 Present' };
@@ -367,12 +375,20 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     '',
     `Produced by \`mde verify\` at ${at}${commit ? `, commit \`${commit}\`${dirty ? ' plus uncommitted changes' : ''}` : ', not in a Git repository'}.`,
     '',
-    ...groups.flatMap((g) => [
-      `## ${g.name}`, '',
+    `For: ${outline.goal.scope === 'whole' ? 'the whole application' : `the capabilities ${outline.goal.scope.capabilities.join(', ')}`}, ${outline.strategy.id ? `under the ${outline.strategy.title} Strategy` : 'with no Strategy selected'}${outline.stage ? `, at the ${outline.stage} stage` : ''}${outline.strategy.verification === 'optional' ? ' (verification optional: information, not a gate)' : ''}.${outline.fallback ? ' No architecture Targets are recorded, so every Target is shown.' : ''}`,
+    '',
+    // One section per Target the Goal's Strategy keeps, in the order the architecture lists them.
+    ...board.targets.filter((t) => t.boxes.length).flatMap((t) => [
+      `## ${t.title}${t.state === 'later' ? ` (later: the ${t.stage} stage)` : ''}`, '',
       '| Evidence | Status | Result | What it proves |', '|---|---|---|---|',
-      ...g.items.map((i) => `| ${link(i.report, i.title) || i.title}${i.log ? ` · ${link(i.log, 'log')}` : ''} | ${icon[i.status] || i.status} | ${i.count || i.detail} | ${i.proves} |`),
+      ...t.boxes.map((b) => {
+        const i = groups.flatMap((g) => g.items).find((x) => x.id === b.id);
+        const status = b.state === 'pending' ? '⏳ Pending' : b.state === 'later' ? '🕒 Later' : icon[b.state] || b.state;
+        return `| ${(i && link(i.report, i.title)) || b.title}${i?.log ? ` · ${link(i.log, 'log')}` : ''} | ${status} | ${i ? (i.count || i.detail) : '—'} | ${b.proves} |`;
+      }),
       '',
     ]),
+    ...(board.notKept.length ? [`Not kept for this Goal: ${board.notKept.map((t) => `${t.title} (${t.why})`).join(', ')}.`, ''] : []),
     '## Open findings',
     '',
     ...(findings.exists

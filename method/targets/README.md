@@ -28,6 +28,9 @@ id: api
 title: API
 applies_when:
   - the work creates or changes endpoints or route handlers
+stage: backend
+needs:
+  - backend
 ---
 
 # API
@@ -37,6 +40,8 @@ applies_when:
 ## Composed behavior    each contributing Feature's Impact on section        (compiled)
 ## Verify and Audit     a pointer to verification/<target>.md and audit/     (compiled)
 ```
+
+`applies_when` is read by an agent deciding whether its work touches the Target. `stage` and `needs` are read by tools: `stage` is the Strategy stage the Target belongs to (`requirements`, `architecture`, `design`, `skeleton`, `backend`, `frontend`, `testing`, `docs`, `release`; `prototype` for the Prototype Target, `any` for one that is due whenever it applies), and `needs` the conditions of the application it requires (`ui`, `database`, `backend`, `integration`, `deployment`). Which Targets apply to a Goal, and when each is due, follows from them ([Strategy](../metamodel/work/strategy.md#which-targets-how-rigorously)).
 
 A Target is technology-neutral. Stack-specific detail (a framework's conventions, a UI library's profile) belongs to the [stacks](../stacks/README.md), which a Target may point to as "the selected stack's".
 

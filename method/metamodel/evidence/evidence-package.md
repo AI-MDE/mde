@@ -9,6 +9,28 @@ icon: 🗂️
 
 `evidence/README.md`: the page a reviewer reads instead of the code. It says what was checked, the result of each item, what each item proves, and what is still open, and links to the details. Everything else in `evidence/` is the detail it links to. `mde verify` writes it whole on every run, never in part, together with `evidence/package.json`, the same package as data, which the Workbench shows as the Evidence dashboard.
 
+## Outline, Want, and Have
+
+The page is not shaped by a run. Its outline exists from the moment the Goal is set, and a run only fills it in ([Goal](../work/goal.md#the-contract-goal-strategy-specs-implementation)):
+
+- **The outline: what must be proven.** The Targets that apply to the Goal: the architecture's candidates (`specs/architecture/overview.md`), kept by the Goal's Strategy by its logic and their `needs`, each due once the work reaches its `stage` (Current Work). Each Target brings its boxes: its *Verify* Checks, its *Audit* concerns, and the measured items of this page that belong to it (Build to *run-app*, API coverage to *api*, Pages and Screenshots to *web-ui* and *testing*, and so on).
+- **The Want: how many.** Counted from the Specs, within the Goal's scope: its capabilities' requirements, use cases, operations, pages, diagrams, and applied Features. It grows as the Specs are written, with no run.
+- **The Have: how many are done.** Measured by `mde verify`: its results are the items of `evidence/package.json`, one per box, by the box's id.
+
+The Workbench builds the page whenever it opens: the outline and the Wants from the Targets, the Goal, and the Specs as they are now, each box filled from the latest result for it. `mde verify` writes the same page as `README.md`, at the time of its run.
+
+A box is in one of these states:
+
+| State | Meaning | In the verdict |
+|---|---|---|
+| out of scope | outside the Goal's capabilities, or deferred within them by Current Work (shown with the deferral's *until* and reason) | no |
+| later | its Target's stage has not been reached | no |
+| pending | due, and no run has measured it yet | as not passed |
+| passed, partial, failed, present, missing | its latest result | yes |
+| out of date | measured, but files it depends on changed since | as not passed |
+
+A Target the Strategy does not keep, or whose `needs` the application does not meet, has no boxes. The verdict covers only what is due within the Goal's scope: a slice can pass while the rest of the application is out of scope, and the page says which. Under a Strategy whose `verification` is `optional` (Prototype), the boxes are information, never a gate.
+
 ## Content
 
 1. **Verdict** — one line: passed, partial, or failed, and whether it is release-ready.
@@ -32,6 +54,8 @@ icon: 🗂️
 ## As data
 
 **Written whole, fingerprinted.** `mde verify` writes this page and `package.json` together, never in part, and stamps `package.json` with the tools' version (`toolsVersion`, also in the page's `produced-by`) and a `fingerprint` of both. Never edit them by hand: run `mde verify` again. The Workbench's Evidence dashboard warns when the page was changed after the run wrote it, or carries no fingerprint.
+
+The Workbench reads the results from `package.json` by item id and places them in the outline it builds; an item for a box the outline no longer has (a Target dropped, a Check removed) is not shown.
 
 `evidence/package.json` holds the same content: `verdict`, `summary`, `producedAt`, `commit`, `dirty`, the `groups` with their `items` (`id`, `title`, `proves`, `status`, `detail`, `report`, `log`, paths relative to the project), and the `findings`. Tools read it; people read the README or the Workbench's dashboard.
 

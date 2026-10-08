@@ -5,6 +5,9 @@ title: UI design
 applies_when:
   - the work generates or changes the application's pages, their composition, or navigation
   - the work sets the application's UI conventions, or how the required operations are covered by the UI
+stage: design
+needs:
+  - ui
 ---
 
 # UI design

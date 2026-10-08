@@ -18,7 +18,7 @@ The `work/` area. These are the only things in it, whatever the Strategy:
 | `work/goal.md` | the [Goal](goal.md) | the user and the agent |
 | `work/current/README.md` | this concept (`type: current-work`): what is being worked on, the active Strategy | the agent |
 | `work/current/status.md` | [Status](status.md) | the agent |
-| `work/current/scope.json` | the slice, when the work builds the application a slice at a time: what it defers, until when, and why (below) | the agent, agreed with the user |
+| `work/current/scope.json` | what the work deliberately defers within the Goal's scope, until when, and why (below) | the agent, agreed with the user |
 | `work/current/questions.md` | [Questions](questions.md) | the agent, answered by the user |
 | `work/current/findings.md` | [Findings](finding.md) | the agent |
 | `work/current/release-notes.md` | [Release Notes](release-notes.md), while a release is prepared | the agent |
@@ -37,19 +37,29 @@ Nothing else goes in `work/`:
 
 ## Scope, when the work is sliced
 
-When the application is built a slice at a time (one capability, or the backend before the pages), `work/current/scope.json` says what this slice leaves for later, so the evidence can tell what is deferred on purpose from what was missed:
+The Goal states the scope (the whole application, or a slice of its capabilities: [Goal](goal.md#structure)). Within it, `work/current/scope.json` says what the work deliberately leaves for later, so the evidence can tell what is deferred on purpose from what was missed:
 
 ```json
-{ "slice": "Slice 1: the backend, every capability",
-  "deferred": [ { "items": ["pages"], "until": "Slice 2: the pages on the real API", "reason": "the API first, proven by scenarios" } ] }
+{ "deferred": [ { "items": ["pages"], "until": "the pages on the real API", "reason": "the API first, proven by scenarios" } ] }
 ```
 
-An item is `pages` (every page), `page:<name>`, `capability:<name>`, `use-case:<name>`, `operation:<Entity>.<operation>`, `rule:<slug>`, or `term:<id>`. A requirement not built and not deferred is missed: [Coverage](../evidence/coverage.md) reports it, and it is a [Finding](finding.md). Without the file, everything the Specs state is in scope. When the slice completes, the next one replaces it; Git keeps the history.
+(An older `"slice"` here, naming the slice in prose, is read as a note; the scope itself is the Goal's.)
+
+An item is `pages` (every page), `page:<name>`, `capability:<name>`, `use-case:<name>`, `operation:<Entity>.<operation>`, `rule:<slug>`, or `term:<id>`. A requirement not built and not deferred is missed: [Coverage](../evidence/coverage.md) reports it, and it is a [Finding](finding.md). Without the file, everything in the Goal's scope is due. When the slice completes, the next one replaces it; Git keeps the history.
 
 ## Structure
 
-`work/current/README.md`:
+`work/current/README.md`, its front matter naming the stage the work has reached:
+
+```markdown
+---
+type: current-work
+stage: backend
+---
+```
+
+`stage` is one of the Strategy's stages (`requirements`, `architecture`, `design`, `skeleton`, `backend`, `frontend`, `testing`, `docs`, `release`): the Targets of that stage and the ones before it are due; later ones are not yet. The agent updates it when the user moves the work to the next stage. Without it, every Target the Strategy keeps is due.
 
 - What is being worked on, and the expected output
-- Strategy: a link to the Method's Strategy file (`strategy/prototype.md`, `guided.md`, or `controlled.md`)
+- Strategy: a link to the Method's Strategy file (`strategy/prototype.md`, `guided.md`, or `controlled.md`), the same one the Goal names
 - Links to the status, questions, findings, and any open reviews

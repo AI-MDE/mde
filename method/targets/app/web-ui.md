@@ -4,6 +4,9 @@ id: web-ui
 title: Web UI
 applies_when:
   - the work builds or changes pages, the application shell, navigation, or the login
+stage: frontend
+needs:
+  - ui
 ---
 
 # Web UI

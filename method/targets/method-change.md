@@ -5,6 +5,7 @@ title: Method change
 applies_when:
   - the work changes anything under `method/`, or documentation that explains it
   - the work brings an incoming file (an import, an existing modification) into the Method
+stage: any
 ---
 
 # Method change

@@ -5,6 +5,7 @@ title: Development setup
 applies_when:
   - the work sets up or changes the development environment, its dependencies, or its required services
   - the work is the first to run the application on a machine
+stage: skeleton
 ---
 
 # Development setup

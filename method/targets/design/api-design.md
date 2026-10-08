@@ -5,6 +5,9 @@ title: API design
 applies_when:
   - the work designs a capability's operations or the access that governs them
   - the work exposes an operation to an outside consumer
+stage: design
+needs:
+  - backend
 ---
 
 # API design

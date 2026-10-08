@@ -237,6 +237,11 @@ function skeleton(target) {
     // (goal-runner walk-back). Each entry is a string; a `kind:` prefix
     // (`tech-stack` / `derived: …` / `user: …`) is a text convention, not parsed here.
     inputs: Array.isArray(fm.inputs) ? fm.inputs : [],
+    // stage and needs: when the Target is due (the Strategy stage it belongs to) and the conditions
+    // of the application it needs (ui, database, backend, integration, deployment), read by tools
+    // where applies_when is read by agents (metamodel/work/strategy.md).
+    stage: typeof fm.stage === 'string' ? fm.stage : null,
+    needs: Array.isArray(fm.needs) ? fm.needs : [],
     purpose: section(body, /Purpose/i) || '',
     // Outputs: the AUTHORITATIVE list of artifacts this target mandates (a table).
     // Authored on the target, carried through compile (like Purpose). The verifier
@@ -244,6 +249,7 @@ function skeleton(target) {
     outputs: section(body, /Outputs/i) || '',
   };
 }
+
 
 // Parse a target's `## Outputs` markdown table (columns: output | path | perEach | when)
 // into structured rows for the catalogue — so catalogue.json is the single source for
@@ -326,7 +332,7 @@ for (const target of TARGETS) {
 type: target
 ${sk.id ? `id: ${sk.id}\n` : ''}title: ${sk.title}
 applies_when:
-${fmList(sk.appliesWhen)}${sk.requires && sk.requires.length ? `\nrequires:\n${fmList(sk.requires)}` : ''}${sk.inputs && sk.inputs.length ? `\ninputs:\n${fmList(sk.inputs)}` : ''}
+${fmList(sk.appliesWhen)}${sk.requires && sk.requires.length ? `\nrequires:\n${fmList(sk.requires)}` : ''}${sk.inputs && sk.inputs.length ? `\ninputs:\n${fmList(sk.inputs)}` : ''}${sk.stage ? `\nstage: ${sk.stage}` : ''}${sk.needs && sk.needs.length ? `\nneeds:\n${fmList(sk.needs)}` : ''}
 ---
 
 # ${sk.title}
@@ -400,7 +406,10 @@ ${checkBlocks.join('\n\n')}
     // `start` (and anything else doing relevance analysis) match against a 16KB catalogue
     // instead of 366KB of target bodies it does not need until it actually builds.
     appliesWhen: sk.appliesWhen || [],
+    title: sk.title,
     requires: sk.requires || [],
+    stage: sk.stage || null,
+    needs: sk.needs || [],
     inputs: sk.inputs || [],
     // outputs: the artifact types this target mandates (parsed from its ## Outputs
     // table) — so the catalogue answers "which target produces which output type"

@@ -2,6 +2,24 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-08 — 0.3.130 — The Evidence outline: Goal, Strategy, Targets, then results.
+
+- **The outline exists before any run.**
+  - The new `src/cli/evidence-outline.mjs` builds it.
+  - The Goal sets the scope: the whole application, or named capabilities.
+  - The Strategy picks the Targets: the architecture's (overview `targets`, else the stack's), or its own list.
+  - Each Target is kept when the application meets its `needs` (ui, database, backend, integration, deployment), and is due or later by its `stage` against Current Work's.
+  - With no Targets recorded, every Target is shown, kept by its needs, and the page says so.
+- **The board fills the outline's boxes.** Each box gets the latest `package.json` item with its id, or shows as pending ⏳ (later 🕒 when its Target's stage is not reached).
+  - The verdict covers only the boxes that are due.
+  - The verdict is "Pending" when nothing is measured yet.
+  - Under a Strategy with optional verification, the verdict is information, not a gate.
+- **`mde verify` writes the README by Target** (one section per kept Target), with a "For:" line and "Not kept for this Goal: …". Its pass/fail comes from the board. `package.json` carries the `outline`, and each item its `target`.
+- **Coverage honours the Goal's scope.** Capabilities outside it are deferred ("outside the Goal") and left out of the API and page counts.
+- **The Workbench's Evidence page** builds the outline live on opening, even before the first `mde verify`, and places the latest results in it.
+- **The Target catalogue** carries each Target's `title`, `stage` and `needs` (`method/scripts/compile-targets.mjs`).
+- **Tests** cover the dashboard by Target (pending, later, not kept, before any run) and the README by Target.
+
 2026-10-08 — 0.3.129 — The unified Feature proposal: how Features are invoked.
 
 - **[The proposal](../docs/MDE-Unified-Features-Proposal.md) is now revision 3.** Section 9 becomes "Realizations and How They Are Invoked":

@@ -20,3 +20,17 @@ Strategy does not define the knowledge types it operates on. It uses the applica
 **Architecture constrains behavior; Strategy guides behavior.**
 
 Strategy may discover or refine Architecture, but must not silently override an established architectural decision.
+
+## Which Targets, how rigorously
+
+Each Strategy states, in its front matter, how it picks the Goal's Targets from the architecture's candidates, and how rigorously it verifies them:
+
+```yaml
+targets: architecture        # the architecture's Targets, each kept when its conditions hold
+verification: delayed        # optional | delayed | immediate
+```
+
+- `targets: architecture` keeps every Target the architecture lists (`specs/architecture/overview.md`, from the stack) whose conditions hold for the application (its `needs`: a user interface, a database, an integration, a deployment). A list (`targets: [prototype, business-requirements]`) names them instead.
+- `verification`: `optional` (the Evidence is information, never a gate), `delayed` (when the user asks, and before a release), or `immediate` (at the end of every stage).
+
+A Target is due once the work reaches its stage (each Target names its `stage`); before that it is *later*, neither pending nor failed. The Goal's scope then limits what each Target counts. The Strategy's own guidance, in its body, says the rest.

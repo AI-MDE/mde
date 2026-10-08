@@ -24,7 +24,8 @@ import { workflowSvg } from "./workflow-diagram.ts";
 import { renderCatalog, renderCapabilityDesign, renderTestVocabulary, type TermState } from "./design-document.ts";
 import { renderJsonView } from "./json-view.ts";
 import { renderFeature, resultsFromCucumber } from "./feature-view.ts";
-import { renderEvidenceDashboard, renderEvidenceBar, isEvidencePackage, type EvidencePackage } from "./evidence-view.ts";
+import { renderEvidenceDashboard, renderEvidenceBar, isEvidencePackage, type EvidencePackage, type EvidenceBoard, type EvidenceScope } from "./evidence-view.ts";
+import { evidenceOutline, evidenceBoard } from "../../../cli/evidence-outline.mjs";
 import { latestReport } from "../../../cli/scenarios.mjs";
 import { analyzeTerms } from "../../../cli/terms-check.mjs";
 import { vocabularyMatcher } from "../../../cli/ui-check.mjs";
@@ -786,13 +787,20 @@ export class FileService {
     // The Evidence area (evidence-view.ts): its package opens as a dashboard, and each report it
     // links carries the Evidence bar.
     const evidence = this.evidencePackage();
-    if (evidence) {
+    const link = (p: string) => path.relative(path.dirname(resolved), path.join(appConfigDir, p)).split(path.sep).join("/");
+    // The Evidence page is built now, from the Goal's Targets and the Specs as they are, whether or
+    // not `mde verify` has run: its boxes are pending until a run's results fill them.
+    if (ext === ".md" && splitFrontmatter(raw).frontmatter?.type === "evidence-package") {
+      let manifest: any = {};
+      try { manifest = JSON.parse(fs.readFileSync(path.join(appConfigDir, "mde.json"), "utf8")); } catch { /* no manifest: the default areas */ }
+      const outline = evidenceOutline(appConfigDir, manifest);
+      const board = evidenceBoard(outline, evidence?.pkg || null) as EvidenceBoard;
+      const scope = { scope: outline.goal.scope, strategy: outline.strategy.id ? outline.strategy.title : null, stage: outline.stage, fallback: outline.fallback } as EvidenceScope;
+      bodyHtml = renderEvidenceDashboard(board, scope, evidence?.pkg || null, evidence ? this.evidenceStaleness(evidence.pkg, raw) : null, link, bodyHtml);
+      mode = "evidence";
+    } else if (evidence) {
       const projectPath = path.relative(appConfigDir, resolved).split(path.sep).join("/");
-      const link = (p: string) => path.relative(path.dirname(resolved), path.join(appConfigDir, p)).split(path.sep).join("/");
-      if (ext === ".md" && splitFrontmatter(raw).frontmatter?.type === "evidence-package") {
-        bodyHtml = renderEvidenceDashboard(evidence.pkg, this.evidenceStaleness(evidence.pkg, raw), link, bodyHtml);
-        mode = "evidence";
-      } else {
+      {
         const bar = renderEvidenceBar(evidence.pkg, projectPath, link, link(evidence.readme));
         if (bar) bodyHtml = bar + bodyHtml;
       }

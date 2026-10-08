@@ -5,7 +5,12 @@
       "the work creates or changes endpoints or route handlers",
       "a capability declares or changes its API boundary"
     ],
+    "title": "API",
     "requires": [],
+    "stage": "backend",
+    "needs": [
+      "backend"
+    ],
     "inputs": [],
     "outputs": [
       {
@@ -45,7 +50,12 @@
       "the work designs a capability's operations or the access that governs them",
       "the work exposes an operation to an outside consumer"
     ],
+    "title": "API design",
     "requires": [],
+    "stage": "design",
+    "needs": [
+      "backend"
+    ],
     "inputs": [],
     "outputs": [
       {
@@ -73,7 +83,10 @@
       "the work creates or changes sample data",
       "the work checks that requirements and design are complete enough to build"
     ],
+    "title": "Application design",
     "requires": [],
+    "stage": "design",
+    "needs": [],
     "inputs": [],
     "outputs": [
       {
@@ -128,7 +141,10 @@
       "the work adds a component, layer, boundary, or cross-cutting mechanism",
       "the work changes code in a way that could cross a boundary the architecture sets (checked here; the code itself is checked under the api, server, and persistence Targets)"
     ],
+    "title": "Architecture",
     "requires": [],
+    "stage": "architecture",
+    "needs": [],
     "inputs": [],
     "outputs": [
       {
@@ -176,7 +192,10 @@
       "the work defines or changes capabilities, entities, use cases, business rules, roles, business events, workflows, or the glossary",
       "the work imports or reconciles upstream business specifications"
     ],
+    "title": "Business requirements",
     "requires": [],
+    "stage": "requirements",
+    "needs": [],
     "inputs": [],
     "outputs": [
       {
@@ -285,7 +304,12 @@
     "appliesWhen": [
       "a deployment is in scope: the work selects, creates, or changes how the application is deployed"
     ],
+    "title": "Deployment",
     "requires": [],
+    "stage": "release",
+    "needs": [
+      "deployment"
+    ],
     "inputs": [],
     "outputs": [
       {
@@ -311,7 +335,10 @@
       "the work sets up or changes the development environment, its dependencies, or its required services",
       "the work is the first to run the application on a machine"
     ],
+    "title": "Development setup",
     "requires": [],
+    "stage": "skeleton",
+    "needs": [],
     "inputs": [],
     "outputs": [
       {
@@ -359,7 +386,10 @@
       "the work changes configuration, deployment, or an API contract",
       "the work prepares a release"
     ],
+    "title": "Documentation",
     "requires": [],
+    "stage": "docs",
+    "needs": [],
     "inputs": [],
     "outputs": [
       {
@@ -400,7 +430,10 @@
       "the work produces test reports, coverage, or audit reports",
       "the work prepares a release"
     ],
+    "title": "Evidence",
     "requires": [],
+    "stage": "testing",
+    "needs": [],
     "inputs": [],
     "outputs": [
       {
@@ -461,7 +494,12 @@
       "the work connects the application to an external system, or changes an existing connection",
       "the work converts an existing or external dataset into the application"
     ],
+    "title": "Integration",
     "requires": [],
+    "stage": "backend",
+    "needs": [
+      "integration"
+    ],
     "inputs": [],
     "outputs": [
       {
@@ -494,7 +532,10 @@
       "the work changes anything under `method/`, or documentation that explains it",
       "the work brings an incoming file (an import, an existing modification) into the Method"
     ],
+    "title": "Method change",
     "requires": [],
+    "stage": "any",
+    "needs": [],
     "inputs": [],
     "outputs": [
       {
@@ -519,7 +560,12 @@
     "appliesWhen": [
       "the work creates or changes migrations, seeds, repositories, or anything else that touches the database"
     ],
+    "title": "Persistence",
     "requires": [],
+    "stage": "backend",
+    "needs": [
+      "database"
+    ],
     "inputs": [],
     "outputs": [
       {
@@ -559,7 +605,12 @@
       "the work designs or changes how entities are stored: tables or collections, keys, constraints, relationships",
       "the work designs audit history or concurrency control for the data"
     ],
+    "title": "Persistence design",
     "requires": [],
+    "stage": "design",
+    "needs": [
+      "database"
+    ],
     "inputs": [],
     "outputs": [
       {
@@ -584,7 +635,10 @@
     "appliesWhen": [
       "the current Goal is a prototype under the Prototyping Strategy, shown on the MDE runtime"
     ],
+    "title": "Prototype",
     "requires": [],
+    "stage": "prototype",
+    "needs": [],
     "inputs": [],
     "outputs": [
       {
@@ -623,7 +677,10 @@
     "appliesWhen": [
       "the work produces or changes runnable code"
     ],
+    "title": "Run the application",
     "requires": [],
+    "stage": "skeleton",
+    "needs": [],
     "inputs": [],
     "outputs": [
       {
@@ -649,7 +706,12 @@
       "the work creates or changes server-side source",
       "the work changes configuration, the start or health contract, the operations map, logging, or how the application is served"
     ],
+    "title": "Server",
     "requires": [],
+    "stage": "backend",
+    "needs": [
+      "backend"
+    ],
     "inputs": [],
     "outputs": [
       {
@@ -689,7 +751,10 @@
       "the work implements or changes behavior: a use case, business rule, entity operation, page, or integration",
       "the work writes or changes tests or the test harness"
     ],
+    "title": "Testing",
     "requires": [],
+    "stage": "testing",
+    "needs": [],
     "inputs": [],
     "outputs": [
       {
@@ -743,7 +808,12 @@
       "the work generates or changes the application's pages, their composition, or navigation",
       "the work sets the application's UI conventions, or how the required operations are covered by the UI"
     ],
+    "title": "UI design",
     "requires": [],
+    "stage": "design",
+    "needs": [
+      "ui"
+    ],
     "inputs": [],
     "outputs": [
       {
@@ -775,7 +845,12 @@
     "appliesWhen": [
       "the work builds or changes pages, the application shell, navigation, or the login"
     ],
+    "title": "Web UI",
     "requires": [],
+    "stage": "frontend",
+    "needs": [
+      "ui"
+    ],
     "inputs": [],
     "outputs": [
       {

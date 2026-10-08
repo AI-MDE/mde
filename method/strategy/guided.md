@@ -2,6 +2,8 @@
 title: Guided
 description: Build with momentum. Verification is delayed; controls are advisory, except the Architecture choice, the testing baseline, and the release.
 order: 2
+targets: architecture
+verification: delayed
 ---
 
 # Guided Strategy

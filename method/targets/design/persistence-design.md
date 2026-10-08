@@ -5,6 +5,9 @@ title: Persistence design
 applies_when:
   - the work designs or changes how entities are stored: tables or collections, keys, constraints, relationships
   - the work designs audit history or concurrency control for the data
+stage: design
+needs:
+  - database
 ---
 
 # Persistence design

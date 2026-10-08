@@ -5,6 +5,9 @@ title: API
 applies_when:
   - the work creates or changes endpoints or route handlers
   - a capability declares or changes its API boundary
+stage: backend
+needs:
+  - backend
 ---
 
 # API

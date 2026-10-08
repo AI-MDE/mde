@@ -24,6 +24,7 @@ import { scenariosWithResults } from './scenarios.mjs';
 import { vocabularyParser } from './ui-check.mjs';
 import { analyzeTerms } from './terms-check.mjs';
 import { testCounts, runtimeCallers } from './evidence-facts.mjs';
+import { readGoal } from './evidence-outline.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8');
 const readJson = (file) => { try { return JSON.parse(read(file)); } catch { return null; } };
@@ -143,10 +144,16 @@ export function readScope(project, manifest = {}) {
   const work = path.resolve(project, manifest.work || 'work');
   const scope = readJson(path.join(work, 'current', 'scope.json'));
   const deferred = Array.isArray(scope?.deferred) ? scope.deferred.filter((d) => Array.isArray(d?.items)) : [];
+  // The Goal's scope (work/goal.md): a requirement of a capability outside it is out of scope,
+  // reported as deferred to another Goal, never as missed.
+  const goal = readGoal(project, manifest);
+  const inGoal = goal.scope === 'whole' ? null : new Set(goal.scope.capabilities);
+  const outsideGoal = { items: [], until: 'another Goal', reason: 'outside this Goal\'s scope', outOfScope: true };
   return {
-    file: posix(path.relative(project, path.join(work, 'current', 'scope.json'))), exists: Boolean(scope), slice: scope?.slice || null, deferred,
-    /** The deferral that covers a requirement (by its key, its capability, or "pages" for a page), or null. */
-    deferralOf: (key, capability, isPage = false) => deferred.find((d) => d.items.some((i) => i === key || (capability && i === `capability:${capability}`) || (isPage && i === 'pages'))) || null,
+    file: posix(path.relative(project, path.join(work, 'current', 'scope.json'))), exists: Boolean(scope), slice: scope?.slice || null, deferred, goalScope: goal.scope,
+    /** The deferral that covers a requirement (outside the Goal; by its key, its capability, or "pages" for a page), or null. */
+    deferralOf: (key, capability, isPage = false) => (inGoal && capability && !inGoal.has(capability) ? outsideGoal : null)
+      || deferred.find((d) => d.items.some((i) => i === key || (capability && i === `capability:${capability}`) || (isPage && i === 'pages'))) || null,
   };
 }
 
@@ -186,7 +193,8 @@ export function analyzeSurfaces({ project, manifest = {} }) {
     const deferral = scope.deferralOf(row.key, row.capability);
     const proof = row.status === 'proven' ? 'proven' : row.status === 'failing' ? 'failing' : 'none';
     return { ...row, built, files: mapped, deferral, state: stateOf(built, proof, deferral) };
-  }) }));
+  // Outside the Goal's scope: not wanted by this Goal, so neither counted nor shown as deferred work.
+  }).filter((row) => !row.deferral?.outOfScope) })).filter((g) => g.rows.length);
   const tally = (rows) => ({ total: rows.length, ...Object.fromEntries(Object.keys(STATE).map((s) => [s, rows.filter((r) => r.state === s).length])) });
 
   // Pages: the application reports the pages it generated (its page inventory, the `pages` of its
@@ -212,7 +220,7 @@ export function analyzeSurfaces({ project, manifest = {} }) {
     const deferral = scope.deferralOf(`page:${name}`, p.capability || null, true);
     const proof = by.length ? 'proven' : 'none';
     return { page: name, kind: p.kind || null, abe: p.abe || null, useCase: p.useCase || null, file, dataSource, entities: (p.entities || []).map(String), operations: (p.operations || []).map(String), useCases: [p.useCase, ...(p.useCases || [])].filter(Boolean), built, scenarios: by.map(({ steps, tags, ...s }) => s), deferral, state: stateOf(built, proof, deferral) };
-  });
+  }).filter((row) => !row.deferral?.outOfScope); // pages outside the Goal's scope are not counted
   const specEntities = readEntities(path.resolve(project, manifest.specs || 'specs'));
   const onPages = (pick) => new Set(pageRows.filter((r) => r.built).flatMap(pick));
   const entitiesOn = onPages((r) => r.entities.map(slug));

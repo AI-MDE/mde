@@ -4,6 +4,7 @@ id: run-app
 title: Run the application
 applies_when:
   - the work produces or changes runnable code
+stage: skeleton
 ---
 
 # Run the application

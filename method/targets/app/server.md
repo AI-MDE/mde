@@ -5,6 +5,9 @@ title: Server
 applies_when:
   - the work creates or changes server-side source
   - the work changes configuration, the start or health contract, the operations map, logging, or how the application is served
+stage: backend
+needs:
+  - backend
 ---
 
 # Server

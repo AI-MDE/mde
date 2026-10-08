@@ -5,6 +5,9 @@ title: Integration
 applies_when:
   - the work connects the application to an external system, or changes an existing connection
   - the work converts an existing or external dataset into the application
+stage: backend
+needs:
+  - integration
 ---
 
 # Integration

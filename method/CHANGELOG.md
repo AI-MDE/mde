@@ -10,6 +10,28 @@ Changes to the Method (`method/`), newest first. The version is in [VERSION.md](
 - Prototype uses Capability Design and generated Authorization instead of instructing new applications to author legacy entity sections.
 - The agreed prototype page set is retained compactly in `specs/architecture/ui.md`, including when no frontend is generated; the Feature, compiled Target, and user guidance agree.
 
+2026-10-08 — 0.3.80 — The Goal's contract: scope, Targets, stage; the Evidence page's outline comes from it.
+
+- **[Goal](metamodel/work/goal.md#the-contract-goal-strategy-specs-implementation): the contract, in layers.**
+  - The architecture offers the candidate Targets.
+  - The Goal sets the scope, the whole application or a slice of capabilities (`scope` in `work/goal.md`), and names its Strategy (`strategy`).
+  - The Strategy keeps the Targets that apply.
+  - The Specs count the Want; the implementation, measured by `mde verify`, the Have.
+- **[Strategy](metamodel/work/strategy.md#which-targets-how-rigorously):** each Strategy's front matter states its Target logic (`targets: architecture`, or a list) and its rigor (`verification: optional | delayed | immediate`).
+  - [Prototype](strategy/prototype.md): `[prototype, business-requirements]`, optional.
+  - [Guided](strategy/guided.md): architecture, delayed.
+  - [Controlled](strategy/controlled.md): architecture, immediate.
+- **[Targets](targets/README.md): each states its `stage` and `needs`** (`ui`, `database`, `backend`, `integration`, `deployment`), read by tools, alongside `applies_when`, which agents read. The compiler carries them into each Target and `catalogue.json`.
+- **[Architecture](metamodel/architecture/README.md):** the overview's front matter names the `stack` and its candidate `targets`.
+- **[Current Work](metamodel/work/current-work.md):**
+  - Its front matter records the `stage` reached.
+  - `scope.json` keeps only deferrals within the Goal's scope; the slice is the Goal's.
+- **[Evidence Package](metamodel/evidence/evidence-package.md#outline-want-and-have): Outline, Want, and Have.**
+  - The boxes come from the Targets the Goal applies, the Wants from the Specs within its scope, the Haves from `mde verify` (the items of `package.json`, by id).
+  - Box states: out of scope, later, pending, the result, or out of date.
+  - The verdict covers only what's due within the scope.
+- **[Goals and Strategies](../docs/goals-and-strategies.md)** gains the contract, for users.
+
 2026-10-08 — 0.3.79 — A use-case wizard embeds the working page, step by step.
 
 - **[Use-case wizards](features/ui-design/use-case-wizards.md) are rewritten around the application's own pages.**

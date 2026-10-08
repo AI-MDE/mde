@@ -7,6 +7,7 @@ applies_when:
   - the work records a significant design decision
   - the work creates or changes sample data
   - the work checks that requirements and design are complete enough to build
+stage: design
 ---
 
 # Application design

@@ -6,6 +6,7 @@ applies_when:
   - the selected Strategy calls for verification or an Evidence Package for the current Goal
   - the work produces test reports, coverage, or audit reports
   - the work prepares a release
+stage: testing
 ---
 
 # Evidence

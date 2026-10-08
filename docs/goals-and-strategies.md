@@ -26,6 +26,18 @@ At any time, outside the flow:
 
 A Goal describes the result the user wants to achieve. Record it in `work/goal.md`. Requirements describe the application; the Goal describes the work being pursued. The AI may say the Goal is achieved; the user decides.
 
+## The contract: what the Goal promises
+
+A Goal is a contract, set in layers:
+
+- **The architecture** offers the candidate Targets, from its stack.
+- **The Goal** sets the scope: the whole application, or a slice of it (`scope: { capabilities: [...] }` in `work/goal.md`), and names its Strategy.
+- **The Strategy** keeps the architecture's Targets that apply, by its own logic and each Target's conditions (a user interface, a database…), and sets how rigorously they are verified.
+- **The Specs** say how many: the entities, use cases, pages, and Features in that scope.
+- **The implementation** gets them done, and `mde verify` measures it.
+
+The Evidence page shows this contract as it stands: one box for everything that must be proven, grouped by Target, from the moment the Goal is set. A box is *pending* until a run measures it, *later* until the work reaches its Target's stage, and *out of scope* outside the Goal's slice or when deliberately deferred. `mde verify` only fills the boxes in; a new use case, page, or Check appears at once, as a pending box.
+
 ## Stages
 
 Every Strategy uses the same default sequence:

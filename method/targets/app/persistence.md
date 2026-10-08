@@ -4,6 +4,9 @@ id: persistence
 title: Persistence
 applies_when:
   - the work creates or changes migrations, seeds, repositories, or anything else that touches the database
+stage: backend
+needs:
+  - database
 ---
 
 # Persistence

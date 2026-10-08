@@ -5,6 +5,7 @@ title: Testing
 applies_when:
   - the work implements or changes behavior: a use case, business rule, entity operation, page, or integration
   - the work writes or changes tests or the test harness
+stage: testing
 ---
 
 # Testing

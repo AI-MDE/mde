@@ -37,37 +37,65 @@ export function evidenceReports(pkg: EvidencePackage): EvidenceItem[] {
   return pkg.groups.flatMap((g) => g.items).filter((i) => i.report);
 }
 
-/** The dashboard. `link` turns a project path into a link from the page. */
-export function renderEvidenceDashboard(pkg: EvidencePackage, stale: Staleness, link: (projectPath: string) => string, readmeHtml: string): string {
-  const verdictClass = pkg.verdict === "Passed" ? "passed" : pkg.verdict === "Partial" ? "partial" : "failed";
-  const when = new Date(pkg.producedAt);
-  const counts = new Map<string, number>();
-  for (const i of pkg.groups.flatMap((g) => g.items)) counts.set(i.status, (counts.get(i.status) || 0) + 1);
-  const card = (i: EvidenceItem) => {
-    const s = status(i.status);
+/** A box of the board (evidence-outline.mjs evidenceBoard): an item's latest result, or pending, or later. */
+export type EvidenceBox = { id: string; title: string; proves: string; state: string; detail: string | null; report: string | null; log: string | null; target: string };
+export type EvidenceBoardTarget = { id: string; title: string; stage: string; state: string; why: string | null; boxes: EvidenceBox[] };
+export type EvidenceBoard = {
+  targets: EvidenceBoardTarget[]; verdict: string; informational: boolean;
+  counts: { due: number; passed: number; failed: number; partial: number; missing: number; pending: number; later: number };
+  failed: EvidenceBox[]; short: EvidenceBox[]; notKept: { id: string; title: string; why: string | null }[];
+};
+/** What the page is for: the Goal's scope, its Strategy, the stage reached (evidence-outline.mjs evidenceOutline). */
+export type EvidenceScope = { scope: "whole" | { capabilities: string[] }; strategy: string | null; stage: string | null; fallback: boolean };
+
+const BOX_STATE: Record<string, { icon: string; label: string }> = {
+  pending: { icon: "⏳", label: "Pending verification" },
+  later: { icon: "🕒", label: "Later: its stage is not reached" },
+};
+
+/**
+ * The dashboard: the outline of what the Goal must prove, built now from its Targets and Specs,
+ * each box filled from the latest `mde verify` result for it, or pending. `pkg` is null before the
+ * first run. `link` turns a project path into a link from the page.
+ */
+export function renderEvidenceDashboard(board: EvidenceBoard, scope: EvidenceScope, pkg: EvidencePackage | null, stale: Staleness, link: (projectPath: string) => string, readmeHtml: string): string {
+  const verdictClass = board.verdict === "Passed" ? "passed" : board.verdict === "Failed" ? "failed" : board.verdict === "Pending" ? "pending" : "partial";
+  const card = (b: EvidenceBox) => {
+    const s = BOX_STATE[b.state] || status(b.state);
     // Plain text, selectable and copyable; only the title (and "Open report") links to the report.
-    const title = i.report ? `<a class="evidence-card-title" href="${esc(link(i.report))}">${esc(i.title)}</a>` : `<span class="evidence-card-title">${esc(i.title)}</span>`;
-    return `<div class="evidence-card evidence-${esc(i.status)}${i.report ? "" : " evidence-card-noreport"}" data-evidence-item="${esc(i.id)}">
+    const title = b.report ? `<a class="evidence-card-title" href="${esc(link(b.report))}">${esc(b.title)}</a>` : `<span class="evidence-card-title">${esc(b.title)}</span>`;
+    return `<div class="evidence-card evidence-${esc(b.state)}${b.report ? "" : " evidence-card-noreport"}" data-evidence-item="${esc(b.id)}">
       <span class="evidence-card-head"><span class="evidence-card-status" title="${esc(s.label)}">${s.icon}</span>${title}</span>
-      <span class="evidence-card-detail">${esc(i.count || i.detail)}</span>
-      <span class="evidence-card-proves">${esc(i.proves)}</span>
-      ${i.report ? `<a class="evidence-card-open" href="${esc(link(i.report))}">Open report ›</a>` : ""}
+      <span class="evidence-card-detail">${esc(b.detail || s.label)}</span>
+      <span class="evidence-card-proves">${esc(b.proves)}</span>
+      ${b.report ? `<a class="evidence-card-open" href="${esc(link(b.report))}">Open report ›</a>` : ""}
     </div>`;
   };
-  const open = [...pkg.findings.open].sort((a, b) => Number(b.blocking) - Number(a.blocking));
+  const forWhat = `${scope.scope === "whole" ? "The whole application" : `The capabilities ${scope.scope.capabilities.join(", ")}`}, ${scope.strategy ? `under the ${esc(scope.strategy)} Strategy` : "with no Strategy selected"}${scope.stage ? `, at the ${esc(scope.stage)} stage` : ""}${board.informational ? " · verification optional: information, not a gate" : ""}${scope.fallback ? " · no architecture Targets recorded, so every Target is shown" : ""}`;
+  const c = board.counts;
+  const tally = [[c.passed, "✅", "passed"], [c.failed, "❌", "failed"], [c.partial, "⚠️", "partial"], [c.missing, "➖", "missing"], [c.pending, "⏳", "pending"], [c.later, "🕒", "later"]]
+    .filter(([n]) => n).map(([n, icon, label]) => `${icon} ${n} ${label}`).join(" · ");
+  const summary = board.verdict === "Pending" ? "Nothing measured yet: every box is pending until `mde verify` runs."
+    : [board.failed.length ? `Failed: ${board.failed.map((b) => b.title).join(", ")}.` : "", board.short.length ? `Short of what is wanted: ${board.short.map((b) => b.title).join(", ")}.` : ""].filter(Boolean).join(" ") || "Every box that is due has passed.";
+  const open = pkg ? [...pkg.findings.open].sort((a, b) => Number(b.blocking) - Number(a.blocking)) : [];
+  const empty = board.targets.filter((t) => !t.boxes.length);
   return `<section class="evidence-dashboard">
     <header class="evidence-verdict evidence-verdict-${verdictClass}">
-      <h1>Evidence: ${esc(pkg.verdict)}</h1>
-      <p>${esc(pkg.summary)}</p>
-      <p class="evidence-when">Produced by <code>mde verify</code> ${esc(when.toLocaleString())}${pkg.commit ? `, commit <code>${esc(pkg.commit)}</code>${pkg.dirty ? " plus uncommitted changes" : ""}` : ""} · ${[...counts].map(([s, n]) => `${status(s).icon} ${n} ${esc(status(s).label.toLowerCase())}`).join(" · ")}</p>
+      <h1>Evidence: ${esc(board.informational && board.verdict !== "Pending" ? `${board.verdict} (information)` : board.verdict)}</h1>
+      <p>${esc(summary)}</p>
+      <p class="evidence-when">${forWhat}</p>
+      <p class="evidence-when">${pkg ? `Last measured by <code>mde verify</code> ${esc(new Date(pkg.producedAt).toLocaleString())}${pkg.commit ? `, commit <code>${esc(pkg.commit)}</code>${pkg.dirty ? " plus uncommitted changes" : ""}` : ""}` : "Not measured yet: run <code>mde verify</code>."}${tally ? ` · ${tally}` : ""}</p>
     </header>
     ${stale ? `<p class="evidence-stale" role="status">⚠️ <strong>This evidence may be out of date.</strong> ${esc(stale.reason)} Run <code>mde verify</code> to bring it up to date.</p>` : ""}
-    ${pkg.groups.map((g) => `<h2>${esc(g.name)}</h2><div class="evidence-cards">${g.items.map(card).join("")}</div>`).join("")}
+    ${board.targets.filter((t) => t.boxes.length).map((t) => `<h2>${esc(t.title)}${t.state === "later" ? ` <span class="evidence-muted">later: the ${esc(t.stage)} stage</span>` : ""}</h2><div class="evidence-cards">${t.boxes.map(card).join("")}</div>`).join("")}
+    ${empty.length ? `<p class="evidence-muted">Also kept for this Goal, with Checks but no measured boxes yet: ${empty.map((t) => esc(t.title)).join(", ")}.</p>` : ""}
+    ${board.notKept.length ? `<p class="evidence-muted">Not kept for this Goal: ${board.notKept.map((t) => `${esc(t.title)} (${esc(t.why || "")})`).join(", ")}.</p>` : ""}
     <h2>Open findings</h2>
-    ${!pkg.findings.exists ? `<p class="evidence-muted">No findings recorded.</p>`
+    ${!pkg ? `<p class="evidence-muted">Shown once <code>mde verify</code> has run.</p>`
+      : !pkg.findings.exists ? `<p class="evidence-muted">No findings recorded.</p>`
       : open.length ? `<ul class="evidence-findings">${open.map((f) => `<li>${f.blocking ? '<strong class="evidence-blocking">Blocking</strong> ' : ""}<a href="${esc(link(pkg.findings.file))}#${esc(f.id.toLowerCase())}">${esc(f.id)}</a> ${esc(f.topic)}${f.disposition ? ` <span class="evidence-muted">(${esc(f.disposition)})</span>` : ""}</li>`).join("")}</ul>`
       : `<p class="evidence-muted">None open.</p>`}
-    ${pkg.findings.exists ? `<p class="evidence-muted">${pkg.findings.closed ? `${pkg.findings.closed} more resolved or accepted. ` : ""}<a href="${esc(link(pkg.findings.file))}">All findings</a></p>` : ""}
+    ${pkg?.findings.exists ? `<p class="evidence-muted">${pkg.findings.closed ? `${pkg.findings.closed} more resolved or accepted. ` : ""}<a href="${esc(link(pkg.findings.file))}">All findings</a></p>` : ""}
     <p class="evidence-footer"><label><input type="checkbox" data-evidence-raw-toggle> Show raw tool output (logs, coverage files, JSON) in the tree</label></p>
     <details class="json-source"><summary>The package as Markdown (README.md)</summary><div class="evidence-readme">${readmeHtml}</div></details>
   </section>`;

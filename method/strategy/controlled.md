@@ -2,6 +2,8 @@
 title: Controlled
 description: Specification-driven. Verification is immediate: every stage is verified before the next; choices are confirmed and releases verified.
 order: 3
+targets: architecture
+verification: immediate
 ---
 
 # Controlled Strategy

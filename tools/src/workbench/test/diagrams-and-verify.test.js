@@ -79,10 +79,13 @@ test("verify runs mde:build and mde:test and writes the Test Report and Evidence
   assert.equal(result.verdict, "Failed");
   assert.match(pkg, /^---\ntype: evidence-package\ncommit: \S+\nproduced-by: mde verify \S+\nproduced-at: /, "only the package carries provenance, with the tools' version");
   assert.match(pkg, /\*\*Failed — not release-ready\.\*\*/);
-  assert.match(pkg, /## Build and tests\n\n\| Evidence \| Status \| Result \| What it proves \|/);
+  // One section per Target kept; with no architecture Targets recorded, every Target, kept by its needs.
+  assert.match(pkg, /## Run the application\n\n\| Evidence \| Status \| Result \| What it proves \|/);
   assert.match(pkg, /\| \[Tests\]\(tests\/mde-test\.md\) · \[log\]\(tests\/logs\/test\.log\) \| ❌ Failed \| exit 1, [\d.]+s \| The application's own test suites pass \(mde:test\)\. \|/);
-  assert.match(pkg, /\| \[API built\]\(coverage\/api\.md\) \| ➖ Missing \| No requirements in the Specs yet \|/, "nothing to build is missing, never passed");
-  assert.match(pkg, /\| \[Pages tested\]\(coverage\/pages\.md\) \| ➖ Missing \| not reported by the application \|/);
+  assert.match(pkg, /\| \[API tested\]\(coverage\/api\.md\) \| ➖ Missing \| No requirements in the Specs yet \|/, "nothing to prove is missing, never passed");
+  // No app/ folder: no user interface, no backend, no database; their Targets are not kept, and said so.
+  assert.doesNotMatch(pkg, /Pages tested/);
+  assert.match(pkg, /Not kept for this Goal: [^\n]*Web UI \(needs ui\)/);
   // The same package, as data for the Workbench.
   const data = JSON.parse(fs.readFileSync(path.join(project, "evidence/package.json"), "utf8"));
   assert.equal(data.type, "evidence-package");

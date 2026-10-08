@@ -6,6 +6,7 @@ applies_when:
   - the work performs business analysis, or defines or refines requirements
   - the work defines or changes capabilities, entities, use cases, business rules, roles, business events, workflows, or the glossary
   - the work imports or reconciles upstream business specifications
+stage: requirements
 ---
 
 # Business requirements

@@ -6,6 +6,7 @@ applies_when:
   - the work implements or changes behavior a user, administrator, or operator sees
   - the work changes configuration, deployment, or an API contract
   - the work prepares a release
+stage: docs
 ---
 
 # Documentation

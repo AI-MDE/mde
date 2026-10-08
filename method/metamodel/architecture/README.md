@@ -15,6 +15,16 @@ Architecture records durable engineering decisions and constraints that affect m
 
 `specs/architecture/overview.md`, plus one `specs/architecture/<topic>.md` per topic that outgrows it. Topic documents use `type: architecture`. The application's technology-stack decisions and its Targets in scope are recorded here too.
 
+The overview's front matter names the stack and the candidate Targets it brings, so tools can read them:
+
+```yaml
+type: architecture
+stack: nest-carbon
+targets: [business-requirements, architecture, application-design, api-design, ui-design, persistence-design, api, persistence, server, web-ui, testing, evidence, documentation, deployment, dev-setup, run-app]
+```
+
+`targets` starts as the stack's own list (`method/stacks/<stack>.yaml`); the architecture may remove a Target the application will never need, with the reason in the overview. Which of them a Goal uses is its Strategy's to decide ([Goal](../work/goal.md#the-contract-goal-strategy-specs-implementation)).
+
 ## Structure
 
 Each decision or topic:

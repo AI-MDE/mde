@@ -6,6 +6,7 @@ applies_when:
   - the work selects, resolves, or changes the application's architecture or technology stack
   - the work adds a component, layer, boundary, or cross-cutting mechanism
   - the work changes code in a way that could cross a boundary the architecture sets (checked here; the code itself is checked under the api, server, and persistence Targets)
+stage: architecture
 ---
 
 # Architecture
