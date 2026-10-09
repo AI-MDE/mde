@@ -114,7 +114,9 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
       // (--project/--app pointed at an existing mde.json) — fall back to it and set the cookie, so
       // a bare first visit lands directly in that app instead of the picker. Real multi-project use
       // (no launch-time default) still falls through to the picker below when nothing resolves.
-      if (!project && defaultProject) {
+      // The default obeys the configuration like any other project: one outside accessRoot/folders
+      // (the folder the server happened to start in) is not served; the picker is shown instead.
+      if (!project && defaultProject && config.allows(defaultProject)) {
         project = resolveRegisteredProject(defaultProject);
         if (project) setProjectCookie(res, project);
       }
@@ -192,7 +194,12 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
   for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, onSignal);
 
   const launchAppConfigPath = resolveAppConfigPath(cliArgs, root);
-  if (fs.existsSync(launchAppConfigPath)) {
+  if (fs.existsSync(launchAppConfigPath) && !config.allows(launchAppConfigPath)) {
+    // A project outside what the configuration allows is never the default: the picker lists what is.
+    server.listen(port, host, () => {
+      logStartup(`MDE Workbench listening on ${host}:${port} — ${launchAppConfigPath} is outside the configured access, so no default project; open the picker to choose one.`);
+    });
+  } else if (fs.existsSync(launchAppConfigPath)) {
     registerProject(launchAppConfigPath);
     defaultProject = launchAppConfigPath;
     server.listen(port, host, () => {
