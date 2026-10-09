@@ -21,7 +21,7 @@ module.exports = {
     {
       name: "mde-workbench-readonly",
       script: path.join(tools, "bin", "mde.mjs"),
-      args: ["workbench", project, "--config", path.join(__dirname, "workbench.readonly.json")],
+      args: ["workbench", project, "--config", path.join(__dirname, "workbench.ubuntu.json")],
       cwd: tools,
       interpreter: "node",
       autorestart: true,
