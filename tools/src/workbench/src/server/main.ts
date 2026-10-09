@@ -1,4 +1,4 @@
-import { packageRoot, repositoryRoot } from '../../../paths.mjs';
+import { packageRoot, repositoryRoot, workbenchRoot } from '../../../paths.mjs';
 // One server process, with lazily constructed project bundles selected per request.
 import fs from "node:fs";
 import http from "node:http";
@@ -12,6 +12,7 @@ import { resolveProjectForRequest, setProjectCookie } from "./request-project.ts
 import { createWizardRoutes } from "../routes/wizard.ts";
 import { createPickerRoutes } from "../routes/picker.ts";
 import { servePageView } from "../routes/page-view.ts";
+import { serveSharedAsset } from "../services/Files.ts";
 
 export async function startWorkbench(cliArgs: CliArgs = {}) {
   const root = repositoryRoot;
@@ -57,12 +58,15 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
     res.end(`This project could not be loaded:\n\n${message}\n\nFix the issue above, then reload.`);
   }
 
+  const sharedAssets = path.join(workbenchRoot, "public", "workbench");
   const server = http.createServer((req, res) => {
     const url = new URL(req.url || "/", `http://${req.headers.host}`);
 
     (async () => {
       // Rendered project pages name their project in the path, not the cookie (see page-view.ts).
       if (servePageView(req, res, url)) return;
+      // The Workbench's stylesheets and scripts need no project: served before one is resolved.
+      if (serveSharedAsset(sharedAssets, req, res, url)) return;
       const requested = url.searchParams.get("folder");
       if (site) {
         const creates = url.pathname === "/new" || url.searchParams.get("setup") === "1" || url.pathname.startsWith("/wizard");

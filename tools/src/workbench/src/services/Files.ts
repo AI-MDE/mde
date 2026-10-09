@@ -13,6 +13,28 @@ function escapeAttr(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
+/**
+ * The Workbench's own stylesheets, scripts and images (public/workbench/), served with no project:
+ * they are the same for every project, so a request that carries no project (no "?folder=", and no
+ * cookie: a proxy that drops Set-Cookie, a first request that races it) still gets them, instead
+ * of falling through to the picker's "Not found". Pages (.html) are left to the project's routes.
+ */
+export function serveSharedAsset(publicDirectory: string, req: { method?: string }, res: any, url: URL): boolean {
+  if (req.method !== "GET" && req.method !== "HEAD") return false;
+  const pathname = url.pathname.startsWith("/workbench/") ? url.pathname.slice("/workbench".length) : url.pathname;
+  const ext = path.extname(pathname).toLowerCase();
+  if (!ext || ext === ".html" || !CONTENT_TYPES[ext]) return false;
+  let decoded: string;
+  try { decoded = decodeURIComponent(pathname); } catch { return false; }
+  const asset = path.resolve(publicDirectory, "." + decoded);
+  if (!asset.startsWith(publicDirectory + path.sep) || !fs.existsSync(asset) || !fs.statSync(asset).isFile()) return false;
+  res.statusCode = 200;
+  res.setHeader("content-type", CONTENT_TYPES[ext]);
+  res.setHeader("cache-control", "no-store");
+  res.end(req.method === "HEAD" ? undefined : fs.readFileSync(asset));
+  return true;
+}
+
 const CONTENT_TYPES: Record<string, string> = {
   ".js": "text/javascript; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8",

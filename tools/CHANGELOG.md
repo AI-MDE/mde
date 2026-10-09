@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-09 — 0.3.144 — The Workbench's stylesheets and scripts load without a project cookie.
+
+- **Shared assets need no project.** `/style.css`, `/themes/*.css`, the client scripts and images (`public/workbench/`) are served before a project is resolved (`serveSharedAsset`, `services/Files.ts`, called from `main.ts`). Before, they were served only once a project resolved, from `?folder=` or the project cookie: a Workbench started with no project (as on a server, `mde workbench --config …`) behind a proxy that drops or rewrites `Set-Cookie` answered them with the picker's "Not found", and the page showed unstyled. Pages (`.html`) still go through the project. Tested in `shared-assets.test.js`.
+
 2026-10-09 — 0.3.143 — Read-only Workbench: the project selector lists the folders under the root, nothing else.
 
 - **Project selector, read-only.** With the site preset and an `accessRoot` (or `folders`), the header's project selector and the `/picker` page list every project folder under the root (a folder holding an `mde.json`, a few levels down; a project's own folders are not searched), named by its path from the root, in place of this machine's registry. *Open folder…* and *New folder…* (and the picker's *Open by path* and *New project*) are not offered; the server already refused them. `GET /picker/projects` says so with `canOpen` and `canCreate`. Documented in [the Workbench guide](../docs/workbench.md#configuring-the-workbench). Tested in `picker-readonly.test.js`.
