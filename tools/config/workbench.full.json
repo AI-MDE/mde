@@ -1,0 +1,11 @@
+{
+  "$comment": "Workbench configuration: full. Every plugin on, every project allowed. Port 3091; --port overrides it. Use: mde workbench <project> --config <this file>. See src/workbench/src/server/workbench-config.ts.",
+  "port": 3091,
+  "site": false,
+  "plugins": {
+    "changedFiles": true,
+    "edit": true,
+    "aiAssist": "live",
+    "logs": true
+  }
+}

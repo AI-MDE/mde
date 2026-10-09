@@ -2,6 +2,15 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-08 — 0.3.136 — Default Workbench configurations, full and read-only; the port in the configuration file; Git history from the project's repository only.
+
+- **Git history is the project's.** The details panel's Git history comes only from the project's own repository. A file that belongs to another one (MDE's own docs and Method, served beside the project) shows none, instead of MDE's commits; the history API answers it with `outside: true`. Tested in `external-and-blank-app.test.js`.
+
+- **The Workbench's configuration file sets its `port` and `host`.** `mde workbench` reads them from the file named with `--config` (or `MDE_WORKBENCH_CONFIG`, or `workbench.config.json` in the project folder). `--port` and `--host` win over the file, and the file wins over `MDE_WORKBENCH_PORT` and `MDE_WORKBENCH_HOST` from the project's `.env`; without any, the port is 3091. This is documented in [the Workbench guide](../docs/workbench.md#configuring-the-workbench) and in `mde --help`.
+- **`config/workbench.full.json`:** port 3091, every plugin on (changed files, edit, AI Assist live, logs), every project allowed.
+- **`config/workbench.readonly.json`:** port 3092, so it runs beside the full one, and the site preset. It serves only the projects inside its `accessRoot`, `../../..` from the file, which is the workspace that holds `mde/`; change it to where your projects live. No edits or writes, no file watching, no log files, and AI Assist in demo mode (it calls no AI). Add `accessRoot` or `folders` to limit the projects it serves.
+- **Using them:** `mde workbench <project> --config <file>`, or `npm run start:full -- <project>` and `npm run start:readonly -- <project>`. The `config/` folder ships with the package.
+
 2026-10-08 — 0.3.135 — Migrations and Seed data in the Evidence; the old Aspect and Design Term forms retired (Method 0.3.84).
 
 - **`mde verify`: Migrations and Seed data** (with a database, under persistence):

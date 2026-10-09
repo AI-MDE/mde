@@ -149,6 +149,9 @@ test("an app outside the repository is served, with its own git history", async 
     assert.ok(status.body.files.some((f) => f.path === "specs/requirements/domain.md"), JSON.stringify(status.body.files));
     const history = await get("/api/file/history?path=specs/requirements/domain.md");
     assert.deepEqual(history.body.commits.map((c) => c.subject), ["outside app initial"]);
+    // A file served from MDE's own repository is not the app's: none of MDE's commits show here.
+    const framework = await get(`/api/file/history?path=${encodeURIComponent(`${frameworkRel}/../mde/tools/src/workbench/views/requirements.md`)}`);
+    assert.deepEqual([framework.body.commits, framework.body.outside], [[], true]);
     const details = await get("/api/file-details?path=specs/requirements/domain.md");
     assert.equal(details.body.status, "uncommitted");
     const commits = await get("/api/reviews/commits");

@@ -6,6 +6,8 @@ import path from "node:path";
 // It switches the Workbench's optional plugins on and off:
 //
 //   {
+//     "port": 3091,              // the Workbench's port: --port wins over it, it wins over MDE_WORKBENCH_PORT (read by the CLI)
+//     "host": "0.0.0.0",         // the address it listens on, the same way (MDE_WORKBENCH_HOST)
 //     "site": false,              // the preset: true switches every plugin below off (AI Assist to demo)
 //     "plugins": {
 //       "changedFiles": true,     // file watching: the changed-files list and live refresh

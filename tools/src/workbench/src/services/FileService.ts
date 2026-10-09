@@ -931,12 +931,19 @@ export class FileService {
     return { derivesFrom: this.derivesFromFor(relPath) };
   }
 
-  // Commit history via `git log --follow`.
+  // Commit history via `git log --follow`, from the project's own repository only. A file that
+  // belongs to another repository (MDE's own docs or Method, served beside the project) has none
+  // here: its commits are MDE's, not the project's.
   fileHistory(requested: string) {
     const { appConfigDir, root } = this.context;
     const resolved = resolveWithin([root, appConfigDir], appConfigDir, requested);
     if (!resolved) return { error: 400, message: "path must stay within the repository or the application folder" };
     let commits: { hash: string; date: string; author: string; subject: string }[] = [];
+    const topOf = (dir: string) => {
+      try { return path.resolve(execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10_000 }).trim()); } catch { return null; }
+    };
+    const same = (a: string | null, b: string | null) => Boolean(a && b) && (process.platform === "win32" ? a!.toLowerCase() === b!.toLowerCase() : a === b);
+    if (!fs.existsSync(path.dirname(resolved)) || !same(topOf(path.dirname(resolved)), topOf(appConfigDir))) return { commits, outside: true };
     try {
       const format = "%H%x1f%aI%x1f%an%x1f%s";
       const raw = execFileSync("git", ["log", "--follow", "-n", "20", `--format=${format}`, "--", resolved], { cwd: path.dirname(resolved), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10_000 });

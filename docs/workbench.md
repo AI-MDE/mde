@@ -85,7 +85,7 @@ WEB_PORT=5173             # the web pages (a prototype's, or the application's f
 API_PORT=3000             # the API
 ```
 
-Change a port there, never in source or tool configuration. A server whose port is busy stops with that error rather than moving to another, so Launch always opens the right application. Give each project on the machine its own ports.
+Change a port there, never in source. A Workbench started with a configuration file may take its port from that file instead (see [Configuring the Workbench](#configuring-the-workbench)). A server whose port is busy stops with that error rather than moving to another, so Launch always opens the right application. Give each project on the machine its own ports.
 
 ## Configuring the Workbench
 
@@ -93,6 +93,8 @@ The Workbench reads its own configuration from `workbench.config.json` in the fo
 
 ```json
 {
+  "port": 3091,
+  "host": "0.0.0.0",
   "site": false,
   "plugins": {
     "changedFiles": true,
@@ -107,6 +109,7 @@ The Workbench reads its own configuration from `workbench.config.json` in the fo
 
 | Setting | Off, it means |
 |---|---|
+| `port`, `host` | where the Workbench listens. `--port` and `--host` win over them; they win over `MDE_WORKBENCH_PORT` and `MDE_WORKBENCH_HOST` (the project's `.env`); without any, 3091 on every address |
 | `plugins.changedFiles` | no file watching: no changed-files list, and no live refresh as files change |
 | `plugins.edit` | read-only: no edit icon, and every write is refused except annotations, notes, reviews, and AI Assist |
 | `plugins.aiAssist` | `"demo"`: AI Assist answers with the prompt it would send, calling no AI; `"off"`: no AI Assist |
@@ -115,7 +118,9 @@ The Workbench reads its own configuration from `workbench.config.json` in the fo
 | `folders` | only these project folders are served (relative to `accessRoot`, or to the file) |
 | `site` | the preset for showing projects to readers: every plugin off, AI Assist in demo mode, no setup wizard, and no opening a folder by path |
 
-`mde workbench --site` turns the `site` preset on whatever the file says. The picker and the project selector list only the projects the configuration allows; any other answers "not found".
+`mde workbench --site` turns the `site` preset on whatever the file says.
+
+Two ready-made files ship with the tools, in `tools/config/`: `workbench.full.json` (every plugin on, port 3091) and `workbench.readonly.json` (the site preset, port 3092, so both can run side by side, serving only the projects inside its `accessRoot`: `../../..` from the file, the workspace that holds `mde/`; set it to where your projects live). Start one with `mde workbench <project> --config tools/config/workbench.readonly.json`, or from `tools/` with `npm run start:readonly -- <project>` (or `start:full`). The picker and the project selector list only the projects the configuration allows; any other answers "not found".
 
 ## On a phone
 
