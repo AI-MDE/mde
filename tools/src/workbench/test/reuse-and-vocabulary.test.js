@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { analyzeReuse, checkReuse, duplication, DUP_LINES } from "../../cli/reuse-check.mjs";
-import { analyzeUi, unknownSteps } from "../../cli/ui-check.mjs";
+import { analyzeUi } from "../../cli/ui-check.mjs";
 import { analyzeTerms, checkTerms } from "../../cli/terms-check.mjs";
 
 function project({ catalog, design, files = {} }) {
@@ -91,27 +91,4 @@ test("tests: each guard the design names needs a rejection scenario tagged @rule
   assert.match(without.detail, /1 of 1 guard rules have no rejection scenario/);
   const proven = analyzeUi({ project: project({ catalog, design, files: { "app/tests/order.feature": "@take-order\nFeature: x\n  @rule:an-order-has-a-line\n  Scenario: no line\n" } }) });
   assert.equal(proven.status, "passed");
-});
-
-test("tests: every step must be a phrase of the test vocabulary; And continues the previous keyword", () => {
-  const vocabulary = { type: "test-vocabulary", steps: {
-    "records.exist": { keyword: "Given", pattern: "these {Entity} exist:" },
-    "operation.run": { keyword: "When", pattern: "{role} {who} {operation}s {Entity} {label}" },
-    "state.is": { keyword: "Then", pattern: "{Entity} {label} is {state}" },
-  } };
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mde-vocab-"));
-  const file = path.join(dir, "a.feature");
-  fs.writeFileSync(file, [
-    "Feature: x", "  Scenario: y",
-    "    Given these Orders exist:", "      | name |", "      | A |",
-    '    When clerk "Ann" submits Order "A"',
-    '    And clerk "Ann" approves Order "A"',
-    '    Then Order "A" is "Submitted"',
-    '    And the order is shipped',
-    '    Then Order 7 is "x"',
-  ].join("\n"));
-  assert.deepEqual(unknownSteps([file], vocabulary).map((s) => `${s.line} ${s.keyword} ${s.text}`), [
-    "9 Then the order is shipped",
-    '10 Then Order 7 is "x"',
-  ]);
 });

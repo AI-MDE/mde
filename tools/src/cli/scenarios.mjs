@@ -89,6 +89,25 @@ export function scenarioResults(report, featurePath) {
   return scenarios;
 }
 
+/**
+ * What a scenario claims to do, by its tags alone (no step phrasing is read: tests are the agent's
+ * claims, judged honest by the Audit): each `@<entity>.<operation>` it performs, refused when it is
+ * tagged `@refusal`, through the pages when `@e2e`; each `@page:<page>` it uses. Returns
+ * [{ entity, operation, refusal, surface, page }] (entity and operation as their tags spell them).
+ */
+export function scenarioActs(tags = []) {
+  const surface = tags.includes('@e2e') ? 'ui' : 'api';
+  const refusal = tags.includes('@refusal');
+  const out = [];
+  for (const t of tags) {
+    const op = t.match(/^@([a-z0-9-]+)\.([a-z0-9-]+)$/i);
+    if (op) out.push({ entity: op[1], operation: op[2], refusal, surface, page: null });
+    const page = t.match(/^@page:(.+)$/);
+    if (page) out.push({ entity: null, operation: null, refusal: false, surface: 'ui', page: page[1] });
+  }
+  return out;
+}
+
 /** Every scenario under the App area with its last status: passed, failed (or another Cucumber status), or not-run. */
 export function scenariosWithResults(project, manifest = {}) {
   const app = path.resolve(project, manifest.app || 'app');

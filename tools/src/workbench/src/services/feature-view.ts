@@ -4,8 +4,6 @@
 //   - the feature, its Background folded, and each scenario as a card: its tags (a use case's tag
 //     links to the use case; `@rule:` tags are marked as rules), its steps with the quoted values
 //     picked out, and its data tables as tables;
-//   - inline verification: a step that is not a phrase of the application's Test Vocabulary is
-//     marked on the step (the same matcher as `mde verify`'s check); a known step names its phrase;
 //   - the last results, when a Cucumber JSON report for the file exists (evidence/tests/*.json):
 //     each scenario passed, failed or not run, and a failing step with its error.
 //
@@ -79,8 +77,6 @@ export function resultsFromCucumber(report: unknown, featurePath: string, at: Da
 }
 
 export type FeatureViewOptions = {
-  /** The vocabulary phrase a step is (keyword after And/But are resolved, text), or null; absent when the application has no vocabulary. */
-  phraseOf?: ((keyword: string, text: string) => string | null) | null;
   /** The last results for this file, if any. */
   results?: FeatureResults | null;
   /** A tag's link (a use case's file, a term's catalog entry), or null. */
@@ -102,12 +98,9 @@ function tableHtml(rows: string[][], cls = "feature-table") {
 
 function stepsHtml(steps: Step[], o: FeatureViewOptions, results: ScenarioResult | undefined) {
   return `<ol class="feature-steps">${steps.map((s) => {
-    const phrase = o.phraseOf ? o.phraseOf(s.resolved, s.text) : undefined;
     const r = results?.steps.get(s.line);
-    const classes = ["feature-step", phrase === null ? "feature-unknown" : "", r ? `feature-${r.status}` : ""].filter(Boolean).join(" ");
-    const title = phrase ? ` title="Vocabulary phrase ${esc(phrase)}"` : "";
-    return `<li class="${classes}" data-line="${s.line}"${title}><span class="feature-keyword">${esc(s.keyword)}</span> ${stepText(s.text)}`
-      + (phrase === null ? ` <span class="feature-flag" title="Scenarios are written only in the application's Test Vocabulary (specs/design/test-vocabulary.json)">not a vocabulary phrase</span>` : "")
+    const classes = ["feature-step", r ? `feature-${r.status}` : ""].filter(Boolean).join(" ");
+    return `<li class="${classes}" data-line="${s.line}"><span class="feature-keyword">${esc(s.keyword)}</span> ${stepText(s.text)}`
       + tableHtml(s.table)
       + (s.doc !== null ? `<pre class="feature-doc">${esc(s.doc)}</pre>` : "")
       + (r?.status === "failed" && r.error ? `<pre class="feature-error">${esc(r.error.split("\n").slice(0, 12).join("\n"))}</pre>` : "")
@@ -135,14 +128,12 @@ export function renderFeature(raw: string, o: FeatureViewOptions = {}): string {
   const statusOf = (b: Block) => (results ? results.scenarios.get(b.line)?.status ?? "not-run" : null);
   const counts = new Map<string, number>();
   for (const s of f.scenarios) { const st = statusOf(s); if (st) counts.set(st, (counts.get(st) || 0) + 1); }
-  const unknown = o.phraseOf ? [f.background, ...f.scenarios].filter(Boolean).flatMap((b) => b!.steps).filter((s) => o.phraseOf!(s.resolved, s.text) === null).length : 0;
   const summary = [
     `${f.scenarios.length} scenario${f.scenarios.length === 1 ? "" : "s"}`,
     results
       ? [...counts].sort((a, b) => RANK.indexOf(b[0]) - RANK.indexOf(a[0])).map(([st, n]) => `<span class="feature-count feature-${st}">${n} ${esc(STATUS_LABEL[st]?.toLowerCase() || st)}</span>`).join(" ")
         + (results.at ? ` <span class="feature-when">last run ${esc(results.at.toLocaleString())}</span>` : "")
       : `<span class="feature-when">no results yet: the tests have not been run, or their report was not kept</span>`,
-    o.phraseOf ? (unknown ? `<span class="feature-count feature-failed">${unknown === 1 ? "1 step is not a vocabulary phrase" : `${unknown} steps are not vocabulary phrases`}</span>` : `<span class="feature-count feature-passed">every step a vocabulary phrase</span>`) : "",
   ].filter(Boolean).join(" · ");
   const background = f.background ? `<details class="feature-background"><summary>Background · ${f.background.steps.length} steps${f.background.name ? ` · ${esc(f.background.name)}` : ""}</summary>${stepsHtml(f.background.steps, o, undefined)}</details>` : "";
   const scenarios = f.scenarios.map((s) => {

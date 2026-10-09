@@ -22,7 +22,6 @@ import { readCatalog, readDesigns, appliesTo } from './design-model.mjs';
 import { readFeatureCatalog, canonicalId, provesOf, kindOf, retiredTags } from './feature-catalog.mjs';
 import { scenariosWithResults } from './scenarios.mjs';
 import { frontMatter } from './evidence-outline.mjs';
-import { vocabularyParser } from './ui-check.mjs';
 
 const read = (f) => { try { return fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'); } catch { return null; } };
 const kebab = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[\s_]+/g, '-').toLowerCase();
@@ -101,14 +100,10 @@ export function analyzeFeatures({ project, manifest = {} }) {
   const all = featureApplications({ project, manifest });
   const { at, scenarios } = scenariosWithResults(project, manifest);
   const rel = (f) => path.relative(project, f).split(path.sep).join('/');
-  // The operations each scenario performs: its operation tags, and the steps whose vocabulary phrase names one.
-  let vocabulary = null;
-  try { vocabulary = JSON.parse(fs.readFileSync(path.join(specs, 'design', 'test-vocabulary.json'), 'utf8')); } catch { /* none */ }
-  const parse = vocabulary ? vocabularyParser(vocabulary) : () => null;
-  const performed = new Map(scenarios.map((s) => [s, new Set([
-    ...s.tags.map((t) => t.match(/^@([a-z0-9-]+)\.([A-Za-z0-9-]+)$/)).filter(Boolean).map((m) => `${slug(m[1])}.${slug(m[2])}`),
-    ...s.steps.map((st) => parse(st.keyword, st.text)).filter((p) => p?.entity && p.operation).map((p) => `${slug(p.entity)}.${slug(p.operation)}`),
-  ])]));
+  // The operations each scenario performs: its operation tags.
+  const performed = new Map(scenarios.map((s) => [s, new Set(
+    s.tags.map((t) => t.match(/^@([a-z0-9-]+)\.([A-Za-z0-9-]+)$/)).filter(Boolean).map((m) => `${slug(m[1])}.${slug(m[2])}`),
+  )]));
   const backend = [path.join(app, 'backend', 'src'), path.join(app, 'server', 'src'), path.join(app, 'src')].some((d) => fs.existsSync(d));
   const problems = [];
   const problem = (where, text) => problems.push({ where, problem: text });

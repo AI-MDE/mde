@@ -24,7 +24,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
   const config = loadWorkbenchConfig(cliArgs);
   cliArgs.workbenchConfig = config;
   const site = config.site;
-  const pickerRoutes = createPickerRoutes({ allows: config.allows });
+  const pickerRoutes = createPickerRoutes({ allows: config.allows, readOnly: config.site, accessRoot: config.accessRoot, folders: config.folders });
   const accessLogFile = path.join(root, ".server.log");
   // A site also creates no project (no setup wizard) and opens no folder by path.
   const refuse = (res: http.ServerResponse) => { res.statusCode = 403; res.setHeader("content-type", "text/plain; charset=utf-8"); res.end("This Workbench is a read-only site."); };

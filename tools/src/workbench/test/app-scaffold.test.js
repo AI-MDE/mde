@@ -79,6 +79,25 @@ test("createApp: refuses when mde.json already exists, without touching anything
   assert.equal(fs.readFileSync(path.join(dir, "mde.json"), "utf8"), before);
 });
 
+test("createApp: input files are copied into specs/requirements/inputs/ and listed in the domain spec", () => {
+  const dir = makeScratchDir("inputs-");
+  const result = createApp({
+    project: dir, frameworkDir: FRAMEWORK_DIR, name: "Inputs App", gitOptions: { mode: "none" },
+    inputs: [
+      { name: "brief.md", content: "# Brief\n" },
+      { name: "../escape.txt", content: Buffer.from("kept inside") },
+      { name: "brief.md", content: "second" },
+    ],
+  });
+  assert.equal(result.ok, true);
+  const inputs = path.join(dir, "specs", "requirements", "inputs");
+  assert.deepEqual(fs.readdirSync(inputs).sort(), ["brief-2.md", "brief.md", "escape.txt"], "a path is reduced to its name; a repeated name is numbered");
+  assert.equal(fs.readFileSync(path.join(inputs, "escape.txt"), "utf8"), "kept inside");
+  assert.ok(!fs.existsSync(path.join(dir, "specs", "requirements", "escape.txt")));
+  const domain = fs.readFileSync(path.join(dir, "specs", "requirements", "domain.md"), "utf8");
+  assert.match(domain, /## Inputs\n\n[^\n]*Read them before writing the requirements[^\n]*\n\n- \[brief\.md\]\(inputs\/brief\.md\)\n- \[escape\.txt\]\(inputs\/escape\.txt\)\n- \[brief-2\.md\]\(inputs\/brief-2\.md\)/);
+});
+
 test("createApp: a minimal call (no stack/strategy/architecture/requirements/goal) writes the base file set with sane defaults", () => {
   const dir = makeScratchDir("minimal-");
   const result = createApp({ project: dir, frameworkDir: FRAMEWORK_DIR, gitOptions: { mode: "none" } });

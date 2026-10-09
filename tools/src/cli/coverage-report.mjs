@@ -11,17 +11,16 @@
 //     the browser; then the frontend code the tests exercised.
 //
 // What is deferred comes from the current work's scope (work/current/scope.json). A scenario
-// proves a use case, rule or term by its tag (@<use-case>, @rule:<rule>, @feature:<id>/<promise>), and an
-// operation by performing it: a step whose Test Vocabulary phrase names the operation; a phrase
-// marked `surface: "ui"` acts through the pages, and its {page} names the page. Each instrumented
+// proves a use case, rule or Feature by its tag (@<use-case>, @rule:<rule>, @feature:<id>/<promise>), and an
+// operation by its operation tag (@<entity>.<operation>; refused, with @refusal); a scenario tagged
+// @e2e acts through the pages, and @page:<page> names a page it uses (scenarios.mjs scenarioActs). Each instrumented
 // run leaves an Istanbul coverage summary under evidence/coverage/raw/<run>/, with a run.json.
 import fs from 'node:fs';
 import path from 'node:path';
 import { readCatalog, readDesigns, readEntities, storageFor } from './design-model.mjs';
 import { useCaseFiles, readUseCase } from './authorization.mjs';
 import { entityFiles } from './entity-files.mjs';
-import { scenariosWithResults } from './scenarios.mjs';
-import { vocabularyParser } from './ui-check.mjs';
+import { scenariosWithResults, scenarioActs } from './scenarios.mjs';
 import { analyzeTerms } from './terms-check.mjs';
 import { testCounts, runtimeCallers } from './evidence-facts.mjs';
 import { readGoal } from './evidence-outline.mjs';
@@ -44,17 +43,15 @@ const STATUS = { proven: '✅ proven', failing: '❌ failing', 'not-run': '⏸�
 /**
  * What the API scenarios prove, per requirement from the Specs: { at, groups: [{ name, rows: [{ key,
  * capability, requirement, ref, scenarios, refusals?, status }] }], counts, ui }. A scenario tagged
- * @e2e, or with a step of a UI phrase (`surface: "ui"`), acts through the pages: it is left out
- * here and returned as `ui`, for the pages' coverage.
+ * @e2e, or naming a page (@page:<page>), acts through the pages: it is left out here and returned
+ * as `ui`, for the pages' coverage.
  */
 export function analyzeTestCoverage({ project, manifest = {} }) {
   const specs = path.resolve(project, manifest.specs || 'specs');
   const rel = (f) => posix(path.relative(project, f));
-  const vocabulary = readJson(path.join(specs, 'design', 'test-vocabulary.json'));
-  const parse = vocabulary ? vocabularyParser(vocabulary) : () => null;
   const { at, scenarios } = scenariosWithResults(project, manifest);
   const brief = (s) => ({ file: rel(s.file), line: s.line, name: s.name, status: s.status });
-  const parsed = scenarios.map((s) => ({ s, steps: s.steps.map((st) => ({ st, p: parse(st.keyword, st.text) })) }));
+  const parsed = scenarios.map((s) => ({ s, steps: scenarioActs(s.tags).map((p) => ({ p })) }));
   const isUi = (x) => x.s.tags.includes('@e2e') || x.steps.some((y) => y.p?.surface === 'ui');
   const api = parsed.filter((x) => !isUi(x));
   const acts = api.map((x) => ({ s: x.s, steps: x.steps.filter((y) => y.p?.entity && y.p.operation) }));
@@ -82,7 +79,7 @@ export function analyzeTestCoverage({ project, manifest = {} }) {
     const found = tagged(`@rule:${slug(rule)}`);
     return { key: `rule:${slug(rule)}`, capability: entities.get(on[0].split('.')[0])?.capability || null, requirement: rule, ref: on.join(', '), scenarios: found, status: statusOf(found) };
   }) });
-  // Entity operations: performed by a scenario's step; refused to a role by a refusal phrase.
+  // Entity operations: performed by a scenario tagged with the operation; refused to a role by one also tagged @refusal.
   const opRows = [];
   for (const [entity, e] of entities) for (const op of e.operations) {
     const match = (p) => slug(p.entity) === slug(entity) && slug(p.operation) === slug(op);
@@ -208,7 +205,7 @@ export function analyzeSurfaces({ project, manifest = {} }) {
   const browserTests = testCounts(project, manifest).filter((x) => x.browser).flatMap((x) => x.tests || []);
   const listed = map.pages || [];
   const runtime = runtimeCallers(project, manifest);
-  const usesPage =(s, name) => s.steps.some((st) => st.page && st.page.toLowerCase() === String(name).toLowerCase());
+  const usesPage = (s, name) => s.steps.some((st) => st.page && slug(st.page) === slug(name));
   const pageRows = listed.map((p) => {
     const name = String(p.page || p.name || p.file || '');
     const file = p.file || null;

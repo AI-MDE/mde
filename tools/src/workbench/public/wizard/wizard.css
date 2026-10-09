@@ -141,3 +141,9 @@ body {
 .wiz-done { text-align: center; padding: 20px 0; }
 .wiz-done h2 { margin-bottom: 8px; }
 .wiz-done ul { text-align: left; display: inline-block; font-size: 13px; color: var(--text-secondary); }
+
+/* Step 1's input files */
+.wiz-file-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.wiz-file-row { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 3px 0; }
+.wiz-file-row .wiz-hint { margin: 0; }
+.wiz-btn-small { padding: 2px 8px; font-size: 11px; margin-left: auto; }

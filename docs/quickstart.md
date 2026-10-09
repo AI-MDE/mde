@@ -4,18 +4,19 @@ From nothing to an AI agent working on your application, in four steps.
 
 ## 1. Install MDE
 
-MDE needs Node.js 24 or newer. Until it's published to npm, build it from source, and keep the whole `mde` folder: the build includes the Method and these docs beside the tools.
+MDE needs Node.js 24 or newer. Check `node --version` first; [Ubuntu setup](installation.md#ubuntu-install-node-24) includes installing nvm if needed. Until it's published to npm, build it from source, and keep the whole `mde` folder: the build includes the Method and these docs beside the tools.
 
 ```sh
 git clone https://github.com/AI-MDE/mde.git
 cd mde/tools
-npm install
-npm run build
-npm link              # puts `mde` on your PATH
+npm install           # automatically builds via prepare
+npm install -g .      # installs this checkout; keep the dot
 mde --version         # the tools' version, and the Method's
 ```
 
 Once MDE is on npm, this becomes `npm install -g @ai-mde/mde`, once per workstation ([Installation](installation.md)).
+
+With nvm, run npm without `sudo`. For an existing release checkout or an old version still appearing after installation, see [Installation troubleshooting](installation.md#if-the-command-still-reports-an-old-version).
 
 ## 2. Create an application
 

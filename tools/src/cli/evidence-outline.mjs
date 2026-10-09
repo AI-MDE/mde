@@ -112,6 +112,10 @@ export function evidenceOutline(project, manifest = {}) {
   const stage = frontMatter(read(path.join(work, 'current', 'README.md'))).stage || null;
   const facts = applicationFacts(project, manifest);
   const cat = catalogue(project, manifest);
+  // The architecture's Targets are all on the page, whatever is built yet: what they need (persistence,
+  // a database) the architecture has chosen, so their boxes are wanted too.
+  const declared = new Set(architecture.targets);
+  for (const id of declared) for (const n of cat.get(id)?.needs || []) facts[n] = true;
   // What the Strategy's logic gives from the architecture, and what the Goal records. The Goal's
   // record is the contract; the derivation is checked against it, so a Goal left behind by a change
   // of Strategy or architecture is shown as out of step until it is reviewed.
@@ -131,13 +135,20 @@ export function evidenceOutline(project, manifest = {}) {
   const fallback = !candidates.length;
   const stageOf = (id) => { const i = STAGES.indexOf(cat.get(id)?.stage); return i < 0 ? STAGES.length : i; };
   if (fallback) candidates = [...cat.keys()].filter((id) => !['prototype', 'method-change'].includes(id)).sort((x, y) => stageOf(x) - stageOf(y));
+  // Every Target of the architecture is on the page. Its needs never drop it; only the Strategy does:
+  // one the Goal or its Strategy does not keep is named, not part of this strategy.
+  const inStrategy = new Set(candidates);
+  const all = [...new Set([...architecture.targets, ...candidates])];
   const reached = stage && STAGES.includes(stage) ? STAGES.indexOf(stage) : STAGES.length;
-  const targets = candidates.map((id) => {
+  const targets = all.map((id) => {
     const t = cat.get(id) || { id, title: id, stage: 'any', needs: [] };
-    const unmet = (t.needs || []).filter((n) => !facts[n]);
+    const unmet = declared.has(id) ? [] : (t.needs || []).filter((n) => !facts[n]);
     const at = STAGES.indexOf(t.stage);
-    const state = unmet.length ? 'not-kept' : at > reached ? 'later' : 'due';
-    return { id, title: t.title || id, stage: t.stage || 'any', needs: t.needs || [], state, why: unmet.length ? `needs ${unmet.join(', ')}` : state === 'later' ? `its stage (${t.stage}) is not reached` : null, path: t.path || null, checks: t.checks || [] };
+    const dropped = !inStrategy.has(id);
+    const state = dropped || unmet.length ? 'not-kept' : at > reached ? 'later' : 'due';
+    const why = dropped ? (goal.leftOut.includes(id) ? 'left out by the Goal, not part of this strategy' : 'not part of this strategy')
+      : unmet.length ? `needs ${unmet.join(', ')}` : state === 'later' ? `its stage (${t.stage}) is not reached` : null;
+    return { id, title: t.title || id, stage: t.stage || 'any', needs: t.needs || [], state, why, path: t.path || null, checks: t.checks || [] };
   });
   return { goal, goalTargets, strategy, architecture, stage, facts, targets, fallback, waived: readWaivers(project, manifest), checkScenarios: checkScenarios(project, manifest) };
 }

@@ -2,6 +2,32 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-09 — 0.3.90 — Input files for the requirements.
+
+- **[Domain](metamodel/requirements/domain.md)** gains *Inputs*: the files the user gave at the start (briefs, notes, spreadsheets, screenshots), kept as given in `specs/requirements/inputs/` and listed with links. The agent reads them before writing the requirements; they are source material, not Specs.
+
+2026-10-09 — 0.3.89 — No Test Vocabulary: common phrases, tests as claims, an honesty Audit.
+
+- **The Test Vocabulary is retired.** `metamodel/design/test-vocabulary.md` and the standard phrases (`metamodel/test-vocabulary.json`) are removed; an application keeps no `specs/design/test-vocabulary.json`. [Readable test data](features/testing/readable-test-data.md) asks for common phrases instead: a few plain, generic patterns, each implemented once for every entity, with no list to follow or check. The Check `readable-test-data/vocabulary-steps` is removed.
+- **Tags say what a scenario does.** Besides `@<use-case>`, `@<entity>.<operation>`, `@rule:` and `@feature:`: `@refusal` (the tagged operation is proven refused), `@storage` (the scenario reads the stored record back from the database; the Schema row counts it), and, for an end-to-end scenario, `@page:<page>` for each page it uses. [Coverage](metamodel/evidence/coverage.md) reads only tags, never the wording of steps. [End-to-end tests](features/testing/end-to-end-tests.md) and the [testing](targets/app/testing.md) Target's Baseline say the same.
+- **Tests are claims, and the Audit judges their honesty.** A passing scenario is the agent's claim that what it names works; it counts as Evidence. The testing Audit asks whether each scenario does what its name and tags say, whether its assertions check the claimed outcome (not a condition always true, a mock, or a control merely present), whether `@storage` and `@refusal` scenarios really read the database and assert the refusal, and whether any step is hollow.
+
+2026-10-09 — 0.3.88 — Design decisions are decisions only.
+
+- **[Design decisions log](features/application-design/design-decisions-log.md)**: `specs/design/design-decisions.md` holds one short entry per decision: the choice, why, and the alternatives set aside. It never restates another Spec (requirements, architecture, the catalog, the capability designs), and it says nothing about implementation: no file paths, components to build, or test notes. The Audit asks it.
+
+2026-10-09 — 0.3.87 — All Targets per architecture.
+
+- **The [Evidence Package](metamodel/evidence/evidence-package.md) includes every Target of the architecture.** The only exclusion is *not part of this strategy*; a Target's `needs` never drop an architecture Target. They apply only when there is no architecture yet.
+
+2026-10-09 — 0.3.86 — A Target the architecture chooses declares its needs.
+
+- **The architecture's choice meets a Target's `needs`.** On the [Evidence Package](metamodel/evidence/evidence-package.md), a Target the architecture lists is no longer left out because the code it needs is not built yet. Before, proServices (PostgreSQL chosen, no `app/` yet) lost persistence and persistence-design as *needs database*.
+
+2026-10-09 — 0.3.85 — Every architectural Target is in the Evidence.
+
+- **Every Target of the architecture is on the [Evidence Package](metamodel/evidence/evidence-package.md).** A Target the Strategy does not keep, or the Goal leaves out (`leftOut`), is named *not part of this strategy* instead of disappearing from the page. Before, a left-out Target (proServices' `deployment`) was missing from the Evidence with no word of why.
+
 2026-10-08 — 0.3.84 — Seed data and migrations in the Evidence; the Aspects and Design Terms retired.
 
 - **Seed data and migrations are measured.** [Runnable migrate/seed](features/persistence/runnable-migrate-seed.md) now requires:

@@ -248,8 +248,11 @@ export function specsReadmeContents(modelRel = '../method/metamodel') {
 // minimal, starting Requirements Spec — see metamodel/requirements/README.md's "Domain" section) — a
 // separate document from work/goal.md's Goal text, per this session's "two separate fields"
 // decision: a requirements statement is a starting point for durable Specs, not the Goal itself.
-function domainMdContents(name, requirements) {
-  return `---\ntype: domain\ntitle: ${name}\n---\n\n# Domain\n\n## Purpose\n\n${requirements?.trim() || 'Not yet described.'}\n\n## Scope / Boundaries\n\nNot yet described.\n`;
+function domainMdContents(name, requirements, inputs = []) {
+  const sources = inputs.length
+    ? `\n## Inputs\n\nThe files the requirements are drawn from, as given at the start. Read them before writing the requirements; they are source material, not Specs.\n\n${inputs.map((f) => `- [${f}](inputs/${encodeURI(f)})`).join('\n')}\n`
+    : '';
+  return `---\ntype: domain\ntitle: ${name}\n---\n\n# Domain\n\n## Purpose\n\n${requirements?.trim() || 'Not yet described.'}\n\n## Scope / Boundaries\n\nNot yet described.\n${sources}`;
 }
 
 // specs/architecture/overview.md for a new application: the selected architecture and stack (inputs
@@ -343,6 +346,7 @@ export function frameworkVersion(frameworkDir) {
  * @param {string} opts.frameworkDir - absolute path to framework/ (this repo's checkout)
  * @param {string} [opts.name] - defaults to the folder's own name
  * @param {string} [opts.requirements] - free-text requirements statement (seeds specs/requirements/domain.md)
+ * @param {{name:string, content:Buffer|string}[]} [opts.inputs] - files the requirements are drawn from, copied into specs/requirements/inputs/
  * @param {string} [opts.goal] - free-text Goal (defaults to a generated "Build the initial ... " sentence)
  * @param {{id:string,file:string}|null} [opts.strategy] - from listStrategyPresets()
  * @param {{id:string,layers?:string[]}|null} [opts.architecture] - from listArchitecturePresets()
@@ -418,7 +422,16 @@ ${agentsMdContents()}`);
   write('work/current/status.md', statusMdContents());
   write('work/current/findings.md', findingsMdContents());
   write('work/current/questions.md', questionsMdContents());
-  write('specs/requirements/domain.md', domainMdContents(name, opts.requirements));
+  // Input files, as given, under specs/requirements/inputs/ (a name made safe; a repeat numbered).
+  const inputs = [];
+  for (const f of opts.inputs || []) {
+    const base = path.basename(String(f.name)).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/^\.+/, '_') || 'input';
+    let file = base;
+    for (let n = 2; inputs.includes(file); n++) file = base.replace(/(\.[^.]*)?$/, (ext) => `-${n}${ext || ''}`);
+    inputs.push(file);
+    write(`specs/requirements/inputs/${file}`, f.content);
+  }
+  write('specs/requirements/domain.md', domainMdContents(name, opts.requirements, inputs));
   if (opts.architecture || opts.stack) write('specs/architecture/overview.md', architectureOverviewContents(opts.architecture, opts.stack, opts.strategy?.id));
   // Every port is set in the project's .env (see the Method's configuration contract);
   // .env.example is the committed list of them with their defaults, .env this machine's copy.

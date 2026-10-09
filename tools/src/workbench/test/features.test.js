@@ -21,7 +21,6 @@ function project(files) {
   return root;
 }
 const entity = (title, features = "", extra = "") => `---\ntype: entity\ntitle: ${title}\n---\n\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n| id | uuid | Yes | x |\n\n## Operations\n\n- **Create** — x.\n- **Update** — x.\n${features ? `\n${features}\n` : ""}${extra}`;
-const vocabulary = { type: "test-vocabulary", steps: { "operation.update": { keyword: "When", pattern: "{role} {who} updates {Entity} {label}", operation: "update" } } };
 
 test("former Aspect and Design Term names resolve to one Feature id; the design vocabulary is not a Feature", () => {
   assert.equal(canonicalId("versioning", fc), "optimistic-concurrency");
@@ -58,9 +57,9 @@ test("a Feature in the unified catalog form reads its meaning from the Method; t
 test("Features check: each promise proven on each object; one entity's proof does not stand for another", () => {
   const feature = [
     "Feature: Orders", "",
-    "  @feature:optimistic-concurrency/stale-rejected @feature:optimistic-concurrency/increments", "  Scenario: Order versions",
+    "  @feature:optimistic-concurrency/stale-rejected @feature:optimistic-concurrency/increments @order.update", "  Scenario: Order versions",
     '    When clerk "Cy" updates Order "A"', "",
-    "  @feature:optimistic-concurrency", "  Scenario: Invoice is exercised, no promise named",
+    "  @feature:optimistic-concurrency @invoice.update", "  Scenario: Invoice is exercised, no promise named",
     '    When clerk "Cy" updates Invoice "B"', "",
   ].join("\n");
   const root = project({
@@ -68,7 +67,6 @@ test("Features check: each promise proven on each object; one entity's proof doe
     "specs/requirements/capabilities/sales/order/invoice.md": entity("Invoice", "## Features\n\n- optimistic-concurrency"),
     "specs/design/catalog.json": { type: "design-catalog", features: { "optimistic-concurrency": { realization: "version-column", implementedBy: "app/backend/src/c.ts" } } },
     "specs/design/capabilities/sales/design.json": { type: "capability-design", capability: "sales", entities: { Order: { features: { "optimistic-concurrency": {} } }, Invoice: { features: { "optimistic-concurrency": {} } } } },
-    "specs/design/test-vocabulary.json": vocabulary,
     "app/backend/src/c.ts": "export {};\n",
     "app/tests/features/orders.feature": feature,
     "evidence/tests/raw/api.json": [{ uri: "tests/features/orders.feature", elements: [

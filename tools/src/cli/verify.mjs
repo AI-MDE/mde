@@ -170,7 +170,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
       // An application with a database proves every entity's storage, not some (readable-test-data).
       if (hasDatabase(project, manifest) && storage.checked.size < entityCount && schemaCheck.status === 'passed') schemaCheck.status = 'partial';
     } else if (!/with the database/.test(schemaCheck.detail)) {
-      schemaCheck.detail = `${specOnly}; the database is not checked: no passing scenario checks storage (a vocabulary phrase marked "checks": "storage")`;
+      schemaCheck.detail = `${specOnly}; the database is not checked: no passing scenario checks storage (a scenario tagged @storage with the entity's operation tag)`;
       // With a database of its own, an unchecked database is a failure, not a footnote.
       if (hasDatabase(project, manifest) && schemaCheck.status !== 'failed') schemaCheck.status = 'failed';
     }

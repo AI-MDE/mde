@@ -44,7 +44,6 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 - [🔌 API Contract](design/api-contract.md) — A design contract defining a system operation exposed to consumers.
 - [🔗 Integration](design/integration.md) — A design concept defining interaction with an external system.
 - [📖 Design Catalog](design/design-catalog.md) — The application's design vocabulary: every term its design uses, defined once with what it means and how the application realizes it.
-- [🧪 Test Vocabulary](design/test-vocabulary.md) — The application's test step phrases: each defined once, implemented once, and reused by every scenario. See the [standard phrases](test-vocabulary.json).
 - [🛠️ Capability Design](design/capability-design.md) — How one capability's entities and operations are realized, stated as the design catalog's terms.
 - [🔐 Authorization](design/authorization.md) — Which roles may run each entity operation, derived from the use cases.
 - [🗄️ Data Model](design/data-model.md) — The physical realization of business entities and relationships in the selected persistence technology.

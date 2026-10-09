@@ -40,6 +40,10 @@ filled" is never a genuine verdict on its own.
 ### Readable test data  `[feature: readable-test-data]`
 
 - Are records named by display label, never by id, and is shared data a shared background rather than copied tables?
+- Tests are claims; are they honest? Does each scenario do what its name and tags say: perform the tagged operation through the real API or browser, against the real database, as the tagged role?
+- Do its assertions check the outcome it claims (the stored value, the refusal and its code, the screen after a reload), not a condition that is always true, a mocked answer, or only that a control is present?
+- Does a `@storage` scenario read the migrated database itself, and a `@refusal` scenario assert the refusal and that nothing was stored?
+- Are there no hollow steps: an empty or skipped step definition, a caught and ignored error, a step that passes whatever happens?
 
 ### Test request correlation  `[feature: test-correlation-id]`
 

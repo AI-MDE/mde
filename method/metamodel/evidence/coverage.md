@@ -22,7 +22,7 @@ Tests failing on a requirement are shown as such. What is deferred comes only fr
 
 ## API — `evidence/coverage/api.md`
 
-Everything the server realizes, from the Specs: each entity operation, each use case, each guard rule a design names, each Feature applied. A scenario proves a use case, rule or Feature by its tag (`@<use-case>`, `@rule:<rule>`, `@feature:<id>/<promise>`; the retired `@term:<id>` proves nothing), and an operation by performing it through the API: one of its steps is a [Test Vocabulary](../design/test-vocabulary.md) phrase whose `operation` names it; a phrase marked `refusal` proves it refused to a role. A transition marked provisional in its entity's spec has no operation yet, and no row. The item reads, for example: *87 of 87 operations tested (100%), on 19 entities in 4 capabilities · 15 of 15 use cases · 12 of 12 rules · 32 of 32 Features · backend code exercised 98%*.
+Everything the server realizes, from the Specs: each entity operation, each use case, each guard rule a design names, each Feature applied. A scenario proves a use case, rule or Feature by its tag (`@<use-case>`, `@rule:<rule>`, `@feature:<id>/<promise>`; the retired `@term:<id>` proves nothing), and an operation by its operation tag (`@<entity>.<operation>`) on a scenario through the API; with `@refusal`, it proves the operation refused to a role. Only tags are read, never the wording of the steps. A transition marked provisional in its entity's spec has no operation yet, and no row. The item reads, for example: *87 of 87 operations tested (100%), on 19 entities in 4 capabilities · 15 of 15 use cases · 12 of 12 rules · 32 of 32 Features · backend code exercised 98%*.
 
 ## Pages — `evidence/coverage/pages.md`
 
@@ -30,7 +30,7 @@ Pages are not designed one by one, so the application **reports the pages it gen
 
 - **Pages built:** of the pages reported, those whose file exists and that read the real API (not a prototype data source).
 - **Specs on pages:** the entities, operations and use cases of the Specs that a built page covers, out of all of them; one the inventory does not place on a built page is missing.
-- **Pages tested:** of the pages reported, those a passing end-to-end scenario (tagged `@e2e`, in UI phrases marked `surface: "ui"`) uses, with a screenshot after each step.
+- **Pages tested:** of the pages reported, those a passing end-to-end scenario (tagged `@e2e`) names (`@page:<page>`), with a screenshot after each step.
 - **Operations tested through pages:** of the Specs' operations, those a passing end-to-end scenario performs through a page; a use case is walked when such a scenario, tagged with it, passes.
 
 The items read as counts, for example *Pages built: 16 of 16 pages on the real API (100%)*, *Specs on pages: 19 of 19 entities · 87 of 87 operations · 15 of 15 use cases*, *Operations tested through pages: 80 of 87 operations (92%)*, *Frontend exercised: 84% of its lines (want 80%)*; the report lists each page, entity, operation, and use case. Until the application reports its pages, these read "not reported by the application": nothing is assumed on a page.

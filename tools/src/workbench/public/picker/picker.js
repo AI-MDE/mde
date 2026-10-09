@@ -8,8 +8,12 @@ async function loadProjects() {
     const res = await fetch("/picker/projects");
     const data = await res.json();
     const projects = data.projects || [];
+    // A read-only Workbench opens nothing by path and creates nothing: it lists what it serves.
+    if (data.canOpen === false) document.getElementById("open-section").hidden = true;
+    if (data.canCreate === false) document.getElementById("new-section").hidden = true;
+    if (data.canOpen === false) document.querySelector(".lede").textContent = "Choose a project to open.";
     if (!projects.length) {
-      list.innerHTML = '<li class="empty">No projects yet — open one by path below.</li>';
+      list.innerHTML = data.canOpen === false ? '<li class="empty">No projects here.</li>' : '<li class="empty">No projects yet — open one by path below.</li>';
       return;
     }
     list.innerHTML = "";

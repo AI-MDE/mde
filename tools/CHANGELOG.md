@@ -2,6 +2,41 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-09 — 0.3.143 — Read-only Workbench: the project selector lists the folders under the root, nothing else.
+
+- **Project selector, read-only.** With the site preset and an `accessRoot` (or `folders`), the header's project selector and the `/picker` page list every project folder under the root (a folder holding an `mde.json`, a few levels down; a project's own folders are not searched), named by its path from the root, in place of this machine's registry. *Open folder…* and *New folder…* (and the picker's *Open by path* and *New project*) are not offered; the server already refused them. `GET /picker/projects` says so with `canOpen` and `canCreate`. Documented in [the Workbench guide](../docs/workbench.md#configuring-the-workbench). Tested in `picker-readonly.test.js`.
+
+2026-10-09 — 0.3.142 — Start Wizard: the application name, and input files (Method 0.3.90).
+
+- **Application name** on step 1 starts filled with the folder's name and is edited in place; before, it was an empty field with the name only as a placeholder.
+- **Input files** on step 1: pick any number (up to 20 MB in all), see each with its size, remove one. `createApp` (`cli/app-scaffold.mjs`) copies them, as given, into `specs/requirements/inputs/` (a name reduced to its file name, a repeated name numbered), and `specs/requirements/domain.md` lists them under *Inputs* for the agent to read first. Review & Go shows them; `/wizard/create` takes them base64-encoded, with a 32 MB request limit. Tested in `app-scaffold.test.js`.
+
+2026-10-09 — 0.3.141 — No Test Vocabulary: scenarios are read by their tags (Method 0.3.89).
+
+- **Tags, not step phrases.** `scenarioActs` (`cli/scenarios.mjs`) reads what a scenario claims from its tags alone: each `@<entity>.<operation>` it performs, refused with `@refusal`, through the pages with `@e2e`, and each `@page:<page>` it uses. Coverage (`coverage-report.mjs`), the Features check (`features-check.mjs`) and the Schema row use it; no `specs/design/test-vocabulary.json` is read.
+- **Schema row:** an entity's storage is checked by a passing scenario tagged `@storage` with the entity's operation tag (`storageChecked`, `evidence-facts.mjs`).
+- **Scenarios check:** no longer requires every step to be a vocabulary phrase; `vocabularyParser`, `vocabularyMatcher` and `unknownSteps` are removed from `ui-check.mjs`.
+- **Workbench:** a feature file's steps are shown as written, with no phrase flags; a `@feature:<id>/<promise>` tag links to the Feature in the design catalog; the Test Vocabulary page is gone.
+- Tests updated: `coverage-report.test.js`, `features.test.js`, `feature-view.test.js`, `reuse-and-vocabulary.test.js`.
+
+2026-10-09 — 0.3.140 — The design pages show design only (Method 0.3.88).
+
+- **Design catalog page:** only the optional Features the application selected, each with what it gives, the application's realization, parameters and added columns, and where it is applied. Gone: the implemented-and-verified summary, the verification badges, the problem lists, *Means*, *Implemented by* and *Verified by*; how a Feature is built and proven is the Evidence's. The design vocabulary (`guard`, `sets`…) is not listed as a Feature.
+- **Capability design page:** a chip shows what the Feature gives, with no state; the column reads *Features*.
+- `FileService` no longer runs the Terms check to draw these pages. Tested in `design-terms-view.test.js`.
+
+2026-10-09 — 0.3.139 — All Targets per architecture (Method 0.3.87).
+
+- **`evidenceOutline` includes every architecture Target.** One is not kept only when the Strategy or Goal does not keep it (*not part of this strategy*); its `needs` are never checked. Needs apply only to the fallback outline, with no architecture.
+
+2026-10-09 — 0.3.138 — The architecture's Targets declare their needs (Method 0.3.86).
+
+- **Persistence is not dropped before the database is built.** `evidenceOutline` takes each `needs` of a Target the architecture lists as met (`persistence` → `database`, `web-ui` → `ui`, …), besides what the App area shows. Before, a project with no `app/migrations/` yet lost persistence and persistence-design as *needs database*, and Migrations and Seed data with them. Tested in `evidence-view.test.js`.
+
+2026-10-09 — 0.3.137 — Every architectural Target in the Evidence (Method 0.3.85).
+
+- **The Evidence outline holds every Target of the architecture.** `evidenceOutline` (`src/cli/evidence-outline.mjs`) adds each architecture Target the Goal's record or the Strategy does not keep, as not kept, with why: *not part of this strategy*, or *left out by the Goal, not part of this strategy*. `mde verify`'s page and the Workbench's Evidence dashboard name them on the *Not kept for this Goal* line. Before, a Goal's `leftOut` Target was missing from both. Tested in `evidence-view.test.js`.
+
 2026-10-08 — 0.3.136 — Default Workbench configurations, full and read-only; the port in the configuration file; Git history from the project's repository only.
 
 - **Git history is the project's.** The details panel's Git history comes only from the project's own repository. A file that belongs to another one (MDE's own docs and Method, served beside the project) shows none, instead of MDE's commits; the history API answers it with `outside: true`. Tested in `external-and-blank-app.test.js`.
@@ -9,6 +44,7 @@ Changes to the `mde` CLI and the Workbench, newest first. The version is in `pac
 - **The Workbench's configuration file sets its `port` and `host`.** `mde workbench` reads them from the file named with `--config` (or `MDE_WORKBENCH_CONFIG`, or `workbench.config.json` in the project folder). `--port` and `--host` win over the file, and the file wins over `MDE_WORKBENCH_PORT` and `MDE_WORKBENCH_HOST` from the project's `.env`; without any, the port is 3091. This is documented in [the Workbench guide](../docs/workbench.md#configuring-the-workbench) and in `mde --help`.
 - **`config/workbench.full.json`:** port 3091, every plugin on (changed files, edit, AI Assist live, logs), every project allowed.
 - **`config/workbench.readonly.json`:** port 3092, so it runs beside the full one, and the site preset. It serves only the projects inside its `accessRoot`, `../../..` from the file, which is the workspace that holds `mde/`; change it to where your projects live. No edits or writes, no file watching, no log files, and AI Assist in demo mode (it calls no AI). Add `accessRoot` or `folders` to limit the projects it serves.
+- **`config/pm2.readonly.config.cjs`:** keeps the read-only Workbench running under PM2 (`pm2 start config/pm2.readonly.config.cjs` from `tools/`), restarted on failure. It opens on the workspace unless `MDE_READONLY_PROJECT` names another folder, and runs the built Workbench, so build first.
 - **Using them:** `mde workbench <project> --config <file>`, or `npm run start:full -- <project>` and `npm run start:readonly -- <project>`. The `config/` folder ships with the package.
 
 2026-10-08 — 0.3.135 — Migrations and Seed data in the Evidence; the old Aspect and Design Term forms retired (Method 0.3.84).

@@ -3,28 +3,25 @@ import assert from "node:assert/strict";
 import { renderCatalog, renderCapabilityDesign } from "../src/services/design-document.ts";
 
 const catalog = { type: "design-catalog", terms: {
-  "concurrency.version": { appliesTo: "entity", description: "Two people cannot overwrite each other.", means: "A version token.", realization: "r", implementedBy: "app/backend/src/engine/terms/concurrency.ts" },
-  guard: { appliesTo: "operation", means: "A business check.", realization: "r" },
+  "optimistic-concurrency": { appliesTo: "entity", description: "Two people cannot overwrite each other.", means: "A version token.", realization: "version-column", parameters: { versionField: "version" }, adds: ["version"], implementedBy: "app/backend/src/shared/concurrency.ts", source: "method" },
+  guard: { appliesTo: "operation", description: "A business check.", means: "A business check.", realization: "the design vocabulary", source: "vocabulary" },
 }, defaults: {} };
-const states = new Map([
-  ["concurrency.version", { implemented: true, verified: "passed", problems: [], appliedBy: ["Order"], scenarios: [{ file: "app/tests/features/orders.feature", line: 12, name: "A stale version is refused", status: "passed" }] }],
-  ["guard", { implemented: false, verified: "none", problems: ["no description", "no implementedBy", "no scenario tagged @term:guard"], appliedBy: ["Order.submit"], scenarios: [] }],
-]);
 
-test("catalog view: each term shows what it gives, its problems, and the scenarios that verify it", () => {
-  const html = renderCatalog(catalog, "{}", new Map([["concurrency.version", ["Order"]]]), states, (p) => `../../${p}`);
-  assert.match(html, /<p class="design-term-summary design-term-summary-open">2 Features applied: 1 described, implemented and verified; <strong>1 not yet<\/strong>: <a href="#term-guard"><code>guard<\/code><\/a>\.<\/p>/);
-  assert.match(html, /<p class="design-term-description">Two people cannot overwrite each other\.<\/p>/);
-  assert.match(html, /<span class="design-badge design-verified-passed">verified<\/span>/);
-  assert.match(html, /<li>✅ <a href="\.\.\/\.\.\/app\/tests\/features\/orders\.feature#scenario-12">A stale version is refused<\/a>/);
-  assert.match(html, /<dt id="term-guard" class="design-term-has-problems">/);
-  assert.match(html, /<ul class="design-problems"><li>no description<\/li><li>no implementedBy<\/li>/);
-  assert.match(html, /<em>no scenario tagged <code>@feature:guard\/&lt;promise&gt;<\/code><\/em>/);
+test("catalog view: only the optional Features selected, with what the application chose for each; no implementation or verification", () => {
+  const html = renderCatalog(catalog, "{}", new Map([["optimistic-concurrency", ["Order"]]]));
+  assert.match(html, /1 optional Features selected\./);
+  assert.match(html, /<dt id="feature-optimistic-concurrency"><code>optimistic-concurrency<\/code> <span class="design-term-description">Two people cannot overwrite each other\.<\/span><\/dt>/);
+  assert.match(html, /<strong>Realization:<\/strong> version-column/);
+  assert.match(html, /<strong>Parameters:<\/strong> versionField: version/);
+  assert.match(html, /<strong>Applied by:<\/strong> Order/);
+  assert.doesNotMatch(html, /feature-guard/, "the design vocabulary is not an optional Feature");
+  assert.doesNotMatch(html, /Implemented by|Verified by|Means:|not verified|does not exist/);
 });
 
-test("capability design view: a term chip shows what it gives and its state, and links to the catalog", () => {
-  const design = { type: "capability-design", capability: "sales", entities: { Order: { terms: { "concurrency.version": {} }, operations: { submit: { guard: { rule: "has a line" } } } } } };
-  const html = renderCapabilityDesign(design, "{}", catalog, "../catalog.json", states);
-  assert.match(html, /<span class="design-term design-term-ok" title="concurrency\.version: Two people cannot overwrite each other\.\nverified"><a href="\.\.\/catalog\.json#term-concurrency-version">/);
-  assert.match(html, /<span class="design-term design-term-open" title="guard: A business check\.\nnot verified · no description; no implementedBy; no scenario tagged @term:guard">/);
+test("capability design view: a chip shows what it gives and links to the catalog", () => {
+  const design = { type: "capability-design", capability: "sales", entities: { Order: { terms: { "optimistic-concurrency": {} }, operations: { submit: { guard: { rule: "has a line" } } } } } };
+  const html = renderCapabilityDesign(design, "{}", catalog, "../catalog.json");
+  assert.match(html, /<span class="design-term" title="optimistic-concurrency: Two people cannot overwrite each other\."><a href="\.\.\/catalog\.json#feature-optimistic-concurrency">/);
+  assert.match(html, /<span class="design-term" title="guard: A business check\."><code>guard<\/code>/, "a design word is shown, not linked");
+  assert.match(html, /<th>Features<\/th>/);
 });

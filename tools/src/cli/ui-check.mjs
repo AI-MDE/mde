@@ -10,15 +10,12 @@
 //     name, then the operation's name, lower-cased and hyphenated;
 //   - every guard a capability design names has a rejection scenario tagged `@rule:<rule>`
 //     (`@rule:each-technician-holds-every-required-skill`);
-//   - when the application has a Test Vocabulary (specs/design/test-vocabulary.json), every step
-//     of every `.feature` file is one of its phrases (method feature readable-test-data);
 //   - page specifications left from before (`specs/design/pages/`) are reported as no longer used.
 import fs from 'node:fs';
 import path from 'node:path';
 import { entityFiles } from './entity-files.mjs';
 import { useCaseFiles, readUseCase } from './authorization.mjs';
 import { readDesigns } from './design-model.mjs';
-import { featureFiles } from './scenarios.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 // "Assign Skill", "AssignSkill", "assignSkill", and "assign-skill" are all `assign-skill`.
@@ -58,75 +55,6 @@ function scenarioTags(appDir) {
   return tags;
 }
 
-// A vocabulary phrase as a regular expression: `{Entity}` and `{operation}` are words, `{role}` a
-// role id, and any other placeholder (`{who}`, `{label}`, `{state}`, `{code}`) a quoted value.
-function phraseRegex(pattern) {
-  const PART = { Entity: '[A-Za-z][A-Za-z0-9]*', operation: '[a-z][A-Za-z0-9]*', role: '[a-z][A-Za-z0-9-]*' };
-  const body = pattern.split(/(\{[A-Za-z]+\})/).map((part) => {
-    const m = part.match(/^\{([A-Za-z]+)\}$/);
-    return m ? `(?:${PART[m[1]] || '"[^"]*"'})` : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  }).join('');
-  return new RegExp(`^${body}$`);
-}
-
-/**
- * What a step does to an entity, by the vocabulary: the phrase's `operation` (a fixed name, or
- * `{operation}` taken from the step) on the step's `{Entity}`, and whether the phrase proves a
- * refusal (`refusal: true`), whether it acts through the pages (`surface: "ui"`), and the page its
- * `{page}` names. Returns (keyword, text) → { phrase, entity, operation, refusal, surface, page } or null.
- */
-export function vocabularyParser(vocabulary) {
-  const PART = { Entity: '[A-Za-z][A-Za-z0-9]*', operation: '[a-z][A-Za-z0-9]*', role: '[a-z][A-Za-z0-9-]*' };
-  const phrases = Object.entries(vocabulary?.steps || {}).map(([id, s]) => {
-    const names = [];
-    const body = String(s.pattern || '').split(/(\{[A-Za-z]+\})/).map((part) => {
-      const m = part.match(/^\{([A-Za-z]+)\}$/);
-      if (!m) return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      names.push(m[1]);
-      return `(${PART[m[1]] || '"[^"]*"'})`;
-    }).join('');
-    return { id, step: s, names, re: new RegExp(`^${body}$`) };
-  });
-  return (keyword, text) => {
-    for (const p of phrases) {
-      if (p.step.keyword !== keyword) continue;
-      const m = text.match(p.re);
-      if (!m) continue;
-      const values = {};
-      p.names.forEach((n, i) => { if (!(n in values)) values[n] = m[i + 1]; });
-      const op = p.step.operation === '{operation}' ? values.operation : p.step.operation || null;
-      // surface: "ui" marks a phrase acting through the pages (end-to-end), else it acts through the API;
-      // a {page} placeholder names the page, as the application's implementation map names it.
-      const page = values.page ? values.page.replace(/^"|"$/g, '') : null;
-      return { phrase: p.id, entity: values.Entity || null, operation: op, refusal: Boolean(p.step.refusal), surface: p.step.surface === 'ui' ? 'ui' : 'api', page };
-    }
-    return null;
-  };
-}
-
-/** The phrase a step is, by its keyword (Given/When/Then, after And/But are resolved) and text: its id, or null. */
-export function vocabularyMatcher(vocabulary) {
-  const phrases = Object.entries(vocabulary?.steps || {}).map(([id, s]) => ({ id, keyword: s.keyword, re: phraseRegex(String(s.pattern || '')) }));
-  return (keyword, text) => phrases.find((p) => p.keyword === keyword && p.re.test(text))?.id ?? null;
-}
-
-/** The steps of the features that are not phrases of the vocabulary: [{ file, line, keyword, text }]. */
-export function unknownSteps(features, vocabulary) {
-  const phraseOf = vocabularyMatcher(vocabulary);
-  const out = [];
-  for (const file of features) {
-    let last = 'Given';
-    read(file).split('\n').forEach((line, i) => {
-      const m = line.match(/^\s*(Given|When|Then|And|But)\s+(.+?)\s*$/);
-      if (!m) return;
-      const keyword = m[1] === 'And' || m[1] === 'But' ? last : m[1];
-      last = keyword;
-      if (!phraseOf(keyword, m[2])) out.push({ file, line: i + 1, keyword, text: m[2] });
-    });
-  }
-  return out;
-}
-
 /** Runs the UI check over a project's use cases and tests. Returns { status, detail, useCases: [{ title, file, tag, covered, missing }], pageSpecs }. */
 export function analyzeUi({ project, manifest = {} }) {
   const specs = path.resolve(project, manifest.specs || 'specs');
@@ -164,19 +92,13 @@ export function analyzeUi({ project, manifest = {} }) {
   }
   const rules = [...guards.values()].map((g) => ({ ...g, covered: tags.has(g.tag) }));
   const unprovenRules = rules.filter((r) => !r.covered);
-  // Every step a phrase of the vocabulary, when there is one.
-  const vocabularyFile = path.join(specs, 'design', 'test-vocabulary.json');
-  let vocabulary = null;
-  try { vocabulary = fs.existsSync(vocabularyFile) ? JSON.parse(fs.readFileSync(vocabularyFile, 'utf8')) : null; } catch { vocabulary = { steps: {} }; }
-  const strangers = vocabulary ? unknownSteps(featureFiles(path.resolve(project, manifest.app || 'app')), vocabulary) : [];
   const parts = [];
   if (uncovered.length) parts.push(`${uncovered.length} of ${useCases.length} use cases have no scenario proving them`);
   if (unprovenRules.length) parts.push(`${unprovenRules.length} of ${rules.length} guard rules have no rejection scenario`);
-  if (strangers.length) parts.push(`${strangers.length} steps are not phrases of the test vocabulary`);
   return {
     status: parts.length ? 'failed' : 'passed',
-    detail: parts.join('; ') || `${useCases.length} use cases and ${rules.length} guard rules proven by scenarios${vocabulary ? ', every step a vocabulary phrase' : ''}`,
-    useCases, rules, strangers, vocabulary: Boolean(vocabulary), pageSpecs,
+    detail: parts.join('; ') || `${useCases.length} use cases and ${rules.length} guard rules proven by scenarios`,
+    useCases, rules, pageSpecs,
   };
 }
 
@@ -196,8 +118,6 @@ export function checkUi({ project, manifest, reportFile }) {
     ...(uncovered.length ? ['## Not proven', '', ...uncovered.map((u) => `- **${u.title}**: tag a scenario \`@${u.tag}\`, or one for each of ${u.missing.map((m) => `\`@${m}\``).join(', ') || 'its operations'}.`), ''] : []),
     ...(r.rules.length ? ['## Guard rules', '', 'Each guard a capability design names is proven refused by a scenario tagged `@rule:<rule>`.', '', '| Rule | Guards | Proven by |', '|---|---|---|',
       ...r.rules.map((g) => `| ${g.rule} | ${g.on.map((o) => `\`${o}\``).join(', ')} | ${g.covered ? `✅ \`@${g.tag}\`` : `❌ tag a rejection scenario \`@${g.tag}\``} |`), ''] : []),
-    ...(r.strangers.length ? ['## Steps outside the test vocabulary', '', 'Write each step as a phrase of `specs/design/test-vocabulary.json`, or add the phrase there, with its meaning and its one implementation.', '',
-      ...r.strangers.slice(0, 50).map((x) => `- \`${rel(x.file)}:${x.line}\`: ${x.keyword} ${x.text}`), ''] : []),
     ...(r.pageSpecs.length ? ['## Page specifications no longer used', '', `\`specs/design/pages/\` holds ${r.pageSpecs.length} page specification${r.pageSpecs.length === 1 ? '' : 's'}. Pages are generated from the requirements now (Method 0.3.61); remove them, and record any choice they hold that the conventions do not make as a design decision.`, ''] : []),
   ];
   fs.mkdirSync(path.dirname(reportFile), { recursive: true });

@@ -39,14 +39,14 @@ Three kinds of checking, with three different actors:
 
 ## Quick start
 
-MDE needs Node.js 24 or newer. Until it's published to npm, build it from source:
+MDE needs Node.js 24 or newer. Check `node --version` first; for Ubuntu setup, see [Install Node 24](docs/installation.md#ubuntu-install-node-24). Until it's published to npm, build it from source:
 
 ```sh
 git clone https://github.com/AI-MDE/mde.git
 cd mde/tools
-npm install
-npm run build
-npm link              # puts `mde` on your PATH
+npm install           # automatically builds via prepare
+npm install -g .      # installs this checkout; keep the dot
+mde --version
 ```
 
 Create an application, and open the Workbench:

@@ -128,6 +128,20 @@ test("evidence board: a Check is proven by its promise id; the retired positiona
   assert.equal(evidenceBoard(withAlias, pkg).targets.find((t) => t.id === "testing").claims[0].state, "passed");
 });
 
+test("evidence outline: a Target the architecture chooses declares its needs, before any code exists", async () => {
+  const { evidenceOutline } = await import("../../cli/evidence-outline.mjs");
+  const fs = await import("node:fs"), os = await import("node:os"), path = await import("node:path");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "mde-declared-"));
+  const w = (rel, text) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), text); };
+  // No app/ yet: no migrations folder. The architecture still chooses a database.
+  w("specs/architecture/overview.md", "---\ntype: architecture\nstack: nest-carbon\ntargets: [persistence-design, persistence]\n---\n");
+  w("work/goal.md", "---\ntype: goal\ntitle: G\nstrategy: guided\nscope: whole\ntargets: [persistence-design, persistence]\n---\n");
+  const o = evidenceOutline(root, {});
+  assert.equal(o.facts.database, true);
+  assert.deepEqual(o.targets.map((t) => [t.id, t.state]), [["persistence-design", "due"], ["persistence", "due"]]);
+  assert.ok(evidenceBoard(o, null).targets.find((t) => t.id === "persistence").boxes.some((b) => b.id === "migrations"), "its database boxes are on the page");
+});
+
 test("evidence outline: the Goal's recorded Targets are the outline; a Goal left behind by its architecture is out of step", async () => {
   const { evidenceOutline } = await import("../../cli/evidence-outline.mjs");
   const fs = await import("node:fs"), os = await import("node:os"), path = await import("node:path");
@@ -136,7 +150,10 @@ test("evidence outline: the Goal's recorded Targets are the outline; a Goal left
   w("specs/architecture/overview.md", "---\ntype: architecture\nstack: nest-carbon\ntargets: [architecture, api, testing, deployment]\n---\n");
   w("work/goal.md", "---\ntype: goal\ntitle: G\nstrategy: guided\nscope: whole\ntargets: [architecture, api, testing]\nleftOut: [deployment]\n---\n");
   let o = evidenceOutline(root, {});
-  assert.deepEqual(o.targets.map((t) => t.id), ["architecture", "api", "testing"], "the Goal's record, not the derivation");
+  assert.deepEqual(o.targets.filter((t) => t.state !== "not-kept").map((t) => t.id), ["architecture", "api", "testing"], "the Goal's record, not the derivation");
+  // Every architectural Target is on the page: the one the Goal leaves out is named, not part of this strategy.
+  assert.deepEqual(o.targets.filter((t) => t.state === "not-kept").map((t) => [t.id, t.why]), [["deployment", "left out by the Goal, not part of this strategy"]]);
+  assert.match(renderEvidenceDashboard(evidenceBoard(o, null), { scope: "whole", strategy: "Guided", stage: null, fallback: false, goal: { ...o.goalTargets, file: "work/goal.md" } }, null, null, link, ""), /Not kept for this Goal: [^<]*Deployment \(left out by the Goal, not part of this strategy\)/);
   assert.deepEqual([o.goalTargets.recorded, o.goalTargets.outOfStep], [true, false], "deployment is left out on purpose");
   // The architecture changes: api is dropped, web-ui added. The Goal is reviewed, not silently followed.
   w("specs/architecture/overview.md", "---\ntype: architecture\nstack: nest-carbon\ntargets: [architecture, web-ui, testing, deployment]\n---\n");

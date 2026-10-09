@@ -74,7 +74,10 @@ export function createWizardRoutes(ctx: WizardContext) {
     // different server action — there is no partial/draft app.json to save separately from a
     // real one).
     if (req.method === "POST" && url.pathname === "/wizard/create") {
-      const data = await body(req);
+      // Input files come base64-encoded in the same request: a larger limit than other routes.
+      const data = await body(req, 32 * 1024 * 1024);
+      const inputs = Array.isArray(data.inputs) ? data.inputs : [];
+      if (inputs.some((f: any) => !f || typeof f.name !== "string" || !f.name.trim() || typeof f.data !== "string")) throw badRequest("Each input file needs a name and its content");
       if (typeof data.name !== "string" || !data.name.trim()) throw badRequest("Application name is required");
       const strategies = listStrategyPresets(ctx.frameworkDir);
       const architectures = listArchitecturePresets(ctx.frameworkDir);
@@ -86,6 +89,7 @@ export function createWizardRoutes(ctx: WizardContext) {
         frameworkDir: ctx.frameworkDir,
         name: data.name,
         requirements: typeof data.requirements === "string" ? data.requirements : "",
+        inputs: inputs.map((f: any) => ({ name: f.name, content: Buffer.from(f.data, "base64") })),
         goal: typeof data.goal === "string" ? data.goal : "",
         strategy: findById(strategies, data.strategy),
         architecture: findById(architectures, data.architecture),

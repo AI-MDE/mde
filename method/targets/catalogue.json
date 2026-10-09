@@ -1293,16 +1293,6 @@
         "measures": []
       },
       {
-        "id": "readable-test-data/vocabulary-steps",
-        "alias": "readable-test-data.1",
-        "feature": "readable-test-data",
-        "text": "Is every step a phrase of the Test Vocabulary, with no undefined step and no step definition outside it (`mde verify`, Tests row)?",
-        "needs": [],
-        "measures": [
-          "Tests"
-        ]
-      },
-      {
         "id": "readable-test-data/guards-refused",
         "alias": "readable-test-data.2",
         "feature": "readable-test-data",

@@ -2,6 +2,8 @@
 // "Open folder…" / "New folder…". Uses the same picker endpoints as the standalone /picker page
 // (GET /picker/projects, POST /picker/open, /new?folder=), which are reachable from a resolved
 // project too. A browser can't choose an absolute folder path, so both actions take a typed path.
+// A read-only Workbench (the site preset) offers neither: with an access root, it lists only the
+// project folders under it.
 import { escapeHtml } from "../services/dom.js";
 
 const button = document.getElementById("projectSwitcherBtn");
@@ -26,24 +28,30 @@ function close() {
 }
 
 async function renderMenu() {
-  let projects = [];
-  try { projects = (await (await fetch("/picker/projects")).json()).projects || []; } catch { /* list stays empty */ }
+  let projects = [], canOpen = true, canCreate = true;
+  try {
+    const data = await (await fetch("/picker/projects")).json();
+    projects = data.projects || [];
+    canOpen = data.canOpen !== false;
+    canCreate = data.canCreate !== false;
+  } catch { /* list stays empty */ }
   const here = normalize(currentRoot());
   menu.innerHTML = `
     <div class="project-switcher-list">${projects.length
       ? projects.map((p) => `<a class="project-switcher-item${normalize(p.path) === here ? " current" : ""}" href="${escapeHtml(folderUrl(p.path))}" title="${escapeHtml(p.path)}">
           <span class="project-switcher-name">${escapeHtml(p.name)}</span><span class="project-switcher-path">${escapeHtml(p.path)}</span></a>`).join("")
-      : `<div class="project-switcher-empty">No registered projects yet.</div>`}</div>
-    <div class="project-switcher-actions">
-      <button type="button" data-switcher-action="open">Open folder…</button>
-      <button type="button" data-switcher-action="new">New folder…</button>
+      : `<div class="project-switcher-empty">${canOpen ? "No registered projects yet." : "No projects here."}</div>`}</div>
+    ${canOpen || canCreate ? `<div class="project-switcher-actions">
+      ${canOpen ? '<button type="button" data-switcher-action="open">Open folder…</button>' : ""}
+      ${canCreate ? '<button type="button" data-switcher-action="new">New folder…</button>' : ""}
     </div>
     <form class="project-switcher-form" hidden>
       <input type="text" placeholder="Absolute folder path" aria-label="Folder path">
       <button type="submit">Go</button>
       <div class="project-switcher-error" hidden></div>
-    </form>`;
+    </form>` : ""}`;
   const form = menu.querySelector("form");
+  if (!form) return;
   const input = form.querySelector("input");
   const error = form.querySelector(".project-switcher-error");
   let mode = "open";

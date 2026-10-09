@@ -6,8 +6,8 @@ import path from "node:path";
 import { analyzeTestCoverage, analyzeCodeCoverage, analyzeSurfaces, readScope, writeApiCoverage, writePagesCoverage } from "../../cli/coverage-report.mjs";
 
 // A small project: one entity (Create, Read, Submit, and a provisional Reopen), one use case, a
-// guard, two terms, a vocabulary whose phrases name the operations they perform (two act through
-// the pages), two API scenarios and one end-to-end scenario.
+// guard, a Feature, two API scenarios and one end-to-end scenario, each tagged with the operations
+// it performs (@order.create; refused with @refusal) and the pages it uses (@page:order-list).
 function project() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "mde-coverage-"));
   const w = (rel, text) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), typeof text === "string" ? text : JSON.stringify(text, null, 2)); };
@@ -18,36 +18,27 @@ function project() {
     "tx-aggregate": { appliesTo: "operation", description: "All or nothing.", means: "m", realization: "r", implementedBy: "app/backend/src/tx.ts" },
   }, defaults: { operation: ["tx-aggregate"] } });
   w("specs/design/capabilities/sales/design.json", { type: "capability-design", capability: "sales", entities: { Order: { operations: { submit: { guard: { rule: "has a line" } } } } } });
-  w("specs/design/test-vocabulary.json", { type: "test-vocabulary", steps: {
-    "operation.create": { keyword: "When", pattern: "{role} {who} creates a {Entity} with:", operation: "create" },
-    "operation.run": { keyword: "When", pattern: "{role} {who} {operation}s {Entity} {label}", operation: "{operation}" },
-    "outcome.cannot": { keyword: "Then", pattern: "{role} {who} cannot {operation} {Entity} {label}", operation: "{operation}", refusal: true },
-    "outcome.succeeds": { keyword: "Then", pattern: "it succeeds" },
-    "outcome.rejected": { keyword: "Then", pattern: "it is rejected with {code}" },
-    "ui.open": { keyword: "When", pattern: "{role} {who} opens {page}", surface: "ui" },
-    "ui.perform": { keyword: "When", pattern: "{role} {who} {operation}s a {Entity} on {page}", operation: "{operation}", surface: "ui" },
-  } });
   w("app/backend/src/tx.ts", "export const tx = 1;\n");
   w("app/backend/src/guard.ts", "export const guard = 1;\n");
   w("app/migrations/001.sql", "CREATE TABLE orders (id UUID PRIMARY KEY);\n");
   w("app/tests/features/orders.feature", [
     "Feature: Orders", "",
-    "  @take-order @feature:tx-aggregate", "  Scenario: An order is taken",
+    "  @take-order @feature:tx-aggregate @order.create @order.submit", "  Scenario: An order is taken",
     '    When clerk "Cy" creates a Order with:', "      | id |", "      | x  |", '    And clerk "Cy" submits Order "A1"', "    Then it succeeds", "",
-    "  @rule:has-a-line", "  Scenario: An empty order is refused",
+    "  @rule:has-a-line @refusal @order.create", "  Scenario: An empty order is refused",
     '    When clerk "Cy" submits Order "A2"', '    Then it is rejected with "RULE_VIOLATION"',
     '    And auditor "Al" cannot create Order "A2"', "",
   ].join("\n"));
   w("app/tests/features/orders-e2e.feature", [
     "Feature: Orders in the browser", "",
-    "  @e2e @take-order", "  Scenario: A clerk takes an order on the page",
+    "  @e2e @take-order @page:order-list @order.create", "  Scenario: A clerk takes an order on the page",
     '    When clerk "Cy" opens "Order list"', '    And clerk "Cy" creates a Order on "Order list"', "    Then it succeeds", "",
   ].join("\n"));
   return { root, w };
 }
 const passed = (line, steps) => ({ type: "scenario", line, steps: steps.map((l) => ({ line: l, result: { status: "passed" } })) });
 
-test("requirements from the Specs, proven by tags and by the operations scenarios perform; end-to-end scenarios are kept apart", () => {
+test("requirements from the Specs, proven by tags, operation tags included; end-to-end scenarios are kept apart", () => {
   const { root, w } = project();
   let r = analyzeTestCoverage({ project: root });
   const group = (name) => r.groups.find((g) => g.name === name).rows;
@@ -58,7 +49,7 @@ test("requirements from the Specs, proven by tags and by the operations scenario
   assert.equal(ops.create.scenarios.length, 1, "the end-to-end scenario does not count as an API proof; a refusal does not perform");
   assert.equal(ops.create.refusals.length, 1);
   assert.equal(r.ui.length, 1);
-  assert.deepEqual(r.ui[0].steps.filter((s) => s.surface === "ui").map((s) => [s.page, s.operation]), [["Order list", null], ["Order list", "create"]]);
+  assert.deepEqual(r.ui[0].steps.filter((s) => s.surface === "ui").map((s) => [s.page, s.operation]), [["order-list", null], [null, "create"]]);
 
   w("evidence/tests/raw/api.json", [{ uri: "tests/features/orders.feature", elements: [passed(4, [5]), { type: "scenario", line: 12, steps: [{ line: 13, result: { status: "failed" } }] }] }]);
   r = analyzeTestCoverage({ project: root });

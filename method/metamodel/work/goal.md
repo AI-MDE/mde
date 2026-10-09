@@ -66,7 +66,7 @@ Left out: deployment (no deployment in this Goal, agreed 2026-10-08).
 - `strategy`: the id of a Strategy in `method/strategy/` (`prototype`, `guided`, `controlled`).
 - `scope`: `whole` (the whole application, the default), or the capabilities the Goal covers (`capabilities: [...]`, by their folder names). Everything outside them is out of this Goal's scope: not built, not counted, and shown as such, never as missed.
 - `targets`: the Targets the Goal is held to, by id, or `pending` while the architecture is not chosen yet. The *Targets* section says the same for people, with the date it was settled and any architecture Target left out and why. Which of them are due now is the stage's ([Current Work](current-work.md)), not the Goal's.
-- `leftOut`: the architecture's Targets this Goal deliberately does not take, each with its reason in the *Targets* section. A Target the Strategy and architecture give that is neither in `targets` nor in `leftOut` makes the Goal out of step.
+- `leftOut`: the architecture's Targets this Goal deliberately does not take, each with its reason in the *Targets* section. They stay on the [Evidence Package](../evidence/evidence-package.md), named *left out by the Goal, not part of this strategy*. A Target the Strategy and architecture give that is neither in `targets` nor in `leftOut` makes the Goal out of step.
 
 Tools read the Goal's `targets`. Without them (a Goal from before this rule, or `pending`), they derive the Targets from the Strategy and the architecture, and the Evidence page says the Goal does not record them.
 

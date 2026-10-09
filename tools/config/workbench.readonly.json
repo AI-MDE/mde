@@ -1,7 +1,7 @@
 {
   "$comment": "Workbench configuration: read-only. No edits or writes, no file watching, no log files, AI Assist in demo mode (it calls no AI). The same as --site. It serves only the projects inside accessRoot: a relative path is from this file, so \"../../..\" is the workspace that holds mde/ (here C:/mde/ws); set it to the folder your projects live in, absolute or relative, and add folders to list only some of them. Port 3092, so it runs beside the full one on 3091; --port overrides it. Use: mde workbench <project> --config <this file>. See src/workbench/src/server/workbench-config.ts.",
   "port": 3092,
-  "accessRoot": "../../..",
+  "accessRoot": "c:/mde/ws",
   "site": true,
   "plugins": {
     "changedFiles": false,

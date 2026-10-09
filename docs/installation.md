@@ -2,13 +2,78 @@
 
 > **Status:** The packaging is in place (see [Release packaging requirements](#release-packaging-requirements)), but MDE is not yet published to npm. Until it is, use the source-build instructions in [Quick start](quickstart.md) or the [Tools README](../tools/README.md).
 
+## Install from a checkout
+
+MDE requires **Node.js 24 or newer** for both building and running. Check `node --version` before installing. Node 18 cannot run the build script: it fails because `node:module` does not export `stripTypeScriptTypes`.
+
+### Ubuntu: install Node 24
+
+If you do not already have nvm, install it as your regular user using the [official nvm installer](https://github.com/nvm-sh/nvm#install--update-script):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
+```
+
+Load nvm into the current shell, install Node 24, and make it the default:
+
+```bash
+export NVM_DIR="$HOME/.nvm"
+. "$NVM_DIR/nvm.sh"
+nvm install 24
+nvm alias default 24
+nvm use 24
+node --version                 # must show v24.x.x
+```
+
+Run the following npm commands without `sudo` when using nvm.
+
+### Build and install MDE globally
+
+For a new checkout:
+
+```bash
+git clone https://github.com/AI-MDE/mde.git
+cd mde/tools
+npm install                   # prepare automatically runs the build
+npm install -g .              # install this checkout globally
+mde --version
+```
+
+For an existing release checkout on Ubuntu:
+
+```bash
+nvm use 24
+cd /var/www/html/mde/release/tools
+npm install
+npm install -g .
+hash -r
+mde --version
+```
+
+The `.` explicitly selects the current folder. `npm install -g mde` requests a different package named `mde` from the registry; it does not install this checkout. Keep the whole checkout, including its sibling `method/` and `docs/` directories. The global installation normally links to this folder.
+
+### If the command still reports an old version
+
+In Bash, clear cached command paths and inspect the active installation:
+
+```bash
+hash -r
+node --version
+type -a mde
+npm list -g --depth=0
+node -p "require('./package.json').version"  # run from the checkout's tools/
+mde --version
+```
+
+nvm keeps global npm packages separately for each Node version. Select Node 24 before installing MDE. `type -a mde` shows whether an older executable or shell alias takes precedence; the tools version reported by `mde --version` should match this checkout's `package.json`. If the checkout itself is old, update it to the intended release before rebuilding and reinstalling.
+
 ## Objective
 
 MDE is a workstation-level engineering product. A user should install MDE once and use that installation to create and operate many application repositories.
 
 Application repositories must not contain their own installation of the MDE engine. They do, however, own a complete editable copy of the MDE Method so that the meta-model, strategies, workflow, rules, defaults, and related knowledge can be adapted for that application.
 
-## Target user experience
+## Target user experience (after npm publication)
 
 Install MDE once on the workstation:
 
@@ -169,7 +234,15 @@ MDE has two versions that move independently:
 
 ## Updating MDE
 
-A workstation upgrade updates the central product only:
+A workstation upgrade updates the central product only. For a checkout installation, update the checkout to the intended release, then run from its `tools/` directory:
+
+```bash
+npm install
+npm install -g .
+mde --version
+```
+
+After npm publication, registry installations can instead use:
 
 ```bash
 npm install -g @ai-mde/mde@latest

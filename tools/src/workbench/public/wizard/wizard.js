@@ -37,7 +37,7 @@ const state = {
   maxStepReached: 0,
   setup: null, // GET /wizard/setup response, fetched once
   answers: {
-    name: "", requirements: "", goal: "", goalCustom: false,
+    name: "", requirements: "", inputs: [], goal: "", goalCustom: false,
     strategy: null, architecture: null, stack: null,
     gitOptions: { mode: "none", branch: "", commit: true },
   },
@@ -53,26 +53,64 @@ function setStep(n) {
 
 // ---- Step 1: Application ----------------------------------------------------------------
 
+// Input files (documents, spreadsheets, notes) are copied into specs/requirements/inputs/, and the
+// domain spec lists them, so the requirements are drawn from them. The whole request stays under
+// the server's limit for /wizard/create.
+const MAX_INPUT_BYTES = 20 * 1024 * 1024;
+const sizeText = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const inputsBytes = () => state.answers.inputs.reduce((n, f) => n + f.size, 0);
+
 function renderApplicationStep() {
   const a = state.answers;
+  const files = a.inputs.map((f, i) => `<li class="wiz-file-row"><span>${esc(f.name)}</span> <span class="wiz-hint">${sizeText(f.size)}</span> <button type="button" class="wiz-btn wiz-btn-small" data-remove-input="${i}" aria-label="Remove ${esc(f.name)}">Remove</button></li>`).join("");
   return `
     <h2>1. Application</h2>
     <div class="wiz-field">
       <label for="wizName">Application name</label>
       <input type="text" id="wizName" value="${esc(a.name)}" placeholder="${esc(state.setup.name)}">
-      <div class="wiz-hint">Default: current folder name (${esc(state.setup.name)})</div>
+      <div class="wiz-hint">Starts as the folder name (${esc(state.setup.name)}); change it as you like.</div>
     </div>
     <div class="wiz-field">
       <label for="wizRequirements">Requirements statement</label>
       <textarea id="wizRequirements" placeholder="Describe what you want to build...">${esc(a.requirements)}</textarea>
     </div>
+    <div class="wiz-field">
+      <label for="wizInputs">Input files</label>
+      <input type="file" id="wizInputs" multiple>
+      <div class="wiz-hint">Documents the requirements are drawn from (briefs, notes, spreadsheets, screenshots). They are copied into specs/requirements/inputs/; up to ${sizeText(MAX_INPUT_BYTES)} in all.</div>
+      ${files ? `<ul class="wiz-file-list">${files}</ul>` : ""}
+    </div>
+    ${state.error ? `<div class="wiz-banner wiz-banner-error">${esc(state.error)}</div>` : ""}
     <div class="wiz-actions"><span></span><div class="wiz-actions-right">
       <button class="wiz-btn wiz-btn-primary" data-action="next">Continue →</button>
     </div></div>`;
 }
+function readAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
+    reader.onerror = () => reject(reader.error || new Error(`Could not read ${file.name}`));
+    reader.readAsDataURL(file);
+  });
+}
 function bindApplicationStep(panel) {
   panel.querySelector("#wizName").addEventListener("input", (e) => { state.answers.name = e.target.value; });
   panel.querySelector("#wizRequirements").addEventListener("input", (e) => { state.answers.requirements = e.target.value; });
+  panel.querySelector("#wizInputs").addEventListener("change", async (e) => {
+    state.error = null;
+    for (const file of [...e.target.files]) {
+      if (inputsBytes() + file.size > MAX_INPUT_BYTES) { state.error = `${file.name} was not added: the input files may be ${sizeText(MAX_INPUT_BYTES)} in all.`; continue; }
+      try {
+        const data = await readAsBase64(file);
+        state.answers.inputs = [...state.answers.inputs.filter((f) => f.name !== file.name), { name: file.name, size: file.size, data }];
+      } catch (err) { state.error = err.message; }
+    }
+    render();
+  });
+  panel.querySelectorAll("[data-remove-input]").forEach((btn) => btn.addEventListener("click", () => {
+    state.answers.inputs = state.answers.inputs.filter((_, i) => i !== Number(btn.dataset.removeInput));
+    render();
+  }));
 }
 
 // ---- Step 2: Goal & Strategy --------------------------------------------------------------
@@ -252,6 +290,7 @@ function fileTreeHtml() {
   const lines = ["mde.json", "bootstrap.md", "AGENTS.md", ".gitignore", "", "work/", "  goal.md"];
   lines.push("  current/", "    README.md", "    status.md", "    questions.md", "    notes/", "    reviews/", "    logs/", "", "specs/", "  README.md", "  requirements/");
   lines.push("    domain.md");
+  if (a.inputs.length) lines.push("    inputs/", ...a.inputs.map((f) => `      ${f.name}`));
   if (a.architecture || a.stack) lines.push("  architecture/", "    overview.md");
   return lines.join("\n");
 }
@@ -263,6 +302,7 @@ function renderReviewStep() {
     <h2>6. Review &amp; Go</h2>
     <dl class="wiz-review-section"><dt>Application</dt><dd>${esc(effectiveName())}</dd></dl>
     <dl class="wiz-review-section"><dt>Requirements</dt><dd>${esc(a.requirements) || "<em>(none given)</em>"}</dd></dl>
+    <dl class="wiz-review-section"><dt>Input files</dt><dd>${a.inputs.length ? a.inputs.map((f) => esc(f.name)).join(", ") : "<em>(none)</em>"}</dd></dl>
     <dl class="wiz-review-section"><dt>Goal</dt><dd>${esc(a.goal)}</dd></dl>
     <dl class="wiz-review-section"><dt>Strategy</dt><dd>${a.strategy ? `✓ ${esc(a.strategy.title || a.strategy.id)}` : "None selected"}</dd></dl>
     <dl class="wiz-review-section"><dt>Architecture</dt><dd>${a.architecture ? `✓ ${esc(a.architecture.name || a.architecture.id)}` : "None selected"}</dd></dl>
@@ -289,6 +329,7 @@ async function submit() {
     const result = await postJson("/wizard/create", {
       name: effectiveName(),
       requirements: a.requirements,
+      inputs: a.inputs.map(({ name, data }) => ({ name, data })),
       goal: a.goal,
       strategy: a.strategy?.id || null,
       architecture: a.architecture?.id || null,
@@ -373,7 +414,7 @@ function render() {
 async function init() {
   try {
     state.setup = await getJson("/wizard/setup");
-    state.answers.name = "";
+    state.answers.name = state.setup.name;
     state.answers.gitOptions.mode = state.setup.git.gitAvailable ? (state.setup.git.insideRepo ? "existing" : "init") : "none";
     render();
   } catch (err) {

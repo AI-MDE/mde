@@ -32,7 +32,9 @@ External standards are background references, not a declaration of compliance.
 ## Impact on application-design
 
 - Record each significant choice in `specs/design/design-decisions.md`: what was chosen, why, and the alternatives considered. A pattern in the code traces back to a decision there.
+- Only decisions: one short entry each (the choice in a sentence, why, the alternatives set aside), a few lines at most. Never restate what another Spec already says (the requirements, the architecture, the catalog's Features and realizations, the capability designs): link to it. No implementation: no file paths, components to build, or test or evidence notes.
 
 ## Audit
 
 - Are significant decisions recorded with their rationale and alternatives?
+- Is the log decisions only: short entries, nothing another Spec already says, nothing about implementation?

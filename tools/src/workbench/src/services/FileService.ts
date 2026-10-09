@@ -21,15 +21,13 @@ import { ConceptScanner } from "./ConceptScanner.ts";
 import { renderReviewDocument } from "./review-document.ts";
 import { isLinkedSvg, sanitizeSvg, svgPrefix } from "./svg-inline.ts";
 import { workflowSvg } from "./workflow-diagram.ts";
-import { renderCatalog, renderCapabilityDesign, renderTestVocabulary, type TermState } from "./design-document.ts";
+import { renderCatalog, renderCapabilityDesign } from "./design-document.ts";
 import { renderJsonView } from "./json-view.ts";
 import { renderFeature, resultsFromCucumber } from "./feature-view.ts";
 import { renderEvidenceDashboard, renderEvidenceBar, isEvidencePackage, type EvidencePackage, type EvidenceBoard, type EvidenceScope } from "./evidence-view.ts";
 import { evidenceOutline, evidenceBoard } from "../../../cli/evidence-outline.mjs";
 import { latestReport } from "../../../cli/scenarios.mjs";
-import { analyzeTerms } from "../../../cli/terms-check.mjs";
 import { readFeatureCatalog, normalizeCatalog, normalizeApplied } from "../../../cli/feature-catalog.mjs";
-import { vocabularyMatcher } from "../../../cli/ui-check.mjs";
 import { useCaseFiles } from "../../../cli/authorization.mjs";
 import { isPageFile, pageViewUrl } from "../routes/page-view.ts";
 
@@ -529,11 +527,8 @@ export class FileService {
   // each term.
   private designDocument(parsed: any, raw: string, resolved: string, requested: string): string {
     const readJson = (file: string) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; } };
-    // Each term's state from the Terms check: described, implemented, verified by its scenarios' last run.
+    // Design only: how each Feature is implemented and verified is the Evidence's, not shown here.
     const project = this.context.appConfigDir;
-    let states: Map<string, TermState> | null = null;
-    try { states = new Map(analyzeTerms({ project, manifest: readJson(path.join(project, "mde.json")) || {} }).terms.map((t: TermState & { id: string }) => [t.id, t])); } catch { states = null; }
-    const link = (projectPath: string) => path.relative(path.dirname(resolved), path.join(project, projectPath)).split(path.sep).join("/");
     // Either form of catalog and design (unified `features`, or older `terms`), by canonical Feature id (feature-catalog.mjs).
     const fc = readFeatureCatalog(project, readJson(path.join(project, "mde.json")) || {});
     const catalogOf = (c: any) => {
@@ -554,7 +549,7 @@ export class FileService {
           for (const [op, applied] of Object.entries((e?.operations || {}) as Record<string, any>)) for (const id of Object.keys(applied || {})) add(id, `${name}.${op}`);
         }
       }
-      return renderCatalog(parsed, raw, usage, states, link);
+      return renderCatalog(parsed, raw, usage);
     }
     let dir = path.dirname(resolved), catalogFile: string | null = null;
     for (let i = 0; i < 4 && !catalogFile; i++, dir = path.dirname(dir)) if (fs.existsSync(path.join(dir, "catalog.json"))) catalogFile = path.join(dir, "catalog.json");
@@ -562,7 +557,7 @@ export class FileService {
     const rawCatalog = catalogFile ? readJson(catalogFile) : null;
     const catalog = rawCatalog ? normalizeCatalog(rawCatalog, fc) : null;
     const href = catalogFile ? path.relative(path.dirname(resolved), catalogFile).split(path.sep).join("/") : null;
-    return renderCapabilityDesign(designOf(parsed), raw, catalog, href, states);
+    return renderCapabilityDesign(designOf(parsed), raw, catalog, href);
   }
 
   /**
@@ -575,21 +570,22 @@ export class FileService {
     const readJson = (file: string) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; } };
     const manifest = readJson(path.join(dir, "mde.json")) || {};
     const specs = path.resolve(dir, manifest.specs || "specs");
-    const vocabulary = readJson(path.join(specs, "design", "test-vocabulary.json"));
     const last = latestReport(dir, manifest);
     const results = last ? resultsFromCucumber(last.report, resolved, last.at) : null;
     const useCases = new Map(useCaseFiles(specs).map((f: string) => [path.basename(f, ".md"), f]));
     const catalogFile = path.join(specs, "design", "catalog.json");
     const catalog = readJson(catalogFile);
     const from = (file: string) => path.relative(path.dirname(resolved), file).split(path.sep).join("/");
-    // A use case's tag links to the use case; a term's to its entry in the design catalog.
+    // A use case's tag links to the use case; a Feature promise's (@feature:<id>/<promise>) to the Feature in the design catalog.
+    const featureOf = (tag: string) => (tag.startsWith("feature:") ? tag.slice(8).split("/")[0] : null);
     const tagLink = (tag: string) => {
-      if (tag.startsWith("term:")) return catalog?.terms?.[tag.slice(5)] ? `${from(catalogFile)}#term-${tag.slice(5).replace(/[^a-z0-9]+/gi, "-")}` : null;
+      const id = featureOf(tag);
+      if (id) return catalog?.features?.[id] ? `${from(catalogFile)}#feature-${id.replace(/[^a-z0-9]+/gi, "-")}` : null;
       const file = useCases.get(tag);
       return file ? from(file) : null;
     };
-    const tagTitle = (tag: string) => (tag.startsWith("term:") ? catalog?.terms?.[tag.slice(5)]?.description || catalog?.terms?.[tag.slice(5)]?.means || null : null);
-    return renderFeature(raw, { phraseOf: vocabulary ? vocabularyMatcher(vocabulary) : null, results, tagLink, tagTitle });
+    const tagTitle = (tag: string) => { const id = featureOf(tag); return id ? catalog?.features?.[id]?.realization || null : null; };
+    return renderFeature(raw, { results, tagLink, tagTitle });
   }
 
   /** A project SVG with links, sanitized for inlining; null for any other image. */
@@ -750,9 +746,6 @@ export class FileService {
       const reviewFolder = path.join(appConfigDir, "work", "reviews");
       if (path.dirname(resolved) === reviewFolder && typeof parsed?.id === "string" && Array.isArray(parsed.scope) && parsed.pages && typeof parsed.pages === "object" && !Array.isArray(parsed.pages)) {
         bodyHtml = renderReviewDocument(parsed, raw, (file) => fs.existsSync(path.join(appConfigDir, file)));
-        mode = "json";
-      } else if (parsed?.type === "test-vocabulary") {
-        bodyHtml = renderTestVocabulary(parsed, raw);
         mode = "json";
       } else if (parsed?.type === "design-catalog" || parsed?.type === "capability-design") {
         bodyHtml = this.designDocument(parsed, raw, resolved, requested);

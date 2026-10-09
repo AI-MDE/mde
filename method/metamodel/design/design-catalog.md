@@ -65,5 +65,4 @@ The older catalog form is retired: `terms` (dotted ids such as `concurrency.vers
 - [Capability Designs](capability-design.md) apply its Features and the design vocabulary.
 - Its storage Features (`storage-naming`, a Feature's `adds`) give each entity's storage: the [Data Model](data-model.md).
 - Its Features' `implementedBy` name the application's components. `mde verify` checks that every applied Feature is known, valid where it is applied, implemented once, and its promises proven on each object that applies it (Features row).
-- The [Test Vocabulary](test-vocabulary.md) is its counterpart for tests.
 - It draws on the Method's [optional Feature catalog](../../optional-features/index.md).

@@ -54,6 +54,7 @@ filled" is never a genuine verdict on its own.
 ### Design decisions log  `[feature: design-decisions-log]`
 
 - Are significant decisions recorded with their rationale and alternatives?
+- Is the log decisions only: short entries, nothing another Spec already says, nothing about implementation?
 
 ### Design in Features  `[feature: design-in-catalog-terms]`
 

@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseFeature, renderFeature, resultsFromCucumber } from "../src/services/feature-view.ts";
-import { vocabularyMatcher } from "../../cli/ui-check.mjs";
 
 const FEATURE = `@sales
 Feature: Selling equipment
@@ -24,14 +23,6 @@ Feature: Selling equipment
     Then it is rejected with "RULE_VIOLATION"
 `;
 
-const vocabulary = { steps: {
-  "records.exist": { keyword: "Given", pattern: "these {Entity} exist:" },
-  "operation.run": { keyword: "When", pattern: "{role} {who} {operation}s {Entity} {label}" },
-  "outcome.succeeds": { keyword: "Then", pattern: "it succeeds" },
-  "outcome.rejected": { keyword: "Then", pattern: "it is rejected with {code}" },
-  "record.state": { keyword: "Then", pattern: "{Entity} {label} is {state}" },
-} };
-
 test("feature view: parses the feature, background, scenarios, tags, steps (And resolved) and tables", () => {
   const f = parseFeature(FEATURE);
   assert.equal(f.name, "Selling equipment");
@@ -46,11 +37,10 @@ test("feature view: parses the feature, background, scenarios, tags, steps (And 
   assert.equal(f.scenarios[0].line, 11);
 });
 
-test("feature view: steps are checked against the vocabulary; tags link; quoted values are picked out", () => {
-  const html = renderFeature(FEATURE, { phraseOf: vocabularyMatcher(vocabulary), tagLink: (t) => (t === "sell-or-lease-equipment" ? "../uc/sell.md" : null) });
-  assert.match(html, /<li class="feature-step feature-unknown"[^>]*><span class="feature-keyword">When<\/span> the sales admin edits the terms <span class="feature-flag"/);
-  assert.match(html, /title="Vocabulary phrase operation\.run"/);
-  assert.match(html, /1 step is not a vocabulary phrase/);
+test("feature view: steps are shown as written, no phrase list checks them; tags link; quoted values are picked out", () => {
+  const html = renderFeature(FEATURE, { tagLink: (t) => (t === "sell-or-lease-equipment" ? "../uc/sell.md" : null) });
+  assert.match(html, /<li class="feature-step"[^>]*><span class="feature-keyword">When<\/span> the sales admin edits the terms/);
+  assert.doesNotMatch(html, /vocabulary|feature-flag/);
   assert.match(html, /<a class="feature-tag-link" href="\.\.\/uc\/sell\.md"><span class="feature-tag"/);
   assert.match(html, /<span class="feature-tag feature-tag-rule" title="@rule:the-agreement-is-draft">rule: the agreement is draft<\/span>/);
   assert.match(html, /<span class="feature-value">Sasha<\/span>/);

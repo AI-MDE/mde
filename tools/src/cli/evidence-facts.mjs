@@ -6,12 +6,11 @@
 //   - buildParts: what the build produced, from evidence/tests/raw/build.json, which the
 //     application's mde:build writes ({ parts: [{ name, output, files }] });
 //   - storageChecked: the entities whose storage a passing scenario checked against the real,
-//     migrated database (a Test Vocabulary phrase marked "checks": "storage");
+//     migrated database (a scenario tagged @storage, on the entities its operation tags name);
 //   - diagramInventory: the diagrams the Method requires of these Specs, and which exist.
 import fs from 'node:fs';
 import path from 'node:path';
-import { scenariosWithResults } from './scenarios.mjs';
-import { vocabularyParser } from './ui-check.mjs';
+import { scenariosWithResults, scenarioActs } from './scenarios.mjs';
 import { entityFiles } from './entity-files.mjs';
 import { useCaseFiles } from './authorization.mjs';
 
@@ -71,22 +70,16 @@ export function buildParts(project, manifest = {}) {
 }
 
 /**
- * The entities whose storage passing scenarios checked against the migrated database: steps of a
- * Test Vocabulary phrase with "checks": "storage". Returns { checked: Set(entity), failing: Set(entity) }.
+ * The entities whose storage passing scenarios checked against the migrated database: scenarios
+ * tagged @storage, on the entities their operation tags (`@<entity>.<operation>`) name. A claim of
+ * the agent's, as every test is; the Audit judges whether the scenario really reads the database.
+ * Returns { checked: Set(entity tag), failing: Set(entity tag) }.
  */
 export function storageChecked(project, manifest = {}) {
-  const specs = path.resolve(project, manifest.specs || 'specs');
-  const vocabulary = readJson(path.join(specs, 'design', 'test-vocabulary.json'));
-  const storagePhrases = new Set(Object.entries(vocabulary?.steps || {}).filter(([, s]) => s.checks === 'storage').map(([id]) => id));
   const checked = new Set(), failing = new Set();
-  if (!storagePhrases.size) return { checked, failing };
-  const parse = vocabularyParser(vocabulary);
   for (const s of scenariosWithResults(project, manifest).scenarios) {
-    for (const step of s.steps) {
-      const p = parse(step.keyword, step.text);
-      if (!p || !storagePhrases.has(p.phrase) || !p.entity) continue;
-      (s.status === 'passed' ? checked : failing).add(p.entity);
-    }
+    if (!s.tags.includes('@storage')) continue;
+    for (const a of scenarioActs(s.tags)) if (a.entity) (s.status === 'passed' ? checked : failing).add(a.entity);
   }
   for (const e of failing) checked.delete(e);
   return { checked, failing };

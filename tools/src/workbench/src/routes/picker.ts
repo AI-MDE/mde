@@ -20,9 +20,44 @@ const pickerPublicDir = path.join(here, "..", "..", "public", "picker");
 
 function badRequest(message: string) { return Object.assign(new Error(message), { status: 400 }); }
 
+const SKIP = new Set(["node_modules", ".git", "app", "method", "specs", "work", "evidence", "dist", "build"]);
+
+/**
+ * The projects under an access root: each folder holding an mde.json, the root itself included,
+ * searched a few levels down (a project's own folders are not searched). Named by their path
+ * from the root. [{ name, path }] (path = the project's mde.json), sorted by name.
+ */
+export function projectsUnder(accessRoot: string, depth = 3): { name: string; path: string }[] {
+  const out: { name: string; path: string }[] = [];
+  const visit = (dir: string, level: number) => {
+    if (fs.existsSync(path.join(dir, "mde.json"))) {
+      out.push({ name: path.relative(accessRoot, dir).split(path.sep).join("/") || path.basename(dir), path: path.join(dir, "mde.json") });
+      return;
+    }
+    if (level >= depth) return;
+    let entries: fs.Dirent[] = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) if (e.isDirectory() && !e.name.startsWith(".") && !SKIP.has(e.name)) visit(path.join(dir, e.name), level + 1);
+  };
+  visit(accessRoot, 0);
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 // `allows`: which projects the Workbench's configuration lets it serve (workbench-config.ts); the
-// picker lists and opens only those.
-export function createPickerRoutes({ allows = (_project: string) => true }: { allows?: (project: string) => boolean } = {}) {
+// picker lists and opens only those. `readOnly` (the site preset): nothing is opened by path or
+// created, so the picker offers neither; with an access root or folders, it lists the projects
+// they hold rather than this machine's registry.
+export interface PickerOptions {
+  allows?: (project: string) => boolean;
+  readOnly?: boolean;
+  accessRoot?: string | null;
+  folders?: string[];
+}
+export function createPickerRoutes({ allows = (_project: string) => true, readOnly = false, accessRoot = null, folders = [] }: PickerOptions = {}) {
+  const restricted = readOnly && (Boolean(accessRoot) || folders.length > 0);
+  const listed = () => (folders.length
+    ? folders.filter((f) => fs.existsSync(path.join(f, "mde.json"))).map((f) => ({ name: accessRoot ? path.relative(accessRoot, f).split(path.sep).join("/") || path.basename(f) : path.basename(f), path: path.join(f, "mde.json") }))
+    : projectsUnder(accessRoot as string)).filter((p) => allows(p.path));
   return async function handlePickerRoutes(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
     if (req.method === "GET" && url.pathname === "/picker.js") {
       res.statusCode = 200;
@@ -47,8 +82,9 @@ export function createPickerRoutes({ allows = (_project: string) => true }: { al
     }
 
     if (req.method === "GET" && url.pathname === "/picker/projects") {
+      if (restricted) { send(res, 200, { projects: listed(), canOpen: false, canCreate: false }); return true; }
       pruneMissingProjects();
-      send(res, 200, { projects: listRegisteredProjects().filter((p) => allows(p.path)) });
+      send(res, 200, { projects: listRegisteredProjects().filter((p) => allows(p.path)), canOpen: !readOnly, canCreate: !readOnly });
       return true;
     }
 

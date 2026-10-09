@@ -33,18 +33,26 @@ For development, clone the repository, build, and register the `mde` command glo
 the local folder. The global command then points at this checkout, so pulling updates and
 rebuilding is enough for later development updates.
 
+Requires Node.js 24 or newer. Check `node --version` first. For Ubuntu, including installing
+nvm and upgrading from Node 18, follow [Node setup](../docs/installation.md#ubuntu-install-node-24).
+With nvm, run npm without `sudo`.
+
 ```bash
-git clone <repository-url> mde
-cd mde/mde/tools
-npm install
-npm run build
-cd ..
-npm install -g ./tools
+git clone https://github.com/AI-MDE/mde.git
+cd mde/tools
+npm install                   # prepare automatically runs the build
+npm install -g .              # install this checkout, not a registry package
+mde --version
 mde init /path/to/my-app
 mde workbench /path/to/my-app
 ```
 
-Requires Node.js 24 or newer. For source development without the global install, use
+For an existing checkout, run the install commands from its `tools/` directory. Keep the
+`.` in `npm install -g .`; `npm install -g mde` selects a different registry package. See
+[installation troubleshooting](../docs/installation.md#if-the-command-still-reports-an-old-version)
+if the command still reports an older version.
+
+For source development without the global install, use
 `node bin/mde.mjs ...` or `npm run dev -- /path/to/my-app` directly from `mde/tools`.
 
 The commands are `mde init`, `mde update-app` (bring an existing application up to the installed
