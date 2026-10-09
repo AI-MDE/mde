@@ -67,9 +67,14 @@ export function splitFrontmatter(markdown) {
   const match = markdown.match(/^---\n([\s\S]*?)\n---\n?/);
   if (!match) return { frontmatter: null, body: markdown };
   const frontmatter = {};
+  let last = null;
   for (const line of match[1].split("\n")) {
     const pair = line.match(/^([\w-]+):\s*(.*)$/);
-    if (pair) frontmatter[pair[1]] = pair[2];
+    if (pair) { frontmatter[pair[1]] = pair[2]; last = pair[1]; continue; }
+    // A nested or list value on the lines below its key ("scope:" then "  capabilities: [a]", or
+    // "targets:" then "  - api"): folded into the key's value, so it is shown, not lost.
+    const more = last && line.match(/^\s+(?:-\s+)?(.*\S)\s*$/);
+    if (more) frontmatter[last] = frontmatter[last] ? `${frontmatter[last]}${/^\s+-\s/.test(line) ? ", " : "; "}${more[1]}` : more[1];
   }
   return { frontmatter, body: markdown.slice(match[0].length) };
 }
@@ -252,7 +257,7 @@ registerArtifactViewer("data-model", (r, name) => "", "🗄️", { path: "method
 registerArtifactViewer("architecture", (r, name) => "", "🏛️", { path: "method/metamodel/architecture/README.md", anchor: null });
 registerArtifactViewer("diagram", (r, name) => "", "📊", { path: "method/metamodel/diagram.md", anchor: null });
 
-const HEADER_FRONTMATTER = new Set(["type", "title", "id", "name"]);
+const HEADER_FRONTMATTER = new Set(["type", "title", "id"]);
 
 export function markdownToHtml(markdown) {
   const { frontmatter, body } = splitFrontmatter(markdown);
@@ -260,8 +265,8 @@ export function markdownToHtml(markdown) {
   const blocks = [];
   let list = null, code = null;
   const flushList = () => { if (list) { blocks.push(`<ul>${list.map(item => `<li>${inlineHtml(item)}</li>`).join("")}</ul>`); list = null; } };
-  // The frontmatter shows only what the page's header doesn't: its type, title, id and name are
-  // already there, so a page with nothing else (tags, status, aspects, …) shows no frontmatter box.
+  // The frontmatter shows everything but what the page's header already shows: its type, title and id
+  // (a name, a strategy, a scope, tags… are shown), so a page with only those shows no frontmatter box.
   const extraFrontmatter = frontmatter ? Object.entries(frontmatter).filter(([k]) => !HEADER_FRONTMATTER.has(String(k).toLowerCase())) : [];
   if (extraFrontmatter.length) blocks.push(`<dl class="doc-frontmatter">${extraFrontmatter.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`);
   for (let i = 0; i < lines.length; i++) {

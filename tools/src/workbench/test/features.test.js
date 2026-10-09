@@ -38,7 +38,8 @@ test("former Aspect and Design Term names resolve to one Feature id; the design 
   assert.deepEqual(n.renamed.find(([a]) => a === "concurrency.version"), ["concurrency.version", "optimistic-concurrency"]);
   const p = provesOf(["@feature:optimistic-concurrency/stale-rejected", "@term:versioning"], "optimistic-concurrency", fc);
   assert.ok(p.feature);
-  assert.deepEqual([...p.promises], ["stale-rejected"], "an older @term tag proves the Feature, but no promise");
+  assert.deepEqual([...p.promises], ["stale-rejected"], "the retired @term tag proves nothing");
+  assert.ok(!provesOf(["@term:versioning"], "optimistic-concurrency").feature);
   assert.deepEqual(listedFeatures("- `optimistic-concurrency`\n- **audit-trail** (createdBy)\n- soft-delete: x\n"), ["optimistic-concurrency", "audit-trail", "soft-delete"]);
 });
 
@@ -59,14 +60,14 @@ test("Features check: each promise proven on each object; one entity's proof doe
     "Feature: Orders", "",
     "  @feature:optimistic-concurrency/stale-rejected @feature:optimistic-concurrency/increments", "  Scenario: Order versions",
     '    When clerk "Cy" updates Order "A"', "",
-    "  @term:versioning", "  Scenario: Invoice is exercised, no promise named",
+    "  @feature:optimistic-concurrency", "  Scenario: Invoice is exercised, no promise named",
     '    When clerk "Cy" updates Invoice "B"', "",
   ].join("\n");
   const root = project({
     "specs/requirements/capabilities/sales/order/order.md": entity("Order", "## Features\n\n- optimistic-concurrency"),
-    "specs/requirements/capabilities/sales/order/invoice.md": entity("Invoice", "## Aspects\n\n- versioning"),
+    "specs/requirements/capabilities/sales/order/invoice.md": entity("Invoice", "## Features\n\n- optimistic-concurrency"),
     "specs/design/catalog.json": { type: "design-catalog", features: { "optimistic-concurrency": { realization: "version-column", implementedBy: "app/backend/src/c.ts" } } },
-    "specs/design/capabilities/sales/design.json": { type: "capability-design", capability: "sales", entities: { Order: { features: { "optimistic-concurrency": {} } }, Invoice: { terms: { "concurrency.version": {} } } } },
+    "specs/design/capabilities/sales/design.json": { type: "capability-design", capability: "sales", entities: { Order: { features: { "optimistic-concurrency": {} } }, Invoice: { features: { "optimistic-concurrency": {} } } } },
     "specs/design/test-vocabulary.json": vocabulary,
     "app/backend/src/c.ts": "export {};\n",
     "app/tests/features/orders.feature": feature,
@@ -80,14 +81,27 @@ test("Features check: each promise proven on each object; one entity's proof doe
   const on = (object) => r.applications.find((a) => a.id === "optimistic-concurrency" && a.object === object);
   assert.deepEqual(on("Order").promises.map((p) => [p.id, p.state]), [["increments", "passed"], ["stale-rejected", "passed"], ["no-silent-overwrite", "unproven"]]);
   assert.deepEqual([...on("Invoice").in].sort(), ["design", "requirements"]);
-  assert.equal(on("Invoice").formerly, "versioning", "applied by its former name");
-  assert.ok(on("Invoice").promises.every((p) => p.state === "unproven"), "the Order's proof is not the Invoice's; an @term tag names no promise");
+  assert.ok(on("Invoice").promises.every((p) => p.state === "unproven"), "the Order's proof is not the Invoice's; a tag without a promise proves none");
   assert.equal(on("Invoice").untagged, 1);
   assert.equal(r.status, "partial");
   assert.deepEqual(r.count, { have: 2, want: 6 });
   const reportFile = path.join(root, "evidence/checks/features.md");
   checkFeatures({ project: root, reportFile });
-  assert.match(fs.readFileSync(reportFile, "utf8"), /\| `optimistic-concurrency` \(written `versioning`\) \| Invoice \| requirements, design \| `app\/backend\/src\/c\.ts` \| 0 of 3 · 1 scenario tagged without a promise \|/);
+  assert.match(fs.readFileSync(reportFile, "utf8"), /\| `optimistic-concurrency` \| Invoice \| requirements, design \| `app\/backend\/src\/c\.ts` \| 0 of 3 · 1 scenario tagged without a promise \|/);
+});
+
+test("Features check: the retired forms are reported, not read: ## Aspects, former names, @term and @check tags", () => {
+  const root = project({
+    "specs/requirements/capabilities/sales/order/order.md": entity("Order", "## Aspects\n\n- versioning"),
+    "specs/requirements/capabilities/sales/order/invoice.md": entity("Invoice", "## Features\n\n- softDelete"),
+    "app/tests/features/orders.feature": "Feature: x\n\n  @term:versioning @check:end-to-end-tests.3\n  Scenario: y\n    Then z\n",
+  });
+  const r = analyzeFeatures({ project: root });
+  const problems = r.problems.map((p) => p.problem).join("\n");
+  assert.match(problems, /the retired `## Aspects` section is not read: write `## Features`; run `mde migrate-features`/);
+  assert.match(problems, /`softDelete` is a former name of `soft-delete`/);
+  assert.match(problems, /1 scenario carries retired tags \(`@term:`, `@check:`\), which prove nothing/);
+  assert.ok(!r.applications.some((a) => a.object === "Order"), "an ## Aspects section applies nothing");
 });
 
 test("Features check: where a Feature may be applied, and that the design realizes what the requirements ask", () => {

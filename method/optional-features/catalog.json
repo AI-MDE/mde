@@ -83,7 +83,12 @@
       ],
       "meaning": "A collection read takes allowed filters, a sort and a page; the sort is stable (the id breaks ties); it returns the items, the total, the page and its size; access scope applies before counting, filtering or paging.",
       "parameters": [
-        "pageSize"
+        {
+          "name": "pageSize",
+          "type": "number",
+          "description": "The default page size.",
+          "default": 25
+        }
       ],
       "realizations": [
         "offset-limit",
@@ -247,7 +252,12 @@
       "aliases": [],
       "meaning": "An annotation is attached to a page or an element of it, has an author and a state, and is the author's own unless shared.",
       "parameters": [
-        "sharing"
+        {
+          "name": "sharing",
+          "type": "boolean",
+          "description": "Users may share a note with everyone who can see its page or record; false keeps every note private to its author.",
+          "default": true
+        }
       ],
       "realizations": [],
       "promises": [
@@ -629,8 +639,26 @@
       "aliases": [],
       "meaning": "A record carries tags from a free or controlled vocabulary, personal or shared as chosen; records can be listed by tag.",
       "parameters": [
-        "vocabulary",
-        "scope"
+        {
+          "name": "vocabulary",
+          "type": "enum",
+          "description": "free = users type new tags as they go; controlled = tags are chosen from a list a role maintains.",
+          "values": [
+            "free",
+            "controlled"
+          ],
+          "default": "free"
+        },
+        {
+          "name": "scope",
+          "type": "enum",
+          "description": "shared = everyone sees an instance's tags; personal = each user's tags are their own.",
+          "values": [
+            "shared",
+            "personal"
+          ],
+          "default": "shared"
+        }
       ],
       "realizations": [],
       "promises": [
@@ -699,11 +727,41 @@
       ],
       "meaning": "Creation and update times (and, as chosen, the users) are set by the system from the request's context, never taken from the client; the history option keeps state or full history.",
       "parameters": [
-        "created",
-        "createdBy",
-        "updated",
-        "updatedBy",
-        "history"
+        {
+          "name": "created",
+          "type": "boolean",
+          "description": "Record when an instance was created.",
+          "default": true
+        },
+        {
+          "name": "createdBy",
+          "type": "boolean",
+          "description": "Record who created an instance.",
+          "default": false
+        },
+        {
+          "name": "updated",
+          "type": "boolean",
+          "description": "Record when an instance was last updated.",
+          "default": true
+        },
+        {
+          "name": "updatedBy",
+          "type": "boolean",
+          "description": "Record who last updated an instance.",
+          "default": false
+        },
+        {
+          "name": "history",
+          "type": "enum",
+          "description": "none = timestamps only; state = state value/date history; full = complete entity history.",
+          "values": [
+            "none",
+            "state",
+            "full"
+          ],
+          "default": "none"
+        }
       ],
       "realizations": [
         "audit-columns",
@@ -797,10 +855,35 @@
       ],
       "meaning": "A record may have a parent of the same entity within the same scope. Reparenting checks the ancestors and refuses a cycle; the depth limit and leaf rules are parameters.",
       "parameters": [
-        "parent",
-        "maxDepth",
-        "leafOnly",
-        "deleteWithChildren"
+        {
+          "name": "parent",
+          "type": "string",
+          "description": "The relationship to the parent instance.",
+          "default": "parent"
+        },
+        {
+          "name": "maxDepth",
+          "type": "number",
+          "description": "The deepest level allowed; 0 = no limit.",
+          "default": 0
+        },
+        {
+          "name": "leafOnly",
+          "type": "boolean",
+          "description": "Only instances with no children may be used elsewhere (for example only a leaf category may be given to a product).",
+          "default": false
+        },
+        {
+          "name": "deleteWithChildren",
+          "type": "enum",
+          "description": "What deleting an instance with children does: refuse it, delete the branch, or give the children the deleted instance's parent.",
+          "values": [
+            "refuse",
+            "cascade",
+            "reparent"
+          ],
+          "default": "refuse"
+        }
       ],
       "realizations": [
         "adjacency-list"
@@ -898,7 +981,12 @@
       ],
       "meaning": "Every write of the record carries the version it read. The write compares it with the stored version and increments it; a stale version is refused as a conflict, and nothing is written.",
       "parameters": [
-        "versionField"
+        {
+          "name": "versionField",
+          "type": "string",
+          "description": "The attribute that holds the version token.",
+          "default": "version"
+        }
       ],
       "realizations": [
         "version-column",
@@ -938,9 +1026,28 @@
       ],
       "meaning": "Siblings carry a sequence within their parent. A new sibling goes last; a reorder gives the complete ordered list of siblings and rewrites the sequence in one change; a stale or incomplete list is refused.",
       "parameters": [
-        "field",
-        "reorder",
-        "numbering"
+        {
+          "name": "field",
+          "type": "string",
+          "description": "The child attribute that holds the item's position (for example lineNo).",
+          "default": "position"
+        },
+        {
+          "name": "reorder",
+          "type": "boolean",
+          "description": "Users may move items to a new position; false fixes the order of entry.",
+          "default": true
+        },
+        {
+          "name": "numbering",
+          "type": "enum",
+          "description": "sequential = positions 1, 2, 3 renumbered after every change; gapped = 10, 20, 30, so an inserted item takes a free number and the others keep theirs (line numbers others quote).",
+          "values": [
+            "sequential",
+            "gapped"
+          ],
+          "default": "sequential"
+        }
       ],
       "realizations": [
         "dense-sequence"
@@ -1069,7 +1176,12 @@
       ],
       "meaning": "Delete marks the record deactivated, with the time; lists and searches leave it out by default; reads by id and the records that refer to it still see it.",
       "parameters": [
-        "field"
+        {
+          "name": "field",
+          "type": "string",
+          "description": "The attribute that records when the record was deactivated.",
+          "default": "deactivatedAt"
+        }
       ],
       "realizations": [
         "deactivated-at-column"
@@ -1140,7 +1252,16 @@
       ],
       "meaning": "A table is the entity's name in the convention's case plus a plural suffix, and a column its attribute's name; a capability design gives a storage name only where it differs.",
       "parameters": [
-        "convention"
+        {
+          "name": "convention",
+          "type": "enum",
+          "description": "The case of storage names.",
+          "values": [
+            "snake",
+            "camel"
+          ],
+          "default": "snake"
+        }
       ],
       "realizations": [],
       "promises": [

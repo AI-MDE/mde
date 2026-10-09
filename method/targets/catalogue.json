@@ -892,6 +892,30 @@
         "text": "From a fresh clone with no database, does `mde:start` create the database, migrate, seed, and start, with no manual step? Is the schema built by migrations rather than auto-synchronization?",
         "needs": [],
         "measures": []
+      },
+      {
+        "id": "runnable-migrate-seed/migrations-run",
+        "alias": "runnable-migrate-seed.2",
+        "feature": "runnable-migrate-seed",
+        "text": "With a database: did the last migration run succeed, its log holding that run only (`mde verify`, Migrations)?",
+        "needs": [
+          "database"
+        ],
+        "measures": [
+          "Migrations"
+        ]
+      },
+      {
+        "id": "runnable-migrate-seed/seed-covers-entities",
+        "alias": "runnable-migrate-seed.3",
+        "feature": "runnable-migrate-seed",
+        "text": "With a database: did the last seed load rows for every entity of the Specs in the Goal's scope, as `evidence/built/seed.json` reports (`mde verify`, Seed data: every entity, not some)?",
+        "needs": [
+          "database"
+        ],
+        "measures": [
+          "Seed data"
+        ]
       }
     ],
     "path": "app/persistence.md"

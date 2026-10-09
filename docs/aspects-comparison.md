@@ -1,5 +1,7 @@
 # Aspects: current catalog compared with the earlier model
 
+> **Historical.** Aspects are now optional Features ([catalog](../method/optional-features/index.md)), and `aspects.json` is retired (Method 0.3.84). This page records how the Aspect catalog was introduced.
+
 ## Agreed terminology
 
 Aspects attach configurable concerns to repository/model objects. Method Features provide reusable engineering guidance. Targets define output contracts. Aspects have their own vocabulary and attachment rules, independent of Targets and Method Feature ownership.

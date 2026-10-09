@@ -20,7 +20,7 @@ Code outside the runtime imports only its boundary files: `meta-model.ts` (the m
 
 ## The model loader (`src/meta-model/`)
 
-Reads an application's Specs into the model: entities (Markdown, as the Method writes them, or JSON; from ABE folders under each capability and from the legacy `requirements/entities/`), their Relationships tables, use cases, capabilities and their ABEs, roles, the architecture, the aspect catalog, and the rule conditions (`conditions.ts`). Entity names resolve across folders, so a relationship may cross between ABEs. Aspects contribute model elements at load time (`src/features/`: audit adds its `createdAt`, `createdBy`, … attributes).
+Reads an application's Specs into the model: entities (Markdown, as the Method writes them, or JSON; from ABE folders under each capability and from the legacy `requirements/entities/`), their Relationships tables, use cases, capabilities and their ABEs, roles, the architecture, the optional Feature catalog (`method/optional-features/catalog.json`), and the rule conditions (`conditions.ts`). Entity names resolve across folders, so a relationship may cross between ABEs. Aspects contribute model elements at load time (`src/features/`: audit adds its `createdAt`, `createdBy`, … attributes).
 
 ## The engine (`src/engine/`)
 

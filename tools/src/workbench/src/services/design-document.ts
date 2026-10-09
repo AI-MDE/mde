@@ -63,7 +63,7 @@ export function renderCatalog(catalog: Catalog, raw: string, usage: Map<string, 
         const state = states?.get(id);
         const used = Boolean(state?.appliedBy.length);
         return `
-        <dt id="${anchor(id)}"${state?.problems.length ? ' class="design-term-has-problems"' : ""}><code>${esc(id)}</code>${defaults.has(id) ? ' <span class="design-badge">default</span>' : ""}${t.adopts ? ` <span class="design-badge" title="Adopts the Method's ${esc(t.adopts)} aspect">${esc(t.adopts)}</span>` : ""}${state && used ? ` <span class="design-badge design-verified-${esc(state.verified)}">${esc(VERIFIED[state.verified] || state.verified)}</span>` : ""}</dt>
+        <dt id="${anchor(id)}"${state?.problems.length ? ' class="design-term-has-problems"' : ""}><code>${esc(id)}</code>${defaults.has(id) ? ' <span class="design-badge">default</span>' : ""}${state && used ? ` <span class="design-badge design-verified-${esc(state.verified)}">${esc(VERIFIED[state.verified] || state.verified)}</span>` : ""}</dt>
         <dd>
           ${t.description ? `<p class="design-term-description">${esc(t.description)}</p>` : ""}
           ${state?.problems.length ? `<ul class="design-problems">${state.problems.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}

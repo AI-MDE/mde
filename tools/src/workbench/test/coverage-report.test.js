@@ -14,10 +14,9 @@ function project() {
   w("specs/requirements/capabilities/sales/order/order.md", "---\ntype: entity\ntitle: Order\n---\n\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n| id | uuid | Yes | x |\n\n## Operations\n\n- **Create** — x.\n- **Read** — x.\n- **Submit** — x.\n\n## Transitions\n\n- Draft → Submitted: Submit\n- Submitted → Draft: Reopen (provisional)\n");
   w("specs/requirements/roles/clerk.md", "---\ntype: role\nid: clerk\n---\n");
   w("specs/requirements/capabilities/sales/use-cases/take-order.md", "---\ntype: use-case\ntitle: Take order\n---\n\n## Actors\n\n- [Clerk](../../../roles/clerk.md)\n\n## Invoked Entity Operations\n\n- [Order](../order/order.md) — Create, Submit\n");
-  w("specs/design/catalog.json", { type: "design-catalog", terms: {
-    "tx.aggregate": { appliesTo: "operation", description: "All or nothing.", means: "m", realization: "r", implementedBy: "app/backend/src/tx.ts" },
-    guard: { appliesTo: "operation", description: "A rule.", means: "m", realization: "r", implementedBy: "app/backend/src/guard.ts" },
-  }, defaults: { operation: ["tx.aggregate"] } });
+  w("specs/design/catalog.json", { type: "design-catalog", features: {
+    "tx-aggregate": { appliesTo: "operation", description: "All or nothing.", means: "m", realization: "r", implementedBy: "app/backend/src/tx.ts" },
+  }, defaults: { operation: ["tx-aggregate"] } });
   w("specs/design/capabilities/sales/design.json", { type: "capability-design", capability: "sales", entities: { Order: { operations: { submit: { guard: { rule: "has a line" } } } } } });
   w("specs/design/test-vocabulary.json", { type: "test-vocabulary", steps: {
     "operation.create": { keyword: "When", pattern: "{role} {who} creates a {Entity} with:", operation: "create" },
@@ -33,9 +32,9 @@ function project() {
   w("app/migrations/001.sql", "CREATE TABLE orders (id UUID PRIMARY KEY);\n");
   w("app/tests/features/orders.feature", [
     "Feature: Orders", "",
-    "  @take-order @term:tx.aggregate", "  Scenario: An order is taken",
+    "  @take-order @feature:tx-aggregate", "  Scenario: An order is taken",
     '    When clerk "Cy" creates a Order with:', "      | id |", "      | x  |", '    And clerk "Cy" submits Order "A1"', "    Then it succeeds", "",
-    "  @rule:has-a-line @term:guard", "  Scenario: An empty order is refused",
+    "  @rule:has-a-line", "  Scenario: An empty order is refused",
     '    When clerk "Cy" submits Order "A2"', '    Then it is rejected with "RULE_VIOLATION"',
     '    And auditor "Al" cannot create Order "A2"', "",
   ].join("\n"));
@@ -74,7 +73,7 @@ test("API: each requirement tested, built but not tested, deferred by the curren
   const row = (key) => s.api.groups.flatMap((g) => g.rows).find((x) => x.key === key);
   assert.equal(row("operation:Order.submit").state, "tested");
   assert.equal(row("operation:Order.read").state, "missed", "in scope, nothing shows it built");
-  assert.equal(row("feature:tx.aggregate").state, "tested", "an application Feature, proven by its older @term tag");
+  assert.equal(row("feature:tx-aggregate").state, "tested", "an application Feature, proven by its @feature tag");
   assert.equal(row("term:guard"), undefined, "the design vocabulary (guard) is not a Feature: the guard rule is its row");
 
   w("evidence/coverage/raw/implementation.json", { requirements: { "operation:Order.read": { api: ["app/backend/src/tx.ts"] } } });

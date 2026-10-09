@@ -14,6 +14,8 @@ Once the Architecture and Technology Stack are chosen, resolve the preset guidan
 
 Record the **Targets in scope** with them in `specs/architecture/`: the kinds of output this application produces (for example requirements, design, API, persistence, web UI, testing, documentation, deployment). The chosen stack lists them (`targets:` in its preset); drop what does not apply (no web UI for a service with no interface). Each stage chooses from this list ([how a stage runs](../guided.md#how-a-stage-runs)).
 
+**Then bring the Goal in step.** The Goal was written before the architecture existed; its Targets are `pending`. Propose the Goal's Targets: those of the overview's `targets` that the Strategy's logic keeps, for the Goal's scope ([Strategy](../../metamodel/work/strategy.md#which-targets-how-rigorously)), and record them in `work/goal.md` (front matter `targets`, and its *Targets* section, with any Target left out and why) once the user agrees. Do the same whenever the architecture changes later: another stack, or a Target added to or removed from the overview ([Goal](../../metamodel/work/goal.md#keeping-the-goal-in-step)).
+
 ## Control
 
 Do not silently choose or replace a framework, language, database, UI framework, runtime, deployment platform, or other consequential technology. Building follows the resolved choices.

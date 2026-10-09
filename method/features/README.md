@@ -30,7 +30,7 @@ Examples of source paths, tools and report locations must be resolved through th
 
 Folders support browsing and do not select execution scope. Product behavior, structural choices and engineering practices have different applicability. A Feature selected for a concern does not make every application entity or every layer applicable.
 
-Object-attached concerns are optional Features, in [their own catalog](../optional-features/index.md): they do not belong to a Target, and a capability an application applies by choice (bookmarks, annotations) is never written here. A build Feature that turns out to apply only by choice moves there. The former Aspect catalog (`metamodel/aspects.json`) stays while applications migrate; its names are aliases of the optional Features.
+Object-attached concerns are optional Features, in [their own catalog](../optional-features/index.md): they do not belong to a Target, and a capability an application applies by choice (bookmarks, annotations) is never written here. A build Feature that turns out to apply only by choice moves there. The former Aspect catalog is retired; the Aspects' names are aliases only for `mde migrate-features`.
 
 ## Verify, audit, and review
 

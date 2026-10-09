@@ -12,7 +12,6 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 
 - [📐 Diagram](diagram.md) — A version-controlled visual view of knowledge whose semantics remain owned by the concepts it depicts. Each diagram kind is defined in the area that owns it.
 - [🧩 Feature](feature.md) — A reusable unit of engineering knowledge: a build Feature always applies through the Targets; an optional Feature applies where a Spec chooses it. See the [optional Feature catalog](../optional-features/index.md).
-- [🧷 Aspect](aspect.md) — Superseded by the optional Feature; kept, with its [catalog](aspects.json), while applications migrate.
 
 ## [Requirements](requirements/README.md)
 

@@ -2,7 +2,7 @@
 ## Unifying Features, Aspects, and Design Terms
 
 **Product:** Method Driven Engineering (MDE)  
-**Status:** Revision 7, implemented in MDE (Method 0.3.82, tools 0.3.133): Phases 1 to 3. Phase 4 (ServiceProvider, by its own agent: `mde migrate-features`, then promise tags) and Phase 5 (retiring `aspects.json` and the old forms) remain.  
+**Status:** Revision 7, implemented in MDE: Phases 1 to 3 (Method 0.3.82, tools 0.3.133) and Phase 5, the old forms retired (Method 0.3.84, tools 0.3.135). Phase 4 (ServiceProvider, by its own agent: `mde migrate-features`, then promise tags) remains.  
 **Date:** October 8, 2026  
 **Reference implementation:** `ralphhanna/serviceProvider`
 

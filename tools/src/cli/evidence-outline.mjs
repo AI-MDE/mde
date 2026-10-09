@@ -53,7 +53,11 @@ export function readGoal(project, manifest = {}) {
   let strategy = typeof fm.strategy === 'string' ? fm.strategy : null;
   if (!strategy) strategy = read(path.join(work, 'current', 'README.md'))?.match(/strategy\/(prototype|guided|controlled)\.md/)?.[1] || null;
   const caps = fm.scope && typeof fm.scope === 'object' && Array.isArray(fm.scope.capabilities) ? fm.scope.capabilities : null;
-  return { title: fm.title || null, strategy, scope: caps && caps.length ? { capabilities: caps } : 'whole' };
+  // The Targets the Goal is held to (metamodel/work/goal.md): a list, `pending` before the
+  // architecture is settled, or absent (a Goal from before they were recorded).
+  const targets = Array.isArray(fm.targets) ? fm.targets : fm.targets === 'pending' ? 'pending' : null;
+  const leftOut = Array.isArray(fm.leftOut) ? fm.leftOut : [];
+  return { title: fm.title || null, strategy, scope: caps && caps.length ? { capabilities: caps } : 'whole', targets, leftOut };
 }
 
 /** The Strategy's Target logic and rigor, from its front matter (defaults for a Method copy that predates them). */
@@ -108,7 +112,20 @@ export function evidenceOutline(project, manifest = {}) {
   const stage = frontMatter(read(path.join(work, 'current', 'README.md'))).stage || null;
   const facts = applicationFacts(project, manifest);
   const cat = catalogue(project, manifest);
-  let candidates = strategy.targets === 'architecture' ? architecture.targets : Array.isArray(strategy.targets) ? strategy.targets : [];
+  // What the Strategy's logic gives from the architecture, and what the Goal records. The Goal's
+  // record is the contract; the derivation is checked against it, so a Goal left behind by a change
+  // of Strategy or architecture is shown as out of step until it is reviewed.
+  const derived = strategy.targets === 'architecture' ? architecture.targets : Array.isArray(strategy.targets) ? strategy.targets : [];
+  const recorded = Array.isArray(goal.targets) && goal.targets.length;
+  const goalTargets = {
+    recorded: Boolean(recorded), pending: goal.targets === 'pending',
+    // Recorded, but no longer given by the Strategy and the architecture.
+    extra: recorded && derived.length ? goal.targets.filter((id) => !derived.includes(id)) : [],
+    // Given by them, but neither kept nor left out by the Goal.
+    missing: recorded ? derived.filter((id) => !goal.targets.includes(id) && !goal.leftOut.includes(id)) : [],
+  };
+  goalTargets.outOfStep = goalTargets.extra.length + goalTargets.missing.length > 0;
+  let candidates = recorded ? goal.targets : derived;
   // No architecture's Targets recorded yet (a new project, or one from before they were): every
   // Target is a candidate, kept by its needs, so nothing measured goes unshown. Said on the page.
   const fallback = !candidates.length;
@@ -122,7 +139,7 @@ export function evidenceOutline(project, manifest = {}) {
     const state = unmet.length ? 'not-kept' : at > reached ? 'later' : 'due';
     return { id, title: t.title || id, stage: t.stage || 'any', needs: t.needs || [], state, why: unmet.length ? `needs ${unmet.join(', ')}` : state === 'later' ? `its stage (${t.stage}) is not reached` : null, path: t.path || null, checks: t.checks || [] };
   });
-  return { goal, strategy, architecture, stage, facts, targets, fallback, waived: readWaivers(project, manifest), checkScenarios: checkScenarios(project, manifest) };
+  return { goal, goalTargets, strategy, architecture, stage, facts, targets, fallback, waived: readWaivers(project, manifest), checkScenarios: checkScenarios(project, manifest) };
 }
 
 /** The user's waivers (work/current/scope.json `waived`): { items: Map(id → waiver), checks: Map(id → waiver) }. */
@@ -141,15 +158,15 @@ export function readWaivers(project, manifest = {}) {
 
 /**
  * The scenarios that prove a Check, with their last results: Map(id → [{ file, line, name, status }]).
- * A Check's id is `<feature>/<promise>`, tagged `@feature:<feature>/<promise>`; the older
- * `@check:<feature>.<n>` is keyed by that alias (the board looks a Check up by its id, then its alias).
+ * A Check's id is `<feature>/<promise>`, tagged `@feature:<feature>/<promise>`. The retired
+ * `@check:<feature>.<n>` proves nothing (`mde migrate-features` converts it).
  */
 export function checkScenarios(project, manifest = {}) {
   const out = new Map();
   let scenarios = [];
   try { ({ scenarios } = scenariosWithResults(project, manifest)); } catch { /* no feature files */ }
   for (const s of scenarios) for (const tag of s.tags || []) {
-    const m = tag.match(/^@feature:([a-z0-9-]+\/[a-z0-9-]+)$/) || tag.match(/^@check:(\S+)$/);
+    const m = tag.match(/^@feature:([a-z0-9-]+\/[a-z0-9-]+)$/);
     if (!m) continue;
     const id = m[1];
     out.set(id, [...(out.get(id) || []), { file: path.relative(project, s.file).split(path.sep).join('/'), line: s.line, name: s.name, status: s.status }]);
@@ -164,7 +181,7 @@ export const ITEM_TARGET = {
   'page-set': 'ui-design', 'pages-built': 'web-ui', 'specs-on-pages': 'web-ui', 'server-source': 'web-ui',
   'pages-tested': 'testing', 'page-operations': 'testing', 'screenshots': 'testing', 'frontend-exercised': 'testing',
   design: 'application-design', features: 'application-design', terms: 'application-design', 'use-cases': 'application-design',
-  scenarios: 'testing', schema: 'persistence', reuse: 'server', diagrams: 'business-requirements',
+  scenarios: 'testing', schema: 'persistence', migrations: 'persistence', 'seed-data': 'persistence', reuse: 'server', diagrams: 'business-requirements',
   documentation: 'documentation', architecture: 'architecture',
 };
 
@@ -197,6 +214,8 @@ export const BOXES = [
   { id: 'features', title: 'Features', proves: 'Every optional Feature applied is allowed where it is applied, realized, implemented once, and its promises proven on each object that applies it.' },
   { id: 'use-cases', title: 'Use cases', proves: 'Each use case is more than one operation, and authorization is the one they derive.' },
   { id: 'scenarios', title: 'Scenarios', proves: 'Every use case and guard rule is proven by a scenario, written in the test vocabulary.' },
+  { id: 'migrations', title: 'Migrations', proves: 'The last migration run succeeded, and its log holds that run only.', needs: 'database' },
+  { id: 'seed-data', title: 'Seed data', proves: "The last seed loaded rows for every entity of the Specs in the Goal's scope.", needs: 'database' },
   { id: 'schema', title: 'Schema', proves: 'Entities, their storage, and the database agree.' },
   { id: 'reuse', title: 'Reuse', proves: 'Code is not repeated: duplication stays under the threshold.' },
   { id: 'diagrams', title: 'Diagrams', proves: 'The diagrams the Method requires of these Specs are delivered and current.' },
@@ -216,7 +235,7 @@ function fromBoxes(boxes) {
   return short ? short.state : 'passed';
 }
 
-/** A Check's state from its @check scenarios: failed if one failed, not run if one did not run, else passed. */
+/** A Check's state from its scenarios (@feature:<feature>/<promise>): failed if one failed, not run if one did not run, else passed. */
 function fromScenarios(scenarios) {
   if (scenarios.some((s) => s.status !== 'passed' && s.status !== 'not-run')) return 'failed';
   return scenarios.some((s) => s.status === 'not-run') ? 'not-run' : 'passed';
@@ -226,7 +245,7 @@ function fromScenarios(scenarios) {
  * The board: the outline's Targets, each with its boxes, every box filled from the latest result
  * (an item of package.json, by id) or pending; a box of a Target whose stage is not reached is
  * later; a box the user waived and that did not pass is waived. Each Target also carries its Checks
- * as claims: passed or failed as the boxes they name, or by their @check scenarios; not applicable
+ * as claims: passed or failed as the boxes they name, or by their @feature:<feature>/<promise> scenarios; not applicable
  * (a condition the application does not meet), waived, later, or not run. The verdict covers only
  * the boxes and Checks that are due. `pkg` may be null (no run yet).
  */
@@ -261,7 +280,7 @@ export function evidenceBoard(outline, pkg) {
     t.claims = (t.checks || []).filter((c) => !seen.has(c.id) && seen.add(c.id)).map((c) => {
       const unmet = (c.needs || []).filter((n) => !outline.facts[n]);
       const boxes = (c.measures || []).map(named).filter(Boolean);
-      const scenarios = tagged.get(c.id) || (c.alias && tagged.get(c.alias)) || [];
+      const scenarios = tagged.get(c.id) || [];
       let state, witness = null, why = null;
       if (t.state === 'later') state = 'later';
       else if (unmet.length) { state = 'not-applicable'; why = `needs ${unmet.join(', ')}`; }

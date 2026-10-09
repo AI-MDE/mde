@@ -42,7 +42,7 @@ filled" is never a genuine verdict on its own.
 
 ### Optional Features in the requirements  `[feature: business-requirements-aspects]`
 
-- **Optional Features:** Was every in-scope concept considered against the Features that apply to it? Does each applied Feature name a catalog id (or an alias) valid for that kind of object and for the requirements, with its options chosen? Is each grounded in a business need, and is each unclear need an open question with a default?
+- **Optional Features:** Was every in-scope concept considered against the Features that apply to it? Does each applied Feature name a catalog id (never a former name) valid for that kind of object and for the requirements, with its options chosen? Is each grounded in a business need, and is each unclear need an open question with a default?
 
 ### Business Event  `[feature: business-requirements-business-event]`
 

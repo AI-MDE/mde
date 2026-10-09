@@ -2,6 +2,37 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-08 — 0.3.84 — Seed data and migrations in the Evidence; the Aspects and Design Terms retired.
+
+- **Seed data and migrations are measured.** [Runnable migrate/seed](features/persistence/runnable-migrate-seed.md) now requires:
+  - the seed reports what it loaded, in `evidence/built/seed.json`: when it ran, and for each entity the rows loaded, rewritten every run;
+  - sample data covers every entity of the Specs in the Goal's scope;
+  - `migrate.log` and `seed.log` hold the latest run only, ending with its exit.
+  
+  Two new Checks follow: `migrations-run` and `seed-covers-entities`. The [Evidence Package](metamodel/evidence/evidence-package.md) gains the items **Migrations** and **Seed data** (*19 of 19 entities seeded*), under persistence, with a database.
+- **Phase 5 of the unified Feature: the old forms are retired.**
+  - The Aspect concept and `metamodel/aspects.json` are removed.
+  - The runtime and the Workbench's entity designer read the [optional Feature catalog](optional-features/index.md); its parameters now carry their type, values and default. The runtime's `audit` Feature is `audit-trail`.
+  - These are no longer read, and `mde verify` reports each one with the way out (`mde migrate-features`):
+    - a requirement's `## Aspects` section and the attribute table's Aspects column;
+    - a former Aspect or Design Term name;
+    - the catalog's `terms` form and an entity's `terms`;
+    - the storage marker `aspect: <name>` (now `feature: <id>`);
+    - the tags `@term:` and `@check:` (now `@feature:<id>/<promise>`), and a `term:` deferral.
+  - The aliases stay in the optional Features only for `mde migrate-features`.
+  - Updated to match: [Feature](metamodel/feature.md), [Design Catalog](metamodel/design/design-catalog.md), the requirement concepts, [Data Model](metamodel/design/data-model.md), [Coverage](metamodel/evidence/coverage.md), and the Features for applying optional Features and for test tags.
+
+2026-10-08 — 0.3.83 — The Goal records its Strategy and its Targets, and is reviewed whenever either source changes.
+
+- **The [Goal](metamodel/work/goal.md) states its Targets.** Front matter `targets` (the Targets it is held to, or `pending` before the architecture is settled) and `leftOut` (the architecture's Targets it deliberately does not take). Its text gains a *Strategy* section and a *Targets* section, with the date settled and the reason for each Target left out. Tools read the Goal's record; only without one do they derive the Targets from the Strategy and the architecture.
+- **Keeping the Goal in step.** The Goal is written before the architecture exists, and both its sources can change after it is written. So the agent reviews `work/goal.md` whenever the Strategy or the architecture changes (another stack, a Target added to or removed from the overview) and proposes the Targets anew, recording them once the user agrees. This is stated:
+  - in the [bootstrap](bootstrap.md), step 3;
+  - in the [Architecture stage](strategy/stages/architecture.md): bring the Goal in step when the architecture is settled;
+  - in [Guided's transition from Prototype](strategy/guided.md#transition-from-prototype);
+  - in the [architecture concept](metamodel/architecture/README.md);
+  - in [Strategy](metamodel/work/strategy.md).
+- **Out of step is visible.** A Goal whose Targets no longer match its Strategy and architecture (one it holds that they no longer give, or one they give that it neither keeps nor leaves out) is shown as out of step on the Evidence page, and in the package's README, until it is reviewed.
+
 2026-10-08 — 0.3.82 — The unified Feature: build Features and optional Features; Aspects and Design Terms become Features.
 
 What `docs/MDE-Unified-Features-Proposal.md` (revision 7, in the MDE repository) proposes, in the Method:
@@ -22,7 +53,7 @@ What `docs/MDE-Unified-Features-Proposal.md` (revision 7, in the MDE repository)
   - [Capability Designs](metamodel/design/capability-design.md) apply `features`.
   - The verbs of an operation (`guard`, `sets`, `delegates`…) and the model properties (`unique`, `index`, `check`, `label`) are the Method's [design vocabulary](metamodel/design/design-vocabulary.json), not Features.
   - Older `terms` catalogs are read through the aliases.
-- **The requirements.** Entities, use cases and the Domain list `## Features`. An older `## Aspects` is read the same way. The [Aspect](metamodel/aspect.md) concept and `aspects.json` stay for migration; the MDE runtime still reads `aspects.json`.
+- **The requirements.** Entities, use cases and the Domain list `## Features`. An older `## Aspects` is read the same way. The Aspect (`metamodel/aspect.md`, since retired) concept and `aspects.json` stay for migration; the MDE runtime still reads `aspects.json`.
 - **Invocation convention** ([Architecture](metamodel/architecture/README.md)). The architecture may declare where each entity's implementation lives and how a Feature call is marked; `mde verify` then checks it.
 - **Elsewhere:**
   - [business-requirements](features/business-requirements/aspects.md) and [application-design](features/application-design/aspect-realization.md) teach choosing and realizing optional Features;
@@ -571,7 +602,7 @@ An application kept its physical data model in a separate file, `specs/design/da
 
 0.3.26 stripped the Targets instead of cleaning up the Features. This undoes that: every rule and check of the Targets agreed before the strip (0.3.25) is back, and now comes from a Feature, compiled by the Method's earlier compiler, [`scripts/compile-targets.mjs`](scripts/compile-targets.mjs), with its logic unchanged. No Target is edited by hand.
 
-- **How a Target is compiled.** Only its skeleton is authored: frontmatter (`id`, `title`, `applies_when`), Purpose (what it is for and what it governs), and Outputs. Its *Composed behavior* is each contributing Feature's *Impact on* section, tagged `[feature: <id>]`; its checks compile into `targets/verification/<target>.md` and the Features' *Audit* into `targets/audit/<target>.md`; `targets/catalogue.json` indexes them. Two changes to the compiler: links in copied Feature text are re-based, so they resolve from the Target's folder; and it no longer writes `targets/aspects-catalogue.json`, since aspects are independent of Features and their catalog is [`metamodel/aspects.json`](metamodel/aspects.json).
+- **How a Target is compiled.** Only its skeleton is authored: frontmatter (`id`, `title`, `applies_when`), Purpose (what it is for and what it governs), and Outputs. Its *Composed behavior* is each contributing Feature's *Impact on* section, tagged `[feature: <id>]`; its checks compile into `targets/verification/<target>.md` and the Features' *Audit* into `targets/audit/<target>.md`; `targets/catalogue.json` indexes them. Two changes to the compiler: links in copied Feature text are re-based, so they resolve from the Target's folder; and it no longer writes `targets/aspects-catalogue.json`, since aspects are independent of Features and their catalog is `metamodel/aspects.json` (`metamodel/aspects.json`, since retired).
 - **Features trimmed to the agreed Targets.** A Feature's `impacts` names only the Targets that include it; 89 *Impact on* sections the agreed Targets never included moved to the Feature's *Detail* section, which compiles nowhere (11 Features, mainly architecture ones whose guidance lives in `architecture/`, now feed no Target). Each remaining *Impact on* section and Checks section holds the agreed text. *Impact on api* and *Impact on persistence* come before *Impact on api-design* and *Impact on persistence-design*, because the compiler takes the first heading that begins with the id.
 - **New Features for what the Targets held themselves**: the business-requirements concept rules (domain, capability, entity, use case, business rule, role, business event, workflow, glossary, aspects, diagrams); application design (what design does, policy in requirements, use-case and aspect realization, the capability index, verifying requirements and design, diagrams); UI design (the page set, actions and their target, maintenance, operation coverage, the built page, diagrams); architecture (resolving selections into Specs, content, conformance, diagrams); API design and persistence design rules; dev setup's readiness logs; testing's running the tests; and checks spanning several Features of one Target. Evidence attaches to existing Features (the Evidence Package to `evidence-attachment`, test reports to `use-case-execution-report`, code coverage to `code-coverage-matrix`), with new `features/evidence/` Features for test coverage and the architecture review.
 - **No duplicated guidance.** Seven Features that fed no Target and repeated what now lives elsewhere are removed: `authentication`, `business-event-recording`, `layering-boundaries`, `repository-pattern`, `transaction-boundaries`, and `capability-slices` (their guidance is in `architecture/`), and `carbon-ui-profile` (it is the stack profile `stacks/carbon-ui.md`). `ui-patterns` no longer repeats the preferred page patterns, which the Page (`metamodel/design/page.md`, since removed) concept defines.

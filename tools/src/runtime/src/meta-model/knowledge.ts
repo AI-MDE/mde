@@ -89,38 +89,36 @@ export function loadRoles(file) {
   return artifact;
 }
 
-export function loadAspectCatalog(file) {
-  if (!fs.existsSync(file)) return { type: "aspect-catalog", version: "0", description: "", aspects: [] };
-  const raw = JSON.parse(fs.readFileSync(file, "utf8"));
-  const artifact = raw.type === "feature-catalog" ? { ...raw, type: "aspect-catalog", aspects: raw.features } : raw;
-  delete artifact.features;
-  if (artifact.type !== "aspect-catalog" || !Array.isArray(artifact.aspects)) throw new Error("Invalid aspect catalog artifact: " + file);
-  const seen = new Set();
-  for (const feature of artifact.aspects) {
-    if (!feature?.name || typeof feature.name !== "string") throw new Error(`Aspect catalog entry is missing a name: ${file}`);
-    if (seen.has(feature.name)) throw new Error(`Duplicate aspect "${feature.name}" in catalog: ${file}`);
-    seen.add(feature.name);
-    if (!Array.isArray(feature.appliesTo) || !feature.appliesTo.length) throw new Error(`Aspect "${feature.name}" must declare appliesTo: ${file}`);
-    for (const [optionName, option] of Object.entries<{ type: string; values?: unknown[] }>(feature.options || {})) {
-      if (!["boolean", "enum", "string", "number"].includes(option?.type)) throw new Error(`Aspect "${feature.name}" option "${optionName}" has an unsupported type: ${file}`);
-      if (option.type === "enum" && (!Array.isArray(option.values) || !option.values.length)) throw new Error(`Aspect "${feature.name}" option "${optionName}" must declare enum values: ${file}`);
-    }
-  }
-  return artifact;
-}
-
-export function aspectsFor(catalog, concept) {
-  return new Map((catalog.aspects || []).filter(a => a.appliesTo.includes(concept)).map(a => [a.name, a]));
-}
-
-// Compatibility adapters for existing runtime/editor callers; the authored vocabulary is Aspects.
+/**
+ * The optional Feature catalog (method/optional-features/catalog.json, metamodel/feature.md), as the
+ * runtime and the entity designer read it: { type: "feature-catalog", features: [{ name (the Feature's
+ * id), label, description, appliesTo (its scope), options: { <parameter>: { type, values?, default?,
+ * description } } }] }. A missing file is an empty catalog.
+ */
 export function loadFeatureCatalog(file) {
-  const catalog = loadAspectCatalog(file);
-  const { aspects, ...metadata } = catalog;
-  return { ...metadata, type: "feature-catalog", features: aspects };
+  if (!file || !fs.existsSync(file)) return { type: "feature-catalog", description: "", features: [] };
+  const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (raw.type !== "optional-feature-catalog" || !Array.isArray(raw.features)) throw new Error("Invalid optional Feature catalog: " + file);
+  const seen = new Set();
+  const features = raw.features.map((f) => {
+    if (!f?.id || typeof f.id !== "string") throw new Error(`Optional Feature catalog entry is missing an id: ${file}`);
+    if (seen.has(f.id)) throw new Error(`Duplicate Feature "${f.id}" in catalog: ${file}`);
+    seen.add(f.id);
+    if (!Array.isArray(f.scope) || !f.scope.length) throw new Error(`Feature "${f.id}" must declare its scope: ${file}`);
+    const options = {};
+    for (const p of f.parameters || []) {
+      if (!["boolean", "enum", "string", "number"].includes(p?.type)) throw new Error(`Feature "${f.id}" parameter "${p?.name}" has an unsupported type: ${file}`);
+      if (p.type === "enum" && (!Array.isArray(p.values) || !p.values.length)) throw new Error(`Feature "${f.id}" parameter "${p.name}" must declare enum values: ${file}`);
+      options[p.name] = { type: p.type, ...(p.values ? { values: p.values } : {}), ...(p.default !== undefined ? { default: p.default } : {}), description: p.description || "" };
+    }
+    return { name: f.id, label: f.name, description: f.description, appliesTo: f.scope, options };
+  });
+  return { type: "feature-catalog", description: raw.description || "", features };
 }
+
+/** The Features of the catalog that apply to a kind of object (`entity`, `attribute`…), by id. */
 export function featuresFor(catalog, concept) {
-  return aspectsFor({ ...catalog, aspects: catalog.aspects || catalog.features || [] }, concept);
+  return new Map((catalog.features || []).filter((f) => f.appliesTo.includes(concept)).map((f) => [f.name, f]));
 }
 
 export function validateArchitecture(architecture, entities: Map<string, import("../../model-types.ts").EntityDefinition>, useCases: Map<string, Record<string, any>>) {

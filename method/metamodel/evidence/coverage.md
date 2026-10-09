@@ -22,7 +22,7 @@ Tests failing on a requirement are shown as such. What is deferred comes only fr
 
 ## API — `evidence/coverage/api.md`
 
-Everything the server realizes, from the Specs: each entity operation, each use case, each guard rule a design names, each Feature applied. A scenario proves a use case, rule or Feature by its tag (`@<use-case>`, `@rule:<rule>`, `@feature:<id>/<promise>`; an older `@term:<id>` counts for the Feature its id resolves to), and an operation by performing it through the API: one of its steps is a [Test Vocabulary](../design/test-vocabulary.md) phrase whose `operation` names it; a phrase marked `refusal` proves it refused to a role. A transition marked provisional in its entity's spec has no operation yet, and no row. The item reads, for example: *87 of 87 operations tested (100%), on 19 entities in 4 capabilities · 15 of 15 use cases · 12 of 12 rules · 32 of 32 Features · backend code exercised 98%*.
+Everything the server realizes, from the Specs: each entity operation, each use case, each guard rule a design names, each Feature applied. A scenario proves a use case, rule or Feature by its tag (`@<use-case>`, `@rule:<rule>`, `@feature:<id>/<promise>`; the retired `@term:<id>` proves nothing), and an operation by performing it through the API: one of its steps is a [Test Vocabulary](../design/test-vocabulary.md) phrase whose `operation` names it; a phrase marked `refusal` proves it refused to a role. A transition marked provisional in its entity's spec has no operation yet, and no row. The item reads, for example: *87 of 87 operations tested (100%), on 19 entities in 4 capabilities · 15 of 15 use cases · 12 of 12 rules · 32 of 32 Features · backend code exercised 98%*.
 
 ## Pages — `evidence/coverage/pages.md`
 
@@ -55,7 +55,7 @@ The items read as counts, for example *Pages built: 16 of 16 pages on the real A
 }
 ```
 
-Requirement keys are `use-case:<use case file name>`, `rule:<rule, as its slug>`, `operation:<Entity>.<operation>`, and `feature:<id>` (an older `term:<id>` deferral is read as the Feature it resolves to); layers are named by the Architecture.
+Requirement keys are `use-case:<use case file name>`, `rule:<rule, as its slug>`, `operation:<Entity>.<operation>`, and `feature:<id>` (the retired `term:<id>` defers nothing); layers are named by the Architecture.
 
 The **page inventory** lists every page the application generated: its name (as end-to-end steps name it), its `kind` (`list`, `detail`, `wizard`, `dashboard`, …), its `abe` or `useCase` when it has one, its file, its `dataSource` (`api`, or the substitute it still reads, `prototype`), the `entities` it shows, the `operations` its controls perform, and the `useCases` it serves. The UI conventions ([architecture/ui.md](../../architecture/ui.md)) say what to generate; the inventory says what was generated.
 

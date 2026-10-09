@@ -31,7 +31,7 @@ An entity spec holds the business meaning only. How the entity is realized is de
 
 Attributes use `Attribute | Type | Required | Description`, optionally followed by Features (the optional Features applied to that attribute, such as `attachments`).
 
-**Features** lists the [optional Features](../feature.md) the business needs on this entity, by id, with the options chosen: `- optimistic-concurrency`, `- audit-trail: createdBy, updatedBy`. Each is a business need the design must realize; one the business does not need is left out. An older `## Aspects` section, with Aspect names, is read the same way (the names are aliases). Operations list the applicable Create, Read, Update, and Delete and the domain operations (such as Submit or Approve).
+**Features** lists the [optional Features](../feature.md) the business needs on this entity, by id, with the options chosen: `- optimistic-concurrency`, `- audit-trail: createdBy, updatedBy`. Each is a business need the design must realize; one the business does not need is left out. The retired `## Aspects` section is not read; `mde migrate-features` converts an application that still uses it. Operations list the applicable Create, Read, Update, and Delete and the domain operations (such as Submit or Approve).
 
 The MDE runtime runs an entity from this spec as written (so a prototype, and the Workbench's live data, need no other definition of it). It reads:
 

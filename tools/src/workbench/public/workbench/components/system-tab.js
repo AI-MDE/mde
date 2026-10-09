@@ -56,7 +56,7 @@ export async function loadSystemInfo() {
     let record, history = [];
     try { record = await getJson(`/data/${encodeURIComponent(entityName)}/${encodeURIComponent(id)}`); }
     catch { panel.innerHTML = `<p class="muted">Record not found.</p>`; return; }
-    const historyMode = e?.features?.audit?.enabled !== false ? e?.features?.audit?.history : undefined;
+    const historyMode = e?.features?.["audit-trail"]?.enabled !== false ? e?.features?.["audit-trail"]?.history : undefined;
     if (historyMode && historyMode !== "none") { try { history = await getJson(`/history/${encodeURIComponent(entityName)}/${encodeURIComponent(id)}`); } catch { history = []; } }
     const otherSystemFields = Object.entries(e?.attributes || {}).filter(([n, s]) => SYSTEM_TAB_PURPOSES.has(String(s.purpose || "").toLowerCase()) && !SYSTEM_TAB_AUDIT_FIELDS.has(n));
     const historyRows = history.slice().reverse().map((ev) => `<tr><td>${escapeHtml(ev.action)}</td><td>${escapeHtml(new Date(ev.at).toLocaleString())}</td><td>${escapeHtml(ev.actor || "System")}</td></tr>`).join("");

@@ -80,7 +80,7 @@ A build Feature's Check that `mde verify` measures with one of its rows ("(`mde 
 
 ## Names and aliases
 
-Ids are flat, descriptive, lowercase and hyphenated, with no hierarchy hidden in punctuation and no technology. Former names (the Aspects' `softDelete`, the Design Terms' `delete.deactivate`) are aliases, resolved to the canonical id everywhere they are read, until applications have migrated. The tags `@term:<id>` and `@check:<feature>.<n>` are read the same way.
+Ids are flat, descriptive, lowercase and hyphenated, with no hierarchy hidden in punctuation and no technology. Former names (the Aspects' `softDelete`, the Design Terms' `delete.deactivate`) are kept as `aliases` only so that `mde migrate-features` can convert an application that still uses them. Tools do not read them: a former name, a `## Aspects` section, a catalog's `terms`, an `aspect:` storage marker, and the tags `@term:<id>` and `@check:<feature>.<n>` are retired, and `mde verify` reports each one.
 
 ## Relationships
 
@@ -89,4 +89,4 @@ Ids are flat, descriptive, lowercase and hyphenated, with no hierarchy hidden in
 - The application's catalog records each optional Feature's realization and implementing component ([Design Catalog](design/design-catalog.md)).
 - A stack's Architecture may declare an *invocation convention*, which `mde verify` then checks ([Architecture](architecture/README.md)).
 - The [Evidence Package](evidence/evidence-package.md) reports every Check and promise, per application.
-- Supersedes the [Aspect](aspect.md) and its catalog, kept for migration.
+- Replaces the Aspect and the Design Term, both retired.

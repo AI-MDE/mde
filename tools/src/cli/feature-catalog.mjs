@@ -74,7 +74,7 @@ export function normalizeCatalog(raw, fc) {
     const f = fc.features.get(id);
     if (!f) return null;
     const scopes = (f.scope || []).map(kindOf).filter((k) => k !== 'use-case' && k !== 'page');
-    return { appliesTo: scopes.length === 1 ? scopes[0] : scopes, description: f.description, means: f.meaning, promises: Object.fromEntries((f.promises || []).map((p) => [p.id, p.text])), options: Object.fromEntries((f.parameters || []).map((p) => [p, ''])), appliedIn: f.appliedIn, source: 'method' };
+    return { appliesTo: scopes.length === 1 ? scopes[0] : scopes, description: f.description, means: f.meaning, promises: Object.fromEntries((f.promises || []).map((p) => [p.id, p.text])), options: Object.fromEntries((f.parameters || []).map((p) => [p.name ?? p, p.description || ''])), appliedIn: f.appliedIn, source: 'method' };
   };
   const fromVocabulary = (id) => {
     const w = fc.vocabulary.get(id);
@@ -118,17 +118,29 @@ export function normalizeApplied(applied, fc) {
 
 /**
  * What a scenario's tags prove of a Feature: { feature: true when tagged for it at all, promises: Set of
- * the promise ids it names }. Reads `@feature:<id>/<promise>`, `@feature:<id>`, and the older
- * `@term:<name>` (any of the Feature's names), which proves the Feature but no particular promise.
+ * the promise ids it names }. Reads `@feature:<id>/<promise>` and `@feature:<id>`, by the Feature's id.
+ * The retired `@term:<name>` proves nothing (retiredTags lists it; `mde migrate-features` converts it).
  */
-export function provesOf(tags, id, fc) {
-  const names = new Set(namesOf(id, fc));
+export function provesOf(tags, id) {
   const out = { feature: false, promises: new Set() };
   for (const tag of tags || []) {
-    let m = tag.match(/^@feature:([^/\s]+)(?:\/([\w-]+))?$/);
-    if (m && names.has(m[1])) { out.feature = true; if (m[2]) out.promises.add(m[2]); continue; }
-    m = tag.match(/^@term:(\S+)$/);
-    if (m && names.has(m[1])) out.feature = true;
+    const m = tag.match(/^@feature:([^/\s]+)(?:\/([\w-]+))?$/);
+    if (m && m[1] === id) { out.feature = true; if (m[2]) out.promises.add(m[2]); }
   }
+  return out;
+}
+
+/** The retired tags among a scenario's: `@term:<name>` and `@check:<feature>.<n>` (`mde migrate-features` converts them). */
+export const retiredTags = (tags) => (tags || []).filter((t) => /^@(term|check):/.test(t));
+
+/**
+ * The retired forms an application's catalog still uses (Phase 5 of the unified Feature): the `terms`
+ * form, and former Aspect or Design Term names. Each is a problem; `mde migrate-features` fixes them.
+ */
+export function retiredInCatalog(catalog) {
+  if (!catalog || catalog.$error) return [];
+  const out = [];
+  if (catalog.form === 'terms') out.push('the catalog still uses the retired `terms` form: write `features`');
+  for (const [old, id] of catalog.renamed || []) out.push(`\`${old}\` is a former name of \`${id}\``);
   return out;
 }

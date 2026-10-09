@@ -35,7 +35,7 @@
       "readOnly": true,
       "source": {
         "type": "feature",
-        "name": "audit"
+        "name": "audit-trail"
       },
       "purpose": "audit"
     },
@@ -44,7 +44,7 @@
       "readOnly": true,
       "source": {
         "type": "feature",
-        "name": "audit"
+        "name": "audit-trail"
       },
       "purpose": "audit"
     },
@@ -53,7 +53,7 @@
       "readOnly": true,
       "source": {
         "type": "feature",
-        "name": "audit"
+        "name": "audit-trail"
       },
       "purpose": "audit"
     },
@@ -62,7 +62,7 @@
       "readOnly": true,
       "source": {
         "type": "feature",
-        "name": "audit"
+        "name": "audit-trail"
       },
       "purpose": "audit"
     },
@@ -328,7 +328,7 @@
     }
   ],
   "features": {
-    "audit": {
+    "audit-trail": {
       "enabled": true,
       "created": true,
       "createdBy": true,

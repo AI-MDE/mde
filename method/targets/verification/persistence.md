@@ -27,3 +27,5 @@ title: Verification — persistence
 ### Runnable migrate/seed (no orphaned SQL)  `[feature: runnable-migrate-seed]`
 
 - `runnable-migrate-seed/fresh-clone-starts` From a fresh clone with no database, does `mde:start` create the database, migrate, seed, and start, with no manual step? Is the schema built by migrations rather than auto-synchronization?
+- `runnable-migrate-seed/migrations-run` With a database: did the last migration run succeed, its log holding that run only (`mde verify`, Migrations)?
+- `runnable-migrate-seed/seed-covers-entities` With a database: did the last seed load rows for every entity of the Specs in the Goal's scope, as `evidence/built/seed.json` reports (`mde verify`, Seed data: every entity, not some)?

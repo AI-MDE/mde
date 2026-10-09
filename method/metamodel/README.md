@@ -35,7 +35,7 @@ The Meta-model and the Targets split one job between them, and each sentence has
 
 A section such as *Guidance*, *Rules*, *Maintain*, or *Checks* is judgment and belongs to the Target. The Strategy decides when Targets apply and how strictly; it holds neither shape nor judgment of its own.
 
-These rules govern knowledge under `/specs` and the model itself. Other Method files, such as commands, the Strategy, Targets, architecture guidance, stacks, and catalogs like `optional-features/catalog.json` (and `aspects.json`, kept while applications migrate), are Method assets. They may use `type:` and other frontmatter as defined by the README of their own folder; that vocabulary does not extend the model, and they need no type definition here. If Specs begin to reference such an asset as a typed concept, define its concept type in this model first.
+These rules govern knowledge under `/specs` and the model itself. Other Method files, such as commands, the Strategy, Targets, architecture guidance, stacks, and catalogs like `optional-features/catalog.json`, are Method assets. They may use `type:` and other frontmatter as defined by the README of their own folder; that vocabulary does not extend the model, and they need no type definition here. If Specs begin to reference such an asset as a typed concept, define its concept type in this model first.
 
 ## Model
 

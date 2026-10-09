@@ -162,7 +162,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
     Application: { name: path.basename(appConfigDir), ...configured.Application, specs: {
       entities: area(manifest.specs, "requirements/entities"), useCases: area(manifest.specs, "requirements/use-cases"),
       pages: area(manifest.specs, "design/pages"), roles: area(manifest.specs, "requirements/roles"),
-      architecture: area(manifest.specs, "architecture/overview.md"), aspects: area(manifest.method, "metamodel/aspects.json"),
+      architecture: area(manifest.specs, "architecture/overview.md"), features: area(manifest.method, "optional-features/catalog.json"),
       data: area(manifest.app, "data/data.json"), seed: area(manifest.app, "data/seed.json"),
       notes: area(manifest.work, "notes/annotations.jsonl"), ...configured.Application?.specs,
     } },
@@ -261,7 +261,8 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   const diagramFile = resolveAppPath(specs.diagram) || path.join(appConfigDir, "diagram.json");
   const layoutFile = resolveAppPath(specs.layout) || path.join(appConfigDir, "layout.json");
   const entityViewsFile = resolveAppPath(specs.entityViews) || path.join(appConfigDir, "entity-views.json");
-  const featureCatalogFile = resolveAppPath(specs.aspects || specs.features) || path.join(knowledgeRoot, "method/metamodel/aspects.json");
+  // The optional Feature catalog (metamodel/feature.md): the application's Method copy, else the one these tools ship.
+  const featureCatalogFile = [resolveAppPath(specs.features), path.join(knowledgeRoot, "method/optional-features/catalog.json")].find((f) => f && fs.existsSync(f)) || path.join(knowledgeRoot, "method/optional-features/catalog.json");
   // No log file when logs are off: "" sends the runtime's log lines to the console (logging.js).
   const accessLogFile = uiModes.logs ? resolveAppPath(specs.accessLog) || path.join(appConfigDir, "logs/workbench.log") : "";
 
@@ -278,7 +279,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   };
   collectPaths(appConfig.navigation, "navigation");
   collectPaths(appConfig.views, "views");
-  if (specs.aspects || specs.features) configuredPaths.push(["specs > aspects", specs.aspects || specs.features]);
+  if (configured.Application?.specs?.features) configuredPaths.push(["specs > features", specs.features]);
   if (specs.architecture) configuredPaths.push(["specs > architecture", specs.architecture]);
   const missing = configuredPaths.filter(([, value]) => !value.includes("*") && !fs.existsSync(path.resolve(appConfigDir, value)));
   if (missing.length) warn(`workbench.json paths not found (not created yet, or a typo):\n${missing.map(([label, value]) => `    ${label}: ${value}`).join("\n")}`);

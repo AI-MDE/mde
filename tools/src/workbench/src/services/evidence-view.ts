@@ -54,7 +54,11 @@ export type EvidenceBoard = {
   failed: EvidenceBox[]; short: EvidenceBox[]; claimsFailed?: EvidenceClaim[]; claimsNotRun?: EvidenceClaim[]; notKept: { id: string; title: string; why: string | null }[];
 };
 /** What the page is for: the Goal's scope, its Strategy, the stage reached (evidence-outline.mjs evidenceOutline). */
-export type EvidenceScope = { scope: "whole" | { capabilities: string[] }; strategy: string | null; stage: string | null; fallback: boolean };
+export type EvidenceScope = {
+  scope: "whole" | { capabilities: string[] }; strategy: string | null; stage: string | null; fallback: boolean;
+  /** The Targets the Goal records (work/goal.md), and whether they are in step with its Strategy and architecture. */
+  goal?: { recorded: boolean; pending: boolean; outOfStep: boolean; extra: string[]; missing: string[]; file: string };
+};
 
 const BOX_STATE: Record<string, { icon: string; label: string }> = {
   pending: { icon: "⏳", label: "Pending verification" },
@@ -118,6 +122,7 @@ export function renderEvidenceDashboard(board: EvidenceBoard, scope: EvidenceSco
       <p class="evidence-when">${forWhat}</p>
       <p class="evidence-when">${pkg ? `Last measured by <code>mde verify</code> ${esc(new Date(pkg.producedAt).toLocaleString())}${pkg.commit ? `, commit <code>${esc(pkg.commit)}</code>${pkg.dirty ? " plus uncommitted changes" : ""}` : ""}` : "Not measured yet: run <code>mde verify</code>."}${tally ? ` · ${tally}` : ""}${checkTally ? ` · ${checkTally}` : ""}</p>
     </header>
+    ${goalNote(scope, link)}
     ${stale ? `<p class="evidence-stale" role="status">⚠️ <strong>This evidence may be out of date.</strong> ${esc(stale.reason)} Run <code>mde verify</code> to bring it up to date.</p>` : ""}
     ${board.targets.filter((t) => t.boxes.length || t.claims?.length).map((t) => `<h2>${esc(t.title)}${t.state === "later" ? ` <span class="evidence-muted">later: the ${esc(t.stage)} stage</span>` : ""}</h2>${t.boxes.length ? `<div class="evidence-cards">${t.boxes.map(card).join("")}</div>` : ""}${t.claims?.length ? renderClaims(t.claims, link) : ""}`).join("")}
     ${empty.length ? `<p class="evidence-muted">Also kept for this Goal, with nothing to measure yet: ${empty.map((t) => esc(t.title)).join(", ")}.</p>` : ""}
@@ -131,6 +136,17 @@ export function renderEvidenceDashboard(board: EvidenceBoard, scope: EvidenceSco
     <p class="evidence-footer"><label><input type="checkbox" data-evidence-raw-toggle> Show raw tool output (logs, coverage files, JSON) in the tree</label></p>
     <details class="json-source"><summary>The package as Markdown (README.md)</summary><div class="evidence-readme">${readmeHtml}</div></details>
   </section>`;
+}
+
+/** Where the outline's Targets come from: the Goal's record, and whether the Goal is in step with its Strategy and architecture. */
+function goalNote(scope: EvidenceScope, link: (projectPath: string) => string): string {
+  const g = scope.goal;
+  if (!g) return "";
+  const goal = `<a href="${esc(link(g.file))}">the Goal</a>`;
+  if (g.outOfStep) return `<p class="evidence-stale" role="status">⚠️ <strong>The Goal is out of step with its Strategy and architecture.</strong> ${g.extra.length ? `It holds ${g.extra.map(esc).join(", ")}, which they no longer give. ` : ""}${g.missing.length ? `They give ${g.missing.map(esc).join(", ")}, which it neither keeps nor leaves out. ` : ""}Review ${goal} (its Targets) with the user.</p>`;
+  if (g.pending) return `<p class="evidence-muted">The Targets come from the Strategy and the architecture: ${goal} records them as pending until the architecture is settled.</p>`;
+  if (!g.recorded) return `<p class="evidence-muted">The Targets come from the Strategy and the architecture: ${goal} does not record them yet.</p>`;
+  return `<p class="evidence-muted">The Targets are those ${goal} records.</p>`;
 }
 
 /** The bar on a report the package links (null for any other page). `link` as above; `dashboardHref` opens the dashboard. */

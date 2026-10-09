@@ -317,3 +317,30 @@ export function runtimeCallers(project, manifest = {}) {
   };
   return { files: [...callers].map(([file, why]) => ({ file: rel(file), why })), reaches };
 }
+
+/**
+ * The last migration run, from evidence/tests/logs/migrate.log (method/features/persistence/
+ * runnable-migrate-seed.md): { exists, exit (the last `exit N` in it, or null), runs (how many
+ * `exit` lines: one when the log holds the latest run only), at (the file's time) }.
+ */
+export function migrationRun(project, manifest = {}) {
+  const file = path.join(evidenceDir(project, manifest), 'tests', 'logs', 'migrate.log');
+  if (!fs.existsSync(file)) return { exists: false, exit: null, runs: 0, at: null, file };
+  const exits = [...read(file).matchAll(/\bexit:?\s*(-?\d+)\b/gi)].map((m) => Number(m[1]));
+  return { exists: true, exit: exits.length ? exits[exits.length - 1] : null, runs: exits.length, at: fs.statSync(file).mtime, file };
+}
+
+/**
+ * What the last seed loaded, as the application reports it (evidence/built/seed.json:
+ * { producedAt, entities: { <Entity>: rows } }), against the entities of the Specs: { reported,
+ * producedAt, want: [entity], seeded: [entity], empty: [entity], file }. `inScope` (a Set of
+ * capability folders, or null for the whole application) limits the Want to the Goal's scope.
+ */
+export function seedCoverage(project, manifest = {}, inScope = null, entities = new Map()) {
+  const file = path.join(evidenceDir(project, manifest), 'built', 'seed.json');
+  const report = readJson(file);
+  const want = [...entities].filter(([, e]) => !inScope || !e.capability || inScope.has(e.capability)).map(([name]) => name).sort();
+  const counts = report && typeof report.entities === 'object' && report.entities ? report.entities : null;
+  const seeded = counts ? want.filter((n) => Number(counts[n]) > 0) : [];
+  return { reported: Boolean(counts), producedAt: report?.producedAt || null, want, seeded, empty: want.filter((n) => !seeded.includes(n)), file };
+}

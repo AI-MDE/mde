@@ -52,7 +52,7 @@
     }
   ],
   "features": {
-    "audit": {
+    "audit-trail": {
       "enabled": true,
       "created": true,
       "createdBy": true,

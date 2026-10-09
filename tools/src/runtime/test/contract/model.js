@@ -38,7 +38,7 @@ export const FILES = {
       create: { Dispatcher: "Yes", Manager: "No" }, update: { Dispatcher: "Yes", Manager: "Yes" }, delete: { Dispatcher: "No", Manager: "Yes" },
       submit: { Dispatcher: "Yes", Manager: "No" }, accept: { Dispatcher: "No", Manager: "Yes" },
     },
-    features: { audit: { enabled: true, history: "full" } },
+    features: { "audit-trail": { enabled: true, history: "full" } },
   }, null, 2),
   "specs/requirements/entities/loop-a.json": JSON.stringify({ type: "entity", name: "LoopA", key: "id", display: "b", attributes: { id: { type: "uuid", generated: true }, b: { type: "reference", entity: "LoopB" } }, operations: crud }, null, 2),
   "specs/requirements/entities/loop-b.json": JSON.stringify({ type: "entity", name: "LoopB", key: "id", display: "a", attributes: { id: { type: "uuid", generated: true }, a: { type: "reference", entity: "LoopA" } }, operations: crud }, null, 2),

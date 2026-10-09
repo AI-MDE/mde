@@ -147,10 +147,10 @@ Examples (`method/features/`):
 - end-to-end-tests
 - captured-command-output
 
-Auditing, validation, security, and versioning are not Features: they are **Aspects**, concerns the application declares on its requirements and realizes through design terms (see below).
+These are **build Features**: they apply to every build, through the Targets. Auditing, soft delete, versioning and the like are **optional Features**: an application applies them by choice, in its requirements (a business need) or its design (a technical choice), from the [optional Feature catalog](../method/optional-features/index.md), and realizes them in its design (see below).
 
 #### Check
-One question a script settles, in a Feature's *Verify*, compiled into the verification of each Target the Feature impacts (`targets/verification/<target>.md`). Each Check has an id (its Feature and position, such as `readable-test-data.3`) and says how it is verified:
+One question a script settles, in a Feature's *Verify*, compiled into the verification of each Target the Feature impacts (`targets/verification/<target>.md`). Each Check has an id its author writes (`<feature>/<promise>`, such as `readable-test-data/terms-verified`) and says how it is verified:
 
 - **tool**: `mde verify` computes it
 - **run**: a test suite proves it, from its report
@@ -161,7 +161,7 @@ A question that needs judgment is not a Check: it is an Audit concern.
 #### Audit concern
 One question a Feature's *Audit* asks a second agent to judge, compiled into the audit view of the Feature's first Target (`targets/audit/<target>.md`): what no script settles, judged from the Specs and the running application, with a verdict (genuine, fake, not exercised) and a witness.
 
-"Rule" is kept for the application's business rules, which the `guard` design term enforces.
+"Rule" is kept for the application's business rules, which the `guard` of an operation enforces (a word of the design vocabulary, not a Feature).
 
 #### Verification
 What MDE does by script: `mde verify` runs the Checks of each Target in scope, and reports per Target.
@@ -181,7 +181,7 @@ The user's decisions on the work and its Evidence, through the Workbench's Revie
 
 #### Checks and proofs
 
-Only Features have Checks and Audit concerns. The application's own concepts are proven, not checked: an **Aspect** (versioning, declared on ServiceRequest) is realized by a **design term** (`concurrency.version`), which scenarios tagged `@term:concurrency.version` prove. A Feature's Check counts those proofs ("is every applied design term verified by passing scenarios?"), and the result is reported under the Target.
+Build Features have Checks and Audit concerns; optional Features have promises. Both are proven by tagged scenarios: an optional Feature applied to an object (`optimistic-concurrency` on ServiceRequest, in its requirements, realized by its design as a version column) is proven by scenarios tagged `@feature:optimistic-concurrency/<promise>` that perform one of ServiceRequest's operations, promise by promise and object by object. The Evidence reports both: each Check under its Target, and each optional Feature's promises per application under Features.
 
 ---
 

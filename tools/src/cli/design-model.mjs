@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { entityFiles } from './entity-files.mjs';
-import { readFeatureCatalog, normalizeCatalog, normalizeApplied } from './feature-catalog.mjs';
+import { readFeatureCatalog, normalizeCatalog, normalizeApplied, canonicalId, retiredInCatalog } from './feature-catalog.mjs';
 
 const APPLIES_TO = new Set(['app', 'entity', 'attribute', 'operation', 'relationship']);
 const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return { $error: e.message }; } };
@@ -51,13 +51,19 @@ export function readDesigns(specs) {
 // A capability design with canonical ids: an entity's `features` (or older `terms`) as `terms`, and each operation's map.
 function normalizeDesign(d, fc) {
   if (d.$error || !d.entities) return d;
+  // The retired forms it still uses (an entity's `terms`, a former name), reported by the Design check.
+  const retired = [];
+  const former = (where, applied) => { for (const n of Object.keys(applied && typeof applied === 'object' && !Array.isArray(applied) ? applied : {})) { const id = canonicalId(n, fc); if (id !== n) retired.push(`${where}: \`${n}\` is a former name of \`${id}\``); } };
   const entities = Object.fromEntries(Object.entries(d.entities).map(([name, e]) => {
     if (!e || typeof e !== 'object') return [name, e];
+    if (e.terms) retired.push(`${name}: the retired \`terms\`: write \`features\``);
+    former(name, e.terms); former(name, e.features);
+    for (const [op, a] of Object.entries(e.operations || {})) former(`${name}.${op}`, a);
     const applied = { ...normalizeApplied(e.terms, fc), ...normalizeApplied(e.features, fc) };
     const operations = e.operations && Object.fromEntries(Object.entries(e.operations).map(([op, a]) => [op, normalizeApplied(a, fc)]));
     return [name, { ...e, terms: applied, ...(operations ? { operations } : {}) }];
   }));
-  return { ...d, entities };
+  return { ...d, entities, retired };
 }
 
 /** The application's entities: name -> { file, capability, attributes, operations }. */
@@ -112,6 +118,8 @@ export function analyzeDesign(specs) {
   if (!catalog && !designs.length) return { problems, warnings, catalog, designs };
   if (!catalog) { add('catalog.json', 'capability designs exist, but no design catalog (specs/design/catalog.json) defines their terms'); return { problems, warnings, catalog, designs }; }
   if (catalog.$error) { add('catalog.json', `is not valid JSON: ${catalog.$error}`); return { problems, warnings, catalog, designs }; }
+  // Phase 5 of the unified Feature: the retired `terms` form and former names are problems (`mde migrate-features` fixes them).
+  for (const p of retiredInCatalog(catalog)) add('catalog.json', `${p}; run \`mde migrate-features\``);
   const terms = catalog.terms || {};
   for (const [id, t] of Object.entries(terms)) {
     if (t?.source === 'vocabulary') continue;
@@ -139,6 +147,7 @@ export function analyzeDesign(specs) {
     const rel = path.relative(specs, d.file).split(path.sep).join('/');
     if (d.$error) { add(rel, `is not valid JSON: ${d.$error}`); continue; }
     if (d.type !== 'capability-design') add(rel, 'its `type` must be `capability-design`');
+    for (const p of d.retired || []) add(rel, `${p}; run \`mde migrate-features\``);
     if (d.capability !== d.folder) add(rel, `names capability \`${d.capability}\`, but it is in \`${d.folder}\``);
     for (const [name, entry] of Object.entries(d.entities || {})) {
       const where = `${rel} · ${name}`;
@@ -169,11 +178,9 @@ export function checkDesign({ project, manifest = {}, reportFile }) {
   const { problems, warnings, catalog, designs } = analyzeDesign(specs);
   if (!catalog && !designs.length) return { status: 'passed', detail: 'no design catalog', report: null };
   const termCount = Object.values(catalog?.terms || {}).filter((t) => t?.source !== 'vocabulary').length;
-  const renamed = catalog?.renamed || [];
   const lines = [
     '# Design — the capability designs against the design catalog', '',
     `The design catalog records ${termCount} Features; ${designs.length} capability design${designs.length === 1 ? '' : 's'} apply them, with the design vocabulary. Every applied Feature or word exists, applies to what it is applied to, and takes only its options; every entity and operation exists in the requirements; delegations name real operations.`, '',
-    ...(renamed.length ? [`The catalog still uses ${renamed.length} former name${renamed.length === 1 ? '' : 's'}, read as the Features they now are (${renamed.slice(0, 3).map(([a, b]) => `\`${a}\` → \`${b}\``).join(', ')}${renamed.length > 3 ? ', …' : ''}); \`mde migrate-features\` renames them.`, ''] : []),
     problems.length ? `**${problems.length} problem${problems.length === 1 ? '' : 's'}.**` : '**Agrees.**', '',
     ...(problems.length ? ['| Where | Problem |', '|---|---|', ...problems.map((p) => `| ${p.where} | ${p.problem} |`), ''] : []),
     ...(warnings.length ? ['## Unused Features', '', ...warnings.map((w) => `- ${w}`), ''] : []),

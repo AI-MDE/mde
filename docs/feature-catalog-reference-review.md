@@ -10,7 +10,7 @@
 
 The catalog contains reusable engineering knowledge suitable for references, but is not ready for wholesale insertion into application Specs. Selected references should lead to stage-specific requirements and guidance without importing hidden framework assumptions or a second application structure.
 
-The proposed unified Feature model (including object-scoped concerns previously called Aspects) is not yet implemented in the branch. The separate Aspect catalog remains in place pending the definition and scope review; this report does not silently merge the two catalogs.
+The proposed unified Feature model (including object-scoped concerns previously called Aspects) is not yet implemented in the branch. The separate Aspect catalog remains in place pending the definition and scope review; this report does not silently merge the two catalogs. *(Since implemented: the unified Feature in Method 0.3.82; the Aspect catalog retired in 0.3.84.)*
 
 ## What already works
 

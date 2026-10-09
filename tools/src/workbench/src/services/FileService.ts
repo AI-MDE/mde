@@ -558,7 +558,9 @@ export class FileService {
     }
     let dir = path.dirname(resolved), catalogFile: string | null = null;
     for (let i = 0; i < 4 && !catalogFile; i++, dir = path.dirname(dir)) if (fs.existsSync(path.join(dir, "catalog.json"))) catalogFile = path.join(dir, "catalog.json");
-    const catalog = catalogFile ? catalogOf(readJson(catalogFile)) : null;
+    // The design view keeps the design vocabulary: a word applied shows its meaning on hover.
+    const rawCatalog = catalogFile ? readJson(catalogFile) : null;
+    const catalog = rawCatalog ? normalizeCatalog(rawCatalog, fc) : null;
     const href = catalogFile ? path.relative(path.dirname(resolved), catalogFile).split(path.sep).join("/") : null;
     return renderCapabilityDesign(designOf(parsed), raw, catalog, href, states);
   }
@@ -805,7 +807,7 @@ export class FileService {
       try { manifest = JSON.parse(fs.readFileSync(path.join(appConfigDir, "mde.json"), "utf8")); } catch { /* no manifest: the default areas */ }
       const outline = evidenceOutline(appConfigDir, manifest);
       const board = evidenceBoard(outline, evidence?.pkg || null) as EvidenceBoard;
-      const scope = { scope: outline.goal.scope, strategy: outline.strategy.id ? outline.strategy.title : null, stage: outline.stage, fallback: outline.fallback } as EvidenceScope;
+      const scope = { scope: outline.goal.scope, strategy: outline.strategy.id ? outline.strategy.title : null, stage: outline.stage, fallback: outline.fallback, goal: { ...outline.goalTargets, file: `${String(manifest?.work || "work").replace(/^\.\//, "")}/goal.md` } } as EvidenceScope;
       bodyHtml = renderEvidenceDashboard(board, scope, evidence?.pkg || null, evidence ? this.evidenceStaleness(evidence.pkg, raw) : null, link, bodyHtml);
       mode = "evidence";
     } else if (evidence) {

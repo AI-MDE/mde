@@ -16,8 +16,8 @@ import { entityFiles } from './entity-files.mjs';
 import { readCatalog, readDesigns, storageFor } from './design-model.mjs';
 
 // A column that stores no attribute says what it is: the key, a foreign key, audit, version, or
-// a column a Feature needs (`feature: ordering`, `feature: soft-delete`; the older `aspect: <name>` is read the same way).
-const MARKER = /^(key|primary key|foreign key\b.*|audit|version|(?:feature|aspect):\s*\S+)$/i;
+// a column a Feature needs (`feature: ordering`, `feature: soft-delete`). The retired `aspect: <name>` is not read: run `mde migrate-features`.
+const MARKER = /^(key|primary key|foreign key\b.*|audit|version|feature:\s*\S+)$/i;
 const cell = (s) => s.trim().replace(/^`|`$/g, '').replace(/\*\*/g, '').trim();
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
 

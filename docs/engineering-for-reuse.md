@@ -2,12 +2,14 @@
 
 Status: proposal, being implemented · Method 0.3.62 · tools 0.3.97 · 2026-10-06
 
+> **Since Method 0.3.82, the design catalog's terms are Features.** What this page calls a *term* is now an [optional Feature](../method/metamodel/feature.md) applied by id (`optimistic-concurrency` where it says `concurrency.version`, `status-history` for `history.status`), recorded in the catalog's `features` with its realization and `implementedBy`, and proven by scenarios tagged `@feature:<id>/<promise>` on each object that applies it. The operation verbs (`guard`, `sets`, `delegates`…) and model properties (`unique`, `index`, `label`) are the Method's design vocabulary. The old `terms` form and `@term:` tags are retired (0.3.84); `mde migrate-features` converts an application.
+
 ## Summary
 
 The AI writes the application's code, with no templates and no generator. What keeps that code small, consistent, and cheap is engineering discipline that the Method states and `mde verify` checks:
 
 - **The model is declared once.** Each entity's attributes, types, relationships, states, and storage names live in one place in the application, derived from the specs. Everything else — validation, queries, DTOs, API types — uses it and never restates it.
-- **Every design term is implemented once.** The Design Catalog names each mechanism (versioning, status history, aggregate transactions, scoping) and records the component that implements it. The first entity that needs a term gets its implementation; every later one reuses it.
+- **Every Feature is implemented once.** The Design Catalog names each Feature the application uses (versioning, status history, aggregate transactions, scoping) and records the component that implements it. The first entity that needs a Feature gets its implementation; every later one reuses it.
 - **A generic engine carries the common path.** Listing, reading, creating, patching, deleting, transitions, paging, scope, errors, and authorization are written once, driven by the model and the terms. Per-entity code exists only for business rules, decisions, and justified overrides.
 - **Tests are readable data.** Scenarios and seed data are Gherkin with tables, in a small step vocabulary defined once and implemented once.
 - **JSON is for tools; people read the Workbench.** Every design file is exact, checkable JSON; the Workbench renders each type readably, verifies it inline, and makes it reviewable.
@@ -18,7 +20,7 @@ The aim is less code generated, and above all less code carried and supported: t
 
 - **Requirements hold business meaning only.** Entities, use cases (each more than one operation), workflows, roles. Authorization is derived from the use cases (`specs/design/authorization.json`).
 - **Pages are not designed.** They are built from the requirements by the UI conventions; the running pages are the design.
-- **Design is stated in terms.** `specs/design/catalog.json` defines each term once, with its meaning and realization; each capability's `design.json` applies terms to its entities and operations; storage follows a naming convention plus overrides. `mde verify` checks the design against the catalog.
+- **Design is stated in Features.** `specs/design/catalog.json` records each Feature the application uses once, with its realization (its meaning is the Method's); each capability's `design.json` applies Features and the design vocabulary to its entities and operations; storage follows a naming convention plus overrides. `mde verify` checks the design against the catalog.
 
 On serviceProvider, 19 entity design files and a shared-semantics document (about 40 KB of prose) became a 33-term catalog and four `design.json` files (8 KB together).
 
@@ -38,7 +40,7 @@ One typed definition per entity, derived from its spec and its capability design
 
 ### 2. Terms, implemented once
 
-Each catalog term gets an `implementedBy` beside its `realization`: the component that implements it.
+Each Feature in the catalog gets an `implementedBy` beside its `realization`: the component that implements it.
 
 ```json
 "concurrency.version": {
@@ -110,8 +112,8 @@ Every MDE JSON file declares a `type`; the Workbench keeps a reader per type, an
 
 | `mde verify` row | Checks |
 |---|---|
-| Design (exists) | every applied term is in the catalog, applies to what it is applied to, takes only its options; entities, operations, delegations exist |
-| Reuse (new) | every term a built capability applies has an `implementedBy` that exists; no term has a second implementation; no entity's fields are declared outside the model; duplication below a threshold (a copy-paste detector over the backend); lines of code per entity as an evidence metric |
+| Design (exists) | every applied Feature is in the catalog (or a word of the design vocabulary), applies to what it is applied to, takes only its options; entities, operations, delegations exist |
+| Reuse (new) | every Feature a built capability applies has an `implementedBy` that exists; no Feature has a second implementation; no entity's fields are declared outside the model; duplication below a threshold (a copy-paste detector over the backend); lines of code per entity as an evidence metric |
 | Tests (extends UI) | every use case, operation, guard rule, and role permission has a scenario; every step used is a vocabulary phrase; no duplicate step definitions |
 | Schema (exists) | storage from the design against the real database |
 

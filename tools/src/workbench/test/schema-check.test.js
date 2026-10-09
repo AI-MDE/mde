@@ -84,10 +84,10 @@ test("checkSchema reads the entities in ABE folders too", async () => {
 });
 
 // A column an aspect needs (a position for `ordering`, a deletion marker for `softDelete`) says
-// so with `aspect: <name>`, and agrees.
-test("a column marked `aspect: <name>` stores no attribute and agrees", () => {
+// so with `feature: <id>`, and agrees.
+test("a column marked `feature: <id>` stores no attribute and agrees", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "schema-aspect-"));
-  const file = entityFile(dir, "line", ["sku"], view("lines", [["id", "key"], ["sku", "sku"], ["position", "aspect: ordering"], ["deleted_at", "aspect: softDelete"]]));
+  const file = entityFile(dir, "line", ["sku"], view("lines", [["id", "key"], ["sku", "sku"], ["position", "feature: ordering"], ["deleted_at", "feature: soft-delete"]]));
   assert.deepEqual(specProblems(readEntity(file)), []);
 });
 

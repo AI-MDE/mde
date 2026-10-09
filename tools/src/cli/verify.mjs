@@ -24,7 +24,7 @@ import { checkDesign, readEntities } from './design-model.mjs';
 import { checkReuse } from './reuse-check.mjs';
 import { checkFeatures } from './features-check.mjs';
 import { writeApiCoverage, writePagesCoverage } from './coverage-report.mjs';
-import { testCounts, buildParts, storageChecked, diagramInventory, architectureDecisions, auditedDecisions, architectureAuditFile, auditReports, guideWants, hasDatabase, hasUserInterface, screenshotScenarios, projectEnv, hasOwnBackend, runtimeCallers } from './evidence-facts.mjs';
+import { testCounts, buildParts, storageChecked, diagramInventory, architectureDecisions, auditedDecisions, architectureAuditFile, auditReports, guideWants, hasDatabase, hasUserInterface, screenshotScenarios, projectEnv, hasOwnBackend, runtimeCallers, migrationRun, seedCoverage } from './evidence-facts.mjs';
 
 export const ROLES = ['mde:build', 'mde:test'];
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
@@ -263,6 +263,18 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
   // performed by a passing end-to-end scenario, with screenshots (end-to-end-tests). Nothing tested
   // there, or no page inventory, is a failure, not a shortfall.
   const withUi = hasUserInterface(project, manifest);
+  // With a database: the last migration run, and what the last seed loaded against the entities of
+  // the Specs in the Goal's scope (runnable-migrate-seed), as the application reports them.
+  const withDb = hasDatabase(project, manifest);
+  const goalScope = evidenceOutline(project, manifest).goal.scope;
+  const migration = migrationRun(project, manifest);
+  const seed = seedCoverage(project, manifest, goalScope === 'whole' ? null : new Set(goalScope.capabilities), readEntities(path.resolve(project, manifest.specs || 'specs')));
+  const migrationsItem = !migration.exists ? { status: 'missing', detail: 'No migration log (tests/logs/migrate.log)' }
+    : migration.exit !== 0 ? { status: 'failed', detail: migration.exit == null ? 'The log does not say how the run ended' : `The last run exited ${migration.exit}` }
+    : migration.runs > 1 ? { status: 'partial', detail: `The last run passed, but the log holds ${migration.runs} runs: each run replaces it`, report: rel(migration.file) }
+    : { status: 'passed', detail: 'The last run passed', report: rel(migration.file) };
+  const seedItem = !seed.reported ? { status: 'missing', detail: 'Not reported by the application (built/seed.json)' }
+    : { status: graded(seed.seeded.length, seed.want.length), detail: seed.empty.length ? `Empty: ${seed.empty.join(', ')}` : `Every entity seeded${seed.producedAt ? `, ${seed.producedAt}` : ''}`, report: rel(seed.file) };
   // Where the pages get their data (server/env-contract): .env's SERVER_SOURCE, and what the
   // frontend's code actually calls. With the application's own backend, it must be `api`, and no
   // frontend code may call the MDE runtime; a prototype may use the runtime.
@@ -298,6 +310,10 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
       }),
     ] },
     { name: 'Built and tested', items: [
+      ...(withDb ? [
+        item('migrations', 'Migrations', 'The last migration run succeeded, and its log holds that run only.', migrationsItem),
+        item('seed-data', 'Seed data', "The last seed loaded rows for every entity of the Specs in the Goal's scope.", seedItem, seed.reported ? { count: count(seed.seeded.length, seed.want.length, 'entities seeded') } : {}),
+      ] : []),
       item('api-built', 'API built', 'Everything the server realizes (operations, use cases, rules, Features) has its code.', { status: graded(apiCoverage.built, apiCoverage.want), detail: apiCoverage.detail, report: inEvidence('coverage/api.md') }, { count: count(apiCoverage.built, apiCoverage.want, 'requirements') }),
       item('api-tested', 'API tested', 'Each of those is proven by passing tests through the API.', { status: apiCoverage.status, detail: apiCoverage.detail, report: inEvidence('coverage/api.md') }, { count: count(apiCoverage.tested, apiCoverage.want, 'requirements') }),
       item('backend-exercised', 'Backend exercised', "The share of the backend's code the tests ran.", { status: graded(apiCoverage.exercised, threshold), detail: share(apiCoverage.exercised, threshold), report: inEvidence('coverage/api.md') }, { count: share(apiCoverage.exercised, threshold) }),
@@ -392,7 +408,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     '',
     `Produced by \`mde verify\` at ${at}${commit ? `, commit \`${commit}\`${dirty ? ' plus uncommitted changes' : ''}` : ', not in a Git repository'}.`,
     '',
-    `For: ${outline.goal.scope === 'whole' ? 'the whole application' : `the capabilities ${outline.goal.scope.capabilities.join(', ')}`}, ${outline.strategy.id ? `under the ${outline.strategy.title} Strategy` : 'with no Strategy selected'}${outline.stage ? `, at the ${outline.stage} stage` : ''}${outline.strategy.verification === 'optional' ? ' (verification optional: information, not a gate)' : ''}.${outline.fallback ? ' No architecture Targets are recorded, so every Target is shown.' : ''}`,
+    `For: ${outline.goal.scope === 'whole' ? 'the whole application' : `the capabilities ${outline.goal.scope.capabilities.join(', ')}`}, ${outline.strategy.id ? `under the ${outline.strategy.title} Strategy` : 'with no Strategy selected'}${outline.stage ? `, at the ${outline.stage} stage` : ''}${outline.strategy.verification === 'optional' ? ' (verification optional: information, not a gate)' : ''}.${outline.fallback ? ' No architecture Targets are recorded, so every Target is shown.' : ''}${outline.goalTargets.outOfStep ? ` **The Goal is out of step with its Strategy and architecture**${outline.goalTargets.extra.length ? `: it holds ${outline.goalTargets.extra.join(', ')}, which they no longer give` : ''}${outline.goalTargets.missing.length ? `${outline.goalTargets.extra.length ? ';' : ':'} they give ${outline.goalTargets.missing.join(', ')}, which it neither keeps nor leaves out` : ''}. Review \`work/goal.md\`.` : outline.goalTargets.recorded ? ' The Targets are those the Goal records.' : ' The Goal does not record its Targets yet; they come from the Strategy and the architecture.'}`,
     '',
     // One section per Target the Goal's Strategy keeps, in the order the architecture lists them.
     ...board.targets.filter((t) => t.boxes.length || t.claims.length).flatMap((t) => [

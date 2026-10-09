@@ -63,7 +63,7 @@ The Features an application may apply to its objects, by choice: in the requirem
 
 ## Former names
 
-Old Aspect and Design Term names still resolve, during migration:
+The retired Aspect and Design Term names, which tools no longer read; `mde migrate-features` converts an application that still uses them:
 
 | Former name | Feature |
 |---|---|

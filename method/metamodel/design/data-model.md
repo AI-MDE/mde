@@ -20,7 +20,7 @@ Applications from before keep the Storage View in the entity's own file; `mde ve
 A `## Storage View`, in applications from before the design catalog:
 
 - Its first line names the table (or collection): ``Table: `employees` ``.
-- A column table, `Column | Attribute | Type | Constraints`: one row per column, naming the attribute it stores. Every attribute in the entity's Attributes table has exactly one column; a column that stores no attribute says what it is instead (`key`, `foreign key: <relationship>`, `audit`, `version`, or `aspect: <name>` for a column an aspect needs, such as `aspect: ordering` for a position or `aspect: softDelete` for a deletion marker).
+- A column table, `Column | Attribute | Type | Constraints`: one row per column, naming the attribute it stores. Every attribute in the entity's Attributes table has exactly one column; a column that stores no attribute says what it is instead (`key`, `foreign key: <relationship>`, `audit`, `version`, or `feature: <id>` for a column an optional Feature needs, such as `feature: ordering` for a position or `feature: soft-delete` for a deletion marker).
 - Keys, foreign keys, indexes, and uniqueness that the column rows do not show.
 - Notes, for storage choices worth recording.
 

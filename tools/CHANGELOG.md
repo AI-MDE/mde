@@ -2,6 +2,43 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-08 — 0.3.135 — Migrations and Seed data in the Evidence; the old Aspect and Design Term forms retired (Method 0.3.84).
+
+- **`mde verify`: Migrations and Seed data** (with a database, under persistence):
+  - `migrationRun` reads `evidence/tests/logs/migrate.log`: the last run's exit, and how many runs the log holds. It is partial when the log keeps earlier runs, and failed when the last run failed.
+  - `seedCoverage` reads `evidence/built/seed.json` against the entities of the Specs in the Goal's scope: *19 of 19 entities seeded*. Without the report it is missing ("not reported by the application").
+- **Retired, and reported instead of read:**
+  - the catalog's `terms` form, an entity's `terms`, and former names: Design check;
+  - `## Aspects` sections, Aspects columns, former names in `## Features`, and scenarios carrying `@term:` or `@check:`: Features check;
+  - `aspect:` Storage View markers: Schema check;
+  - `@check:` as a Check's proof: the outline;
+  - `term:` deferrals: coverage.
+  
+  `provesOf` reads only `@feature:` tags. `mde migrate-features` still reads every old form, through the aliases.
+- **Runtime and Workbench off `aspects.json`:**
+  - `loadFeatureCatalog` reads `method/optional-features/catalog.json` (`loadAspectCatalog` and `aspectsFor` are removed);
+  - the Workbench's catalog path is `specs.features` (default: the application's Method copy, else the tools');
+  - the `audit` Feature is `audit-trail` in the runtime, the System tab, and the fixtures;
+  - the design view's "adopts aspect" badge is gone.
+- **The Workbench design view** keeps the design vocabulary, so a `guard` or `unique` chip shows its meaning on hover. The catalog page lists only the application's own entries.
+- **Tests:**
+  - new `seed-and-migrations.test.js`;
+  - the retired forms reported (design and features);
+  - `design-model`, coverage, reuse, schema and evidence-view fixtures moved to the unified form.
+
+2026-10-08 — 0.3.134 — The Goal's Targets; front matter shown in full (Method 0.3.83).
+
+- **The outline follows the Goal's Targets** (`evidence-outline.mjs`).
+  - `readGoal` reads `targets` (a list, or `pending`) and `leftOut`. When the Goal records its Targets, they are the outline; otherwise they are derived from the Strategy and the architecture, as before.
+  - The new `goalTargets` says whether the Goal records them, whether they are pending, and whether it is **out of step**: a Target it holds that the Strategy and architecture no longer give, or one they give that it neither keeps nor leaves out.
+- **The Evidence page** says where the Targets come from, linking the Goal, and warns when the Goal is out of step. The README `mde verify` writes says the same on its "For:" line.
+- **Front matter in the Workbench.** Everything but `type`, `title` and `id` is shown (`name` was hidden too). A nested or list value is folded into its key's value instead of lost: `scope:` with `capabilities: […]` beneath it, or a `targets:` or `tags:` list of `- item` lines.
+- **Tests:**
+  - the outline from the Goal's record;
+  - out of step after an architecture change, and its dashboard warning;
+  - a pending Goal;
+  - front matter with `name`, a nested value and a list.
+
 2026-10-08 — 0.3.133 — The unified Feature, implemented (Method 0.3.82).
 
 - **`src/cli/feature-catalog.mjs` (new)** reads:

@@ -1,10 +1,10 @@
 import { Feature } from "./Feature.ts";
 
-const source = { type: "feature", name: "audit" };
+const source = { type: "feature", name: "audit-trail" };
 
 export class AuditFeature extends Feature {
   constructor() {
-    super("audit");
+    super("audit-trail");
   }
 
   contributions(_entity, config: Record<string, boolean> = {}) {

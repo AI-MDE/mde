@@ -542,8 +542,7 @@ ${blocks.join('\n\n')}
 }
 if (auditTargets) summary.push(`  ${'audit/*'.padEnd(22)} ${auditTargets} target view(s)`);
 
-// Aspects are independent of Features: their catalog is metamodel/aspects.json, so nothing about
-// them is derived here.
+// Optional Features are not compiled here: compile-optional-features.mjs indexes them (below).
 
 console.log('compiled targets/ from features:');
 console.log(summary.join('\n'));

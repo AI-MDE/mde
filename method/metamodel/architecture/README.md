@@ -23,7 +23,7 @@ stack: nest-carbon
 targets: [business-requirements, architecture, application-design, api-design, ui-design, persistence-design, api, persistence, server, web-ui, testing, evidence, documentation, deployment, dev-setup, run-app]
 ```
 
-`targets` starts as the stack's own list (`method/stacks/<stack>.yaml`); the architecture may remove a Target the application will never need, with the reason in the overview. Which of them a Goal uses is its Strategy's to decide ([Goal](../work/goal.md#the-contract-goal-strategy-specs-implementation)).
+`targets` starts as the stack's own list (`method/stacks/<stack>.yaml`); the architecture may remove a Target the application will never need, with the reason in the overview. A change to `stack` or `targets` changes what the Goal is held to: review `work/goal.md` with it ([Goal](../work/goal.md#keeping-the-goal-in-step)). Which of them a Goal uses is its Strategy's to decide ([Goal](../work/goal.md#the-contract-goal-strategy-specs-implementation)).
 
 ### Invocation convention (optional)
 

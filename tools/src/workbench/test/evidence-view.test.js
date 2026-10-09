@@ -118,10 +118,34 @@ test("evidence bar: on a report the package links, which one it is, previous, ne
   assert.equal(renderEvidenceBar(pkg, "specs/requirements/domain.md", link, ""), null, "any other page has no bar");
 });
 
-test("evidence board: a Check is found by its promise id, or by the positional alias an older @check tag used", () => {
+test("evidence board: a Check is proven by its promise id; the retired positional @check alias proves nothing", () => {
   const checks = [{ id: "end-to-end-tests/use-cases-walked", alias: "end-to-end-tests.3", feature: "end-to-end-tests", text: "Is every use case walked?", needs: [], measures: [] }];
   const withAlias = { ...outline, targets: outline.targets.map((t) => (t.id === "testing" ? { ...t, checks } : t)), waived: { items: new Map(), checks: new Map() },
     checkScenarios: new Map([["end-to-end-tests.3", [{ file: "app/tests/e2e.feature", line: 3, name: "walked", status: "passed" }]]]) };
   const claim = evidenceBoard(withAlias, pkg).targets.find((t) => t.id === "testing").claims[0];
-  assert.deepEqual([claim.id, claim.state], ["end-to-end-tests/use-cases-walked", "passed"]);
+  assert.deepEqual([claim.id, claim.state], ["end-to-end-tests/use-cases-walked", "not-run"]);
+  withAlias.checkScenarios = new Map([["end-to-end-tests/use-cases-walked", [{ file: "app/tests/e2e.feature", line: 3, name: "walked", status: "passed" }]]]);
+  assert.equal(evidenceBoard(withAlias, pkg).targets.find((t) => t.id === "testing").claims[0].state, "passed");
+});
+
+test("evidence outline: the Goal's recorded Targets are the outline; a Goal left behind by its architecture is out of step", async () => {
+  const { evidenceOutline } = await import("../../cli/evidence-outline.mjs");
+  const fs = await import("node:fs"), os = await import("node:os"), path = await import("node:path");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "mde-goal-"));
+  const w = (rel, text) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), text); };
+  w("specs/architecture/overview.md", "---\ntype: architecture\nstack: nest-carbon\ntargets: [architecture, api, testing, deployment]\n---\n");
+  w("work/goal.md", "---\ntype: goal\ntitle: G\nstrategy: guided\nscope: whole\ntargets: [architecture, api, testing]\nleftOut: [deployment]\n---\n");
+  let o = evidenceOutline(root, {});
+  assert.deepEqual(o.targets.map((t) => t.id), ["architecture", "api", "testing"], "the Goal's record, not the derivation");
+  assert.deepEqual([o.goalTargets.recorded, o.goalTargets.outOfStep], [true, false], "deployment is left out on purpose");
+  // The architecture changes: api is dropped, web-ui added. The Goal is reviewed, not silently followed.
+  w("specs/architecture/overview.md", "---\ntype: architecture\nstack: nest-carbon\ntargets: [architecture, web-ui, testing, deployment]\n---\n");
+  o = evidenceOutline(root, {});
+  assert.deepEqual([o.goalTargets.outOfStep, o.goalTargets.extra, o.goalTargets.missing], [true, ["api"], ["web-ui"]]);
+  const html = renderEvidenceDashboard(evidenceBoard(o, null), { scope: "whole", strategy: "Guided", stage: null, fallback: false, goal: { ...o.goalTargets, file: "work/goal.md" } }, null, null, link, "");
+  assert.match(html, /The Goal is out of step with its Strategy and architecture\.<\/strong> It holds api, which they no longer give\. They give web-ui, which it neither keeps nor leaves out\. Review <a href="\.\.\/work\/goal\.md">the Goal<\/a>/);
+  // A Goal written before the architecture: pending, and the Targets come from the Strategy and the architecture.
+  w("work/goal.md", "---\ntype: goal\ntitle: G\nstrategy: guided\nscope: whole\ntargets: pending\n---\n");
+  o = evidenceOutline(root, {});
+  assert.deepEqual([o.goalTargets.pending, o.goalTargets.outOfStep, o.targets.map((t) => t.id)], [true, false, ["architecture", "web-ui", "testing", "deployment"]]);
 });

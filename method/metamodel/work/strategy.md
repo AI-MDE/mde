@@ -49,7 +49,7 @@ verification: delayed        # optional | delayed | immediate
 - `targets: architecture` keeps every Target the architecture lists (`specs/architecture/overview.md`, from the stack) whose conditions hold for the application (its `needs`: a user interface, a database, an integration, a deployment). A list (`targets: [prototype, business-requirements]`) names them instead.
 - `verification`: `optional` (the Evidence is information, never a gate), `delayed` (when the user asks, and before a release), or `immediate` (at the end of every stage).
 
-A Target is due once the work reaches its stage (each Target names its `stage`); before that it is *later*, neither pending nor failed. The Goal's scope then limits what each Target counts. The Strategy's own guidance, in its body, says the rest.
+The result is recorded in the Goal (`work/goal.md` `targets`, [Goal](goal.md#keeping-the-goal-in-step)), so it is reviewed when this Strategy, or the architecture, changes. A Target is due once the work reaches its stage (each Target names its `stage`); before that it is *later*, neither pending nor failed. The Goal's scope then limits what each Target counts. The Strategy's own guidance, in its body, says the rest.
 
 ## Waivers
 

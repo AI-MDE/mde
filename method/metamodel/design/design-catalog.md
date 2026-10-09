@@ -56,9 +56,9 @@ A capability design also uses words that are not Features ([design-vocabulary.js
 
 They have no realizations to choose between and nothing to prove beyond the operation and the schema, so they are neither Features nor catalog entries.
 
-### Before the unified Feature
+### The retired form
 
-An older catalog has `terms` (dotted ids such as `concurrency.version`) where this one has `features`, and `adopts` naming an Aspect. Tools read it unchanged: a term whose id or `adopts` is a former name of a Method Feature resolves to that Feature, and the rest are application Features. Scenarios tagged `@term:<id>` count for the Feature the id resolves to. Migrate with `mde migrate-features`.
+The older catalog form is retired: `terms` (dotted ids such as `concurrency.version`) where this one has `features`, and `adopts` naming an Aspect. `mde verify` reports a catalog or design that still uses it, and any former name, and scenarios tagged `@term:<id>` prove nothing. `mde migrate-features` converts them: the former names to Feature ids, `terms` to `features`, the tags to `@feature:<id>` (each then needs its promise named).
 
 ## Relationships
 

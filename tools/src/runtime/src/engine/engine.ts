@@ -102,7 +102,7 @@ export function createEngine({ entities, useCases = new Map(), store, features =
   }
 
   async function recordHistory(e: EntityDefinition, id: string, action: string, record: Rec, caller: Caller) {
-    const audit = e.features?.audit as { enabled?: boolean; history?: string } | undefined;
+    const audit = e.features?.["audit-trail"] as { enabled?: boolean; history?: string } | undefined;
     const mode = audit?.enabled !== false ? audit?.history : undefined;
     if (!mode || mode === "none") return;
     await store.appendHistory(e.name, id, { action, at: new Date().toISOString(), actor: actorOf(caller), record });

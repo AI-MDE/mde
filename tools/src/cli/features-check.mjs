@@ -2,7 +2,7 @@
 // sections 9 and 11). For every application of an optional Feature (a Feature on an object):
 //
 //   - where it is applied: in the requirements (an entity's, use case's or the Domain's `## Features`,
-//     or an older `## Aspects`, section; an attribute table's Features column), in the capability
+//     section; an attribute table's Features column. The retired `## Aspects` section and Aspects column are reported, not read), in the capability
 //     designs (an entity's or an operation's map), or as a catalog default (the application);
 //   - it is known (a Method Feature, by its id or a former name, or an application Feature the
 //     catalog defines), valid for the kind of object, and allowed where it is applied (`appliedIn`);
@@ -10,7 +10,7 @@
 //   - it is implemented once: the catalog's `implementedBy` exists (once there is a backend);
 //   - each of its promises is proven ON THAT OBJECT: a passing scenario tagged
 //     `@feature:<id>/<promise>` that performs one of the object's operations (`@<entity>.<operation>`).
-//     A promise proven on one entity proves nothing for another. An older `@term:<name>` tag shows
+//     A promise proven on one entity proves nothing for another. The retired `@term:` and `@check:` tags prove nothing and are reported; a `@feature:<id>` tag with no promise shows
 //     the Feature was exercised, but no particular promise;
 //   - and, when the architecture declares an invocation convention (specs/architecture/overview.md
 //     front matter `invocation: { entities, marker }`), each entity's file marks a call for each
@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { entityFiles } from './entity-files.mjs';
 import { readCatalog, readDesigns, appliesTo } from './design-model.mjs';
-import { readFeatureCatalog, canonicalId, provesOf, kindOf } from './feature-catalog.mjs';
+import { readFeatureCatalog, canonicalId, provesOf, kindOf, retiredTags } from './feature-catalog.mjs';
 import { scenariosWithResults } from './scenarios.mjs';
 import { frontMatter } from './evidence-outline.mjs';
 import { vocabularyParser } from './ui-check.mjs';
@@ -33,17 +33,17 @@ const section = (text, names) => {
 };
 const titleOf = (text, file) => text.match(/^title:\s*(.+)$/m)?.[1].trim().replace(/^["']|["']$/g, '') || path.basename(file, '.md');
 
-/** The Feature names a `## Features` (or `## Aspects`) section lists: "- id", "- `id`: options", "- **id** (options)". */
+/** The Feature names a `## Features` section lists: "- id", "- `id`: options", "- **id** (options)". */
 export function listedFeatures(text) {
   return [...text.matchAll(/^\s*[-*]\s+[`*]*([A-Za-z][\w.-]*)[`*]*/gm)].map((m) => m[1]).filter((n) => !/^(none|n\/a)$/i.test(n));
 }
 
-/** The Feature names in an attribute table's Features (or Aspects) column: [{ attribute, name }]. */
+/** The Feature names in an attribute table's Features column: [{ attribute, name }]. */
 function attributeFeatures(text) {
   const rows = section(text, ['Attributes']).split('\n').filter((l) => /^\s*\|/.test(l));
   if (rows.length < 3) return [];
   const head = rows[0].replace(/^\s*\||\|\s*$/g, '').split('|').map((c) => c.trim().toLowerCase());
-  const col = head.findIndex((h) => h === 'features' || h === 'aspects');
+  const col = head.findIndex((h) => h === 'features');
   if (col < 0) return [];
   return rows.slice(2).flatMap((r) => {
     const cells = r.replace(/^\s*\||\|\s*$/g, '').split('|').map((c) => c.trim());
@@ -69,14 +69,14 @@ export function featureApplications({ project, manifest = {} }) {
   for (const file of entityFiles(specs)) {
     const text = read(file);
     const entity = titleOf(text, file);
-    for (const name of listedFeatures(section(text, ['Features', 'Aspects']))) add(name, { object: entity, kind: 'entity', entity, in: 'requirements', where: rel(file) });
+    for (const name of listedFeatures(section(text, ['Features']))) add(name, { object: entity, kind: 'entity', entity, in: 'requirements', where: rel(file) });
     for (const { attribute, name } of attributeFeatures(text)) add(name, { object: `${entity}.${attribute}`, kind: 'attribute', entity, in: 'requirements', where: rel(file) });
   }
   for (const file of walkMd(path.join(specs, 'requirements'))) {
     const text = read(file);
     const type = frontMatter(text).type;
-    if (type === 'use-case') for (const name of listedFeatures(section(text, ['Features', 'Aspects']))) add(name, { object: titleOf(text, file), kind: 'use-case', entity: null, in: 'requirements', where: rel(file) });
-    if (type === 'domain' || path.basename(file) === 'domain.md') for (const name of listedFeatures(section(text, ['Features', 'Aspects']))) add(name, { object: 'the application', kind: 'app', entity: null, in: 'requirements', where: rel(file) });
+    if (type === 'use-case') for (const name of listedFeatures(section(text, ['Features']))) add(name, { object: titleOf(text, file), kind: 'use-case', entity: null, in: 'requirements', where: rel(file) });
+    if (type === 'domain' || path.basename(file) === 'domain.md') for (const name of listedFeatures(section(text, ['Features']))) add(name, { object: 'the application', kind: 'app', entity: null, in: 'requirements', where: rel(file) });
   }
   for (const d of readDesigns(specs)) {
     if (d.$error) continue;
@@ -112,6 +112,17 @@ export function analyzeFeatures({ project, manifest = {} }) {
   const backend = [path.join(app, 'backend', 'src'), path.join(app, 'server', 'src'), path.join(app, 'src')].some((d) => fs.existsSync(d));
   const problems = [];
   const problem = (where, text) => problems.push({ where, problem: text });
+
+  // Phase 5 of the unified Feature: the retired forms are reported, not read (`mde migrate-features` converts them).
+  const migrate = '; run `mde migrate-features`';
+  for (const file of walkMd(path.join(specs, 'requirements'))) {
+    const text = read(file);
+    if (/^## Aspects\s*$/m.test(text)) problem(rel(file), `the retired \`## Aspects\` section is not read: write \`## Features\`${migrate}`);
+    if (/^\|[^\n]*\|\s*Aspects\s*\|/m.test(section(text, ['Attributes']))) problem(rel(file), `the retired Aspects column of the attribute table is not read: name it Features${migrate}`);
+  }
+  for (const a of all) if (a.in === 'requirements' && a.name !== a.id) problem(`${a.object} · ${a.where}`, `\`${a.name}\` is a former name of \`${a.id}\`${migrate}`);
+  const retiredTagged = scenarios.filter((s) => retiredTags(s.tags).length);
+  if (retiredTagged.length) problem('app tests', `${retiredTagged.length} scenario${retiredTagged.length === 1 ? ' carries' : 's carry'} retired tags (\`@term:\`, \`@check:\`), which prove nothing${migrate}, then name the promise each proves`);
 
   // One application per Feature and object; requirement and design applications of it are merged.
   const byKey = new Map();

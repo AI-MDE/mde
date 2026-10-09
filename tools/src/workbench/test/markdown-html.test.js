@@ -36,3 +36,10 @@ test("a line starting with an unknown <tag> stays an ordinary, readable paragrap
 test("badge images render as images", () => {
   assert.equal(markdownToHtml("![Status](https://img.shields.io/badge/status-active-2ea44f)"), '<p><img src="https://img.shields.io/badge/status-active-2ea44f" alt="Status"></p>');
 });
+
+test("frontmatter: everything but type, title and id is shown, nested and list values included", () => {
+  const html = markdownToHtml("---\ntype: goal\ntitle: G\nid: g\nname: Goal one\nstrategy: guided\nscope:\n  capabilities: [sales]\ntargets:\n  - api\n  - web-ui\n---\n\n# Goal\n");
+  assert.match(html, /<dl class="doc-frontmatter"><dt>name<\/dt><dd>Goal one<\/dd><dt>strategy<\/dt><dd>guided<\/dd><dt>scope<\/dt><dd>capabilities: \[sales\]<\/dd><dt>targets<\/dt><dd>api, web-ui<\/dd><\/dl>/);
+  assert.doesNotMatch(html, /<dt>(type|title|id)<\/dt>/);
+  assert.doesNotMatch(markdownToHtml("---\ntype: goal\ntitle: G\n---\n\n# Goal\n"), /doc-frontmatter/, "nothing beyond the header: no box");
+});

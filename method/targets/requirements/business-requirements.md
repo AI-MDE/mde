@@ -20,7 +20,7 @@ stage: requirements
 
 What good requirements look like, and how to check them. Requirements describe what the business needs and how the application supports it at a business level, clearly enough to drive design, pages, prototypes, building, and tests. Their shape is defined by the [Requirements](../../metamodel/requirements/README.md) concepts.
 
-It governs: [Domain](../../metamodel/requirements/domain.md), [Capability](../../metamodel/requirements/capability.md), [Entity](../../metamodel/requirements/entity.md), [Use Case](../../metamodel/requirements/use-case.md), [Business Rule](../../metamodel/requirements/business-rule.md), [Role](../../metamodel/requirements/role.md), [Workflow](../../metamodel/requirements/workflow.md), [Business Event](../../metamodel/requirements/business-event.md), [Glossary](../../metamodel/requirements/glossary.md), the [Aspects](../../metamodel/aspect.md) declared on them, and the requirements diagrams: [Use-Case Diagram](../../metamodel/requirements/use-case-diagram.md), [Use-Case Behavior Diagram](../../metamodel/requirements/use-case-behavior-diagram.md), [Logical Data Model Diagram](../../metamodel/requirements/logical-data-model-diagram.md), [State-Transition Diagram](../../metamodel/requirements/state-transition-diagram.md).
+It governs: [Domain](../../metamodel/requirements/domain.md), [Capability](../../metamodel/requirements/capability.md), [Entity](../../metamodel/requirements/entity.md), [Use Case](../../metamodel/requirements/use-case.md), [Business Rule](../../metamodel/requirements/business-rule.md), [Role](../../metamodel/requirements/role.md), [Workflow](../../metamodel/requirements/workflow.md), [Business Event](../../metamodel/requirements/business-event.md), [Glossary](../../metamodel/requirements/glossary.md), the [optional Features](../../metamodel/feature.md) applied to them, and the requirements diagrams: [Use-Case Diagram](../../metamodel/requirements/use-case-diagram.md), [Use-Case Behavior Diagram](../../metamodel/requirements/use-case-behavior-diagram.md), [Logical Data Model Diagram](../../metamodel/requirements/logical-data-model-diagram.md), [State-Transition Diagram](../../metamodel/requirements/state-transition-diagram.md).
 
 ## Outputs
 
@@ -73,7 +73,7 @@ Explore the [optional Feature catalog](../../optional-features/index.md) (its in
 - **Leave it out** when the business does not need it. Never apply a Feature to fill a checklist, or because the catalog has it.
 - **Ask** when the need is genuinely unclear (should approvals notify the requester; may employees be deleted, or only deactivated): add a question with the default assumed meanwhile ([Questions](../../metamodel/work/questions.md)).
 
-Read a Feature's file once you apply it: its meaning, parameters and promises are what the requirement now asks for. Applying a Feature states a requirement; its realization is designed and checked separately ([realization](../../features/application-design/aspect-realization.md)). An older `## Aspects` section, with Aspect names, is read the same way: the names are aliases.
+Read a Feature's file once you apply it: its meaning, parameters and promises are what the requirement now asks for. Applying a Feature states a requirement; its realization is designed and checked separately ([realization](../../features/application-design/aspect-realization.md)). The retired `## Aspects` section is not read; `mde migrate-features` converts an application that still uses it.
 
 ### Business Event  `[feature: business-requirements-business-event]`
 
