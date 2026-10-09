@@ -2,6 +2,11 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-09 — 0.3.145 — The default project obeys the configured access; `bin/mde.mjs` is executable in git.
+
+- **No default outside the access.** Started with no project, `mde workbench` takes the folder it runs in as the default project when it holds an `mde.json`. That default now passes the configuration's `accessRoot`/`folders` like any other project: one outside them is not served, and the bare URL shows the picker (`main.ts`). Before, a server started from `tools/` with a read-only configuration browsed the tools folder itself, and opened files such as `dist/workbench/views/…` that are not a project's.
+- **`bin/mde.mjs` is recorded executable** (mode 100755), as the build makes it, so a build on Linux no longer leaves it modified.
+
 2026-10-09 — 0.3.144 — The Workbench's stylesheets and scripts load without a project cookie.
 
 - **Shared assets need no project.** `/style.css`, `/themes/*.css`, the client scripts and images (`public/workbench/`) are served before a project is resolved (`serveSharedAsset`, `services/Files.ts`, called from `main.ts`). Before, they were served only once a project resolved, from `?folder=` or the project cookie: a Workbench started with no project (as on a server, `mde workbench --config …`) behind a proxy that drops or rewrites `Set-Cookie` answered them with the picker's "Not found", and the page showed unstyled. Pages (`.html`) still go through the project. Tested in `shared-assets.test.js`.
