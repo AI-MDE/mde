@@ -133,7 +133,14 @@ export class NavigationService {
     for (const [label, rel] of Object.entries(views || {})) {
       if (typeof rel !== "string" || !rel.trim()) continue;
       const resolved = path.resolve(appConfigDir, rel);
-      if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) resolvedViews[label] = rel;
+      if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) continue;
+      // Built-in views arrive as absolute paths (context.ts), but getFile() treats every requested
+      // path as relative to appConfigDir (safe-path.ts strips a leading "/"), so on POSIX an
+      // absolute "/…/views/design.md" became "<appConfigDir>/…/views/design.md" and 404'd. Send
+      // it relative to appConfigDir instead; keep it absolute only when no relative path exists
+      // (another Windows drive), where "C:/…" already resolves as-is.
+      const relative = path.isAbsolute(rel) ? path.relative(appConfigDir, resolved) : rel;
+      resolvedViews[label] = path.isAbsolute(relative) ? rel : relative.replace(/\\/g, "/");
     }
     // Concept files carry their type, title (the concept's name), and the type's icon; `types` lists
     // the types present in this tree, with their icons and counts, for the tree filter.
