@@ -24,6 +24,10 @@ The "Use Case" rules of the business-requirements Target that no other Feature s
 - Connect successive interactions through compatible postconditions and preconditions. State acceptance conditions as business situations with expected results.
 - Every actor named participates explicitly: the primary actor initiates and has authority to pursue the goal; a supporting actor supplies information, decides, approves, confirms, receives, or is notified. When the outcome needs another actor's approval, state the handoff and the resulting intermediate state; do not call the outcome complete before that actor acts.
 
+## Verify
+
+- `use-case-references` Does every use case name roles that exist as its actors, and invoke only operations its entities declare (`mde verify`, Use case references row)?
+
 ## Audit
 
 - **Use Case:**

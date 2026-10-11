@@ -32,11 +32,19 @@ It governs: The application's endpoints, their request and response contracts, a
 | Authentication endpoints | the shared auth module | when authentication is in scope |
 | `openapi.yaml` | generated from the routes | always |
 
+## Evidence
+
+The rows of the Evidence Package this Target owns: what `mde verify` measures and reports for it, each by its id. Tools take a row's title and what it proves from here.
+
+| Row | Title | Proves | Needs |
+|---|---|---|---|
+| api-built | API built | Everything the server realizes (operations, use cases, rules, Features) has its code. | — |
+
 ## Composed behavior
 
 ### Business-rule responses  `[feature: business-rule-responses]`
 
-- **A business-rule rejection identifies the rule it violated** in a structured field (for example `error.rule`): the rule's concept id (its path minus `.md`), plus a readable reason. One rejection names exactly one rule. A bare status code or prose message cannot be asserted against; the structured field is what lets a test prove that the specific rule fired, not merely that something was refused.
+- **A business-rule rejection identifies the rule it violated** in a structured field (for example `error.rule`): the rule's id ([Business Rule](../../metamodel/requirements/business-rule.md#identity): its name as an id when it is held in its entity's `## Rules`, else its file name), plus a readable reason. One rejection names exactly one rule. A bare status code or prose message cannot be asserted against; the structured field is what lets a test prove that the specific rule fired, not merely that something was refused.
 
 - **Business rules**: for each rule, deliberately submit input that violates it. The application must reject it, and the bad state must not persist (read it back). A rule shown in the UI or the docs but never applied is decorative, not enforced.
 

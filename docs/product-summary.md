@@ -40,7 +40,7 @@ This allows an organization to progressively teach its AI agents how that organi
 
 ## Adjustable rigor
 
-MDE is a suggestive framework, not a rigid methodology. The team chooses the level of discipline appropriate to the work by choosing a [Strategy](goals-and-strategies.md#strategy):
+MDE is a suggestive framework, not a rigid methodology. The team chooses the level of discipline appropriate to the work by choosing a [Strategy](operating-concepts.md#strategy--how-mde-orchestrates-the-work):
 
 - **Prototype** — show the application before building it: diagrams, sample data, and pages on the MDE runtime, with the lightest touch.
 - **Guided** — build with momentum: gaps stay visible, controls are advisory, and the work is verified when the user asks and before a release.

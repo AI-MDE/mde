@@ -51,14 +51,9 @@ filled" is never a genuine verdict on its own.
 
 - Do operation, API, UI, storage, and integration contracts agree?
 
-### Design decisions log  `[feature: design-decisions-log]`
-
-- Are significant decisions recorded with their rationale and alternatives?
-- Is the log decisions only: short entries, nothing another Spec already says, nothing about implementation?
-
 ### Design in Features  `[feature: design-in-catalog-terms]`
 
-- Is there no design prose left outside the Features' meanings and the design decisions, and no Feature defined twice under two ids?
+- Is every Feature a reusable behavior (none invented to hold one operation's design, none applied to every operation for what the architecture already says), is each operation's own design a short entry in its Entity Design, and is no Feature defined twice under two ids?
 
 ### Traceability to business specs  `[feature: traceability-to-business-specs]`
 

@@ -32,6 +32,16 @@ It governs: [Architecture](../../metamodel/architecture/README.md) specification
 | Architecture diagram | `specs/architecture/diagrams/architecture.md` | always |
 | Interaction diagram | `specs/architecture/diagrams/interactions.md` | with the architecture diagram; a scenario for each boundary that matters |
 
+## Evidence
+
+The rows of the Evidence Package this Target owns: what `mde verify` measures and reports for it, each by its id. Tools take a row's title and what it proves from here.
+
+| Row | Title | Proves | Needs |
+|---|---|---|---|
+| architecture | Architecture audit | A second agent judged each architecture decision: where it is realized, how it is checked, and whether the code conforms. | — |
+| architecture-overview | Architecture overview | The architecture names a stack of the Method and Targets that exist, with nothing left as a placeholder. | — |
+| architecture-decisions | Architecture decisions | Every architecture decision is stated, none left as an empty heading. | — |
+
 ## Composed behavior
 
 ### Conformance  `[feature: architecture-conformance]`

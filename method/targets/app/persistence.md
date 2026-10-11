@@ -33,6 +33,17 @@ It governs: Migrations, seed data, repositories, and the database they produce.
 
 The database report is a captured `mde:db-report` run against the live database (health, schema summary, detail): the proof the database is real. Its health must show `pass` and its summary must list the tables the migrations declare; a failing report, or an empty schema where tables were declared, is a blocker.
 
+## Evidence
+
+The rows of the Evidence Package this Target owns: what `mde verify` measures and reports for it, each by its id. Tools take a row's title and what it proves from here.
+
+| Row | Title | Proves | Needs |
+|---|---|---|---|
+| migrations | Migrations | The last migration run succeeded, and its log holds that run only. | database |
+| seed-data | Seed data | The last seed loaded rows for every entity of the Specs in the Goal's scope. | database |
+| schema | Schema | Entities, their storage, and the database agree. | — |
+| storage-tested | Storage tested | Each entity's writes are read back from the database itself by a passing test, not only from the API's answer. | database |
+
 ## Composed behavior
 
 ### Audit history  `[feature: audit-history]`

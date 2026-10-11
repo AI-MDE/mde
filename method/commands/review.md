@@ -1,6 +1,6 @@
 # Review
 
-`/review [scope]`
+`mde review [scope]` (said to the agent)
 
 Acts on the user's review: the feedback and corrections the user left in the Workbench, as [Reviews](../metamodel/work/review.md) (pages marked as needing change or clarification, with a note) and [Annotations](../metamodel/work/annotation.md) (requests attached to a document or a page element).
 

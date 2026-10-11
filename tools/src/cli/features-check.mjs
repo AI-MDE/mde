@@ -7,7 +7,6 @@
 //   - it is known (a Method Feature, by its id or a former name, or an application Feature the
 //     catalog defines), valid for the kind of object, and allowed where it is applied (`appliedIn`);
 //   - a requirement is realized: by the entity's capability design or a default;
-//   - it is implemented once: the catalog's `implementedBy` exists (once there is a backend);
 //   - each of its promises is proven ON THAT OBJECT: a passing scenario tagged
 //     `@feature:<id>/<promise>` that performs one of the object's operations (`@<entity>.<operation>`).
 //     A promise proven on one entity proves nothing for another. The retired `@term:` and `@check:` tags prove nothing and are reported; a `@feature:<id>` tag with no promise shows
@@ -86,7 +85,7 @@ export function featureApplications({ project, manifest = {} }) {
   }
   const catalog = readCatalog(specs);
   for (const [kind, list] of Object.entries(catalog?.defaults || {})) for (const id of list || []) out.push({ id, name: id, object: 'the application', kind, entity: null, in: 'default', where: 'specs/design/catalog.json' });
-  // The design vocabulary (guard, sets, unique…) is not a Feature.
+  // The design vocabulary (sets, delegates, unique…) is not a Feature.
   return out.filter((a) => !fc.vocabulary.has(a.id) && catalog?.terms?.[a.id]?.source !== 'vocabulary');
 }
 
@@ -153,13 +152,8 @@ export function analyzeFeatures({ project, manifest = {} }) {
       const realized = Object.hasOwn(designed(a.entity).entities[a.entity]?.terms || {}, a.id) || (catalog.defaults?.entity || []).includes(a.id);
       if (!realized) problem(where, `\`${a.id}\` is applied in the requirements but not realized by the capability design or a catalog default`);
     }
-    // Implemented once, by the component the catalog names.
-    const entry = catalog?.terms?.[a.id];
-    a.implementedBy = entry?.implementedBy || null;
-    if (backend && catalog && (a.in.has('design') || a.in.has('default'))) {
-      if (!entry?.implementedBy) problem(where, `\`${a.id}\` has no \`implementedBy\` in the catalog`);
-      else if (!fs.existsSync(path.resolve(project, entry.implementedBy))) problem(where, `\`${a.id}\`'s implementation \`${entry.implementedBy}\` does not exist`);
-    }
+    // Where it is implemented is not the design's (the catalog names no component): that it is
+    // implemented once is the Reuse row's and the Audit's; that it holds, its promises' below.
     // Its promises, on this object: scenarios tagged for the promise that perform one of the object's
     // operations, by an operation tag (@service-request.submit) or a Test Vocabulary step that names it.
     const onObject = (s) => {
@@ -230,11 +224,11 @@ export function checkFeatures({ project, manifest = {}, reportFile }) {
   const lines = [
     '# Features — applied, realized, and proven on each object', '',
     `**${r.status === 'passed' ? 'Agrees' : r.status === 'partial' ? 'Short' : 'Disagrees'}.** ${r.detail}.`, '',
-    `Each optional Feature the application applies, on each object it applies it to: where it is applied (requirements, design, or a catalog default), its implementation, and its promises, each proven only by a passing scenario tagged \`@feature:<id>/<promise>\` that performs an operation of that object, in the last test report${r.reportAt ? ` (${r.reportAt.toISOString()})` : ' (none found)'}. A promise proven on one object proves nothing for another.`, '',
+    `Each optional Feature the application applies, on each object it applies it to: where it is applied (requirements, design, or a catalog default), and its promises, each proven only by a passing scenario tagged \`@feature:<id>/<promise>\` that performs an operation of that object, in the last test report${r.reportAt ? ` (${r.reportAt.toISOString()})` : ' (none found)'}. A promise proven on one object proves nothing for another.`, '',
     ...(r.problems.length ? ['## Problems', '', '| Where | Problem |', '|---|---|', ...r.problems.map((p) => `| ${cell(p.where)} | ${cell(p.problem)} |`), ''] : []),
     '## Applications', '',
-    '| Feature | On | Applied in | Implemented by | Promises proven |', '|---|---|---|---|---|',
-    ...r.applications.map((a) => `| \`${a.id}\`${a.formerly ? ` (written \`${a.formerly}\`)` : ''} | ${cell(a.object)} | ${[...a.in].join(', ')} | ${a.implementedBy ? `\`${a.implementedBy}\`` : '—'} | ${a.promises.filter((p) => p.state === 'passed').length} of ${a.promises.length}${a.untagged ? ` · ${a.untagged} scenario${a.untagged === 1 ? '' : 's'} tagged without a promise` : ''} |`),
+    '| Feature | On | Applied in | Promises proven |', '|---|---|---|---|',
+    ...r.applications.map((a) => `| \`${a.id}\`${a.formerly ? ` (written \`${a.formerly}\`)` : ''} | ${cell(a.object)} | ${[...a.in].join(', ')} | ${a.promises.filter((p) => p.state === 'passed').length} of ${a.promises.length}${a.untagged ? ` · ${a.untagged} scenario${a.untagged === 1 ? '' : 's'} tagged without a promise` : ''} |`),
     '',
     ...r.applications.filter((a) => a.promises.length).flatMap((a) => [`### \`${a.id}\` on ${a.object}`, '',
       ...a.promises.map((p) => `- ${MARK[p.state]} ${p.id ? `\`${p.id}\` ` : ''}${cell(p.text)}${p.scenarios.length ? ` — ${p.scenarios.map((s) => `\`${s.file}:${s.line}\``).join(', ')}` : ''}`), '']),

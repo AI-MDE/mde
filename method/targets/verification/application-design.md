@@ -17,5 +17,5 @@ title: Verification — application-design
 
 ### Engineering for reuse  `[feature: engineering-for-reuse]`
 
-- `engineering-for-reuse/terms-implemented-once` Does every Feature a built capability applies have an `implementedBy` that exists, and every promise a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)? Does no Feature have a second implementation?
+- `engineering-for-reuse/features-implemented-once` Is every Feature the application applies implemented once, with no second implementation (`mde verify`, Reuse row), and is every promise proven by a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?
 - `engineering-for-reuse/model-declared-once` Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?

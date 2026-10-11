@@ -54,7 +54,7 @@ The stack lists candidate Targets; this Strategy selects those that apply, recor
 6. **Report** in [Status](../metamodel/work/status.md): passed, failed, or blocked on a question, with the recommended next step.
 7. **Commit** coherent work with its Specs references. A commit may contain work awaiting verification or a known gap; say so rather than calling it passed.
 
-Moving to the next stage is the user's decision, and it is the approval of the stage before: the user says so, or uses [`/proceed`](../commands/proceed.md), and Status records it under **Approved**. Never move on by inferring a go from silence or from the ability to continue.
+Moving to the next stage is the user's decision, and it is the approval of the stage before: the user says so, or uses [`mde proceed`](../commands/proceed.md), and Status records it under **Approved**. Never move on by inferring a go from silence or from the ability to continue.
 
 A stage's control applies when the work it guards is attempted. If its condition is not met, do not silently bypass it: say what is missing and help the user resolve it. The user may waive a control explicitly; record the waiver with the current work.
 

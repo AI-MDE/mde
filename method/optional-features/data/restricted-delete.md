@@ -15,11 +15,11 @@ A record that others still refer to cannot be deleted, and nothing is purged beh
 
 ## Meaning
 
-Deletion keeps every reference: foreign keys restrict, the business guards are checked before deleting, and nothing is purged or expires.
+Deletion keeps every reference: foreign keys restrict, the business rules are checked before deleting, and nothing is purged or expires.
 
 ## Promises
 
 Each is proven, on every object that applies this Feature, by a passing scenario tagged `@feature:restricted-delete/<promise>`.
 
 - `referenced-refused` Deleting a record others refer to is refused, and nothing changes.
-- `unreferenced-deleted` A record nothing refers to is deleted when its guards allow.
+- `unreferenced-deleted` A record nothing refers to is deleted when its business rules allow.

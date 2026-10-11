@@ -14,7 +14,7 @@ Coverage answers two questions a reviewer asks of each surface of the applicatio
 | State | Meaning |
 |---|---|
 | ✅ Tested | Built, and proven by passing tests. A requirement a passing test proves is built. |
-| ⚠️ Built, not tested | The code exists (the implementation map, or a Feature's `implementedBy`, says where), but no passing test proves it: a gap in the tests. |
+| ⚠️ Built, not tested | The code exists (the implementation map says where), but no passing test proves it: a gap in the tests. |
 | 🗓️ Deferred | Not built, and the current work's scope defers it to a later slice, with a reason. Intentional. |
 | ❌ Missed | Not built, and in scope: a gap in the application, and a [Finding](../work/finding.md). |
 
@@ -22,7 +22,7 @@ Tests failing on a requirement are shown as such. What is deferred comes only fr
 
 ## API — `evidence/coverage/api.md`
 
-Everything the server realizes, from the Specs: each entity operation, each use case, each guard rule a design names, each Feature applied. A scenario proves a use case, rule or Feature by its tag (`@<use-case>`, `@rule:<rule>`, `@feature:<id>/<promise>`; the retired `@term:<id>` proves nothing), and an operation by its operation tag (`@<entity>.<operation>`) on a scenario through the API; with `@refusal`, it proves the operation refused to a role. Only tags are read, never the wording of the steps. A transition marked provisional in its entity's spec has no operation yet, and no row. The item reads, for example: *87 of 87 operations tested (100%), on 19 entities in 4 capabilities · 15 of 15 use cases · 12 of 12 rules · 32 of 32 Features · backend code exercised 98%*.
+Everything the server realizes, from the Specs: each entity operation, each use case, each business rule of the requirements, each Feature applied. A scenario proves a use case, rule or Feature by its tag (`@<use-case>`, `@rule:<rule>`, `@feature:<id>/<promise>`; the retired `@term:<id>` proves nothing), and an operation by its operation tag (`@<entity>.<operation>`) on a scenario through the API; with `@refusal`, it proves the operation refused to a role. Only tags are read, never the wording of the steps. A transition marked provisional in its entity's spec has no operation yet, and no row. The item reads, for example: *87 of 87 operations tested (100%), on 19 entities in 4 capabilities · 15 of 15 use cases · 12 of 12 rules · 32 of 32 Features · backend code exercised 98%*.
 
 ## Pages — `evidence/coverage/pages.md`
 

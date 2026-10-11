@@ -2,7 +2,6 @@
   "type": "design-vocabulary",
   "description": "The words a capability design uses that are not Features (metamodel/design/design-catalog.md, docs/MDE-Unified-Features-Proposal.md section 8): the verbs of an operation, and the model properties of an entity. Defined once by the Method; an application's catalog does not redefine them.",
   "operation": {
-    "guard": { "description": "A business rule checked before the change is made; if it does not hold, nothing changes and the rule is named.", "options": { "rule": "the check, named as the requirements state it" } },
     "sets": { "description": "The operation fills these values itself, such as when a request was submitted.", "options": { "fields": "attributes, as Entity.attribute when on another entity", "when": "a condition" } },
     "records": { "description": "What the user gives for this operation, such as a reason, is kept with the status history.", "options": { "fields": "the inputs", "in": "where they are kept" } },
     "delegates": { "description": "This operation also carries out another one, with that one's checks, as one change.", "options": { "to": "Entity.operation", "when": "a condition, if it applies only sometimes" } },

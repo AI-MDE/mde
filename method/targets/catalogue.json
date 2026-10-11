@@ -42,6 +42,14 @@
         "when": "always"
       }
     ],
+    "evidence": [
+      {
+        "id": "api-built",
+        "title": "API built",
+        "proves": "Everything the server realizes (operations, use cases, rules, Features) has its code.",
+        "needs": null
+      }
+    ],
     "checks": [
       {
         "id": "api-checks/endpoints-live",
@@ -107,6 +115,7 @@
         "when": "for an operation exposed to an outside consumer"
       }
     ],
+    "evidence": [],
     "checks": [],
     "path": "design/api-design.md"
   },
@@ -114,7 +123,7 @@
     "id": "application-design",
     "appliesWhen": [
       "the work designs how requirements are realized: operations, rules, aspects, use cases, integrations, or a capability as a whole",
-      "the work records a significant design decision",
+      "the work writes or changes an entity's design",
       "the work creates or changes sample data",
       "the work checks that requirements and design are complete enough to build"
     ],
@@ -129,7 +138,7 @@
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "with the first design; a term added when a design first needs it"
+        "when": "with the first design; a Feature added when a design first needs it"
       },
       {
         "output": "Capability design",
@@ -139,18 +148,18 @@
         "when": "per capability"
       },
       {
+        "output": "Entity design",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "per entity whose operations need something decided"
+      },
+      {
         "output": "Authorization",
         "resolves": null,
         "path": "",
         "perEach": "",
         "when": "whenever a use case's actors or invoked operations change"
-      },
-      {
-        "output": "Design decisions",
-        "resolves": null,
-        "path": "",
-        "perEach": "",
-        "when": "when a significant choice is made"
       },
       {
         "output": "Capability design index",
@@ -167,6 +176,26 @@
         "when": "for the scope being designed"
       }
     ],
+    "evidence": [
+      {
+        "id": "design",
+        "title": "Design",
+        "proves": "The capability designs apply only known Features and design vocabulary, on real entities and operations.",
+        "needs": null
+      },
+      {
+        "id": "features",
+        "title": "Features",
+        "proves": "Every optional Feature applied is allowed where it is applied, realized, implemented once, and its promises proven on each object that applies it.",
+        "needs": null
+      },
+      {
+        "id": "use-cases",
+        "title": "Use cases",
+        "proves": "Each use case is more than one operation, and authorization is the one they derive.",
+        "needs": null
+      }
+    ],
     "checks": [
       {
         "id": "design-in-catalog-terms/designs-use-catalog",
@@ -179,12 +208,13 @@
         ]
       },
       {
-        "id": "engineering-for-reuse/terms-implemented-once",
+        "id": "engineering-for-reuse/features-implemented-once",
         "alias": "engineering-for-reuse.1",
         "feature": "engineering-for-reuse",
-        "text": "Does every Feature a built capability applies have an `implementedBy` that exists, and every promise a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)? Does no Feature have a second implementation?",
+        "text": "Is every Feature the application applies implemented once, with no second implementation (`mde verify`, Reuse row), and is every promise proven by a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?",
         "needs": [],
         "measures": [
+          "Reuse",
           "Features"
         ]
       },
@@ -248,7 +278,37 @@
         "when": "with the architecture diagram; a scenario for each boundary that matters"
       }
     ],
+    "evidence": [
+      {
+        "id": "architecture",
+        "title": "Architecture audit",
+        "proves": "A second agent judged each architecture decision: where it is realized, how it is checked, and whether the code conforms.",
+        "needs": null
+      },
+      {
+        "id": "architecture-overview",
+        "title": "Architecture overview",
+        "proves": "The architecture names a stack of the Method and Targets that exist, with nothing left as a placeholder.",
+        "needs": null
+      },
+      {
+        "id": "architecture-decisions",
+        "title": "Architecture decisions",
+        "proves": "Every architecture decision is stated, none left as an empty heading.",
+        "needs": null
+      }
+    ],
     "checks": [
+      {
+        "id": "architecture-content/decisions-stated",
+        "alias": "architecture-content.1",
+        "feature": "architecture-content",
+        "text": "Is every architecture decision (each leaf section) stated, none left as an empty heading (`mde verify`, Architecture decisions row)?",
+        "needs": [],
+        "measures": [
+          "Architecture decisions"
+        ]
+      },
       {
         "id": "architecture-diagrams/architecture-interaction-diagrams",
         "alias": "architecture-diagrams.1",
@@ -257,6 +317,16 @@
         "needs": [],
         "measures": [
           "Diagrams"
+        ]
+      },
+      {
+        "id": "architecture-resolve-selections-into-specs/overview-resolved",
+        "alias": "architecture-resolve-selections-into-specs.1",
+        "feature": "architecture-resolve-selections-into-specs",
+        "text": "Does the overview name a stack of the Method and Targets the Method has, with no placeholder (TBD, TODO, \"not yet decided\") left in the architecture (`mde verify`, Architecture overview row)?",
+        "needs": [],
+        "measures": [
+          "Architecture overview"
         ]
       }
     ],
@@ -374,7 +444,160 @@
         "when": "when it has states"
       }
     ],
-    "checks": [],
+    "evidence": [
+      {
+        "id": "diagrams",
+        "title": "Diagrams",
+        "proves": "The diagrams the Method requires of these Specs are delivered, and those rendered from DOT are current.",
+        "needs": null
+      },
+      {
+        "id": "entity-placement",
+        "title": "Entity placement",
+        "proves": "Every entity is in an ABE folder under its capability, each ABE has its Primary Entity, and entity names are unique.",
+        "needs": null
+      },
+      {
+        "id": "entity-model",
+        "title": "Entity model",
+        "proves": "Each entity has typed attributes and a key, its relationships as the table linking real entities, and transitions between its declared states, held by an enum attribute.",
+        "needs": null
+      },
+      {
+        "id": "requirement-links",
+        "title": "Requirement links",
+        "proves": "Every link inside the requirements resolves.",
+        "needs": null
+      },
+      {
+        "id": "use-case-references",
+        "title": "Use case references",
+        "proves": "Every use case names roles that exist as its actors, and invokes operations its entities declare.",
+        "needs": null
+      },
+      {
+        "id": "operations-used",
+        "title": "Operations used",
+        "proves": "Every operation that changes something is invoked by some use case.",
+        "needs": null
+      },
+      {
+        "id": "roles",
+        "title": "Roles",
+        "proves": "Roles are kept at the top level, each the actor of some use case.",
+        "needs": null
+      },
+      {
+        "id": "business-rules",
+        "title": "Business rules",
+        "proves": "Each rule of its own file is linked from an entity it governs, and each rule id is used once.",
+        "needs": null
+      },
+      {
+        "id": "capabilities",
+        "title": "Capabilities",
+        "proves": "Each capability's overview lists its ABEs, its own first, and links its workflows.",
+        "needs": null
+      },
+      {
+        "id": "domain",
+        "title": "Domain",
+        "proves": "The Domain's Purpose and Scope are written.",
+        "needs": null
+      }
+    ],
+    "checks": [
+      {
+        "id": "business-requirements-abe/entity-placement",
+        "alias": "business-requirements-abe.1",
+        "feature": "business-requirements-abe",
+        "text": "Is every entity in an ABE folder under its home capability, with one Primary Entity per ABE (named after its folder), and is every entity name unique (`mde verify`, Entity placement row)?",
+        "needs": [],
+        "measures": [
+          "Entity placement"
+        ]
+      },
+      {
+        "id": "business-requirements-business-rule/rule-ids",
+        "alias": "business-requirements-business-rule.1",
+        "feature": "business-requirements-business-rule",
+        "text": "Is every rule of its own file linked from an entity it governs, and every rule id used once (`mde verify`, Business rules row)?",
+        "needs": [],
+        "measures": [
+          "Business rules"
+        ]
+      },
+      {
+        "id": "business-requirements-capability/overview-lists",
+        "alias": "business-requirements-capability.1",
+        "feature": "business-requirements-capability",
+        "text": "Does each capability's overview list the ABEs it uses, its own first, and link each of its workflows (`mde verify`, Capabilities row)?",
+        "needs": [],
+        "measures": [
+          "Capabilities"
+        ]
+      },
+      {
+        "id": "business-requirements-domain/domain-written",
+        "alias": "business-requirements-domain.1",
+        "feature": "business-requirements-domain",
+        "text": "Are the Domain's Purpose and Scope written, not left as \"Not yet described\" (`mde verify`, Domain row)?",
+        "needs": [],
+        "measures": [
+          "Domain"
+        ]
+      },
+      {
+        "id": "business-requirements-domain/links-resolve",
+        "alias": "business-requirements-domain.2",
+        "feature": "business-requirements-domain",
+        "text": "Does every link inside the requirements resolve (`mde verify`, Requirement links row)?",
+        "needs": [],
+        "measures": [
+          "Requirement links"
+        ]
+      },
+      {
+        "id": "business-requirements-entity/entity-model",
+        "alias": "business-requirements-entity.1",
+        "feature": "business-requirements-entity",
+        "text": "Does every entity have an attributes table with types of the Method and a key, its relationships as the table (Related, Role, Cardinality, Kind, Cascade) with valid values linking real entities, transitions only between its declared states, and an enum attribute holding those states (`mde verify`, Entity model row)?",
+        "needs": [],
+        "measures": [
+          "Entity model"
+        ]
+      },
+      {
+        "id": "business-requirements-entity/operations-used",
+        "alias": "business-requirements-entity.2",
+        "feature": "business-requirements-entity",
+        "text": "Is every operation that changes something invoked by some use case (`mde verify`, Operations used row)?",
+        "needs": [],
+        "measures": [
+          "Operations used"
+        ]
+      },
+      {
+        "id": "business-requirements-role/roles",
+        "alias": "business-requirements-role.1",
+        "feature": "business-requirements-role",
+        "text": "Are roles kept only at the top level (`specs/requirements/roles/`), each the actor of some use case (`mde verify`, Roles row)?",
+        "needs": [],
+        "measures": [
+          "Roles"
+        ]
+      },
+      {
+        "id": "business-requirements-use-case/use-case-references",
+        "alias": "business-requirements-use-case.1",
+        "feature": "business-requirements-use-case",
+        "text": "Does every use case name roles that exist as its actors, and invoke only operations its entities declare (`mde verify`, Use case references row)?",
+        "needs": [],
+        "measures": [
+          "Use case references"
+        ]
+      }
+    ],
     "path": "requirements/business-requirements.md"
   },
   {
@@ -405,6 +628,7 @@
         "when": "always"
       }
     ],
+    "evidence": [],
     "checks": [
       {
         "id": "production-runtime/runtime-exercised",
@@ -465,14 +689,36 @@
         "when": "always"
       }
     ],
+    "evidence": [
+      {
+        "id": "configuration",
+        "title": "Configuration",
+        "proves": "Every .env key is in .env.example, .env is not tracked, and no port or secret is written in source.",
+        "needs": null
+      },
+      {
+        "id": "readiness-logs",
+        "title": "Readiness logs",
+        "proves": "Each readiness log is present and shows success.",
+        "needs": null
+      },
+      {
+        "id": "imports-declared",
+        "title": "Imports declared",
+        "proves": "Every import is a declared dependency.",
+        "needs": null
+      }
+    ],
     "checks": [
       {
         "id": "dev-setup-readiness-logs/readiness-logs-present",
         "alias": "dev-setup-readiness-logs.1",
         "feature": "dev-setup-readiness-logs",
-        "text": "Are all the required readiness logs present, and does each show success (a live connection and round trip, a passing health check with the right name, exit 0), with none showing an error?",
+        "text": "Are all the required readiness logs present, and does each show success (a live connection and round trip, a passing health check with the right name, exit 0), with none showing an error (`mde verify`, Readiness logs row)?",
         "needs": [],
-        "measures": []
+        "measures": [
+          "Readiness logs"
+        ]
       },
       {
         "id": "dev-setup-readiness-logs/checks-ran-after-connect",
@@ -483,12 +729,34 @@
         "measures": []
       },
       {
+        "id": "env-contract/env-declares-source",
+        "alias": "env-contract.1",
+        "feature": "env-contract",
+        "text": "Does `.env` declare `SERVER_SOURCE` and `API_BASE`, and, with the application's own backend, is `SERVER_SOURCE` `api` with no frontend code calling the MDE runtime (`mde verify`, Server source row)?",
+        "needs": [],
+        "measures": [
+          "Server source"
+        ]
+      },
+      {
+        "id": "env-contract/config-declared",
+        "alias": "env-contract.2",
+        "feature": "env-contract",
+        "text": "Is every `.env` key listed in `.env.example`, `.env` not tracked by git, and no port or secret written in source, scripts, or tool configuration (`mde verify`, Configuration row)?",
+        "needs": [],
+        "measures": [
+          "Configuration"
+        ]
+      },
+      {
         "id": "install-dev/imports-declared",
         "alias": "install-dev.1",
         "feature": "install-dev",
-        "text": "Does every import resolve to a declared dependency?",
+        "text": "Does every import resolve to a declared dependency (`mde verify`, Imports declared row)?",
         "needs": [],
-        "measures": []
+        "measures": [
+          "Imports declared"
+        ]
       }
     ],
     "path": "app/dev-setup.md"
@@ -533,6 +801,14 @@
         "path": "",
         "perEach": "",
         "when": "when a release is prepared"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "documentation",
+        "title": "Documentation",
+        "proves": "The guides that ship with the product: for users, administrators, and operators, as they apply.",
+        "needs": null
       }
     ],
     "checks": [],
@@ -591,14 +867,22 @@
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "when `/verify` audits the Target"
+        "when": "when [`mde audit`](../../commands/audit.md) audits the Target"
       },
       {
         "output": "Architecture audit",
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "when `/verify` audits the architecture"
+        "when": "when [`mde audit`](../../commands/audit.md) audits the architecture"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "audit",
+        "title": "Audit report",
+        "proves": "A second agent judged the Target's Audit concerns, each with a verdict and a witness.",
+        "needs": "per-target"
       }
     ],
     "checks": [
@@ -733,6 +1017,7 @@
         "when": "per external system"
       }
     ],
+    "evidence": [],
     "checks": [
       {
         "id": "contract-and-failure-tests/failure-tests-run",
@@ -772,6 +1057,7 @@
         "when": "every change"
       }
     ],
+    "evidence": [],
     "checks": [
       {
         "id": "method-change-checks/references-resolve",
@@ -850,14 +1136,41 @@
         "when": "always"
       }
     ],
+    "evidence": [
+      {
+        "id": "migrations",
+        "title": "Migrations",
+        "proves": "The last migration run succeeded, and its log holds that run only.",
+        "needs": "database"
+      },
+      {
+        "id": "seed-data",
+        "title": "Seed data",
+        "proves": "The last seed loaded rows for every entity of the Specs in the Goal's scope.",
+        "needs": "database"
+      },
+      {
+        "id": "schema",
+        "title": "Schema",
+        "proves": "Entities, their storage, and the database agree.",
+        "needs": null
+      },
+      {
+        "id": "storage-tested",
+        "title": "Storage tested",
+        "proves": "Each entity's writes are read back from the database itself by a passing test, not only from the API's answer.",
+        "needs": "database"
+      }
+    ],
     "checks": [
       {
-        "id": "engineering-for-reuse/terms-implemented-once",
+        "id": "engineering-for-reuse/features-implemented-once",
         "alias": "engineering-for-reuse.1",
         "feature": "engineering-for-reuse",
-        "text": "Does every Feature a built capability applies have an `implementedBy` that exists, and every promise a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)? Does no Feature have a second implementation?",
+        "text": "Is every Feature the application applies implemented once, with no second implementation (`mde verify`, Reuse row), and is every promise proven by a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?",
         "needs": [],
         "measures": [
+          "Reuse",
           "Features"
         ]
       },
@@ -949,6 +1262,7 @@
         "when": "with the first Storage View"
       }
     ],
+    "evidence": [],
     "checks": [
       {
         "id": "design-in-catalog-terms/designs-use-catalog",
@@ -1019,7 +1333,18 @@
         "when": "step 4, when the user wants them"
       }
     ],
+    "evidence": [],
     "checks": [
+      {
+        "id": "business-requirements-abe/entity-placement",
+        "alias": "business-requirements-abe.1",
+        "feature": "business-requirements-abe",
+        "text": "Is every entity in an ABE folder under its home capability, with one Primary Entity per ABE (named after its folder), and is every entity name unique (`mde verify`, Entity placement row)?",
+        "needs": [],
+        "measures": [
+          "Entity placement"
+        ]
+      },
       {
         "id": "prototype/authorization-current",
         "alias": "prototype.1",
@@ -1057,22 +1382,90 @@
         "when": "always"
       }
     ],
+    "evidence": [
+      {
+        "id": "build",
+        "title": "Build",
+        "proves": "The application builds from its sources, every part.",
+        "needs": null
+      },
+      {
+        "id": "runtime-scripts",
+        "title": "Runtime scripts",
+        "proves": "Every runtime role is a real script, and destructive resets are kept apart.",
+        "needs": null
+      },
+      {
+        "id": "start-and-health",
+        "title": "Start and health",
+        "proves": "The last start succeeded, and health names the application and its dependencies.",
+        "needs": null
+      },
+      {
+        "id": "base-path",
+        "title": "Base path",
+        "proves": "The API base comes from configuration: no hard-coded /api, and no fixed CORS origin.",
+        "needs": null
+      }
+    ],
     "checks": [
+      {
+        "id": "app-runtime-scripts/roles-declared",
+        "alias": "app-runtime-scripts.1",
+        "feature": "app-runtime-scripts",
+        "text": "Is every runtime role (`mde:install`, `mde:build`, `mde:test`, `mde:start`, `mde:health`) a real script, with no successful no-op and no destructive reset inside another role (`mde verify`, Runtime scripts row)?",
+        "needs": [],
+        "measures": [
+          "Runtime scripts"
+        ]
+      },
+      {
+        "id": "app-start-contract/one-command-start",
+        "alias": "app-start-contract.1",
+        "feature": "app-start-contract",
+        "text": "Does one invocation, from a fresh clone, bring up the application's own database and start all components, does health identify the application and its failing dependencies, does a second start stop the application's own previous run and start afresh, and is a port held by anything else reported and left alone?",
+        "needs": [],
+        "measures": []
+      },
+      {
+        "id": "app-start-contract/start-logged",
+        "alias": "app-start-contract.2",
+        "feature": "app-start-contract",
+        "text": "Does `mde:start` leave its log, `evidence/tests/logs/start.log`, holding the latest start and ending with its exit, and `mde:health` its answer in `health.log`, naming the application and each dependency; did the last start succeed (`mde verify`, Start and health row)?",
+        "needs": [],
+        "measures": [
+          "Start and health"
+        ]
+      },
+      {
+        "id": "base-path-routing/base-from-config",
+        "alias": "base-path-routing.1",
+        "feature": "base-path-routing",
+        "text": "Does the API base come from configuration, with no hard-coded `/api` path and no fixed CORS origin in source (`mde verify`, Base path row)?",
+        "needs": [],
+        "measures": [
+          "Base path"
+        ]
+      },
       {
         "id": "build-and-regression/build-log-present",
         "alias": "build-and-regression.1",
         "feature": "build-and-regression",
-        "text": "Is `build.log` present, showing `mde:build` exit 0?",
+        "text": "Is `build.log` present, showing `mde:build` exit 0 (`mde verify`, Build row)?",
         "needs": [],
-        "measures": []
+        "measures": [
+          "Build"
+        ]
       },
       {
         "id": "build-and-regression/test-log-present",
         "alias": "build-and-regression.2",
         "feature": "build-and-regression",
-        "text": "Is `test.log` present, showing the whole `mde:test` suite ran and exited 0, not a subset and not a stale run?",
+        "text": "Is `test.log` present, showing the whole `mde:test` suite ran and exited 0, not a subset and not a stale run (`mde verify`, Tests row)?",
         "needs": [],
-        "measures": []
+        "measures": [
+          "Tests"
+        ]
       }
     ],
     "path": "app/run-app.md"
@@ -1120,30 +1513,79 @@
         "when": "always"
       }
     ],
-    "checks": [
+    "evidence": [
       {
-        "id": "app-start-contract/one-command-start",
-        "alias": "app-start-contract.1",
-        "feature": "app-start-contract",
-        "text": "Does one invocation, from a fresh clone, bring up the application's own database and start all components, does health identify the application and its failing dependencies, does a second start stop the application's own previous run and start afresh, and is a port held by anything else reported and left alone?",
-        "needs": [],
-        "measures": []
+        "id": "reuse",
+        "title": "Reuse",
+        "proves": "Code is not repeated: duplication stays under the threshold.",
+        "needs": null
       },
+      {
+        "id": "slices-and-layers",
+        "title": "Slices and layers",
+        "proves": "Each capability has its own source folder, and data access is only in the data layer, never in a route.",
+        "needs": null
+      },
+      {
+        "id": "logging",
+        "title": "Logging",
+        "proves": "One shared logger, no console output elsewhere, and request lines carrying correlationId and principalId.",
+        "needs": null
+      },
+      {
+        "id": "live-slices",
+        "title": "Live slices",
+        "proves": "The API suite's captured server log shows the requests its scenarios made, each with a correlation id.",
+        "needs": null
+      },
+      {
+        "id": "stack-conformance",
+        "title": "Stack conformance",
+        "proves": "The application's dependencies are the declared stack's.",
+        "needs": null
+      },
+      {
+        "id": "no-placeholders",
+        "title": "No placeholders",
+        "proves": "No TODO, FIXME, or \"not implemented\" is left in shipped source.",
+        "needs": null
+      },
+      {
+        "id": "operation-markers",
+        "title": "Operation markers",
+        "proves": "With traceability on, every entity operation is marked at its route, service, and repository.",
+        "needs": null
+      }
+    ],
+    "checks": [
       {
         "id": "capability-vertical-slices/slices-live",
         "alias": "capability-vertical-slices.1",
         "feature": "capability-vertical-slices",
-        "text": "Is every slice live: mutations persist and the log shows the full route-to-query path?",
-        "needs": [],
-        "measures": []
-      },
-      {
-        "id": "engineering-for-reuse/terms-implemented-once",
-        "alias": "engineering-for-reuse.1",
-        "feature": "engineering-for-reuse",
-        "text": "Does every Feature a built capability applies have an `implementedBy` that exists, and every promise a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)? Does no Feature have a second implementation?",
+        "text": "Is every slice live: mutations persist and the log shows the full route-to-query path (`mde verify`, Live slices row)?",
         "needs": [],
         "measures": [
+          "Live slices"
+        ]
+      },
+      {
+        "id": "capability-vertical-slices/layers-kept",
+        "alias": "capability-vertical-slices.2",
+        "feature": "capability-vertical-slices",
+        "text": "Does each capability have a source folder of its own, with data access (the database driver, SQL) only in the data layer and never in a route (`mde verify`, Slices and layers row)?",
+        "needs": [],
+        "measures": [
+          "Slices and layers"
+        ]
+      },
+      {
+        "id": "engineering-for-reuse/features-implemented-once",
+        "alias": "engineering-for-reuse.1",
+        "feature": "engineering-for-reuse",
+        "text": "Is every Feature the application applies implemented once, with no second implementation (`mde verify`, Reuse row), and is every promise proven by a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?",
+        "needs": [],
+        "measures": [
+          "Reuse",
           "Features"
         ]
       },
@@ -1156,22 +1598,44 @@
         "measures": []
       },
       {
-        "id": "env-contract/env-declares-source",
-        "alias": "env-contract.1",
-        "feature": "env-contract",
-        "text": "Does `.env` declare `SERVER_SOURCE` and `API_BASE`, and, with the application's own backend, is `SERVER_SOURCE` `api` with no frontend code calling the MDE runtime (`mde verify`, Server source row)?",
+        "id": "logging/one-logger",
+        "alias": "logging.1",
+        "feature": "logging",
+        "text": "Is there one shared logger, with no console output elsewhere in the backend, and does it write `correlationId` and `principalId` (`mde verify`, Logging row)?",
         "needs": [],
         "measures": [
-          "Server source"
+          "Logging"
         ]
       },
       {
         "id": "source-trace-header/operations-marked",
         "alias": "source-trace-header.1",
         "feature": "source-trace-header",
-        "text": "Does every implemented entity operation carry the `// MDE: <entity>.<op>` marker at its route, service, and repository?",
+        "text": "Does every implemented entity operation carry the `// MDE: <entity>.<op>` marker at its route, service, and repository (`mde verify`, Operation markers row)?",
         "needs": [],
-        "measures": []
+        "measures": [
+          "Operation markers"
+        ]
+      },
+      {
+        "id": "stack-conformant-source/stack-dependencies",
+        "alias": "stack-conformant-source.1",
+        "feature": "stack-conformant-source",
+        "text": "Are the declared stack's choices (backend, database, frontend, UI, build) among the application's dependencies (`mde verify`, Stack conformance row)?",
+        "needs": [],
+        "measures": [
+          "Stack conformance"
+        ]
+      },
+      {
+        "id": "stack-conformant-source/no-placeholders",
+        "alias": "stack-conformant-source.2",
+        "feature": "stack-conformant-source",
+        "text": "Is no `TODO`, `FIXME`, or \"not implemented\" left in shipped source (`mde verify`, No placeholders row)?",
+        "needs": [],
+        "measures": [
+          "No placeholders"
+        ]
       }
     ],
     "path": "app/server.md"
@@ -1229,6 +1693,62 @@
         "path": "",
         "perEach": "",
         "when": "when coverage is measured"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "tests",
+        "title": "Tests",
+        "proves": "The application's own test suites pass (mde:test).",
+        "needs": null
+      },
+      {
+        "id": "api-tested",
+        "title": "API tested",
+        "proves": "Each of those is proven by passing tests through the API.",
+        "needs": null
+      },
+      {
+        "id": "backend-exercised",
+        "title": "Backend exercised",
+        "proves": "The share of the backend's code the tests ran.",
+        "needs": null
+      },
+      {
+        "id": "pages-tested",
+        "title": "Pages tested",
+        "proves": "Each page is used by passing end-to-end tests in the browser, with a screenshot after every step.",
+        "needs": "ui"
+      },
+      {
+        "id": "page-operations",
+        "title": "Operations tested through pages",
+        "proves": "Every operation of the Specs is performed through a page by a passing end-to-end test.",
+        "needs": "ui"
+      },
+      {
+        "id": "screenshots",
+        "title": "Screenshots",
+        "proves": "Every end-to-end scenario left a screenshot of each step, so its run can be read screen by screen.",
+        "needs": "ui"
+      },
+      {
+        "id": "frontend-exercised",
+        "title": "Frontend exercised",
+        "proves": "The share of the frontend's code the tests ran.",
+        "needs": "ui"
+      },
+      {
+        "id": "scenarios",
+        "title": "Scenarios",
+        "proves": "Every use case and business rule is proven by a scenario.",
+        "needs": null
+      },
+      {
+        "id": "suite",
+        "title": "Test suite",
+        "proves": "Scenario by scenario: what ran, and the result.",
+        "needs": "per-suite"
       }
     ],
     "checks": [
@@ -1293,10 +1813,10 @@
         "measures": []
       },
       {
-        "id": "readable-test-data/guards-refused",
-        "alias": "readable-test-data.2",
+        "id": "readable-test-data/rules-proven",
+        "alias": "readable-test-data.1",
         "feature": "readable-test-data",
-        "text": "Does every guard the design names have a rejection scenario tagged `@rule:<rule>`, and every use case and entity operation a scenario (`mde verify`, Tests row)?",
+        "text": "Does every business rule have scenarios tagged `@rule:<id>`, where it holds and where it is refused, and every use case and entity operation a scenario (`mde verify`, Tests row)?",
         "needs": [],
         "measures": [
           "Tests"
@@ -1304,7 +1824,7 @@
       },
       {
         "id": "readable-test-data/terms-verified",
-        "alias": "readable-test-data.3",
+        "alias": "readable-test-data.2",
         "feature": "readable-test-data",
         "text": "Does every promise of every Feature the application applies have a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?",
         "needs": [],
@@ -1314,14 +1834,14 @@
       },
       {
         "id": "readable-test-data/storage-checked",
-        "alias": "readable-test-data.4",
+        "alias": "readable-test-data.3",
         "feature": "readable-test-data",
-        "text": "With a database: is every entity's storage checked against the migrated database by a passing scenario (`mde verify`, Schema row: every entity, not some)?",
+        "text": "With a database: is every entity's storage checked against the migrated database by a passing scenario (`mde verify`, Storage tested row: every entity, not some)?",
         "needs": [
           "database"
         ],
         "measures": [
-          "Schema"
+          "Storage tested"
         ]
       },
       {
@@ -1411,6 +1931,14 @@
         "when": "when the conventions do not make it"
       }
     ],
+    "evidence": [
+      {
+        "id": "page-set",
+        "title": "Page set",
+        "proves": "The pages the application should have are recorded in the Specs, as what the pages built are measured against.",
+        "needs": "ui"
+      }
+    ],
     "checks": [
       {
         "id": "architecture-diagrams/architecture-interaction-diagrams",
@@ -1426,10 +1954,10 @@
         "id": "ui-design-operation-coverage/use-cases-proven",
         "alias": "ui-design-operation-coverage.1",
         "feature": "ui-design-operation-coverage",
-        "text": "Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, UI row)?",
+        "text": "Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, Scenarios row)?",
         "needs": [],
         "measures": [
-          "UI"
+          "Scenarios"
         ]
       }
     ],
@@ -1475,6 +2003,26 @@
         "path": "",
         "perEach": "",
         "when": "when the application has roles or users"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "pages-built",
+        "title": "Pages built",
+        "proves": "The pages the application reports it generated (its page inventory) exist and read the real API.",
+        "needs": "ui"
+      },
+      {
+        "id": "specs-on-pages",
+        "title": "Specs on pages",
+        "proves": "The Specs' entities, operations and use cases are on the pages built.",
+        "needs": "ui"
+      },
+      {
+        "id": "server-source",
+        "title": "Server source",
+        "proves": "The pages get their data where .env says (SERVER_SOURCE), and, with the application's own backend, never from the MDE runtime.",
+        "needs": "ui"
       }
     ],
     "checks": [

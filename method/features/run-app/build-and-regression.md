@@ -28,5 +28,5 @@ Applies when the work affects a runnable application. Strategy controls acceptan
 
 ## Verify
 
-- `build-log-present` Is `build.log` present, showing `mde:build` exit 0?
-- `test-log-present` Is `test.log` present, showing the whole `mde:test` suite ran and exited 0, not a subset and not a stale run?
+- `build-log-present` Is `build.log` present, showing `mde:build` exit 0 (`mde verify`, Build row)?
+- `test-log-present` Is `test.log` present, showing the whole `mde:test` suite ran and exited 0, not a subset and not a stale run (`mde verify`, Tests row)?

@@ -27,10 +27,10 @@ Read only what the work in hand needs. Most of the Method is source material for
 | Producing or changing a kind of output | the Target in `targets/` whose *Applies when* matches it (the stage page names them); before writing a Spec, its concept in `metamodel/` (`metamodel/index.md` lists them) |
 | Choosing the optional Features a concept needs, or realizing them | the index, `optional-features/catalog.json` (or `optional-features/index.md`); a Feature's own file only once a Spec applies it |
 | Writing a Markdown DSL block | `markdown-dsl.md` |
-| Verifying (`/verify`) | the Checks in `targets/verification/` for the Targets in scope, which `mde verify` proves |
-| Auditing, as the second agent `/verify` asks to judge the work | `targets/audit/` for the Targets in scope |
+| Verifying (`mde verify`) | the Checks in `targets/verification/` for the Targets in scope, which `mde verify` proves |
+| Auditing (`mde audit`), as the second agent: a sub-agent, or a new session, never the one that did the work | `commands/audit.md`, then `targets/audit/` for the Targets in scope |
 | Choosing or changing the architecture or the stack | `architecture/`, `stacks/` |
-| The user names a command (`/proceed`, `/verify`, `/review`, `/release`) | its page in `commands/` |
+| The user names a command: `mde proceed`, `mde verify`, `mde audit`, `mde review`, `mde release`, typed as text in any agent (there are no slash commands) | its page in `commands/`. Only `mde verify` is also a tool the command runs; the others are commands to you, not tools to look for |
 
 Do not read these unless the user asks about them:
 

@@ -237,6 +237,7 @@ function cmdUpdateApp(opts) {
   log(`  MDE method: ${result.from} -> ${result.to}${result.versionChanged ? '' : ' (same version)'}`);
   if (result.excluded?.length) log(`  not synced for now: ${result.excluded.map((p) => `${result.methodRel}/${p}`).join(', ')} (left as they are in this application)`);
   if (!result.baselineKnown) log('  note: this application has no Method baseline (it predates update-app), so changed files cannot be attributed; they are kept and listed for review.');
+  if (result.retiredCommands?.length) log(`  ${result.dryRun ? 'would remove' : 'removed'} the old slash-command files (commands are text now: say \`mde verify\` to the agent): ${result.retiredCommands.join(', ')}`);
   log('');
 
   const listed = (items, label) => { if (items.length) { log(`  ${label} (${items.length})`); for (const f of items.slice(0, 12)) log(`    ${result.methodRel}/${f}`); if (items.length > 12) log(`    … and ${items.length - 12} more`); } };
@@ -336,6 +337,7 @@ async function cmdVerify(opts) {
   log(`  ${result.reportPath.padEnd(28)} test report for this run`);
   log(`  ${`${path.posix.dirname(result.reportPath)}/logs/`.padEnd(28)} build and test logs`);
   if (result.checks.some((c) => c.status === 'missing')) log('Declare the missing scripts in package.json — see method/features/server/app-runtime-scripts.md.');
+  if (!result.audited) log('Not audited: this checks what a script can. For the audit, say `mde audit` to the agent: a sub-agent, or a new session, judges the work (method/commands/audit.md).');
   return result.code;
 }
 

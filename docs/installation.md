@@ -283,7 +283,7 @@ Before this installation model becomes the README default, the product packaging
 | Installation and initialization tested on each supported operating system | open |
 | Published to npm, and installed from the registry on a clean workstation | open |
 
-`mde update-app` does not yet bring everything a newer `mde init` creates to an existing application: it does not install the Claude Code commands (`.claude/commands/`), write `CLAUDE.md` or `.env`, or move diagrams from the old `specs/diagrams/` or `docs/diagrams/` into their sections.
+`mde update-app` does not yet bring everything a newer `mde init` creates to an existing application: it does not write `CLAUDE.md` or `.env`, or move diagrams from the old `specs/diagrams/` or `docs/diagrams/` into their sections.
 
 Once these conditions are satisfied, the top-level README should replace the clone/build/global-install instructions with the two-command user model:
 

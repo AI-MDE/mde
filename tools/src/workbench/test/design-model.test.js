@@ -8,7 +8,7 @@ import { checkSchema } from "../../cli/schema-check.mjs";
 import { FileService } from "../src/services/FileService.ts";
 
 // The catalog in the unified form (method/metamodel/design/design-catalog.md): the Method's optional
-// Features this application uses, with its realization of each; the design vocabulary (guard,
+// Features this application uses, with its realization of each; the design vocabulary (sets,
 // delegates, unique…) is the Method's and needs no entry.
 const CATALOG = {
   type: "design-catalog",
@@ -18,7 +18,7 @@ const CATALOG = {
     "optimistic-concurrency": { realization: "WHERE version = $2.", adds: ["version"] },
     "aggregate-transaction": { realization: "QueryRunner." },
   },
-  defaults: { application: ["storage-naming"], entity: ["last-write-wins"], operation: ["aggregate-transaction"] },
+  defaults: { application: ["storage-naming"], entity: ["last-write-wins"] },
 };
 
 function project(design, catalog = CATALOG) {
@@ -34,7 +34,7 @@ function project(design, catalog = CATALOG) {
 
 test("design: a capability design that applies Features and the design vocabulary to real entities and operations agrees", () => {
   const root = project({ type: "capability-design", capability: "sales", entities: {
-    Order: { features: { "optimistic-concurrency": {}, "unique": { columns: [["customer_name", "placed_at"]] } }, operations: { submit: { guard: { rule: "has a line" } }, create: { delegates: { to: "OrderLine.create" } } } },
+    Order: { features: { "optimistic-concurrency": {}, "unique": { columns: [["customer_name", "placed_at"]] } }, operations: { submit: { sets: { fields: "submittedAt" } }, create: { delegates: { to: "OrderLine.create" }, "aggregate-transaction": {} } } },
     OrderLine: {},
   } });
   const r = analyzeDesign(path.join(root, "specs"));
@@ -45,8 +45,8 @@ test("design: a capability design that applies Features and the design vocabular
 test("design: unknown Features, wrong targets, unknown options, operations, entities, and delegations are problems", () => {
   const root = project({ type: "capability-design", capability: "sales", entities: {
     Order: {
-      features: { "audit.full": {}, "guard": { rule: "x" }, "unique": { colums: [["a"]] } },
-      operations: { cancel: {}, submit: { "optimistic-concurrency": {}, delegates: { to: "Invoice.create" } }, create: { delegates: { to: "OrderLine.approve" } } },
+      features: { "audit.full": {}, "sets": { fields: "x" }, "unique": { colums: [["a"]] } },
+      operations: { cancel: {}, submit: { "optimistic-concurrency": {}, guard: { rule: "x" }, delegates: { to: "Invoice.create" } }, create: { delegates: { to: "OrderLine.approve" } } },
       storage: { columns: { total: "order_total" } },
     },
     Invoice: {},
@@ -54,7 +54,8 @@ test("design: unknown Features, wrong targets, unknown options, operations, enti
   const problems = analyzeDesign(path.join(root, "specs")).problems.map((p) => `${p.where.replace(/^.*· /, "")}: ${p.problem}`);
   for (const expected of [
     /Order: `audit\.full` is neither a Feature of the design catalog nor a word of the design vocabulary/,
-    /Order: `guard` applies to operation, not entity/,
+    /Order: `sets` applies to operation, not entity/,
+    /Order\.submit: `guard` is retired: a business rule is stated in the requirements, with its entity/,
     /Order: `unique` has no option `colums`/,
     /Order\.cancel: `Order` has no operation `cancel`/,
     /Order\.submit: `optimistic-concurrency` applies to entity, not operation/,
@@ -76,12 +77,13 @@ test("design: the retired forms (a catalog's `terms`, an entity's `terms`, forme
 });
 
 test("design: an application Feature without its meaning or realization, a bad default, and designs without a catalog are problems; unused Features are warnings", () => {
-  const catalog = { ...CATALOG, features: { ...CATALOG.features, "vague": { appliesTo: "entity" }, "unused-feature": { appliesTo: "entity", means: "x", realization: "y" } }, defaults: { ...CATALOG.defaults, entity: ["last-write-wins", "guard"] } };
+  const catalog = { ...CATALOG, features: { ...CATALOG.features, "vague": { appliesTo: "entity" }, "unused-feature": { appliesTo: "entity", means: "x", realization: "y" } }, defaults: { ...CATALOG.defaults, entity: ["last-write-wins", "sets"], operation: ["aggregate-transaction"] } };
   const r = analyzeDesign(path.join(project({ type: "capability-design", capability: "sales", entities: {} }, catalog), "specs"));
   const text = r.problems.map((p) => p.problem).join("\n");
   assert.match(text, /`vague` does not say what it means/);
   assert.match(text, /`vague` does not say how the application realizes it/);
-  assert.match(text, /the entity default `guard` applies to operation/);
+  assert.match(text, /the entity default `sets` applies to operation/);
+  assert.match(text, /operation defaults \(`aggregate-transaction`\) are not kept: what every operation does the same way/, "an operation's own design is its Entity Design, not a default");
   assert.ok(r.warnings.some((w) => w.includes("`unused-feature`")));
   const orphan = analyzeDesign(path.join(project({ type: "capability-design", capability: "sales", entities: {} }, null), "specs"));
   assert.match(orphan.problems[0].problem, /no design catalog/);
@@ -112,16 +114,30 @@ test("schema check: storage comes from the capability design; checkDesign writes
 });
 
 test("getFile: the catalog and a capability design render readably, each Feature and word with its meaning on hover", () => {
-  const root = project({ type: "capability-design", capability: "sales", entities: { Order: { features: { "optimistic-concurrency": {}, unique: { columns: [["customer_name"]] } }, operations: { submit: { guard: { rule: "has a line" } } } } } });
+  const root = project({ type: "capability-design", capability: "sales", entities: { Order: { features: { "optimistic-concurrency": {}, unique: { columns: [["customer_name"]] } }, operations: { submit: { sets: { fields: "submittedAt" } } } } } });
   const m = new Map(); m.sourceFiles = new Map();
   const service = new FileService({ root, appConfigDir: root, entities: m, useCases: m, rolesFile: path.join(root, "roles.json") });
   const design = service.getFile("specs/design/capabilities/sales/design.json").html;
   assert.match(design, /<h1>sales design<\/h1>/);
-  assert.match(design, /title="unique: No two records may share these values\."><a href="\.\.\/\.\.\/catalog\.json#term-unique"><code>unique<\/code> <span class="design-term-options">columns: \(customer_name\)<\/span>/);
-  assert.match(design, /<td><code>submit<\/code><\/td><td><span class="design-term" title="guard: A business rule checked before the change is made/);
+  assert.match(design, /title="unique: No two records may share these values\."><code>unique<\/code> <span class="design-term-options">columns: \(customer_name\)<\/span>/, "a design word is shown, not linked to the catalog");
+  assert.match(design, /<td><code>submit<\/code><\/td><td><span class="design-term" title="sets: The operation fills these values itself/);
   const catalog = service.getFile("specs/design/catalog.json").html;
-  assert.match(catalog, /<dt id="term-optimistic-concurrency"(?: class="[^"]*")?><code>optimistic-concurrency<\/code><\/dt>/);
+  assert.match(catalog, /<dt id="feature-optimistic-concurrency"><code>optimistic-concurrency<\/code>/);
   assert.match(catalog, /<strong>Applied by:<\/strong> Order/);
-  assert.match(catalog, /<dt id="term-storage-naming"(?: class="[^"]*")?><code>storage-naming<\/code> <span class="design-badge">default<\/span>/);
-  assert.doesNotMatch(catalog, /id="term-guard"/, "the design vocabulary is the Method's, not the catalog's");
+  assert.match(catalog, /<dt id="feature-storage-naming"><code>storage-naming<\/code> <span class="design-badge">default<\/span>/);
+  assert.doesNotMatch(catalog, /id="feature-unique"/, "the design vocabulary is the Method's, not the catalog's");
+});
+
+test("design: a Feature applied to every operation that changes something is a warning: that is the architecture's, stated once", () => {
+  const blanket = { "aggregate-transaction": {} };
+  const root = project({ type: "capability-design", capability: "sales", entities: {
+    Order: { operations: { create: blanket, submit: blanket, read: {} } },
+    OrderLine: { operations: { create: blanket } },
+  } });
+  const warnings = analyzeDesign(path.join(root, "specs")).warnings;
+  assert.ok(warnings.some((w) => /`aggregate-transaction` is applied to every operation that changes something \(3\)/.test(w)), warnings.join("\n"));
+  const some = project({ type: "capability-design", capability: "sales", entities: {
+    Order: { operations: { create: blanket, submit: {} } }, OrderLine: { operations: { create: {} } },
+  } });
+  assert.ok(!analyzeDesign(path.join(some, "specs")).warnings.some((w) => /every operation/.test(w)), "one operation's own choice is not a blanket");
 });

@@ -33,6 +33,11 @@ most-severe first** with their fix. A `fake` on an in-scope artifact is a real d
 plainly; do not soften it to "could be improved". "It exists / it responded 200 / the section is
 filled" is never a genuine verdict on its own.
 
+### Application configuration contract  `[feature: env-contract]`
+
+- Are required configuration values documented and validated, and are secrets kept out of source, browser payloads, and logs?
+- Is every port, and every address between tiers, set in the project-root `.env` and listed in `.env.example`, with no port hard-coded in source, scripts, or tool configuration?
+
 ### Dev environment setup (install-dev)  `[feature: install-dev]`
 
 - Does the application ship an `install-dev` script that sets up configuration without overwriting it, installs dependencies and tools, checks the database, and runs a smoke test, reporting blockers clearly?

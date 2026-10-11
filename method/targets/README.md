@@ -12,7 +12,7 @@ A Target is compiled from the [Features](../features/README.md) by [`scripts/com
 - **Verify**, in `verification/<target>.md`: each Feature's *Verify*, the Checks `mde verify` proves by script or test run.
 - **Audit**, in `audit/<target>.md`: each Feature's *Audit*, under the first Target it impacts, for a second agent, a fresh session that did not build the work, judging what no script can, from the Specs and the running application.
 
-[`/verify`](../commands/verify.md) runs both. Review stays the user's: their decisions, through [`/review`](../commands/review.md).
+[`mde verify`](../commands/verify.md) runs the first, and hands the second to a second agent through [`mde audit`](../commands/audit.md). Review stays the user's: their decisions, through [`mde review`](../commands/review.md).
 - [`catalogue.json`](catalogue.json): every Target's id, *applies when*, requires, inputs, outputs, and path, to decide relevance without opening the Targets.
 
 A Feature's *Rationale* and *Detail* compile nowhere. A rule a Target needs that no existing Feature covers gets a Feature of its own (for example the business-requirements concept rules in `features/business-requirements/`).

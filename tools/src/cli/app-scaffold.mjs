@@ -276,24 +276,13 @@ function bootstrapMdContents(name) {
   return `# ${name}\n\nRead mde.json to locate Specs, App, Work, and Method. Follow the bootstrap.md in the referenced Method directory.\n`;
 }
 
-// The Method's commands, by name (method/commands/<name>.md).
-export function claudeCommandNames(commandsDir) {
-  try { return fs.readdirSync(commandsDir).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).sort(); } catch { return []; }
-}
-
-export function claudeCommandContents(command) {
-  return `---
-description: The MDE Method's /${command} command (method/commands/${command}.md).
----
-
-Read \`bootstrap.md\` if you have not yet in this session, then follow \`method/commands/${command}.md\` for this project.
-
-$ARGUMENTS
-`;
-}
+// The slash-command files earlier versions wrote for Claude Code (.claude/commands/<name>.md, one per
+// Method command). The commands are text now (`mde verify`), the same in every agent; `mde update-app`
+// removes these. One of ours is recognized by its description line.
+export const RETIRED_COMMAND_FILE = /^description: The MDE Method's \/[a-z-]+ command \(method\/commands\/[a-z-]+\.md\)\.$/m;
 
 function agentsMdContents() {
-  return `# AI Agent Instructions\n\nRead \`bootstrap.md\` before doing anything else in this project.\n`;
+  return `# AI Agent Instructions\n\nRead \`bootstrap.md\` before doing anything else in this project.\n\nThe MDE commands are text the user types to you, in any agent: \`mde proceed\`, \`mde verify\`, \`mde audit\`, \`mde review\`, \`mde release\`. Each is a page of the Method's \`commands/\`; the bootstrap says where.\n`;
 }
 
 function gitignoreContents() {
@@ -409,11 +398,8 @@ export function createApp(opts) {
   if (!isFile(claudeMd)) write('CLAUDE.md', agentsMdContents());
   else if (!fs.readFileSync(claudeMd, 'utf8').includes('bootstrap.md')) fs.appendFileSync(claudeMd, `
 ${agentsMdContents()}`);
-  // The Method's commands as Claude Code slash commands (/proceed, /verify, /review, /release):
-  // each sends the agent to the command's page in the Method, with what the user typed after it.
-  for (const command of claudeCommandNames(path.join(knowledgeDir, 'method', 'commands'))) {
-    write(`.claude/commands/${command}.md`, claudeCommandContents(command));
-  }
+  // No slash commands: the Method's commands are text the user types (`mde verify`), in any agent;
+  // AGENTS.md (and CLAUDE.md) name them.
   write('work/goal.md', goalMdContents(name, opts.requirements, opts.goal));
   const strategyLink = strategyLine(opts.strategy?.id);
   write('work/current/README.md', currentWorkMdContents(strategyLink));

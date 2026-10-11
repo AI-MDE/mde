@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { renderEvidenceDashboard, renderEvidenceBar, evidenceReports } from "../src/services/evidence-view.ts";
-import { evidenceBoard } from "../../cli/evidence-outline.mjs";
+import os from "node:os";
+import { evidenceBoard, evidenceRows } from "../../cli/evidence-outline.mjs";
 
 const pkg = {
   type: "evidence-package", producedAt: "2026-10-07T01:00:00.000Z", commit: "3282f83", dirty: false, verdict: "Partial",
@@ -12,7 +13,7 @@ const pkg = {
       { id: "tests", title: "Tests", proves: "The tests pass.", status: "passed", detail: "exit 0, 9.0s", report: "evidence/tests/mde-test.md", log: null },
     ] },
     { name: "Conformance", items: [
-      { id: "terms", title: "Design terms", proves: "Every term is verified.", status: "failed", detail: "1 not verified", report: "evidence/checks/terms.md", log: null },
+      { id: "design", title: "Design", proves: "The designs use known Features.", status: "failed", detail: "1 problem", report: "evidence/checks/design.md", log: null },
       { id: "architecture", title: "Architecture audit", proves: "A second agent judged the architecture.", status: "missing", detail: "Not audited", report: null, log: null },
     ] },
   ],
@@ -26,6 +27,8 @@ const outline = {
   goal: { title: "x", strategy: "guided", scope: "whole" },
   strategy: { id: "guided", title: "Guided", targets: "architecture", verification: "delayed" },
   stage: null, fallback: false,
+  // The Evidence rows each Target owns, from the Method (its `## Evidence` tables, compiled into the catalogue).
+  rows: evidenceRows(os.tmpdir()),
   facts: { ui: false, database: true, backend: true, integration: false, deployment: false },
   targets: [
     { id: "run-app", title: "Run the application", stage: "skeleton", state: "due", why: null },
@@ -44,8 +47,8 @@ test("evidence dashboard: the outline by Target, each box filled from the latest
   assert.match(html, /<header class="evidence-verdict evidence-verdict-failed">\s*<h1>Evidence: Failed<\/h1>/, "the verdict covers the boxes that are due");
   assert.match(html, /The whole application, under the Guided Strategy/);
   assert.match(html, /<h2>Run the application<\/h2><div class="evidence-cards"><div class="evidence-card evidence-passed[^"]*" data-evidence-item="build">/, "a box per measured item, under its Target");
-  assert.match(html, /<div class="evidence-card evidence-failed" data-evidence-item="terms">/, "a card is plain text: selectable");
-  assert.match(html, /<a class="evidence-card-title" href="\.\.\/evidence\/checks\/terms\.md">Design terms<\/a>/, "its title opens the report");
+  assert.match(html, /<div class="evidence-card evidence-failed" data-evidence-item="design">/, "a card is plain text: selectable");
+  assert.match(html, /<a class="evidence-card-title" href="\.\.\/evidence\/checks\/design\.md">Design<\/a>/, "its title opens the report");
   assert.match(html, /<div class="evidence-card evidence-pending evidence-card-noreport" data-evidence-item="api-tested">[\s\S]*?Pending verification/, "a box no run has measured is pending");
   assert.match(html, /<h2>Persistence <span class="evidence-muted">later: the backend stage<\/span><\/h2>[\s\S]*?evidence-later evidence-card-noreport" data-evidence-item="schema"/, "a Target whose stage is not reached is later");
   assert.match(html, /Not kept for this Goal: Deployment \(needs deployment\)/);
@@ -109,11 +112,11 @@ test("evidence board: each Check a claim (measured by its row, proven by @check 
 });
 
 test("evidence bar: on a report the package links, which one it is, previous, next, and back", () => {
-  assert.deepEqual(evidenceReports(pkg).map((i) => i.id), ["tests", "terms"]);
-  const bar = renderEvidenceBar(pkg, "evidence/checks/terms.md", link, "../evidence/README.md");
+  assert.deepEqual(evidenceReports(pkg).map((i) => i.id), ["tests", "design"]);
+  const bar = renderEvidenceBar(pkg, "evidence/checks/design.md", link, "../evidence/README.md");
   assert.match(bar, /<nav class="evidence-bar" aria-label="Evidence" data-annotations-ui>/);
   assert.match(bar, /<a class="evidence-bar-home" href="\.\.\/evidence\/README\.md"/);
-  assert.match(bar, /<span title="Failed">❌<\/span> Design terms/);
+  assert.match(bar, /<span title="Failed">❌<\/span> Design/);
   assert.match(bar, /<a class="evidence-bar-step" href="\.\.\/evidence\/tests\/mde-test\.md" title="Previous: Tests" aria-label="Previous">‹<\/a><span class="evidence-bar-count">2 of 2<\/span><span class="evidence-bar-step is-disabled" aria-hidden="true">›<\/span>/);
   assert.equal(renderEvidenceBar(pkg, "specs/requirements/domain.md", link, ""), null, "any other page has no bar");
 });
@@ -165,4 +168,14 @@ test("evidence outline: the Goal's recorded Targets are the outline; a Goal left
   w("work/goal.md", "---\ntype: goal\ntitle: G\nstrategy: guided\nscope: whole\ntargets: pending\n---\n");
   o = evidenceOutline(root, {});
   assert.deepEqual([o.goalTargets.pending, o.goalTargets.outOfStep, o.targets.map((t) => t.id)], [true, false, ["architecture", "web-ui", "testing", "deployment"]]);
+});
+
+test("evidence board: every Target is audited, not only the architecture; its Audit report pending until written", () => {
+  const board = evidenceBoard(outline, pkg);
+  const box = (target, id) => board.targets.find((t) => t.id === target).boxes.find((b) => b.id === id);
+  assert.equal(box("application-design", "audit-application-design")?.state, "pending");
+  assert.match(box("run-app", "audit-run-app").title, /: Run the application$/);
+  assert.equal(box("architecture", "audit-architecture"), undefined, "the architecture's audit is the Architecture Audit, its own row");
+  const audited = { ...pkg, groups: [...pkg.groups, { name: "Audit", items: [{ id: "audit-run-app", title: "Audit report: run-app", proves: "", status: "passed", detail: "4 genuine · 0 fake · 0 not exercised", report: "evidence/audit/run-app.md", log: null }] }] };
+  assert.equal(evidenceBoard(outline, audited).targets.find((t) => t.id === "run-app").boxes.filter((b) => b.id === "audit-run-app").map((b) => b.state).join(), "passed", "once written, the report fills it, once");
 });

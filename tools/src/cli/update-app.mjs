@@ -16,7 +16,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { resolveMdeDirectory } from '../paths.mjs';
 import {
-  frameworkVersion, haveGit, currentWorkMdContents, questionsMdContents, specsReadmeContents, statusMdContents, evidencePackageContents, findingsMdContents, strategyLine, STRATEGY_FOR_RIGOR,
+  frameworkVersion, haveGit, RETIRED_COMMAND_FILE, currentWorkMdContents, questionsMdContents, specsReadmeContents, statusMdContents, evidencePackageContents, findingsMdContents, strategyLine, STRATEGY_FOR_RIGOR,
 } from './app-scaffold.mjs';
 import { hashFile, listMethodFiles, readBaseline, writeBaseline, methodVersion } from './method-baseline.mjs';
 
@@ -38,6 +38,7 @@ const rewriteStrategyLinks = (text) => OLD_STRATEGY_LINKS.reduce(
     return match.endsWith('.') ? line : line.replace(/\.$/, ''); // keep the sentence's own punctuation
   }), text);
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
+const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
 const toFsPath = (base, rel) => path.join(base, ...rel.split('/'));
 const write = (file, contents) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, contents); };
 
@@ -340,7 +341,11 @@ export function updateApp({ project, frameworkDir, dryRun = false, commit = true
     layout: layout.map(({ kind, path: p, from: f, note }) => ({ kind, path: p, ...(f ? { from: f } : {}), ...(note ? { note } : {}) })),
     versionChanged: from !== to, reportPath: null, committed: false, commitNote: null,
   };
-  result.changed = plan.added.length + plan.updated.length + plan.moved.length + plan.movedChanged.length + plan.retired.length + layout.length > 0 || result.versionChanged;
+  // The slash-command files earlier versions wrote for Claude Code: the commands are text now
+  // (`mde verify`), so MDE's own are removed; a command file the user wrote is left alone.
+  const commandsDir = path.join(project, '.claude', 'commands');
+  result.retiredCommands = isDir(commandsDir) ? fs.readdirSync(commandsDir).filter((f) => f.endsWith('.md') && RETIRED_COMMAND_FILE.test(fs.readFileSync(path.join(commandsDir, f), 'utf8'))).map((f) => `.claude/commands/${f}`) : [];
+  result.changed = plan.added.length + plan.updated.length + plan.moved.length + plan.movedChanged.length + plan.retired.length + layout.length + result.retiredCommands.length > 0 || result.versionChanged;
   if (dryRun) return result;
 
   const touched = new Set();
@@ -415,6 +420,9 @@ export function updateApp({ project, frameworkDir, dryRun = false, commit = true
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
     touch('mde.json');
   }
+
+  for (const f of result.retiredCommands) { fs.rmSync(path.join(project, f), { force: true }); touch(f); }
+  if (isDir(commandsDir) && !fs.readdirSync(commandsDir).length) fs.rmdirSync(commandsDir);
 
   if (commit && touched.size) {
     const committed = commitTouched(project, [...touched], `MDE method update: ${from} -> ${to}`);

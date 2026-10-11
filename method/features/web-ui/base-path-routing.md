@@ -5,7 +5,7 @@ id: base-path-routing
 title: Base-path routing — one model for dev and Apache deploy
 origin: mde
 impacts:
-  - server
+  - run-app
 default: n/a
 ---
 
@@ -27,7 +27,7 @@ proxy detects/starts/routes an app behind its folder using that contract.
 
 Applies to relevant pages and UI interactions. Respect the selected UI architecture/profile; presentation guidance is advisory unless explicitly adopted as a requirement.
 
-## Impact on server
+## Impact on run-app
 
 Every web and API surface runs under a configurable base-path folder (for example `/<app>/` and `/<app>/api/`), never assuming it owns the server root. The same model is used in development (behind the Workbench's reverse proxy) and in production (behind the production reverse proxy), so a base-path bug shows up locally.
 
@@ -42,6 +42,10 @@ Every web and API surface runs under a configurable base-path folder (for exampl
 all, so a single-origin allow-list naming only the standalone dev port signals the frontend is
 calling cross-origin — which works in dev and breaks under the framed/proxied origin. The
 allow-list is not the defect; it is the symptom of a frontend bypassing the proxy.
+
+## Verify
+
+- `base-from-config` Does the API base come from configuration, with no hard-coded `/api` path and no fixed CORS origin in source (`mde verify`, Base path row)?
 
 ## Audit
 

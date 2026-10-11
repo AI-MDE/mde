@@ -7,7 +7,7 @@ icon: 🔬
 
 # Architecture Audit
 
-The architecture's [Audit Report](audit-report.md): `evidence/audit/architecture.md`. A second agent, a fresh session that did not build the code, writes it when [`/verify`](../../commands/verify.md) asks for the audit. It lets an architect judge whether the code follows the architecture without reading the code; the [Evidence Package](evidence-package.md) counts the decisions it covers and links to it.
+The architecture's [Audit Report](audit-report.md): `evidence/audit/architecture.md`. A second agent, a sub-agent or a fresh session that did not build the code, writes it when [`mde audit`](../../commands/audit.md) asks for the audit. It lets an architect judge whether the code follows the architecture without reading the code; the [Evidence Package](evidence-package.md) counts the decisions it covers and links to it.
 
 ## Content
 

@@ -31,7 +31,15 @@ It governs: the application's pages and their navigation, and its UI conventions
 |---|---|---|
 | The pages | the application's frontend (for example `app/frontend/`) | per ABE, use case, and role |
 | UI conventions that differ from the Method's | the application's architecture (`specs/architecture/`) | when one differs |
-| A decision for one page | `specs/design/design-decisions.md` | when the conventions do not make it |
+| A decision for one page | its line in the page set, `specs/design/page-set.md`, with its reason | when the conventions do not make it |
+
+## Evidence
+
+The rows of the Evidence Package this Target owns: what `mde verify` measures and reports for it, each by its id. Tools take a row's title and what it proves from here.
+
+| Row | Title | Proves | Needs |
+|---|---|---|---|
+| page-set | Page set | The pages the application should have are recorded in the Specs, as what the pages built are measured against. | ui |
 
 ## Composed behavior
 
@@ -41,7 +49,7 @@ It governs: the application's pages and their navigation, and its UI conventions
 
 ### Page baseline recommendations  `[feature: page-defaulting]`
 
-Generate the pages by the conventions: a list and a detail page per ABE, a flow per use case, a landing page per role (its dashboard when it has success factors). Understand the purpose, actors, inputs, actions, and navigation the requirements give before choosing patterns; parent-child, task, and matching pages are the conventions' shapes where a use case calls for them. No page specification is written: the generated pages are the design. A deviation for one page is a design decision, with its reason.
+Generate the pages by the conventions: a list and a detail page per ABE, a flow per use case, a landing page per role (its dashboard when it has success factors). Understand the purpose, actors, inputs, actions, and navigation the requirements give before choosing patterns; parent-child, task, and matching pages are the conventions' shapes where a use case calls for them. No page specification is written: the generated pages are the design. A deviation for one page is noted on its line in the page set, with its reason.
 
 ### Role success factors and dashboards  `[feature: role-success-factors]`
 
@@ -95,7 +103,7 @@ Patterns are proven page shapes, not a substitute for business analysis: the use
 - Know the purpose, subject, primary transaction, entry context, and success outcome, from the use case, before choosing a pattern.
 - Choose one preferred pattern as the foundation; compose no more than two unless the use case requires more.
 - Adapt panels and placement without breaking the pattern's meaning.
-- Use `Custom` only when no preferred pattern can satisfy the task, and record the unmet need and the reason as a design decision.
+- Use `Custom` only when no preferred pattern can satisfy the task, and note the unmet need and the reason on the page's line in the page set.
 - A visual reference (a screenshot, an image in `specs/design/`) never overrides the page's business bindings or relationships.
 
 MDE decides page purpose, pattern, canvas intent, panel sources, selection, relationships, actions, terminal scope, rules, and business effects. The selected UI profile (from the stack) decides standard component behavior, layout mechanics, responsive rules, accessibility, states, action hierarchy, and visual tokens.

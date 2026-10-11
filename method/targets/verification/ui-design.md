@@ -17,4 +17,4 @@ title: Verification — ui-design
 
 ### Operation coverage  `[feature: ui-design-operation-coverage]`
 
-- `ui-design-operation-coverage/use-cases-proven` Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, UI row)?
+- `ui-design-operation-coverage/use-cases-proven` Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, Scenarios row)?

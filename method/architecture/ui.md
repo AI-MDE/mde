@@ -52,7 +52,7 @@ The conventions, unless the application's architecture says otherwise:
 - **Actions** appear only where the role may run them (the authorization) and the record's state allows them (the lifecycle).
 - **Routes** follow the entities: `/<entities>` and `/<entities>/:id`; a use case's flow is `/<use-case>`.
 
-The application's architecture states its own conventions only where they differ from these, once, for every page. A choice for a single page that the conventions do not make is a design decision (`specs/design/design-decisions.md`), with its reason.
+The application's architecture states its own conventions only where they differ from these, once, for every page. A choice for a single page that the conventions do not make is noted on that page's line in the page set (`specs/design/page-set.md`), with its reason.
 
 **Feedback lands where it lasts.** A correction from reviewing a running page goes to the place that makes it survive the next generation: to the requirements when it is about meaning or who does what; to the conventions when it holds for every page; and when it holds for one page only, to that page's code, which from then on is maintained, not regenerated, with a test that keeps it. There is no page specification to keep in step, and no catalog of pages: what pages exist is what the application routes, which `mde verify` reports.
 

@@ -150,7 +150,7 @@ export function evidenceOutline(project, manifest = {}) {
       : unmet.length ? `needs ${unmet.join(', ')}` : state === 'later' ? `its stage (${t.stage}) is not reached` : null;
     return { id, title: t.title || id, stage: t.stage || 'any', needs: t.needs || [], state, why, path: t.path || null, checks: t.checks || [] };
   });
-  return { goal, goalTargets, strategy, architecture, stage, facts, targets, fallback, waived: readWaivers(project, manifest), checkScenarios: checkScenarios(project, manifest) };
+  return { goal, goalTargets, strategy, architecture, stage, facts, targets, fallback, rows: evidenceRows(project, manifest), waived: readWaivers(project, manifest), checkScenarios: checkScenarios(project, manifest) };
 }
 
 /** The user's waivers (work/current/scope.json `waived`): { items: Map(id → waiver), checks: Map(id → waiver) }. */
@@ -185,61 +185,39 @@ export function checkScenarios(project, manifest = {}) {
   return out;
 }
 
-// Which Target each measured item of the Evidence Package belongs to.
-export const ITEM_TARGET = {
-  build: 'run-app', tests: 'testing',
-  'api-built': 'api', 'api-tested': 'testing', 'backend-exercised': 'testing',
-  'page-set': 'ui-design', 'pages-built': 'web-ui', 'specs-on-pages': 'web-ui', 'server-source': 'web-ui',
-  'pages-tested': 'testing', 'page-operations': 'testing', 'screenshots': 'testing', 'frontend-exercised': 'testing',
-  design: 'application-design', features: 'application-design', terms: 'application-design', 'use-cases': 'application-design',
-  scenarios: 'testing', schema: 'persistence', migrations: 'persistence', 'seed-data': 'persistence', reuse: 'server', diagrams: 'business-requirements',
-  documentation: 'documentation', architecture: 'architecture',
-};
+/**
+ * The rows of the Evidence Package, as the Targets define them (each Target's `## Evidence`
+ * table, compiled into the catalogue): Map(id -> { id, title, proves, needs, target }). The tools
+ * measure a row by its id; its title, what it proves, and its Target are the Method's.
+ */
+export function evidenceRows(project, manifest = {}) {
+  const rows = new Map();
+  for (const [target, t] of catalogue(project, manifest)) for (const r of t.evidence || []) rows.set(r.id, { ...r, target });
+  return rows;
+}
 
-/** The Target an item belongs to: a suite's to testing, an audit report's to its Target, else the map. */
-export function targetOfItem(id) {
-  if (id.startsWith('suite-')) return 'testing';
+/** The Target an item belongs to: a suite's as the `suite` row's, an audit report's to its Target, else its row's. */
+export function targetOfItem(id, rows) {
+  if (id.startsWith('suite-')) return rows.get('suite')?.target || 'testing';
   if (id.startsWith('audit-')) return id.slice('audit-'.length);
-  return ITEM_TARGET[id] || 'evidence';
+  return rows.get(id)?.target || 'evidence';
 }
 
 // ---- The boxes, and the board: the outline with the latest results in it ---------------------
-
-// Every measured box the Evidence Package can have: its id (the item id `mde verify` writes), its
-// title, what it proves, and, for some, the condition of the application it needs.
-export const BOXES = [
-  { id: 'build', title: 'Build', proves: 'The application builds from its sources, every part.' },
-  { id: 'tests', title: 'Tests', proves: "The application's own test suites pass (mde:test)." },
-  { id: 'api-built', title: 'API built', proves: 'Everything the server realizes (operations, use cases, rules, Features) has its code.' },
-  { id: 'api-tested', title: 'API tested', proves: 'Each of those is proven by passing tests through the API.' },
-  { id: 'backend-exercised', title: 'Backend exercised', proves: "The share of the backend's code the tests ran." },
-  { id: 'page-set', title: 'Page set', proves: 'The pages the application should have are recorded in the Specs.', needs: 'ui' },
-  { id: 'pages-built', title: 'Pages built', proves: 'The pages the application reports it generated exist and read the real API.', needs: 'ui' },
-  { id: 'specs-on-pages', title: 'Specs on pages', proves: "The Specs' entities, operations and use cases are on the pages built.", needs: 'ui' },
-  { id: 'server-source', title: 'Server source', proves: "The pages get their data where .env says, and, with the application's own backend, never from the MDE runtime.", needs: 'ui' },
-  { id: 'pages-tested', title: 'Pages tested', proves: 'Each page is used by passing end-to-end tests in the browser, with a screenshot after every step.', needs: 'ui' },
-  { id: 'page-operations', title: 'Operations tested through pages', proves: 'Every operation of the Specs is performed through a page by a passing end-to-end test.', needs: 'ui' },
-  { id: 'screenshots', title: 'Screenshots', proves: 'Every end-to-end scenario left a screenshot of each step.', needs: 'ui' },
-  { id: 'frontend-exercised', title: 'Frontend exercised', proves: "The share of the frontend's code the tests ran.", needs: 'ui' },
-  { id: 'design', title: 'Design', proves: 'The capability designs apply only known Features and design vocabulary, on real entities and operations.' },
-  { id: 'features', title: 'Features', proves: 'Every optional Feature applied is allowed where it is applied, realized, implemented once, and its promises proven on each object that applies it.' },
-  { id: 'use-cases', title: 'Use cases', proves: 'Each use case is more than one operation, and authorization is the one they derive.' },
-  { id: 'scenarios', title: 'Scenarios', proves: 'Every use case and guard rule is proven by a scenario, written in the test vocabulary.' },
-  { id: 'migrations', title: 'Migrations', proves: 'The last migration run succeeded, and its log holds that run only.', needs: 'database' },
-  { id: 'seed-data', title: 'Seed data', proves: "The last seed loaded rows for every entity of the Specs in the Goal's scope.", needs: 'database' },
-  { id: 'schema', title: 'Schema', proves: 'Entities, their storage, and the database agree.' },
-  { id: 'reuse', title: 'Reuse', proves: 'Code is not repeated: duplication stays under the threshold.' },
-  { id: 'diagrams', title: 'Diagrams', proves: 'The diagrams the Method requires of these Specs are delivered and current.' },
-  { id: 'documentation', title: 'Documentation', proves: 'The guides that ship with the product: for users, administrators, and operators, as they apply.' },
-  { id: 'architecture', title: 'Architecture audit', proves: 'A second agent judged each architecture decision: where it is realized, and whether the code conforms.' },
-];
 
 const SHORT = new Set(['partial', 'missing', 'pending', 'not-run']);
 const PASSED = new Set(['passed', 'present']);
 const slug = (s) => String(s).toLowerCase().trim().replace(/\s+/g, '-');
 
-/** A Check's state from the boxes that measure it: failed if one failed, not run if one is pending, short if one is short, else passed. */
-function fromBoxes(boxes) {
+/**
+ * A Check's state from the boxes that measure it: failed if one failed, not run if one is pending,
+ * short if one is short, else passed. A box of a later stage counts by its latest result, never as
+ * passed for being later (a due Check measured by it is not passed by default).
+ */
+function fromBoxes(measured) {
+  const boxes = measured.map((b) => (b.state === 'later' ? { ...b, state: b.result || 'pending' } : b));
+  // A row skipped for a condition the application does not meet (traceability off) is not applicable, never passed.
+  if (boxes.length && boxes.every((b) => b.state === 'skipped')) return 'not-applicable';
   if (boxes.some((b) => b.state === 'failed')) return 'failed';
   if (boxes.some((b) => b.state === 'pending')) return 'not-run';
   const short = boxes.find((b) => SHORT.has(b.state));
@@ -262,22 +240,30 @@ function fromScenarios(scenarios) {
  */
 export function evidenceBoard(outline, pkg) {
   const results = new Map((pkg?.groups || []).flatMap((g) => g.items || []).map((i) => [i.id, i]));
+  const rows = outline.rows || new Map();
   const waived = outline.waived || { items: new Map(), checks: new Map() };
   const tagged = outline.checkScenarios || new Map();
   const kept = outline.targets.filter((t) => t.state !== 'not-kept');
   const keptIds = new Set(kept.map((t) => t.id));
   const placed = new Set();
   const targets = kept.map((t) => {
-    const expected = BOXES.filter((b) => targetOfItem(b.id) === t.id && (!b.needs || outline.facts[b.needs]));
+    // The rows this Target owns, by the Method: those whose condition the application meets (a row
+    // repeated per suite or per audited Target is placed from the results instead).
+    const expected = [...rows.values()].filter((b) => b.target === t.id && !/^per-/.test(b.needs || '') && (!b.needs || outline.facts[b.needs]));
+    // Every Target is audited, not only the architecture: its Audit report (the `audit` row, per
+    // Target), pending until `mde audit` writes evidence/audit/<target>.md. The architecture's is
+    // the Architecture Audit, a row of its own.
+    const audit = rows.get('audit');
+    if (audit && t.id !== 'architecture') expected.push({ ...audit, id: `audit-${t.id}`, title: `${audit.title}: ${t.title || t.id}`, target: t.id });
     // Results the run produced for this Target that no expected box names (a suite's report, an audit report).
-    const extra = [...results.values()].filter((r) => targetOfItem(r.id) === t.id && !expected.some((b) => b.id === r.id));
+    const extra = [...results.values()].filter((r) => targetOfItem(r.id, rows) === t.id && !expected.some((b) => b.id === r.id));
     const boxes = [...expected, ...extra].map((b) => {
       const r = results.get(b.id);
       if (r) placed.add(b.id);
       const w = waived.items.get(b.id);
       let state = t.state === 'later' ? 'later' : r ? r.status : 'pending';
       if (w && t.state !== 'later' && !PASSED.has(state)) state = 'waived';
-      return { id: b.id, title: r?.title || b.title, proves: r?.proves || b.proves, state, detail: state === 'waived' ? `Waived: ${w.reason}` : r ? (r.count || r.detail) : null, report: r?.report || null, log: r?.log || null, target: t.id };
+      return { id: b.id, title: r?.title || b.title, proves: r?.proves || b.proves, state, detail: state === 'waived' ? `Waived: ${w.reason}` : r ? (r.count || r.detail) : null, report: r?.report || null, log: r?.log || null, target: t.id, result: r ? r.status : 'pending' };
     });
     return { ...t, boxes };
   });
@@ -322,6 +308,6 @@ export function evidenceBoard(outline, pkg) {
     failed, short, claimsFailed, claimsNotRun,
     notKept: outline.targets.filter((t) => t.state === 'not-kept'),
     // Results for boxes no kept Target has (a Target the Strategy dropped): not shown, but counted here.
-    unplaced: [...results.keys()].filter((id) => !placed.has(id) && !keptIds.has(targetOfItem(id))),
+    unplaced: [...results.keys()].filter((id) => !placed.has(id) && !keptIds.has(targetOfItem(id, rows))),
   };
 }

@@ -2,7 +2,7 @@
 // evidence/coverage.md), generated, never written:
 //
 //   - API (evidence/coverage/api.md): every requirement the server realizes, from the Specs (use
-//     cases, guard rules, entity operations, applied Features), each tested (proven by passing
+//     cases, business rules, entity operations, applied Features), each tested (proven by passing
 //     scenarios through the API), built but not tested, deferred to a later slice, or missed;
 //     then the backend code the tests exercised.
 //   - Pages (evidence/coverage/pages.md): each page the application lists in its implementation
@@ -21,6 +21,7 @@ import { readCatalog, readDesigns, readEntities, storageFor } from './design-mod
 import { useCaseFiles, readUseCase } from './authorization.mjs';
 import { entityFiles } from './entity-files.mjs';
 import { scenariosWithResults, scenarioActs } from './scenarios.mjs';
+import { readBusinessRules } from './business-rules.mjs';
 import { analyzeTerms } from './terms-check.mjs';
 import { testCounts, runtimeCallers } from './evidence-facts.mjs';
 import { readGoal } from './evidence-outline.mjs';
@@ -69,15 +70,10 @@ export function analyzeTestCoverage({ project, manifest = {} }) {
     const found = tagged(`@${path.basename(file, '.md')}`);
     return { key: `use-case:${path.basename(file, '.md')}`, capability: capabilityOf(file), requirement: uc.title, ref: rel(file), scenarios: found, status: statusOf(found) };
   }) });
-  // Guard rules: a rejection scenario tagged @rule:<rule>.
-  const guards = new Map();
-  for (const d of readDesigns(specs)) for (const [entity, e] of Object.entries(d.entities || {})) for (const [op, applied] of Object.entries(e?.operations || {})) {
-    const rule = applied?.guard?.rule;
-    if (rule) guards.set(rule, [...(guards.get(rule) || []), `${entity}.${op}`]);
-  }
-  groups.push({ name: 'Business rules (guards)', rows: [...guards].map(([rule, on]) => {
-    const found = tagged(`@rule:${slug(rule)}`);
-    return { key: `rule:${slug(rule)}`, capability: entities.get(on[0].split('.')[0])?.capability || null, requirement: rule, ref: on.join(', '), scenarios: found, status: statusOf(found) };
+  // Business rules, from the requirements: scenarios tagged @rule:<id>.
+  groups.push({ name: 'Business rules', rows: readBusinessRules(specs).map((r) => {
+    const found = tagged(`@rule:${r.id}`);
+    return { key: `rule:${r.id}`, capability: (r.entity && entities.get(r.entity)?.capability) || capabilityOf(r.file), requirement: r.name, ref: rel(r.file), scenarios: found, status: statusOf(found) };
   }) });
   // Entity operations: performed by a scenario tagged with the operation; refused to a role by one also tagged @refusal.
   const opRows = [];
@@ -90,7 +86,7 @@ export function analyzeTestCoverage({ project, manifest = {} }) {
   groups.push({ name: 'Entity operations', rows: opRows });
   // Features: a scenario tagged @feature:<id>/<promise>, for every Feature the designs apply.
   const terms = analyzeTerms({ project, manifest }).terms.filter((t) => t.appliedBy.length);
-  groups.push({ name: 'Features', rows: terms.map((t) => ({ key: `feature:${t.id}`, capability: null, requirement: t.id, ref: t.description || '', scenarios: t.scenarios, status: statusOf(t.scenarios), implementedBy: t.implementedBy, implemented: t.implemented })) });
+  groups.push({ name: 'Features', rows: terms.map((t) => ({ key: `feature:${t.id}`, capability: null, requirement: t.id, ref: t.description || '', scenarios: t.scenarios, status: statusOf(t.scenarios) })) });
 
   const all = groups.flatMap((g) => g.rows);
   const counts = { total: all.length, proven: 0, failing: 0, 'not-run': 0, uncovered: 0 };
@@ -186,7 +182,7 @@ export function analyzeSurfaces({ project, manifest = {} }) {
   // API: every requirement the server realizes, proven through the API.
   const apiGroups = tests.groups.map((g) => ({ name: g.name, rows: g.rows.map((row) => {
     const mapped = Object.entries(map.requirements?.[row.key] || {}).filter(([layer]) => layer !== 'ui' && layer !== 'db').flatMap(([, f]) => (Array.isArray(f) ? f : [f])).filter(exists);
-    const built = row.status === 'proven' || mapped.length > 0 || Boolean(row.implemented);
+    const built = row.status === 'proven' || mapped.length > 0;
     const deferral = scope.deferralOf(row.key, row.capability);
     const proof = row.status === 'proven' ? 'proven' : row.status === 'failing' ? 'failing' : 'none';
     return { ...row, built, files: mapped, deferral, state: stateOf(built, proof, deferral) };

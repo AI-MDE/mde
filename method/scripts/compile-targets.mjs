@@ -253,6 +253,9 @@ function skeleton(target) {
     // Baseline: what this target always requires where it applies, authored on the target (the
     // testing baseline lives here, not in a Strategy: metamodel/work/strategy.md).
     baseline: section(body, /^## Baseline$/) || '',
+    // Evidence: the rows of the Evidence Package this Target owns (id, title, what it proves, the
+    // condition it needs), authored on the target; tools take a row's title and meaning from here.
+    evidence: section(body, /^## Evidence$/) || '',
   };
 }
 
@@ -287,6 +290,28 @@ function parseChecks(verifyText, feature) {
     const positional = `${feature}.${i + 1}`;
     return { id: authored ? `${feature}/${authored[1]}` : positional, alias: authored ? positional : null, feature, text, needs, measures, bullet: Boolean(c.bullet) };
   });
+}
+
+// Parse a target's `## Evidence` table (Row | Title | Proves | Needs) into { id, title, proves, needs },
+// by header name. Needs is a condition of the application (database, ui…), or per-suite /
+// per-target for a row repeated for each suite or audited Target; "—" for none.
+function parseEvidence(md) {
+  if (!md) return [];
+  const rows = [];
+  let cols = null;
+  for (const line of md.replace(/\r\n/g, '\n').split('\n')) {
+    const s = line.trim();
+    if (!s.startsWith('|')) continue;
+    const cells = s.replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+    if (!cols) { cols = cells.map((c) => c.toLowerCase()); continue; }
+    if (/^-+$/.test(cells[0])) continue;
+    const at = (name) => { const i = cols.indexOf(name); return i === -1 ? '' : (cells[i] || ''); };
+    const id = at('row');
+    if (!id) continue;
+    const needs = at('needs');
+    rows.push({ id, title: at('title'), proves: at('proves'), needs: !needs || needs === '—' || needs === '-' ? null : needs });
+  }
+  return rows;
 }
 
 // Parse a target's `## Outputs` markdown table (columns: output | path | perEach | when)
@@ -395,7 +420,7 @@ ${fmList(sk.appliesWhen)}${sk.requires && sk.requires.length ? `\nrequires:\n${f
 ## Purpose
 
 ${sk.purpose || '_(authored skeleton purpose — fill in)_'}
-${sk.outputs ? `\n## Outputs\n\n${sk.outputs}\n` : ''}${sk.baseline ? `\n## Baseline\n\n${sk.baseline}\n` : ''}
+${sk.outputs ? `\n## Outputs\n\n${sk.outputs}\n` : ''}${sk.evidence ? `\n## Evidence\n\n${sk.evidence}\n` : ''}${sk.baseline ? `\n## Baseline\n\n${sk.baseline}\n` : ''}
 ## Composed behavior
 
 ${behaviorBlocks.join('\n\n') || '_(no feature impacts this target)_'}
@@ -465,6 +490,9 @@ ${checkBlocks.join('\n\n')}
     // table) — so the catalogue answers "which target produces which output type"
     // without re-parsing every target file.
     outputs: parseOutputs(sk.outputs),
+    // evidence: the Evidence Package's rows this target owns (parsed from its ## Evidence table):
+    // { id, title, proves, needs }. `mde verify` and the Workbench take each row's words from here.
+    evidence: parseEvidence(sk.evidence),
     // checks: the target's Verify Checks as claims (id, feature, text, needs, measures), each
     // reported on its own in the Evidence Package (metamodel/evidence/evidence-package.md).
     checks: claims.map(({ bullet, ...c }) => c),

@@ -2,6 +2,71 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-11 — 0.3.100 — `mde audit` audits every Target in scope, not only the architecture.
+
+- **[`mde audit`](commands/audit.md)** says it plainly: the audit covers every Target the Goal keeps whose stage is reached, one Audit Report each (`evidence/audit/<target>.md`), named before starting; the architecture's decisions are one part of it (`evidence/audit/architecture.md`). A Target skipped is reported, never silent. Agents had read it as the architecture audit alone.
+
+2026-10-11 — 0.3.99 — The Evidence Package's rows are defined by the Targets; Schema is the Specs against the database.
+
+- **Each Target has an `## Evidence` table**: the rows of the [Evidence Package](metamodel/evidence/evidence-package.md) it owns, each with its id, its title, what it proves, and the condition it needs. `scripts/compile-targets.mjs` carries it into `targets/catalogue.json` (`evidence`). The tools measure a row by its id and take its words and its Target from the Method, no longer from their own code.
+- **Storage tested** is a row of its own (the persistence Target): each entity's writes read back from the database by a passing test. The **Schema** row is the Specs (entities and their storage design) against the migrated database, and nothing else; [readable test data](features/testing/readable-test-data.md)'s `storage-checked` is measured by Storage tested.
+
+2026-10-10 — 0.3.98 — The commands are text, `mde <command>`, in every agent.
+
+- **No slash commands.** The [bootstrap](bootstrap.md) names the commands as the user types them to the agent, in any agent: `mde proceed`, `mde verify`, `mde audit`, `mde review`, `mde release`. Slash forms are gone: Codex refuses a project's `/verify`, and Claude Code's own `/verify` is another skill.
+
+2026-10-10 — 0.3.97 — What a script can prove, Target by Target: Requirements, Architecture, Server, Run the application, Development setup.
+
+The Requirements stage had no script Check at all, and Architecture only its diagrams; most of Server's Checks were never run. Each Check below is measured by its own row of `mde verify`; whether the content is right stays the audit's.
+
+- **Business requirements:** Entity placement ([ABE](features/business-requirements/abe.md)), Entity model and Operations used ([Entity](features/business-requirements/entity.md)), Use case references ([Use Case](features/business-requirements/use-case.md)), Roles ([Role](features/business-requirements/role.md)), Business rules ([Business Rule](features/business-requirements/business-rule.md)), Capabilities ([Capability](features/business-requirements/capability.md)), Domain and Requirement links ([Domain](features/business-requirements/domain.md)).
+- **Architecture:** Architecture overview (a stack of the Method, Targets that exist, no placeholder) and Architecture decisions (none an empty heading).
+- **Server:** Slices and layers, Logging, Stack conformance, No placeholders; `slices-live` is measured by Live slices (the API suite's captured server log), `operations-marked` by Operation markers (not applicable while traceability is off).
+- **Run the application** now holds the Features that are about running it, moved from Server: [runtime scripts](features/server/app-runtime-scripts.md) (Runtime scripts), the [start contract](features/server/app-start-contract.md) (Start and health: `mde:start` leaves `evidence/tests/logs/start.log`, `mde:health` its answer in `health.log`; `mde verify` reads them and starts nothing), [standard operations](features/server/standard-root-operations.md), and [base-path routing](features/web-ui/base-path-routing.md) (Base path). `build-log-present` and `test-log-present` are measured by the Build and Tests rows; they were never run.
+- **Development setup** holds the [configuration contract](features/server/env-contract.md) (Configuration: every `.env` key in `.env.example`, `.env` not tracked, no port or secret in source); `readiness-logs-present` and `imports-declared` are measured by Readiness logs and Imports declared.
+
+2026-10-10 — 0.3.96 — `mde audit`: the audit is its own command, run by a second agent.
+
+No audit had ever run: `mde verify` asked "a second agent, a fresh session" to audit, which the agent doing the work cannot open, so it ran the `mde verify` tool and stopped.
+
+- **New [`mde audit`](commands/audit.md)**, said to the agent: it starts a sub-agent to audit, when its tool can, and keeps out of its judgment; otherwise it asks the user to open a new session and say `mde audit` there. The second agent judges each Target's Audit concerns and each architecture decision, by reading the Specs and driving the running application, and writes the Audit Reports and the Architecture Audit. Tests are claims; it judges their honesty. Then `mde verify` counts them.
+- **[`mde verify`](commands/verify.md)** runs the tool, then hands the audit to `mde audit`; until it has run, the Evidence shows it not done.
+- **Commands are named as they are said:** `mde proceed`, `mde verify`, `mde audit`, `mde review`, `mde release`, said to the agent (the slash forms only where the agent has them; Codex refuses `/verify`, and Claude Code's own `/verify` is another skill). The [bootstrap](bootstrap.md) says only `mde verify` is also a tool; the others are commands, not tools to look for.
+
+2026-10-10 — 0.3.95 — `use-cases-proven` is measured by the Scenarios row.
+
+- The Check `ui-design-operation-coverage/use-cases-proven` named a "UI row" that no longer exists, so it was never run; it is measured by the Scenarios row (every use case and business rule proven by a scenario).
+
+2026-10-10 — 0.3.94 — No separate design-decisions log: a decision is recorded where it applies.
+
+- **`specs/design/design-decisions.md` is retired**, with the `design-decisions-log` Feature. As a log apart from what it decided, it gathered restatements of the architecture, the catalog, and the requirements.
+- **Where a decision goes now** ([Design](metamodel/design/README.md)): a choice across the application is an architecture decision (`specs/architecture/`, judged by the Architecture Audit); a choice about one entity or operation, a line on why in its [Entity Design](metamodel/design/entity-design.md); a Feature's realization, the [Design Catalog](metamodel/design/design-catalog.md) itself; a choice for one page, its line in the page set (the [UI architecture](architecture/ui.md), page defaulting, `Custom` patterns, the lifecycle control).
+- [Current Work](metamodel/work/current-work.md): durable decisions go where they apply, never in a notes file.
+
+2026-10-10 — 0.3.93 — An operation's design has a home again: Entity Design; Features only for reusable behavior.
+
+Since 0.3.62, design was only catalog terms in a JSON capability design, "no prose"; what did not fit had to become a term. Each operation's inputs, transaction and failure behavior had nowhere to go, so designs invented Features to hold them and applied them to every operation (on proServices, 14 Features in 71 applications: 166 promises for six entities). This returns an operation's own design to short prose, as 0.3.59 had it.
+
+- **[Entity Design](metamodel/design/entity-design.md) is back**, at the entity's own path under `specs/design/`: one short entry per operation whose realization needs deciding (inputs and outputs, what it records, the operations it calls, its transaction and failure behavior). The [Entity](metamodel/requirements/entity.md) points to it.
+- **What every operation does the same way** (one transaction, inputs checked against the model, the standard errors) is the architecture's, stated once: not a Feature applied to each operation, and not a catalog default. The [Design Catalog](metamodel/design/design-catalog.md) keeps defaults for the application and every entity only; `mde verify` reports an operation default.
+- **[Design in Features](features/application-design/design-in-catalog-terms.md)**: a Feature is applied for a reusable behavior with promises worth proving; never invented to hold one operation's design. The "no design prose" rule is gone; the Audit asks for the opposite.
+- [Design](metamodel/design/README.md) and the [application-design](targets/design/application-design.md) Target list the Entity Design; persistence names a `<referenced entity>_id` per to-one relationship. The Business Rule's *Design Semantics* section is removed (its enforcement is the implementation's).
+
+2026-10-10 — 0.3.92 — Business rules back with their entities; `guard` retired.
+
+Since 0.3.62 a capability design named a `guard` on each operation, as free text. Designs filled it with the operation's every check (a rule or two, the state it needs, who may run it, its required inputs), one sentence per operation, and each sentence became a "rule" to prove. Rules worked before as requirements in their own right; this returns to that.
+
+- **The design vocabulary has no `guard`.** A design does not restate a business rule on an operation; how a rule is enforced is the implementation's. `mde verify` reports a `guard` left in a design as retired.
+- **A [Business Rule](metamodel/requirements/business-rule.md) stays with its entity** when it can: an entry of the entity's `## Rules` (`- **Team membership** — …`), or of its ABE's Primary Entity's for a rule across the ABE. Only a rule spanning ABEs has its own file, linked from the entities it governs.
+- **Each rule has an id** (its name as an id, or its file name): a refusal names it (`error.rule`, [business-rule responses](features/api/business-rule-responses.md)), and its scenarios are tagged `@rule:<id>`, proving it both ways: where it holds, and where it is broken and refused. The Check `readable-test-data/guards-refused` is now `readable-test-data/rules-proven`.
+- **Not rules, and kept apart:** who may run an operation is the [Authorization](metamodel/design/authorization.md), derived from the use cases; what an input must be is the entity's attributes and `operation-input`; the state an operation needs is its Transitions (`state-machine`). The Business Rule's definition no longer lists authorization.
+
+2026-10-09 — 0.3.91 — Implementation is not the design's: `implementedBy` leaves the Design Catalog.
+
+- **[Design Catalog](metamodel/design/design-catalog.md)**: a Feature's entry is its realization, the columns it adds, and its parameters; no `implementedBy`, file, component, or path. The catalog says what the application chose, never where it is built.
+- **[Engineering for reuse](features/server/engineering-for-reuse.md)**: implementing each Feature once, in one shared component, is a rule for the server, not a design record; where it lives is the code's. Its Check is renamed `features-implemented-once` (was `terms-implemented-once`): implemented once by the Reuse row, every promise proven by the Features row.
+- [Coverage](metamodel/evidence/coverage.md): what is built comes from the implementation map only.
+
 2026-10-09 — 0.3.90 — Input files for the requirements.
 
 - **[Domain](metamodel/requirements/domain.md)** gains *Inputs*: the files the user gave at the start (briefs, notes, spreadsheets, screenshots), kept as given in `specs/requirements/inputs/` and listed with links. The agent reads them before writing the requirements; they are source material, not Specs.

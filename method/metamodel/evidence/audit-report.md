@@ -7,7 +7,7 @@ icon: 🕵️
 
 # Audit Report
 
-What a second agent found when it audited the work for one Target: `evidence/audit/<target>.md`. The agent is a fresh session that did not build the work; [`/verify`](../../commands/verify.md) asks it to judge the Target's Audit concerns (`targets/audit/<target>.md`), limited to the scope, by reading the Specs and driving the running application. The [Evidence Package](evidence-package.md) counts its verdicts and links to it. The architecture's report is the [Architecture Audit](architecture-audit.md).
+What a second agent found when it audited the work for one Target: `evidence/audit/<target>.md`. The agent is a sub-agent or a fresh session that did not build the work; [`mde audit`](../../commands/audit.md) asks it to judge the Target's Audit concerns (`targets/audit/<target>.md`), limited to the scope, by reading the Specs and driving the running application. The [Evidence Package](evidence-package.md) counts its verdicts and links to it. The architecture's report is the [Architecture Audit](architecture-audit.md).
 
 Audit is distinct from verification and from review: `mde verify` proves the Checks a script settles; the audit judges what no script can; the user's review is their decision on the work.
 

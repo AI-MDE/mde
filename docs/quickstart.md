@@ -24,7 +24,7 @@ With nvm, run npm without `sudo`. For an existing release checkout or an old ver
 mde init my-app
 ```
 
-`mde init` asks for the Goal (what you want to achieve), the [Strategy](goals-and-strategies.md#strategy) (Prototype, Guided, or Controlled), the architecture and the stack, and whether to create a Git repository. It creates:
+`mde init` asks for the Goal (what you want to achieve), the [Strategy](operating-concepts.md#strategy--how-mde-orchestrates-the-work) (Prototype, Guided, or Controlled), the architecture and the stack, and whether to create a Git repository. It creates:
 
 - `mde.json`, the map of the project's areas: Specs, App, Work, Evidence, and Method (the project's own copy of the Method).
 - `work/goal.md` and `work/current/` (status, questions, findings), holding the Goal and the Strategy you chose.
@@ -38,7 +38,7 @@ You can also start from the Workbench: `mde workbench` on an empty folder opens 
 
 Open the project folder in your AI tool. Describe the business and what people need to do in it, in a few plain paragraphs ([how to write it](guides/entering-business-requirements.md)), then type `/proceed`.
 
-`/proceed` starts the work, continues it, or, once a stage is done, moves to the next: Requirements, Architecture, Design, and on, taking only the stages the Goal needs ([Goals and Strategies](goals-and-strategies.md)). After each stage the AI reports where it stands; moving on is your decision, and your approval. You can correct it at any time.
+`/proceed` starts the work, continues it, or, once a stage is done, moves to the next: Requirements, Architecture, Design, and on, taking only the stages the Goal needs ([Operating concepts](operating-concepts.md)). After each stage the AI reports where it stands; moving on is your decision, and your approval. You can correct it at any time.
 
 The other commands:
 

@@ -36,6 +36,10 @@ External standards are background references, not a declaration of compliance.
 - Every line written while serving a request carries `correlationId`, `principalId`, and `level`, taken from the [request context](../../architecture/overview.md#13-cross-cutting-concerns); logging stamps the context, it never builds it.
 - The destination comes from configuration (`LOG_PATH`, level from `LOG_LEVEL`), defaulting to `logs/app.log` (created if absent, git-ignored) and always mirrored to stdout, so a test run can capture the application's log to a known file. The redaction list covers authorization headers, passwords, and tokens.
 
+## Verify
+
+- `one-logger` Is there one shared logger, with no console output elsewhere in the backend, and does it write `correlationId` and `principalId` (`mde verify`, Logging row)?
+
 ## Audit
 
 - Is there one shared structured logger, logging every request boundary and every caught error, with `correlationId` and `principalId` on request lines and a configurable destination?

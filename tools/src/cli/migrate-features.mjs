@@ -5,8 +5,8 @@
 //   - requirement specs: `## Aspects` -> `## Features`, an attribute table's Aspects column -> Features,
 //     each name -> its Feature id;
 //   - specs/design/catalog.json: `terms` -> `features`, by Feature id. A Method Feature keeps only this
-//     application's realization, implementedBy, adds and options (its meaning is the Method's); the
-//     design vocabulary (guard, sets, unique…) leaves the catalog (the Method defines it); an
+//     application's realization, adds and options (its meaning is the Method's; where it is implemented is not the design's); the
+//     design vocabulary (sets, delegates, unique…) leaves the catalog (the Method defines it); an
 //     application's own term stays whole. `defaults.app` -> `defaults.application`;
 //   - capability designs: an entity's `terms` -> `features`, every map by Feature id;
 //   - Storage View markers `aspect: <name>` -> `feature: <id>`;
@@ -80,7 +80,7 @@ export function migrateFeatures({ project, manifest = {}, write = false }) {
         if (!fc.features.has(to) && !fc.vocabulary.has(to) && term?.adopts && fc.features.has(canonicalId(term.adopts, fc))) to = canonicalId(term.adopts, fc);
         if (fc.vocabulary.has(to)) continue;
         if (fc.features.has(to)) {
-          const keep = Object.fromEntries(['realization', 'implementedBy', 'adds', 'options', 'parameters'].filter((k) => term?.[k] !== undefined).map((k) => [k, term[k]]));
+          const keep = Object.fromEntries(['realization', 'adds', 'options', 'parameters'].filter((k) => term?.[k] !== undefined).map((k) => [k, term[k]]));
           features[to] = { ...(features[to] || {}), ...keep };
         } else features[name] = { ...term };
       }

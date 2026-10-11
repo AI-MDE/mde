@@ -27,10 +27,11 @@ test("former Aspect and Design Term names resolve to one Feature id; the design 
   assert.equal(canonicalId("concurrency.version", fc), "optimistic-concurrency");
   assert.equal(canonicalId("softDelete", fc), "soft-delete");
   assert.equal(canonicalId("display.label", fc), "label");
-  assert.ok(fc.vocabulary.has("guard"));
-  assert.ok(!fc.features.has("guard"));
+  assert.ok(fc.vocabulary.has("sets"));
+  assert.ok(!fc.features.has("sets"));
+  assert.ok(!fc.vocabulary.has("guard"), "guard is retired: a business rule is the requirements'");
   const n = normalizeCatalog({ type: "design-catalog", terms: { "concurrency.version": { appliesTo: "entity", means: "m", realization: "r", implementedBy: "x.ts" }, "dispatch.window": { appliesTo: "operation", means: "m", realization: "r" } }, defaults: { app: ["errors.standard"] } }, fc);
-  assert.equal(n.terms["optimistic-concurrency"].implementedBy, "x.ts", "the application's realization, under the Feature's id");
+  assert.equal(n.terms["optimistic-concurrency"].realization, "r", "the application's realization, under the Feature's id");
   assert.equal(n.terms["optimistic-concurrency"].source, "method");
   assert.equal(n.terms["dispatch.window"].source, "app", "a term no Method Feature names stays the application's own");
   assert.deepEqual(n.defaults.app, ["standard-errors"]);
@@ -46,7 +47,7 @@ test("a Feature in the unified catalog form reads its meaning from the Method; t
   const root = project({
     "specs/requirements/capabilities/sales/order/order.md": entity("Order"),
     "specs/design/catalog.json": { type: "design-catalog", features: { "optimistic-concurrency": { realization: "version-column", implementedBy: "app/backend/src/c.ts" }, "standard-errors": { realization: "an error mapper" } }, defaults: { application: ["standard-errors"] } },
-    "specs/design/capabilities/sales/design.json": { type: "capability-design", capability: "sales", entities: { Order: { features: { "optimistic-concurrency": {}, unique: { columns: [["id"]] } }, operations: { update: { guard: { rule: "x" } } } } } },
+    "specs/design/capabilities/sales/design.json": { type: "capability-design", capability: "sales", entities: { Order: { features: { "optimistic-concurrency": {}, unique: { columns: [["id"]] } }, operations: { update: { sets: { fields: "x" } } } } } },
   });
   const r = analyzeDesign(path.join(root, "specs"));
   assert.deepEqual(r.problems, []);
@@ -132,9 +133,9 @@ test("Features check: the invocation convention the architecture declares", () =
 test("migrate-features: names to ids, terms to features, tags to Feature tags; nothing is written without --write", () => {
   const root = project({
     "specs/requirements/capabilities/sales/order/order.md": entity("Order", "## Aspects\n\n- versioning\n- audit (updatedBy)"),
-    "specs/design/catalog.json": { type: "design-catalog", terms: { "concurrency.version": { appliesTo: "entity", means: "m", realization: "version column", implementedBy: "x.ts", adds: ["version"] }, guard: { appliesTo: "operation", means: "m", realization: "r" }, "dispatch.window": { appliesTo: "operation", means: "m", realization: "r" } }, defaults: { app: ["errors.standard"] } },
-    "specs/design/capabilities/sales/design.json": { type: "capability-design", capability: "sales", entities: { Order: { terms: { "concurrency.version": {} }, operations: { update: { guard: { rule: "x" }, "input.default": { field: "d" } } } } } },
-    "app/tests/features/orders.feature": "Feature: x\n\n  @term:concurrency.version @term:guard\n  Scenario: y\n    Then z\n",
+    "specs/design/catalog.json": { type: "design-catalog", terms: { "concurrency.version": { appliesTo: "entity", means: "m", realization: "version column", implementedBy: "x.ts", adds: ["version"] }, sets: { appliesTo: "operation", means: "m", realization: "r" }, "dispatch.window": { appliesTo: "operation", means: "m", realization: "r" } }, defaults: { app: ["errors.standard"] } },
+    "specs/design/capabilities/sales/design.json": { type: "capability-design", capability: "sales", entities: { Order: { terms: { "concurrency.version": {} }, operations: { update: { sets: { fields: "x" }, "input.default": { field: "d" } } } } } },
+    "app/tests/features/orders.feature": "Feature: x\n\n  @term:concurrency.version @term:sets\n  Scenario: y\n    Then z\n",
   });
   const dry = migrateFeatures({ project: root });
   assert.ok(dry.changes.length >= 4);
@@ -143,14 +144,14 @@ test("migrate-features: names to ids, terms to features, tags to Feature tags; n
   assert.deepEqual(r.unknown, ["dispatch.window"]);
   assert.match(fs.readFileSync(path.join(root, "specs/requirements/capabilities/sales/order/order.md"), "utf8"), /## Features\n\n- optimistic-concurrency\n- audit-trail \(updatedBy\)/);
   const catalog = JSON.parse(fs.readFileSync(path.join(root, "specs/design/catalog.json"), "utf8"));
-  assert.deepEqual(catalog.features["optimistic-concurrency"], { realization: "version column", implementedBy: "x.ts", adds: ["version"] }, "a Method Feature keeps only the application's realization");
+  assert.deepEqual(catalog.features["optimistic-concurrency"], { realization: "version column", adds: ["version"] }, "a Method Feature keeps only the application's realization; where it is implemented is not the design's");
   assert.ok(catalog.features["dispatch.window"].means, "the application's own term stays whole");
-  assert.equal(catalog.features.guard, undefined, "the design vocabulary is the Method's");
+  assert.equal(catalog.features.sets, undefined, "the design vocabulary is the Method's");
   assert.deepEqual(catalog.defaults, { application: ["standard-errors"] });
   const design = JSON.parse(fs.readFileSync(path.join(root, "specs/design/capabilities/sales/design.json"), "utf8"));
   assert.deepEqual(Object.keys(design.entities.Order.features), ["optimistic-concurrency"]);
-  assert.deepEqual(Object.keys(design.entities.Order.operations.update), ["guard", "default"]);
-  assert.match(fs.readFileSync(path.join(root, "app/tests/features/orders.feature"), "utf8"), /@feature:optimistic-concurrency @term:guard/);
+  assert.deepEqual(Object.keys(design.entities.Order.operations.update), ["sets", "default"]);
+  assert.match(fs.readFileSync(path.join(root, "app/tests/features/orders.feature"), "utf8"), /@feature:optimistic-concurrency @term:sets/);
   assert.deepEqual(r.needsPromise.map((n) => n.feature), ["optimistic-concurrency"], "a person says which promise it proves");
   assert.equal(migrateFeatures({ project: root }).changes.length, 0, "migrated once");
 });

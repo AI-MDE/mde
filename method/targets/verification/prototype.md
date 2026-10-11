@@ -11,6 +11,10 @@ title: Verification — prototype
      HERE and nowhere else. targets/app\prototype.md holds the
      generation behavior; targets/audit/prototype.md holds the audit concerns. -->
 
+### ABEs  `[feature: business-requirements-abe]`
+
+- `business-requirements-abe/entity-placement` Is every entity in an ABE folder under its home capability, with one Primary Entity per ABE (named after its folder), and is every entity name unique (`mde verify`, Entity placement row)?
+
 ### Prototype in four visuals  `[feature: prototype]`
 
 - `prototype/authorization-current` For role-based behavior: is `specs/design/authorization.json` current with the use cases (`mde authorization --check`)?

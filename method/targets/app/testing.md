@@ -32,13 +32,29 @@ It governs: The test suites, their scenarios and adapters, and their captured ou
 | Test reports, logs, screenshots | `evidence/tests/` | per run |
 | Coverage | `evidence/coverage/` | when coverage is measured |
 
+## Evidence
+
+The rows of the Evidence Package this Target owns: what `mde verify` measures and reports for it, each by its id. Tools take a row's title and what it proves from here.
+
+| Row | Title | Proves | Needs |
+|---|---|---|---|
+| tests | Tests | The application's own test suites pass (mde:test). | — |
+| api-tested | API tested | Each of those is proven by passing tests through the API. | — |
+| backend-exercised | Backend exercised | The share of the backend's code the tests ran. | — |
+| pages-tested | Pages tested | Each page is used by passing end-to-end tests in the browser, with a screenshot after every step. | ui |
+| page-operations | Operations tested through pages | Every operation of the Specs is performed through a page by a passing end-to-end test. | ui |
+| screenshots | Screenshots | Every end-to-end scenario left a screenshot of each step, so its run can be read screen by screen. | ui |
+| frontend-exercised | Frontend exercised | The share of the frontend's code the tests ran. | ui |
+| scenarios | Scenarios | Every use case and business rule is proven by a scenario. | — |
+| suite | Test suite | Scenario by scenario: what ran, and the result. | per-suite |
+
 ## Baseline
 
 What an application built under this Target must prove, wherever the Target applies. The baseline is defined here once; a Strategy decides when it is verified and whether a shortfall blocks, never what it is. Each obligation applies when its condition holds, and the condition is a fact of the application, not a choice made to lower the bar. A manual check or a smoke test stands in for none of them.
 
 | Obligation | Applies when | What it takes |
 |---|---|---|
-| **Behavior** | always | Every entity operation, use case, and business rule in scope has a passing scenario, tagged with what it proves; every guard rule a scenario that is refused; and every relevant refusal (authorization, a stale version, an invalid state). |
+| **Behavior** | always | Every entity operation, use case, and business rule in scope has a passing scenario, tagged with what it proves; every business rule a scenario where it holds and one where it is refused; and every relevant refusal (authorization, a stale version, an invalid state). |
 | **API** | the application has an API | Those scenarios run through the API, against the running application. |
 | **UI** | the application has an interactive user interface | Every operation a page offers is performed by a passing end-to-end scenario in a real browser, against the real backend and database, and every use case with a screen is walked through its main flow. Every step leaves a screenshot, and the suite's report shows them. A page, or a page operation, that no passing browser scenario performed is untested, whatever else proves it. The page inventory (`evidence/built/inventory.json`) reports every page generated, with the entities, operations, and use cases each covers. |
 | **Persistence** | the application has durable storage | Every entity's create, update, and delete is followed, in a passing scenario, by a check of what was stored, read from the database itself (a scenario tagged `@storage`), and a refused write is checked not stored. |
@@ -82,9 +98,9 @@ An obligation whose condition does not hold is **not applicable**, said so with 
 - Write scenarios and their data as Gherkin with tables. Records are created and checked through tables (`Given these Customers exist:`, a column per attribute), and named by their display labels ("Apex Cranes", "LT-1001"), never by ids; a reference to another record is its label.
 - Write steps in common phrases: a few plain, generic patterns used the same way across the application (records created from a table, an operation performed as a role, the outcome or the refusal checked), each implemented once and driven by the entity model, so one implementation serves every entity. There is no list of allowed phrases to follow or check; never a synonym for a phrase already in use, and never a step definition for one entity or one page.
 - Share data instead of copying it: records several features need are a shared background, not a table repeated in each file.
-- Tag each scenario with what it proves: the use case (`@log-service-request`), each entity operation it performs (`@service-request.submit`), with `@refusal` when it proves that operation refused, for a guard's rejection, the rule as the design names it (`@rule:each-technician-holds-every-required-skill`), each Feature promise it proves, with the operation it proves it on (`@feature:optimistic-concurrency/stale-rejected`), and each build Feature Check it proves that no `mde verify` row measures, by the id `targets/verification/<target>.md` shows (`@feature:end-to-end-tests/use-cases-walked`). The retired tags (`@term:<id>`, `@check:<feature>.<n>`) prove nothing; `mde migrate-features` converts an application that still uses it. A scenario that reads what was stored back from the database is also tagged `@storage`; an end-to-end scenario is tagged `@e2e` and names each page it uses (`@page:<page>`). Coverage and `mde verify` read only the tags, never the wording of the steps.
-- Prove each guard both ways: a scenario where it holds, and one where it is refused with the standard rule-violation error.
-- **Check every write in the database itself.** When the application has a database, every entity's create, update, and delete is followed, in a passing scenario, by a check of what was stored, read from the database (a scenario tagged `@storage`, with the entity's operation tags), not only from the API's answer. An entity whose writes no scenario reads back from the database is not proven stored; `mde verify` fails the Schema row when none is, and keeps it partial until every entity is.
+- Tag each scenario with what it proves: the use case (`@log-service-request`), each entity operation it performs (`@service-request.submit`), with `@refusal` when it proves that operation refused, for a business rule, its id (`@rule:team-membership`), each Feature promise it proves, with the operation it proves it on (`@feature:optimistic-concurrency/stale-rejected`), and each build Feature Check it proves that no `mde verify` row measures, by the id `targets/verification/<target>.md` shows (`@feature:end-to-end-tests/use-cases-walked`). The retired tags (`@term:<id>`, `@check:<feature>.<n>`) prove nothing; `mde migrate-features` converts an application that still uses it. A scenario that reads what was stored back from the database is also tagged `@storage`; an end-to-end scenario is tagged `@e2e` and names each page it uses (`@page:<page>`). Coverage and `mde verify` read only the tags, never the wording of the steps.
+- Prove each business rule both ways: a scenario where it holds, and one where it is broken and refused, the refusal naming the rule's id (`error.rule`); with its boundaries where it has them.
+- **Check every write in the database itself.** When the application has a database, every entity's create, update, and delete is followed, in a passing scenario, by a check of what was stored, read from the database (a scenario tagged `@storage`, with the entity's operation tags), not only from the API's answer. An entity whose writes no scenario reads back from the database is not proven stored; `mde verify` fails the Storage tested row when none is, and keeps it partial until every entity is. (The Schema row is the Specs against the database, and says nothing about tests.)
 
 ### Required-operation UI coverage (§7)  `[feature: required-operation-ui-coverage]`
 

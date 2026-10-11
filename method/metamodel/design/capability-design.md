@@ -23,7 +23,7 @@ One file per capability: `specs/design/capabilities/<capability>/design.json`, b
     "ServiceRequest": {
       "features": { "optimistic-concurrency": {}, "status-history": {}, "index": { "columns": [["status", "scheduled_date", "id"]] } },
       "operations": {
-        "assign": { "delegates": { "to": "ServiceRequestAssignment.create" }, "guard": { "rule": "each technician holds every required skill" } }
+        "assign": { "delegates": { "to": "ServiceRequestAssignment.create" } }
       }
     },
     "StatusHistory": { "features": { "immutable-record": {} }, "storage": { "table": "status_history" } },
@@ -33,12 +33,12 @@ One file per capability: `specs/design/capabilities/<capability>/design.json`, b
 ```
 
 - **features**: what the entity applies beyond the catalog's defaults, each with its options (`{}` for none): optional Features whose scope includes `entity` (the Features its requirements apply, realized here, and the ones the design chooses itself), and the model properties `unique`, `index`, `check`, `label`. An older design's `terms` is read the same way, its ids resolved through the aliases.
-- **operations**: for each operation, by the name the entity declares (`assign`, `assignSkill`), what it applies beyond the defaults: optional Features whose scope includes `operation`, and the verbs of the design vocabulary (`guard`, `sets`, `records`, `delegates`, `locks`, `decision`, `default`, `internal`).
+- **operations**: for each operation, by the name the entity declares (`assign`, `assignSkill`), what it applies beyond the defaults: optional Features whose scope includes `operation`, and the verbs of the design vocabulary (`sets`, `records`, `delegates`, `locks`, `decision`, `default`, `internal`). The business rules an operation must respect are the requirements', with its entity; who may run it is the Authorization; neither is restated here. How the operation is carried out (its inputs, outputs, transaction, failure) is prose, in its entity's [Entity Design](entity-design.md); a Feature is applied to an operation only for a reusable behavior beyond what every operation does.
 - **storage**: only what differs from the catalog's naming convention: `table`, `columns` (attribute → column), and `extra` (column → Feature) for a column no attribute or Feature gives.
 
 A Feature the requirements apply to an entity must be realized here or by a default; one whose `appliedIn` is `[requirements]` cannot be applied here unless the requirements apply it.
 
-An entity that only takes the defaults is `{}`, or left out. Who may run an operation is not here: it is the [Authorization](authorization.md), derived from the use cases. The reasons behind a design are in `specs/design/design-decisions.md`.
+An entity that only takes the defaults is `{}`, or left out. Who may run an operation is not here: it is the [Authorization](authorization.md), derived from the use cases. The reason for a choice that needs one is a line in the entity's [Entity Design](entity-design.md), or, for a choice across the application, an architecture decision.
 
 ## Relationships
 

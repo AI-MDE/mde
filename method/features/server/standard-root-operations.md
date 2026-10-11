@@ -5,7 +5,7 @@ id: standard-root-operations
 title: Discoverable application operations
 origin: mde
 impacts:
-  - server
+  - run-app
 default: n/a
 ---
 
@@ -19,7 +19,7 @@ Let users and automation invoke relevant build, execution and verification funct
 
 Applies to relevant application implementation and runtime contracts. Follow the selected stack and Architecture; examples do not mandate a framework, folder layout or unsupported tool.
 
-## Impact on server
+## Impact on run-app
 
 - Map every applicable operation (install, start, stop, build, test, health, and where relevant migrate, seed, schema inspection) to its exact command in the technology Specs, reachable from the project entry point. Commands report failure truthfully. Destructive resets are distinct from ordinary startup and scoped safely.
 

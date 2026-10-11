@@ -33,14 +33,6 @@ most-severe first** with their fix. A `fake` on an in-scope artifact is a real d
 plainly; do not soften it to "could be improved". "It exists / it responded 200 / the section is
 filled" is never a genuine verdict on its own.
 
-### Runtime automation integration  `[feature: app-runtime-scripts]`
-
-- Are the runtime scripts declared by role, each doing what it says, with unsupported ones visible? Is every applicable operation mapped to its command, with destructive resets kept apart?
-
-### Base-path routing — one model for dev and Apache deploy  `[feature: base-path-routing]`
-
-- Do the web application and API run under a configurable base path, with a same-origin, folder-relative API base, no silent empty fallback, and no hard-coded CORS origin, working the same behind the development proxy and in production?
-
 ### Boundary validation  `[feature: boundary-validation]`
 
 - Is validation explicit and deterministic at the API, UI, and business-rule boundaries?
@@ -65,11 +57,6 @@ Report each slice as **live** (persists + shows a real DB-backed route→service
 the log) or **hollow** (responds but nothing persists / no DB activity / layers are nominal). "The
 route responds 200" and "the files are present" are not passes.
 
-### Application configuration contract  `[feature: env-contract]`
-
-- Are required configuration values documented and validated, and are secrets kept out of source, browser payloads, and logs?
-- Is every port, and every address between tiers, set in the project-root `.env` and listed in `.env.example`, with no port hard-coded in source, scripts, or tool configuration?
-
 ### Logging  `[feature: logging]`
 
 - Is there one shared structured logger, logging every request boundary and every caught error, with `correlationId` and `principalId` on request lines and a configurable destination?
@@ -77,10 +64,6 @@ route responds 200" and "the files are present" are not passes.
 ### Stack-conformant source  `[feature: stack-conformant-source]`
 
 - Does source follow the declared stack and conventions, with one error and logging pattern, and no silent placeholder code?
-
-### Discoverable application operations  `[feature: standard-root-operations]`
-
-- Is every applicable operation mapped to its command, reporting failure truthfully, with destructive resets kept apart?
 
 ### Thin routes, fat services  `[feature: thin-routes-fat-services]`
 

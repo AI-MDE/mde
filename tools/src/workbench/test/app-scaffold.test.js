@@ -103,9 +103,11 @@ test("createApp: a minimal call (no stack/strategy/architecture/requirements/goa
   const result = createApp({ project: dir, frameworkDir: FRAMEWORK_DIR, gitOptions: { mode: "none" } });
   assert.equal(result.ok, true);
   assert.equal(result.name, path.basename(dir), "defaults the name to the folder's own name");
-  for (const relPath of ["mde.json", "bootstrap.md", "AGENTS.md", "CLAUDE.md", ".claude/commands/proceed.md", ".claude/commands/verify.md", ".gitignore", "work/goal.md", "work/current/README.md", "work/current/status.md", "work/current/questions.md", "work/current/findings.md", "specs/README.md", "evidence/README.md"]) {
+  for (const relPath of ["mde.json", "bootstrap.md", "AGENTS.md", "CLAUDE.md", ".gitignore", "work/goal.md", "work/current/README.md", "work/current/status.md", "work/current/questions.md", "work/current/findings.md", "specs/README.md", "evidence/README.md"]) {
     assert.ok(fs.existsSync(path.join(dir, relPath)), `expected ${relPath} to exist`);
   }
+  assert.ok(!fs.existsSync(path.join(dir, ".claude", "commands")), "no slash commands: the commands are text");
+  assert.match(fs.readFileSync(path.join(dir, "AGENTS.md"), "utf8"), /`mde proceed`, `mde verify`, `mde audit`, `mde review`, `mde release`/);
   for (const sub of ["work/current/notes", "work/current/reviews", "work/current/logs"]) {
     assert.ok(!fs.existsSync(path.join(dir, sub)), `${sub}/ is not part of Work (Current Work's Location lists what is)`);
   }

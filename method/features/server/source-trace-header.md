@@ -25,4 +25,4 @@ Each entity operation (create, read, update, delete, and lifecycle) a slice impl
 
 ## Verify
 
-- `operations-marked` Does every implemented entity operation carry the `// MDE: <entity>.<op>` marker at its route, service, and repository?
+- `operations-marked` Does every implemented entity operation carry the `// MDE: <entity>.<op>` marker at its route, service, and repository (`mde verify`, Operation markers row)?

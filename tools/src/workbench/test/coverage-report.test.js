@@ -6,20 +6,19 @@ import path from "node:path";
 import { analyzeTestCoverage, analyzeCodeCoverage, analyzeSurfaces, readScope, writeApiCoverage, writePagesCoverage } from "../../cli/coverage-report.mjs";
 
 // A small project: one entity (Create, Read, Submit, and a provisional Reopen), one use case, a
-// guard, a Feature, two API scenarios and one end-to-end scenario, each tagged with the operations
+// business rule in its Rules, a Feature, two API scenarios and one end-to-end scenario, each tagged with the operations
 // it performs (@order.create; refused with @refusal) and the pages it uses (@page:order-list).
 function project() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "mde-coverage-"));
   const w = (rel, text) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), typeof text === "string" ? text : JSON.stringify(text, null, 2)); };
-  w("specs/requirements/capabilities/sales/order/order.md", "---\ntype: entity\ntitle: Order\n---\n\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n| id | uuid | Yes | x |\n\n## Operations\n\n- **Create** — x.\n- **Read** — x.\n- **Submit** — x.\n\n## Transitions\n\n- Draft → Submitted: Submit\n- Submitted → Draft: Reopen (provisional)\n");
+  w("specs/requirements/capabilities/sales/order/order.md", "---\ntype: entity\ntitle: Order\n---\n\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n| id | uuid | Yes | x |\n\n## Operations\n\n- **Create** — x.\n- **Read** — x.\n- **Submit** — x.\n\n## Transitions\n\n- Draft → Submitted: Submit\n- Submitted → Draft: Reopen (provisional)\n\n## Rules\n\n- **Has a line** — An order is submitted only with at least one line; otherwise it is refused.\n");
   w("specs/requirements/roles/clerk.md", "---\ntype: role\nid: clerk\n---\n");
   w("specs/requirements/capabilities/sales/use-cases/take-order.md", "---\ntype: use-case\ntitle: Take order\n---\n\n## Actors\n\n- [Clerk](../../../roles/clerk.md)\n\n## Invoked Entity Operations\n\n- [Order](../order/order.md) — Create, Submit\n");
   w("specs/design/catalog.json", { type: "design-catalog", features: {
     "tx-aggregate": { appliesTo: "operation", description: "All or nothing.", means: "m", realization: "r", implementedBy: "app/backend/src/tx.ts" },
   }, defaults: { operation: ["tx-aggregate"] } });
-  w("specs/design/capabilities/sales/design.json", { type: "capability-design", capability: "sales", entities: { Order: { operations: { submit: { guard: { rule: "has a line" } } } } } });
+  w("specs/design/capabilities/sales/design.json", { type: "capability-design", capability: "sales", entities: { Order: {} } });
   w("app/backend/src/tx.ts", "export const tx = 1;\n");
-  w("app/backend/src/guard.ts", "export const guard = 1;\n");
   w("app/migrations/001.sql", "CREATE TABLE orders (id UUID PRIMARY KEY);\n");
   w("app/tests/features/orders.feature", [
     "Feature: Orders", "",
@@ -43,7 +42,7 @@ test("requirements from the Specs, proven by tags, operation tags included; end-
   let r = analyzeTestCoverage({ project: root });
   const group = (name) => r.groups.find((g) => g.name === name).rows;
   assert.deepEqual(group("Use cases").map((x) => [x.key, x.capability, x.status]), [["use-case:take-order", "sales", "not-run"]]);
-  assert.deepEqual(group("Business rules (guards)").map((x) => [x.key, x.ref]), [["rule:has-a-line", "Order.submit"]]);
+  assert.deepEqual(group("Business rules").map((x) => [x.key, x.requirement, x.ref]), [["rule:has-a-line", "Has a line", "specs/requirements/capabilities/sales/order/order.md"]], "a rule of the requirements, held in its entity's Rules");
   const ops = Object.fromEntries(group("Entity operations").map((x) => [x.operation, x]));
   assert.deepEqual(Object.keys(ops).sort(), ["create", "read", "submit"], "a provisional transition has no row");
   assert.equal(ops.create.scenarios.length, 1, "the end-to-end scenario does not count as an API proof; a refusal does not perform");
@@ -54,7 +53,7 @@ test("requirements from the Specs, proven by tags, operation tags included; end-
   w("evidence/tests/raw/api.json", [{ uri: "tests/features/orders.feature", elements: [passed(4, [5]), { type: "scenario", line: 12, steps: [{ line: 13, result: { status: "failed" } }] }] }]);
   r = analyzeTestCoverage({ project: root });
   assert.equal(group("Use cases")[0].status, "proven");
-  assert.equal(group("Business rules (guards)")[0].status, "failing");
+  assert.equal(group("Business rules")[0].status, "failing");
 });
 
 test("API: each requirement tested, built but not tested, deferred by the current slice, or missed", () => {
@@ -65,7 +64,7 @@ test("API: each requirement tested, built but not tested, deferred by the curren
   assert.equal(row("operation:Order.submit").state, "tested");
   assert.equal(row("operation:Order.read").state, "missed", "in scope, nothing shows it built");
   assert.equal(row("feature:tx-aggregate").state, "tested", "an application Feature, proven by its @feature tag");
-  assert.equal(row("term:guard"), undefined, "the design vocabulary (guard) is not a Feature: the guard rule is its row");
+  assert.equal(row("feature:sets"), undefined, "the design vocabulary is not a Feature");
 
   w("evidence/coverage/raw/implementation.json", { requirements: { "operation:Order.read": { api: ["app/backend/src/tx.ts"] } } });
   s = analyzeSurfaces({ project: root });

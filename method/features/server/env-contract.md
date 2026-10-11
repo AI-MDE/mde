@@ -5,7 +5,7 @@ id: env-contract
 title: Application configuration contract
 origin: mde
 impacts:
-  - server
+  - dev-setup
 default: n/a
 ---
 
@@ -19,7 +19,7 @@ Make application configuration explicit, discoverable and appropriate to the sel
 
 Applies to relevant application implementation and runtime contracts. Follow the selected stack and Architecture; examples do not mandate a framework, folder layout or unsupported tool.
 
-## Impact on server
+## Impact on dev-setup
 
 - Required values, defaults, secret sources, and validation are recorded in the technology Specs. Environment variables, configuration files, or managed configuration are all valid; `.env` is an option, not a universal production requirement. Use the databases and services actually selected.
 - Bind addresses, ports, and external URLs come from configuration; missing required configuration is reported clearly.
@@ -30,6 +30,7 @@ Applies to relevant application implementation and runtime contracts. Follow the
 ## Verify
 
 - `env-declares-source` Does `.env` declare `SERVER_SOURCE` and `API_BASE`, and, with the application's own backend, is `SERVER_SOURCE` `api` with no frontend code calling the MDE runtime (`mde verify`, Server source row)?
+- `config-declared` Is every `.env` key listed in `.env.example`, `.env` not tracked by git, and no port or secret written in source, scripts, or tool configuration (`mde verify`, Configuration row)?
 
 ## Audit
 

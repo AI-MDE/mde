@@ -31,5 +31,5 @@ Each step writes the real captured output of what it ran, timestamped, while it 
 
 ## Verify
 
-- `readiness-logs-present` Are all the required readiness logs present, and does each show success (a live connection and round trip, a passing health check with the right name, exit 0), with none showing an error?
+- `readiness-logs-present` Are all the required readiness logs present, and does each show success (a live connection and round trip, a passing health check with the right name, exit 0), with none showing an error (`mde verify`, Readiness logs row)?
 - `checks-ran-after-connect` Once `db-connect.log` showed a live connection, did every later environment-dependent check actually run?

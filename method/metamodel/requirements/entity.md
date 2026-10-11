@@ -52,11 +52,11 @@ The MDE runtime runs an entity from this spec as written (so a prototype, and th
   - **Cascade** is what an `update` or `delete` of this record does to the related records: `cascade`, `restrict`, `detach`, or `none` (`delete: cascade; update: none`). It is business behavior the built application implements; the runtime does not apply it.
 
   Older specs list relationships as bullets (a link, then "the one …" or "zero or more …"); the runtime still reads them, guessing the cardinality from the words.
-- **Operations**: `- **Create** — …`, one line each, saying what it requires (the state or condition) and what it does. Read gives listing and viewing; an operation described as not permitted is left out. Its inputs and how it is carried out are design, in the entity's Design Semantics.
+- **Operations**: `- **Create** — …`, one line each, saying what it requires (the state or condition) and what it does. Read gives listing and viewing; an operation described as not permitted is left out. Its inputs and how it is carried out are design, in the entity's [Entity Design](../design/entity-design.md).
 - **States**: `- **Active** — …`, the first being the initial state, held by the `enum` attribute whose values are the states.
 - **Transitions**: `- Active → Inactive: Deactivate`, from one or several states (`Draft, Submitted → Cancelled: Cancel`); the named operation performs it.
 
-Rules stay prose and are not executed.
+**Rules** holds the [Business Rules](business-rule.md) about this entity (and, in a Primary Entity, those across its ABE), one entry each: `- **Team membership** — …`, its name in bold (which gives its id), then when it applies and what happens when it does not hold. A rule that spans ABEs has its own file, linked here. Who may run an operation (the Authorization) and what an input must be (the attributes) are not rules. Rules stay prose; the runtime does not execute them.
 
 ## Relationships
 

@@ -20,6 +20,10 @@ The "Content" rules of the architecture Target that no other Feature supplies.
 - Each decision states its rationale, constraints, and consequences, and traces to the business needs it serves. It does not restate business requirements or low-level code structure.
 - A small application may keep all decisions in the overview plus diagrams; split a topic into its own file only when it becomes substantial.
 
+## Verify
+
+- `decisions-stated` Is every architecture decision (each leaf section) stated, none left as an empty heading (`mde verify`, Architecture decisions row)?
+
 ## Audit
 
 - Does the architecture reference the selected stack and keep its concerns separate?

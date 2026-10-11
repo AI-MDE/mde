@@ -28,7 +28,7 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on api
 
-- **A business-rule rejection identifies the rule it violated** in a structured field (for example `error.rule`): the rule's concept id (its path minus `.md`), plus a readable reason. One rejection names exactly one rule. A bare status code or prose message cannot be asserted against; the structured field is what lets a test prove that the specific rule fired, not merely that something was refused.
+- **A business-rule rejection identifies the rule it violated** in a structured field (for example `error.rule`): the rule's id ([Business Rule](../../metamodel/requirements/business-rule.md#identity): its name as an id when it is held in its entity's `## Rules`, else its file name), plus a readable reason. One rejection names exactly one rule. A bare status code or prose message cannot be asserted against; the structured field is what lets a test prove that the specific rule fired, not merely that something was refused.
 
 - **Business rules**: for each rule, deliberately submit input that violates it. The application must reject it, and the bad state must not persist (read it back). A rule shown in the UI or the docs but never applied is decorative, not enforced.
 

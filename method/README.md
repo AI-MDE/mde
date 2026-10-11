@@ -28,7 +28,7 @@ Its status, questions, findings, and release notes sit beside it, and the user's
 
 ## Evidence — proof of the built application
 
-Evidence is optional: the active Strategy decides whether verification and an Evidence Package serve the current Goal. Prototyping requires neither. When Guided work verifies a Goal, `evidence/README.md` reports the verdict and links to the relevant test reports, coverage, audit reports, and findings as required by the selected Targets. `mde verify` proves the Checks a script settles; a second agent audits the rest (see [`/verify`](commands/verify.md)). The concepts are defined in `metamodel/evidence/`.
+Evidence is optional: the active Strategy decides whether verification and an Evidence Package serve the current Goal. Prototyping requires neither. When Guided work verifies a Goal, `evidence/README.md` reports the verdict and links to the relevant test reports, coverage, audit reports, and findings as required by the selected Targets. `mde verify` proves the Checks a script settles; a second agent audits the rest (see [`mde verify`](commands/verify.md)). The concepts are defined in `metamodel/evidence/`.
 
 Work records how the job was done; Evidence shows the result.
 
@@ -79,7 +79,7 @@ The Meta-model declares what knowledge and behavior mean; it does not impose pro
 
 ## Commands
 
-The commands `/proceed`, `/verify`, `/review`, and `/release` are optional vocabulary for user intent: `/proceed` starts, continues, or moves the work to its next stage, whichever it needs. Equivalent intent may be expressed naturally.
+The commands `mde proceed`, `mde verify`, `mde audit`, `mde review`, and `mde release`, said to the agent, are optional vocabulary for user intent: `mde proceed` starts, continues, or moves the work to its next stage, whichever it needs. Equivalent intent may be expressed naturally.
 
 A Command defines what the user is asking to do. How that intent is controlled is determined by the selected Method-owned Strategy.
 

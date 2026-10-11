@@ -1112,7 +1112,7 @@
       "aliases": [
         "delete.restrict"
       ],
-      "meaning": "Deletion keeps every reference: foreign keys restrict, the business guards are checked before deleting, and nothing is purged or expires.",
+      "meaning": "Deletion keeps every reference: foreign keys restrict, the business rules are checked before deleting, and nothing is purged or expires.",
       "parameters": [],
       "realizations": [],
       "promises": [
@@ -1122,7 +1122,7 @@
         },
         {
           "id": "unreferenced-deleted",
-          "text": "A record nothing refers to is deleted when its guards allow."
+          "text": "A record nothing refers to is deleted when its business rules allow."
         }
       ],
       "area": "data",

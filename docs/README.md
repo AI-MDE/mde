@@ -1,50 +1,45 @@
 # MDE documentation
 
-MDE helps people and AI build and evolve applications together: the AI turns a business story into specifications, a running prototype, a built application, and the evidence that it works, and you steer every step. These docs explain the product; the Method defines the concepts and guidance; the tools provide the CLI and the Workbench. For the short version, start with the [project README](../README.md).
+MDE (Method Driven Engineering) helps people and AI build and evolve applications together. AI interviews the user, develops structured Requirements, Design and Architecture, builds the application, verifies important claims, and records Evidence. The user steers the Goal and reviews the results.
+
+The documentation is intentionally organized so each topic has one primary home. The Method remains the authoritative source for executable engineering guidance.
 
 ## Start here
 
-- [Quick start](quickstart.md): install, create a project, and start the work with `/proceed`.
-- [Writing the business story](guides/entering-business-requirements.md): what to tell the AI, in plain language, with examples.
-- [The Workbench](workbench.md): reading the project, the Evidence dashboard, running it live, the App view (Start, Launch), feedback, and ports.
-- [Goals and Strategies](goals-and-strategies.md): how the work moves: Goal, Strategy, stages, verify, audit and review, status, and the commands.
-- [Prototyping and Progressive Visualization](prototyping.md): conceptual-first requirements, and prototypes on the MDE runtime.
+1. [Product summary](product-summary.md) — what MDE is and why it exists.
+2. [Quick start](quickstart.md) — install MDE, create a project, and start working with AI.
+3. [Tutorial](tutorial/Tutorial.md) — follow an application from requirements through design, architecture, build, verification, and Evidence.
+4. [Entering business requirements](guides/entering-business-requirements.md) — describe the business in ordinary language and let AI structure it.
+5. [Workbench](workbench.md) — inspect Specs, Work, the running application, reviews, and Evidence.
 
-## Understand MDE
+## Core concepts
 
-- [Product summary](product-summary.md): purpose, value, Strategies, and ways of working.
-- [Operating concepts](operating-concepts.md): how Meta-model, Architecture, Goal, Strategy, and Work fit together.
-- [Work model: Project and Method](MDE_Work_Model_Project_vs_Method.md): the project's concepts and the Method's, and how a Target's Features, Checks and Audit concerns lead to Evidence.
-- [Installation](installation.md): the workstation installation model, and keeping a project's Method up to date (`mde update-app`).
+- [Operating concepts](operating-concepts.md) — the authoritative explanation of Meta-model, Architecture, Goal, Strategy, Work, Targets, Features, Verification, Audit, Review, and Evidence, including the Project vs Method model.
+- [Architecture principles](architecture-principles.md) — durable technical and structural principles.
+- [Workflow diagram](mde-workflow-diagram.md) — a visual view of the requirements-to-implementation flow.
+- [Prototyping](prototyping.md) — progressive visualization and prototype behavior.
 
-## Current Method
+## Reference
 
-The [Method bootstrap](../method/bootstrap.md) is the AI entry point. Follow its references to the [Method model](../method/README.md), [Meta-model](../method/metamodel/overview.md), and the selected Strategy in [`method/strategy/`](../method/strategy/guided.md). Documentation does not add mandatory activities or approval gates beyond the Strategy and user instructions.
+- [Installation](installation.md) — workstation installation and project Method updates.
+- [Brownfield review guide](brownfield-review-guide.md) — applying MDE to an existing application.
+- [UI patterns](ui-patterns.md) — reusable UI patterns.
+- [UI design system](ui-design-system.md) — visual design guidance.
+- [Engineering for reuse](engineering-for-reuse.md) — current proposal for model-driven reuse and generated implementation.
+- [Developer guide](developer/README.md) — building, testing, and publishing MDE itself.
 
-A project uses `mde.json` to locate Specs, App, Work, Evidence, and Method. Requirements state what is needed; architecture and design describe its realization; App contains the implementation and its data; Work records the Goal, the Strategy selection, progress, and history; Evidence holds the proof that the built application works.
+## The Method
 
-## Technical references
+The [Method bootstrap](../method/bootstrap.md) is the AI entry point. It leads to the [Method model](../method/README.md), [Meta-model](../method/metamodel/overview.md), Strategies, Targets, Features, and verification guidance.
 
-- [UI patterns](ui-patterns.md) and [design-system profile](ui-design-system.md): visual design references.
-- [Tools README](../tools/README.md): package layout and development commands.
-- [Developer guide](developer/README.md): building, testing, and publishing MDE itself.
-- [Unifying Features, Aspects, and Design Terms](MDE-Unified-Features-Proposal.md) (implemented in Method 0.3.82; the Aspects and Design Terms retired in 0.3.84): one Feature concept in place of three, every Aspect and Design Term mapped, the need in the requirements and the realization in the design, and evidence that counts the promises proven.
-- [Engineering for reuse](engineering-for-reuse.md) (proposal): the model and every Feature implemented once, AI-written code with no repetition, tests as readable data, JSON made readable by the Workbench.
+A project uses `mde.json` to locate its major areas:
 
-## Background and earlier experiments
+- **Specs** — durable application knowledge: Requirements, Design, and Architecture.
+- **App** — implementation and application data.
+- **Work** — current Goal, selected Strategy, execution status, questions, findings, and history.
+- **Evidence** — proof produced by Verification and Audit.
+- **Method** — the project's visible, editable engineering method.
 
-These documents preserve rationale, proposals, working records, or earlier experiments. Their paths, terminology (including MDEX, the product's earlier name), and workflow descriptions are not current instructions; use the links above for current guidance.
+## Archive
 
-- [Workflow diagram](mde-workflow-diagram.md): an earlier sketch of the flow. Its stage order and its "prototype after Design" predate the current Method; see [Goals and Strategies](goals-and-strategies.md) for the stages, and [Prototyping](prototyping.md) for when a prototype runs.
-- [Architecture principles](architecture-principles.md)
-- [MDEX architecture](mdex-architecture.md)
-- [Entity Class](entity-class.md): runtime behavior and extension concepts, as first designed.
-- [Layout editor](mdex-layout-editor-spec.md): the layout model and editing operations, as first designed.
-- [Aspects compared with the earlier model](aspects-comparison.md): a working record of the Aspect catalog's introduction (historical: Aspects are now optional Features, and the catalog is retired).
-- [Feature catalog review](feature-catalog-reference-review.md): a working record from before the Feature cleanup; many of its links no longer resolve.
-- [Brownfield review guide](brownfield-review-guide.md)
-- [Greenfield walkthrough](walkthroughs/greenfield.md)
-- [Project-assignment proof-of-concept review](project-assignment-poc-review.md)
-- [Lessons from AI Hero](lessons-from-ai-hero.md)
-
-The old command reference, plan lifecycle, generated demo captures, videos, and walkthrough site have been retired. The reusable requirements guide and UI reference images have been retained here.
+Historical proposals, reviews, POCs, and documents using earlier MDEX terminology have been moved to [`archive/`](archive/README.md). They preserve useful rationale but are **not current MDE instructions**.

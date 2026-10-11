@@ -54,7 +54,12 @@ export function readEntity(file, designFile = null, storage = null) {
   if (!/^type:\s*entity\s*$/m.test(text.split('\n---')[0])) return null;
   const name = text.match(/^title:\s*(.+)$/m)?.[1].trim() || path.basename(file, '.md');
   const attributes = (table(section(text, 'Attributes')) || []).map((r) => r.attribute).filter(Boolean);
-  const derived = storage?.(name, attributes);
+  // Its to-one relationships (cardinality 1 or 0..1): each is stored as a foreign key column.
+  const references = (table(section(text, 'Relationships')) || [])
+    .filter((r) => /^(0\.\.)?1$/.test(String(r.cardinality || '').trim()))
+    .map((r) => String(r.related || '').match(/\[([^\]]+)\]/)?.[1] || String(r.related || '').trim())
+    .filter(Boolean);
+  const derived = storage?.(name, attributes, references);
   if (derived) return { file, name, attributes, storageView: derived };
   const design = designFile && isFile(designFile) ? fs.readFileSync(designFile, 'utf8').replace(/\r\n/g, '\n') : null;
   const view = (design !== null ? section(design, 'Storage View') : null) ?? section(text, 'Storage View');
@@ -144,7 +149,7 @@ export async function checkSchema({ project, manifest, reportFile }) {
   // Each ABE's folder under its capability, and the older requirements/entities/.
   const files = entityFiles(specs);
   const design = { catalog: readCatalog(specs), designs: readDesigns(specs) };
-  const entities = files.map((f) => readEntity(f, designFileFor(f, specs), (name, attributes) => storageFor(name, attributes, design))).filter(Boolean);
+  const entities = files.map((f) => readEntity(f, designFileFor(f, specs), (name, attributes, references) => storageFor(name, attributes, { ...design, references }))).filter(Boolean);
   if (!entities.length) return { status: 'passed', detail: 'no entities', report: null };
 
   let dbTables = null, dbNote;

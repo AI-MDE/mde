@@ -56,7 +56,7 @@ Patterns are proven page shapes, not a substitute for business analysis: the use
 - Know the purpose, subject, primary transaction, entry context, and success outcome, from the use case, before choosing a pattern.
 - Choose one preferred pattern as the foundation; compose no more than two unless the use case requires more.
 - Adapt panels and placement without breaking the pattern's meaning.
-- Use `Custom` only when no preferred pattern can satisfy the task, and record the unmet need and the reason as a design decision.
+- Use `Custom` only when no preferred pattern can satisfy the task, and note the unmet need and the reason on the page's line in the page set.
 - A visual reference (a screenshot, an image in `specs/design/`) never overrides the page's business bindings or relationships.
 
 MDE decides page purpose, pattern, canvas intent, panel sources, selection, relationships, actions, terminal scope, rules, and business effects. The selected UI profile (from the stack) decides standard component behavior, layout mechanics, responsive rules, accessibility, states, action hierarchy, and visual tokens.
@@ -76,7 +76,7 @@ Patterns are proven page shapes, not a substitute for business analysis: the use
 - Know the purpose, subject, primary transaction, entry context, and success outcome, from the use case, before choosing a pattern.
 - Choose one preferred pattern as the foundation; compose no more than two unless the use case requires more.
 - Adapt panels and placement without breaking the pattern's meaning.
-- Use `Custom` only when no preferred pattern can satisfy the task, and record the unmet need and the reason as a design decision.
+- Use `Custom` only when no preferred pattern can satisfy the task, and note the unmet need and the reason on the page's line in the page set.
 - A visual reference (a screenshot, an image in `specs/design/`) never overrides the page's business bindings or relationships.
 
 Every Page Spec declares:

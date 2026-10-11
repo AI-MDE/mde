@@ -35,6 +35,16 @@ It governs: The built pages, the application shell (header, navigation, login), 
 | Page screenshot | `evidence/tests/screenshots/` | per page |
 | Login page and route guard | the application shell | when the application has roles or users |
 
+## Evidence
+
+The rows of the Evidence Package this Target owns: what `mde verify` measures and reports for it, each by its id. Tools take a row's title and what it proves from here.
+
+| Row | Title | Proves | Needs |
+|---|---|---|---|
+| pages-built | Pages built | The pages the application reports it generated (its page inventory) exist and read the real API. | ui |
+| specs-on-pages | Specs on pages | The Specs' entities, operations and use cases are on the pages built. | ui |
+| server-source | Server source | The pages get their data where .env says (SERVER_SOURCE), and, with the application's own backend, never from the MDE runtime. | ui |
+
 ## Composed behavior
 
 ### Actionable controls  `[feature: actionable-controls]`
@@ -90,7 +100,7 @@ A lifecycle change (an operation of kind `lifecycle`) appears through a `StateTr
 - **Edit with state**: when state is one field of a broader record edit, the panel's Save commits it with the other edits.
 - **Terminal decision**: Submit, Approve, Reject, Cancel, Acknowledge, Reopen, and similar decisions may commit as a named action after the required review or confirmation, ending only their panel context.
 
-The UI conventions say which model applies (or, for one page, a design decision); never both. Abandoning the context discards the proposed change. Use-case operations that are not lifecycle changes stay ordinary `Operate` actions.
+The UI conventions say which model applies (or, for one page, its line in the page set); never both. Abandoning the context discards the proposed change. Use-case operations that are not lifecycle changes stay ordinary `Operate` actions.
 
 ### Live-page navigation  `[feature: live-page-navigation]`
 

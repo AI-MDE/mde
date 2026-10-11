@@ -31,8 +31,16 @@ It governs: [Evidence Package](../../metamodel/evidence/evidence-package.md), [T
 | Test reports, logs, screenshots | `evidence/tests/<suite>.md`, `tests/screenshots/<suite>/`, `tests/logs/`, `tests/raw/` | per test suite run, replacing the previous run's |
 | Coverage of the API | `evidence/coverage/api.md`, from the application's `built/inventory.json`, the test reports, and `coverage/raw/<run>/` | once anything is built |
 | Coverage of the pages | `evidence/coverage/pages.md`, from the same, and the end-to-end runs | once the application has pages |
-| Audit reports | `evidence/audit/<target>.md`, written by the second agent | when `/verify` audits the Target |
-| Architecture audit | `evidence/audit/architecture.md`, written by the second agent | when `/verify` audits the architecture |
+| Audit reports | `evidence/audit/<target>.md`, written by the second agent | when [`mde audit`](../../commands/audit.md) audits the Target |
+| Architecture audit | `evidence/audit/architecture.md`, written by the second agent | when [`mde audit`](../../commands/audit.md) audits the architecture |
+
+## Evidence
+
+The rows of the Evidence Package this Target owns: what `mde verify` measures and reports for it, each by its id. Tools take a row's title and what it proves from here.
+
+| Row | Title | Proves | Needs |
+|---|---|---|---|
+| audit | Audit report | A second agent judged the Target's Audit concerns, each with a verdict and a witness. | per-target |
 
 ## Composed behavior
 

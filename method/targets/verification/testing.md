@@ -32,9 +32,9 @@ title: Verification — testing
 
 ### Readable test data  `[feature: readable-test-data]`
 
-- `readable-test-data/guards-refused` Does every guard the design names have a rejection scenario tagged `@rule:<rule>`, and every use case and entity operation a scenario (`mde verify`, Tests row)?
+- `readable-test-data/rules-proven` Does every business rule have scenarios tagged `@rule:<id>`, where it holds and where it is refused, and every use case and entity operation a scenario (`mde verify`, Tests row)?
 - `readable-test-data/terms-verified` Does every promise of every Feature the application applies have a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?
-- `readable-test-data/storage-checked` With a database: is every entity's storage checked against the migrated database by a passing scenario (`mde verify`, Schema row: every entity, not some)?
+- `readable-test-data/storage-checked` With a database: is every entity's storage checked against the migrated database by a passing scenario (`mde verify`, Storage tested row: every entity, not some)?
 
 ### Required-operation UI coverage (§7)  `[feature: required-operation-ui-coverage]`
 

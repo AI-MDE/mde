@@ -36,7 +36,7 @@ The script is idempotent and reports blockers clearly (a missing tool, an unreac
 
 ## Verify
 
-- `imports-declared` Does every import resolve to a declared dependency?
+- `imports-declared` Does every import resolve to a declared dependency (`mde verify`, Imports declared row)?
 
 ## Audit
 

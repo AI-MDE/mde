@@ -76,7 +76,7 @@ After step 2 you try the data: open an entity in the Workbench and click ⚡ **L
 
 The pages of step 4 live in the App area (for example `app/frontend/`), and the Workbench's **App** view is their home: **Start** runs their development server, **Launch** opens them ([The App view](workbench.md#the-app-view-start-and-launch)). They have no sign-in; a **Role** menu in their header chooses who you act as. Their port is `WEB_PORT` in the project's `.env`.
 
-In terms of the [stages](goals-and-strategies.md#stages), the runtime stands in for most of the build: Backend is the runtime plus the seed data, there is no skeleton to generate, and the Frontend is the Entity Data window or the generated pages.
+In terms of the [stages](operating-concepts.md#activities), the runtime stands in for most of the build: Backend is the runtime plus the seed data, there is no skeleton to generate, and the Frontend is the Entity Data window or the generated pages.
 
 A user may instead choose a full stack, for example to try the real technology; the prototype is then built as the application itself, with its own backend and database, and run before it is reported.
 

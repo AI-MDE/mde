@@ -32,7 +32,7 @@ Nothing else goes in `work/`:
 - **Scripts**: a one-off script the agent writes to make a change is temporary; delete it once it has run (or use a temporary folder outside the project). A script worth keeping is part of the application, in the App area, declared as a project operation.
 - **Test output and logs**: they are evidence, written to `evidence/` by `mde verify` and the test suites; anything else is not kept.
 - **The agent's own analysis** (an impact assessment, a recheck, a reconciliation): its conclusions go in `findings.md` and `status.md`, briefly; never as separate reports.
-- **Durable knowledge**: decisions go in `specs/design/design-decisions.md`, requirements in the requirements Specs; never in a notes file.
+- **Durable knowledge**: a decision goes where it applies (the architecture, an Entity Design, the catalog, the page set), requirements in the requirements Specs; never in a notes file.
 - **Copies** of Specs, Method files, or earlier versions: Git keeps history.
 
 ## Scope, when the work is sliced

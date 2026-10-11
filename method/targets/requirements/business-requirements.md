@@ -45,6 +45,23 @@ Each where its concept's *Location* says.
 
 Open questions go to `work/current/questions.md`, not into the requirements. Before claiming requirements are complete, review material ambiguity in actors, entity boundaries, cardinality, quantities, lifecycle, exceptions, concurrency, and scope, and make sure no unresolved policy has silently become implementation behavior.
 
+## Evidence
+
+The rows of the Evidence Package this Target owns: what `mde verify` measures and reports for it, each by its id. Tools take a row's title and what it proves from here.
+
+| Row | Title | Proves | Needs |
+|---|---|---|---|
+| diagrams | Diagrams | The diagrams the Method requires of these Specs are delivered, and those rendered from DOT are current. | — |
+| entity-placement | Entity placement | Every entity is in an ABE folder under its capability, each ABE has its Primary Entity, and entity names are unique. | — |
+| entity-model | Entity model | Each entity has typed attributes and a key, its relationships as the table linking real entities, and transitions between its declared states, held by an enum attribute. | — |
+| requirement-links | Requirement links | Every link inside the requirements resolves. | — |
+| use-case-references | Use case references | Every use case names roles that exist as its actors, and invokes operations its entities declare. | — |
+| operations-used | Operations used | Every operation that changes something is invoked by some use case. | — |
+| roles | Roles | Roles are kept at the top level, each the actor of some use case. | — |
+| business-rules | Business rules | Each rule of its own file is linked from an entity it governs, and each rule id is used once. | — |
+| capabilities | Capabilities | Each capability's overview lists its ABEs, its own first, and links its workflows. | — |
+| domain | Domain | The Domain's Purpose and Scope are written. | — |
+
 ## Composed behavior
 
 ### ABEs  `[feature: business-requirements-abe]`
@@ -188,4 +205,4 @@ Every categorical value (roles, statuses, enumerations, departments) is defined 
 
 ## Verify and Audit
 
-No Feature gives this target a Check `mde verify` proves; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.
+The Checks `mde verify` proves for this target compile to `targets/verification/business-requirements.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

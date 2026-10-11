@@ -444,3 +444,17 @@ test("workbench.json in the App area moves to the project root unchanged; one al
   assert.ok(!updateApp({ project, frameworkDir: install }).layout.some((a) => a.path === "workbench.json"), "never overwrites the root file");
   assert.equal(read(project, "workbench.json"), settings);
 });
+
+test("update-app removes the slash-command files earlier versions wrote; a command file of the user's own stays", () => {
+  const { install, project } = setup();
+  const commands = path.join(project, ".claude", "commands");
+  fs.mkdirSync(commands, { recursive: true });
+  fs.writeFileSync(path.join(commands, "verify.md"), "---\ndescription: The MDE Method's /verify command (method/commands/verify.md).\n---\n\nRead `bootstrap.md`.\n\n$ARGUMENTS\n");
+  fs.writeFileSync(path.join(commands, "mine.md"), "---\ndescription: My own command.\n---\n");
+  const dry = updateApp({ project, frameworkDir: install, dryRun: true, commit: false });
+  assert.deepEqual(dry.retiredCommands, [".claude/commands/verify.md"]);
+  assert.ok(exists(commands, "verify.md"), "a dry run removes nothing");
+  updateApp({ project, frameworkDir: install, commit: false });
+  assert.ok(!exists(commands, "verify.md"), "commands are text now (`mde verify`)");
+  assert.ok(exists(commands, "mine.md"), "the user's own command file is left alone");
+});

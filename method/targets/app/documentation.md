@@ -31,6 +31,14 @@ It governs: [Documentation](../../metamodel/documentation.md) (user, admin, and 
 | Operations guide | `<app>/docs/operations-guide.md` | when a deployment is in scope |
 | Release notes | `work/current/release-notes.md` | when a release is prepared |
 
+## Evidence
+
+The rows of the Evidence Package this Target owns: what `mde verify` measures and reports for it, each by its id. Tools take a row's title and what it proves from here.
+
+| Row | Title | Proves | Needs |
+|---|---|---|---|
+| documentation | Documentation | The guides that ship with the product: for users, administrators, and operators, as they apply. | — |
+
 ## Composed behavior
 
 ### Operator guide (install / deploy / run)  `[feature: operator-guide]`

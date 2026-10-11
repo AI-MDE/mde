@@ -2,6 +2,67 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-11 — 0.3.155 — An Audit report row for every Target (Method 0.3.100).
+
+- **Evidence board:** every kept Target has its *Audit report* row (the Method's `audit` row, per Target), pending until `mde audit` writes `evidence/audit/<target>.md`; the architecture's is the Architecture Audit, its own row. Before, only the Architecture audit showed, and a Target never audited was invisible. Tested in `evidence-view.test.js`.
+
+2026-10-11 — 0.3.154 — Evidence rows come from the Targets; Storage tested apart from Schema (Method 0.3.99).
+
+- **No hand-coded rows.** `evidenceRows` (`evidence-outline.mjs`) reads the rows each Target defines (the catalogue's `evidence`); the board's boxes, each row's Target (`targetOfItem`), and every item `mde verify` writes take their title and what they prove from there. Removed: `BOXES`, `ITEM_TARGET`, the titles in `verify.mjs` (and its suite-title table), and the definitions in the check modules, which now name only the row ids they measure (`REQUIREMENTS_ROWS`, `ARCHITECTURE_ROWS`, `SOURCE_ROWS`). A suite's and an audit's rows take the words of the `suite` and `audit` rows.
+- **Schema** reports the Specs against the database only; **Storage tested** is its own row: which entities' writes a passing test reads back from the database, and which not yet (proServices: Client; not yet Contact, Engagement, Assignment, WorkItem, Professional).
+- Tested: `spec-source-checks.test.js` checks every row the tools write is defined in the Method; `evidence-view.test.js` takes the rows from the Method.
+
+2026-10-10 — 0.3.153 — Commands are text: no `.claude/commands/` (Method 0.3.98).
+
+- **`mde init`** no longer writes `.claude/commands/*.md`; `AGENTS.md` (and `CLAUDE.md`) name the commands as text: `mde proceed`, `mde verify`, `mde audit`, `mde review`, `mde release`.
+- **`mde update-app`** removes the command files earlier versions wrote (recognized by their description line; a command file of the user's own stays), and says so; `--dry-run` lists them.
+- **Workbench:** the Work view's "Release Current" sends `mde release` to AI Assist, not `/release`.
+- Tested in `app-scaffold.test.js` and `update-app.test.js`.
+
+2026-10-10 — 0.3.152 — `mde verify` checks the Specs and the source, Target by Target (Method 0.3.97).
+
+- **New checks**, each a row of the Evidence under its Target, with its section in a report under `evidence/checks/`:
+  - `requirements-check.mjs` → `checks/requirements.md`: Entity placement, Entity model, Requirement links, Use case references, Operations used, Roles, Business rules, Capabilities, Domain.
+  - `architecture-check.mjs` → `checks/architecture.md`: Architecture overview, Architecture decisions.
+  - `source-checks.mjs` → `checks/server-code.md`, `checks/run-app.md`, `checks/dev-setup.md`: Slices and layers, Logging, Live slices, Stack conformance, No placeholders, Operation markers; Runtime scripts, Start and health (from the logs `mde:start` and `mde:health` leave; verify starts nothing), Base path; Configuration, Readiness logs, Imports declared.
+- The run's summary prints one line per area; the verdict counts the rows on the board, by stage, never a later stage's.
+- **Evidence board:** a Check whose rows were all skipped (traceability off) is *not applicable*, never passed.
+- On proServices: Requirements and Architecture agree; Server finds no source folder per capability and SQL outside a repository (`main.ts`, `shared/session.mjs`); Development setup finds `NODE_ENV` missing from `.env.example`, `env-check.log` and `smoke.log` never written, and `express` imported but not declared.
+- Tested in `spec-source-checks.test.js`.
+
+2026-10-10 — 0.3.151 — `mde verify` says how to get the audit (Method 0.3.96).
+
+- When no audit report exists, `mde verify` ends with "Not audited: … say `mde audit` to the agent", and the Evidence Package's Architecture audit row says the same in place of a bare "Not audited" or "0 of N decisions audited". `mde init` installs the new `audit` command beside the others (as a Claude Code command, `.claude/commands/audit.md`); `mde update-app` does not add it to an existing application, where saying `mde audit` to the agent works from the Method page alone.
+
+2026-10-10 — 0.3.150 — A Check is not passed by a later stage's box; a Feature on every operation is warned (Method 0.3.95).
+
+- **Claims measured by a later stage's box** count by that box's latest result (`fromBoxes`, `evidence-outline.mjs`). Before, a box marked *later* counted as passed: on proServices, `end-to-end-tests/page-operations-tested` showed ✅ Passed with 0 of 25 operations tested through pages.
+- **Design check warns** on a Feature applied to every operation that changes something (reads left out): what every operation does the same way is the architecture's, not a Feature applied to each (`analyzeDesign`). The report's section is now *Warnings*. On proServices: `aggregate-transaction` and `operation-input`, each on all 19.
+- Tested in `design-model.test.js`.
+
+2026-10-10 — 0.3.149 — Committing the evidence no longer makes it "out of date".
+
+- **Evidence staleness:** a commit after the run makes the Evidence page warn only when it changed a file outside the Evidence and Work areas (`changedSinceCommit`, `FileService.ts`), as the uncommitted-files check already did. Before, committing the evidence itself (`refresh verification evidence`) always showed "It was produced for commit …; the project is now at …". The warning now names the files changed. Tested in `evidence-staleness.test.js`.
+
+2026-10-10 — 0.3.148 — No operation defaults (Method 0.3.93).
+
+- **Design check:** a catalog `defaults.operation` is reported: what every operation does the same way is the architecture's, and an operation's own design is its Entity Design (`design-model.mjs`). Tested in `design-model.test.js`.
+
+2026-10-10 — 0.3.147 — Business rules from the requirements, not from design guards (Method 0.3.92).
+
+- **`readBusinessRules`** (`cli/business-rules.mjs`): every Business Rule with its id, from the entities' `## Rules` entries (`- **Name** — …`) and the rule files under `rules/` or `business-rules/`.
+- **Scenarios check and Coverage** list one row per Business Rule, proven by scenarios tagged `@rule:<id>`, in place of one row per design `guard` sentence. On proServices: 3 rules, where there were 19 sentences.
+- **Design check:** a `guard` left in a capability design is reported as retired, with where the rule, the authorization, and the inputs belong.
+- Wording: the Scenarios item proves "every use case and business rule".
+- Tested in `reuse-and-vocabulary.test.js`, `coverage-report.test.js`, `design-model.test.js`, `features.test.js`, `design-terms-view.test.js` (and `design-model.test.js`'s catalog view expectations brought up to the design-only page of 0.3.140).
+
+2026-10-09 — 0.3.146 — No `implementedBy` from the design; scope words agree; foreign keys in the Storage View (Method 0.3.91).
+
+- **Features check:** no longer asks the catalog for an `implementedBy`, nor that the file it names exists; its report drops the *Implemented by* column. That a Feature is implemented once is the Reuse row's. The Terms analysis and Coverage follow (a Feature is built when the implementation map says so). `mde migrate-features` no longer carries `implementedBy` into the catalog.
+- **Scope words:** the Method's `application` and `relation` are the tools' `app` and `relationship` everywhere a Feature's scope is compared (`design-model.mjs`). An application Feature with `appliesTo: application` was refused as invalid.
+- **Storage View:** each to-one relationship of an entity (cardinality 1 or 0..1) is stored as `<referenced entity>_id`, as `storage-naming` says, unless the design names the column (`storageFor`, `readEntity`). The Schema row reported every foreign key as "in the database but not in the Storage View".
+- Tested in `design-scope-and-keys.test.js`, `features.test.js`, `reuse-and-vocabulary.test.js`.
+
 2026-10-09 — 0.3.145 — The default project obeys the configured access; `bin/mde.mjs` is executable in git.
 
 - **No default outside the access.** Started with no project, `mde workbench` takes the folder it runs in as the default project when it holds an `mde.json`. That default now passes the configuration's `accessRoot`/`folders` like any other project: one outside them is not served, and the bare URL shows the picker (`main.ts`). Before, a server started from `tools/` with a read-only configuration browsed the tools folder itself, and opened files such as `dist/workbench/views/…` that are not a project's.

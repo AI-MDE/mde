@@ -116,6 +116,18 @@ function folderCatalogTypes(): Map<string, string> {
   return FOLDER_CATALOG_TYPES;
 }
 
+/**
+ * The project's files changed between a commit and HEAD, outside the Evidence and Work areas (the
+ * evidence committed after its run, or a status note, does not make it stale): paths relative to the
+ * project, or null when Git does not know the commit.
+ */
+export function changedSinceCommit(dir: string, commit: string): string[] | null {
+  try {
+    return execFileSync("git", ["-C", dir, "diff", "--name-only", "--relative", commit, "HEAD"], { encoding: "utf8", timeout: 10000 })
+      .split("\n").map((p) => p.trim()).filter(Boolean).filter((p) => !/^(evidence|work)\//.test(p));
+  } catch { return null; }
+}
+
 export class FileService {
   private readonly context: FileServiceContext;
   private readonly scanner: ConceptIndex;
@@ -353,7 +365,7 @@ export class FileService {
         : `<p class="workstatus-goal">${heading}</p>`);
     }
 
-    // Questions (method/metamodel/work/questions.md, /proceed): <work>/current/questions.md, with the older
+    // Questions (method/metamodel/work/questions.md, mde proceed): <work>/current/questions.md, with the older
     // <work>/questions.md still honored. Only surfaced while a question is genuinely still open.
     const questionsPath = [`${folder}/current/questions.md`, `${folder}/questions.md`]
       .find((candidate) => this.safeProjectText(candidate) !== null) ?? `${folder}/current/questions.md`;
@@ -841,7 +853,13 @@ export class FileService {
     try {
       const head = execFileSync("git", ["-C", dir, "rev-parse", "--short", "HEAD"], { encoding: "utf8", timeout: 5000 }).trim();
       if (pkg.commit && head && !head.startsWith(pkg.commit) && !pkg.commit.startsWith(head)) {
-        return { reason: `It was produced for commit ${pkg.commit}; the project is now at ${head}.` };
+        // Commits since then that touch only the Evidence and Work areas (committing the evidence
+        // itself, a status note) leave it current; any other file changed, or a commit Git no
+        // longer knows, does not.
+        const since = changedSinceCommit(dir, pkg.commit);
+        if (since === null || since.length) {
+          return { reason: `It was produced for commit ${pkg.commit}; the project is now at ${head}${since?.length ? `, with ${since.length} file${since.length === 1 ? "" : "s"} changed since (${since.slice(0, 3).join(", ")}${since.length > 3 ? ", …" : ""})` : ""}.` };
+        }
       }
       const produced = new Date(pkg.producedAt).getTime();
       const status = execFileSync("git", ["-C", dir, "status", "--porcelain", "--untracked-files=all"], { encoding: "utf8", timeout: 10000 });

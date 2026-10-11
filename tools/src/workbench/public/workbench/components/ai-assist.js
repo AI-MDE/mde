@@ -492,7 +492,7 @@ export function initAiAssist() {
     const link = event.target instanceof Element ? event.target.closest("a[data-ai-command], a[href='#release-current']") : null;
     if (!link) return;
     event.preventDefault();
-    const command = link.dataset.aiCommand || "/release";
+    const command = link.dataset.aiCommand || "mde release";
     if (assistWindowOpen) { ch?.postMessage({ type: "command", text: command }); popOutAssist(); return; }
     if (panel.hidden) openPanel();
     const input = document.getElementById("aiAssistInput");

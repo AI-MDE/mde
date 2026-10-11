@@ -9,7 +9,7 @@
 //     older `terms`, whose ids (or `adopts`) resolve through the aliases.
 //
 // normalizeCatalog() gives every reader one shape, keyed by canonical id: `terms[id]` with appliesTo,
-// description, means, realization, implementedBy, adds, options, promises, and `source` (method, app,
+// description, means, realization, adds, options, promises, and `source` (method, app,
 // vocabulary). Older and newer catalogs read the same.
 import fs from 'node:fs';
 import path from 'node:path';

@@ -8,14 +8,14 @@
 //     with the use case's file name (`@log-service-request`), or by a scenario for each operation
 //     it invokes, tagged `@<entity>.<operation>` (`@service-request.submit`): the entity's file
 //     name, then the operation's name, lower-cased and hyphenated;
-//   - every guard a capability design names has a rejection scenario tagged `@rule:<rule>`
-//     (`@rule:each-technician-holds-every-required-skill`);
+//   - every Business Rule of the requirements (business-rules.mjs) has scenarios tagged with its id
+//     (`@rule:team-membership`): where it holds, and where it is broken and refused;
 //   - page specifications left from before (`specs/design/pages/`) are reported as no longer used.
 import fs from 'node:fs';
 import path from 'node:path';
 import { entityFiles } from './entity-files.mjs';
 import { useCaseFiles, readUseCase } from './authorization.mjs';
-import { readDesigns } from './design-model.mjs';
+import { readBusinessRules } from './business-rules.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 // "Assign Skill", "AssignSkill", "assignSkill", and "assign-skill" are all `assign-skill`.
@@ -81,23 +81,15 @@ export function analyzeUi({ project, manifest = {} }) {
     return { title: uc.title, file, tag, operations: ops, covered: tags.has(tag) || (ops.length > 0 && !missing.length), missing };
   });
   const uncovered = useCases.filter((u) => !u.covered);
-  // Each guard the designs name, proven refused by a scenario tagged @rule:<rule>.
-  const guards = new Map();
-  for (const d of readDesigns(specs)) for (const [entity, e] of Object.entries(d.entities || {})) for (const [op, applied] of Object.entries(e?.operations || {})) {
-    const rule = applied?.guard?.rule;
-    if (!rule) continue;
-    const tag = `rule:${slug(rule)}`;
-    if (!guards.has(tag)) guards.set(tag, { rule, tag, on: [] });
-    guards.get(tag).on.push(`${entity}.${op}`);
-  }
-  const rules = [...guards.values()].map((g) => ({ ...g, covered: tags.has(g.tag) }));
+  // Each Business Rule of the requirements, proven by scenarios tagged @rule:<id>.
+  const rules = readBusinessRules(specs).map((r) => ({ ...r, tag: `rule:${r.id}`, covered: tags.has(`rule:${r.id}`) }));
   const unprovenRules = rules.filter((r) => !r.covered);
   const parts = [];
   if (uncovered.length) parts.push(`${uncovered.length} of ${useCases.length} use cases have no scenario proving them`);
-  if (unprovenRules.length) parts.push(`${unprovenRules.length} of ${rules.length} guard rules have no rejection scenario`);
+  if (unprovenRules.length) parts.push(`${unprovenRules.length} of ${rules.length} business rules have no scenario`);
   return {
     status: parts.length ? 'failed' : 'passed',
-    detail: parts.join('; ') || `${useCases.length} use cases and ${rules.length} guard rules proven by scenarios`,
+    detail: parts.join('; ') || `${useCases.length} use cases and ${rules.length} business rules proven by scenarios`,
     useCases, rules, pageSpecs,
   };
 }
@@ -116,8 +108,8 @@ export function checkUi({ project, manifest, reportFile }) {
     ...r.useCases.map((u) => `| [${u.title}](${rel(u.file)}) | \`@${u.tag}\` | ${u.covered ? '✅ ' + (u.missing.length || !u.operations.length ? 'its scenario' : 'its operations\' scenarios') : `❌ missing ${u.missing.map((m) => `\`@${m}\``).join(', ') || 'a scenario'}`} |`),
     '',
     ...(uncovered.length ? ['## Not proven', '', ...uncovered.map((u) => `- **${u.title}**: tag a scenario \`@${u.tag}\`, or one for each of ${u.missing.map((m) => `\`@${m}\``).join(', ') || 'its operations'}.`), ''] : []),
-    ...(r.rules.length ? ['## Guard rules', '', 'Each guard a capability design names is proven refused by a scenario tagged `@rule:<rule>`.', '', '| Rule | Guards | Proven by |', '|---|---|---|',
-      ...r.rules.map((g) => `| ${g.rule} | ${g.on.map((o) => `\`${o}\``).join(', ')} | ${g.covered ? `✅ \`@${g.tag}\`` : `❌ tag a rejection scenario \`@${g.tag}\``} |`), ''] : []),
+    ...(r.rules.length ? ['## Business rules', '', 'Each Business Rule of the requirements is proven by scenarios tagged with its id (`@rule:<id>`): one where it holds, and one where it is broken and refused, the refusal naming the rule.', '', '| Rule | Where | Proven by |', '|---|---|---|',
+      ...r.rules.map((g) => `| [${g.name}](${rel(g.file)}) | ${g.entity ? `${g.entity}'s Rules` : 'its own file'} | ${g.covered ? `✅ \`@${g.tag}\`` : `❌ tag its scenarios \`@${g.tag}\``} |`), ''] : []),
     ...(r.pageSpecs.length ? ['## Page specifications no longer used', '', `\`specs/design/pages/\` holds ${r.pageSpecs.length} page specification${r.pageSpecs.length === 1 ? '' : 's'}. Pages are generated from the requirements now (Method 0.3.61); remove them, and record any choice they hold that the conventions do not make as a design decision.`, ''] : []),
   ];
   fs.mkdirSync(path.dirname(reportFile), { recursive: true });

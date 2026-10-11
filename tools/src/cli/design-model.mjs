@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { entityFiles } from './entity-files.mjs';
-import { readFeatureCatalog, normalizeCatalog, normalizeApplied, canonicalId, retiredInCatalog } from './feature-catalog.mjs';
+import { readFeatureCatalog, normalizeCatalog, normalizeApplied, canonicalId, retiredInCatalog, kindOf } from './feature-catalog.mjs';
 
 const APPLIES_TO = new Set(['app', 'entity', 'attribute', 'operation', 'relationship']);
 const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return { $error: e.message }; } };
@@ -84,7 +84,8 @@ export function readEntities(specs) {
 }
 
 /** Whether a Feature (or design word) applies to a kind of object; appliesTo may list several. */
-export const appliesTo = (t, kind) => (Array.isArray(t?.appliesTo) ? t.appliesTo.includes(kind) : t?.appliesTo === kind);
+// The Method's scope words (application, relation) and the tools' (app, relationship) are one.
+export const appliesTo = (t, kind) => [].concat(t?.appliesTo ?? []).map(kindOf).includes(kindOf(kind));
 
 const termsOf = (applied) => (applied && typeof applied === 'object' && !Array.isArray(applied) ? Object.keys(applied) : []);
 
@@ -94,13 +95,18 @@ const termsOf = (applied) => (applied && typeof applied === 'object' && !Array.i
  * columns its terms add (a term's `adds`, for itself and the catalog's entity defaults). Null when
  * the application has no design catalog or no design for the entity's capability.
  */
-export function storageFor(name, attributes, { catalog, designs }) {
+export function storageFor(name, attributes, { catalog, designs, references = [] }) {
   if (!catalog?.terms) return null;
   const design = designs.find((d) => d.entities && Object.hasOwn(d.entities, name));
   if (!design) return null;
   const entry = design.entities[name] || {};
   const storage = entry.storage || {};
   const columns = attributes.map((a) => ({ column: storage.columns?.[a] || snake(a), attribute: a }));
+  // Each to-one relationship is stored as <referenced entity>_id (storage-naming), unless the design names it.
+  for (const ref of references) {
+    const col = storage.columns?.[ref] || `${snake(ref)}_id`;
+    if (!columns.some((c) => c.column === col)) columns.push({ column: col, attribute: `foreign key: ${ref}` });
+  }
   const applied = [...(catalog.defaults?.entity || []), ...termsOf(entry.terms)];
   for (const term of applied) for (const col of catalog.terms[term]?.adds || []) {
     if (!columns.some((c) => c.column === col)) columns.push({ column: col, attribute: `feature: ${term}` });
@@ -124,10 +130,12 @@ export function analyzeDesign(specs) {
   for (const [id, t] of Object.entries(terms)) {
     if (t?.source === 'vocabulary') continue;
     const kinds = Array.isArray(t?.appliesTo) ? t.appliesTo : [t?.appliesTo];
-    if (!kinds.length || kinds.some((k) => !APPLIES_TO.has(k))) add('catalog.json', `\`${id}\` applies to \`${t?.appliesTo}\`; it must be one of ${[...APPLIES_TO].join(', ')}`);
+    if (!kinds.length || kinds.some((k) => !APPLIES_TO.has(kindOf(k)))) add('catalog.json', `\`${id}\` applies to \`${t?.appliesTo}\`; it must be one of ${[...APPLIES_TO].join(', ')}`);
     if (!t?.means?.trim()) add('catalog.json', `\`${id}\` does not say what it means`);
     if (!t?.realization?.trim()) add('catalog.json', `\`${id}\` does not say how the application realizes it`);
   }
+  // No operation default: what every operation does the same way is the architecture's, stated once.
+  if ((catalog.defaults?.operation || []).length) add('catalog.json', `operation defaults (${catalog.defaults.operation.map((id) => `\`${id}\``).join(', ')}) are not kept: what every operation does the same way (one transaction, inputs checked against the model, the standard errors) is the architecture's, stated once; an operation's own design is its Entity Design`);
   for (const [kind, list] of Object.entries(catalog.defaults || {})) for (const id of list || []) {
     if (!terms[id]) add('catalog.json', `the ${kind} default \`${id}\` is not a Feature of the catalog`);
     else if (!appliesTo(terms[id], kind)) add('catalog.json', `the ${kind} default \`${id}\` applies to ${terms[id].appliesTo}`);
@@ -136,6 +144,7 @@ export function analyzeDesign(specs) {
   const used = new Set(Object.values(catalog.defaults || {}).flat());
   const checkApplied = (where, applied, kind) => {
     for (const [id, options] of Object.entries(applied || {})) {
+      if (id === 'guard') { add(where, '`guard` is retired: a business rule is stated in the requirements, with its entity, and proven by scenarios tagged `@rule:<id>`; who may run an operation is the Authorization, and its inputs the model. Remove it from the design'); continue; }
       const t = terms[id];
       if (!t) { add(where, `\`${id}\` is neither a Feature of the design catalog nor a word of the design vocabulary`); continue; }
       used.add(id);
@@ -169,6 +178,16 @@ export function analyzeDesign(specs) {
     }
   }
   for (const [id, t] of Object.entries(terms)) if (!used.has(id) && t?.source !== 'vocabulary') warnings.push(`\`${id}\` is in the catalog but nothing applies it`);
+  // A Feature applied to every operation is what every operation does the same way: the
+  // architecture's, stated once, not a Feature (an operation's own design is its Entity Design).
+  // Reads (read, list) are left out: a Feature on every operation that changes something counts.
+  const operations = designs.flatMap((d) => Object.values(d.entities || {}).flatMap((e) => Object.entries(e?.operations || {})))
+    .filter(([name]) => !/^(read|list)$/i.test(name)).map(([, applied]) => applied);
+  if (operations.length > 2) {
+    const counts = new Map();
+    for (const applied of operations) for (const id of Object.keys(applied || {})) if (terms[id] && terms[id].source !== 'vocabulary') counts.set(id, (counts.get(id) || 0) + 1);
+    for (const [id, n] of counts) if (n === operations.length) warnings.push(`\`${id}\` is applied to every operation that changes something (${n}): what every operation does the same way is the architecture's, stated once, not a Feature applied to each`);
+  }
   return { problems, warnings, catalog, designs };
 }
 
@@ -183,7 +202,7 @@ export function checkDesign({ project, manifest = {}, reportFile }) {
     `The design catalog records ${termCount} Features; ${designs.length} capability design${designs.length === 1 ? '' : 's'} apply them, with the design vocabulary. Every applied Feature or word exists, applies to what it is applied to, and takes only its options; every entity and operation exists in the requirements; delegations name real operations.`, '',
     problems.length ? `**${problems.length} problem${problems.length === 1 ? '' : 's'}.**` : '**Agrees.**', '',
     ...(problems.length ? ['| Where | Problem |', '|---|---|', ...problems.map((p) => `| ${p.where} | ${p.problem} |`), ''] : []),
-    ...(warnings.length ? ['## Unused Features', '', ...warnings.map((w) => `- ${w}`), ''] : []),
+    ...(warnings.length ? ['## Warnings', '', 'Features nothing applies, and Features applied to every operation that changes something.', '', ...warnings.map((w) => `- ${w}`), ''] : []),
   ];
   fs.mkdirSync(path.dirname(reportFile), { recursive: true });
   fs.writeFileSync(reportFile, lines.join('\n'), 'utf8');

@@ -5,7 +5,7 @@ id: app-runtime-scripts
 title: Runtime automation integration
 origin: mde
 impacts:
-  - server
+  - run-app
 default: n/a
 ---
 
@@ -19,7 +19,7 @@ Provide automation adapters compatible with the application tooling and selected
 
 Applies to relevant application implementation and runtime contracts. Follow the selected stack and Architecture; examples do not mandate a framework, folder layout or unsupported tool.
 
-## Impact on server
+## Impact on run-app
 
 The application declares its operations as scripts named by role, which callers, including `mde verify` and the Workbench, invoke by role and never by the tools behind them:
 
@@ -32,6 +32,10 @@ The application declares its operations as scripts named by role, which callers,
 | `mde:health` | check that the running application identifies itself and its dependencies | reports healthy |
 
 - A stack without npm declares equivalent commands with the same roles. Declare only roles that really work: a script that does nothing and exits 0 is a defect, and an unsupported operation is visible, not a successful no-op.
+
+## Verify
+
+- `roles-declared` Is every runtime role (`mde:install`, `mde:build`, `mde:test`, `mde:start`, `mde:health`) a real script, with no successful no-op and no destructive reset inside another role (`mde verify`, Runtime scripts row)?
 
 ## Audit
 

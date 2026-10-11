@@ -23,6 +23,10 @@ A preset name records a selection, not a complete architecture. During architect
 - During ordinary work, use the resolved Specs. Later changes to the Method's architecture or stacks do not change the application's decisions; consult them again only to resolve a missing decision or a requested change.
 - Language, runtime, frameworks, database products, UI frameworks, build tools, hosting, and protocols are application decisions, recorded with the architecture or in a technology topic. `mde.json` only locates areas; it never holds these decisions.
 
+## Verify
+
+- `overview-resolved` Does the overview name a stack of the Method and Targets the Method has, with no placeholder (TBD, TODO, "not yet decided") left in the architecture (`mde verify`, Architecture overview row)?
+
 ## Audit
 
 - Are the selections from `mde init` resolved into decisions, and are the Targets in scope recorded?
