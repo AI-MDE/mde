@@ -27,7 +27,7 @@ import { writeApiCoverage, writePagesCoverage } from './coverage-report.mjs';
 import { checkRequirements } from './requirements-check.mjs';
 import { checkArchitecture } from './architecture-check.mjs';
 import { checkSource } from './source-checks.mjs';
-import { testCounts, buildParts, storageChecked, diagramInventory, architectureDecisions, auditedDecisions, architectureAuditFile, auditReports, guideWants, hasDatabase, hasUserInterface, screenshotScenarios, projectEnv, hasOwnBackend, runtimeCallers, migrationRun, seedCoverage } from './evidence-facts.mjs';
+import { testCounts, buildParts, storageChecked, diagramInventory, architectureDecisions, auditedDecisions, architectureAuditFile, auditReports, auditSummary, guideWants, hasDatabase, hasUserInterface, screenshotScenarios, projectEnv, hasOwnBackend, runtimeCallers, migrationRun, seedCoverage } from './evidence-facts.mjs';
 
 export const ROLES = ['mde:build', 'mde:test'];
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
@@ -400,6 +400,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     + (shortItems.length ? ` Short of what is wanted: ${names(shortItems)}.` : '')
     + (claimsFailed.length ? ` Checks failed: ${claimsFailed.map((c) => c.id).join(', ')}.` : '')
     + (claimsNotRun.length ? ` ${claimsNotRun.length} Check${claimsNotRun.length === 1 ? '' : 's'} not run.` : '');
+  const audit = auditSummary(project, manifest);
   const pkg = {
     type: 'evidence-package', producedBy: 'mde verify', producedAt: at, commit, dirty, verdict, summary, groups,
     // The outline this run was measured against; the Workbench builds its own, live, and places these results in it.
@@ -407,6 +408,8 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     // Each Check of each Target kept, as a claim: its state, why (not applicable, waived), and its witness.
     claims: board.targets.flatMap((t) => t.claims),
     findings: { file: rel(findingsFile), exists: findings.exists, open: findings.open, closed: findings.closed.length },
+    // The audit, summed: what the second agent judged, across every report (evidence-facts.mjs auditSummary).
+    audit: { ...audit, reports: audit.reports.map((r) => ({ ...r, file: rel(r.file) })), fakes: audit.fakes.map((f) => ({ ...f, file: rel(f.file) })) },
   };
   const icon ={ passed: '✅ Passed', failed: '❌ Failed', partial: '⚠️ Partial', missing: '➖ Missing', skipped: '⏭️ Skipped', present: '📄 Present' };
   const link = (p, text) => (p ? `[${text}](${posixRelative(evidenceDir, path.join(project, p))})` : '');
@@ -428,6 +431,16 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     '',
     `For: ${outline.goal.scope === 'whole' ? 'the whole application' : `the capabilities ${outline.goal.scope.capabilities.join(', ')}`}, ${outline.strategy.id ? `under the ${outline.strategy.title} Strategy` : 'with no Strategy selected'}${outline.stage ? `, at the ${outline.stage} stage` : ''}${outline.strategy.verification === 'optional' ? ' (verification optional: information, not a gate)' : ''}.${outline.fallback ? ' No architecture Targets are recorded, so every Target is shown.' : ''}${outline.goalTargets.outOfStep ? ` **The Goal is out of step with its Strategy and architecture**${outline.goalTargets.extra.length ? `: it holds ${outline.goalTargets.extra.join(', ')}, which they no longer give` : ''}${outline.goalTargets.missing.length ? `${outline.goalTargets.extra.length ? ';' : ':'} they give ${outline.goalTargets.missing.join(', ')}, which it neither keeps nor leaves out` : ''}. Review \`work/goal.md\`.` : outline.goalTargets.recorded ? ' The Targets are those the Goal records.' : ' The Goal does not record its Targets yet; they come from the Strategy and the architecture.'}`,
     '',
+    // The audit, summed, before the Targets: what a second agent judged genuine and fake.
+    '## Audit', '',
+    ...(audit.reports.length ? [
+      `**${audit.genuine} genuine · ${audit.fake} fake · ${audit.notExercised} not exercised**, judged by a second agent (\`mde audit\`) across ${audit.reports.length} reports.`, '',
+      '| Target | Genuine | Fake | Not exercised |', '|---|---|---|---|',
+      ...audit.reports.map((r) => `| ${link(rel(r.file), r.target)} | ${r.genuine ?? '—'} | ${r.fake ?? '—'} | ${r.notExercised ?? '—'} |`), '',
+      ...(audit.fakes.length ? ['Most severe fakes (each report lists them all, with its witness):', '',
+        ...audit.fakes.slice(0, 10).map((f) => `- **${f.severity || 'unrated'}** · ${f.target}: ${f.concern.replace(/\|/g, '/')}${f.fix ? ` — ${f.fix.replace(/\|/g, '/')}` : ''}`),
+        ...(audit.fakes.length > 10 ? [`- … and ${audit.fakes.length - 10} more.`] : []), ''] : []),
+    ] : ['Not audited yet: say `mde audit` to the agent; a sub-agent, or a new session, judges every Target in scope.', '']),
     // One section per Target the Goal's Strategy keeps, in the order the architecture lists them.
     ...board.targets.filter((t) => t.boxes.length || t.claims.length).flatMap((t) => [
       `## ${t.title}${t.state === 'later' ? ` (later: the ${t.stage} stage)` : ''}`, '',

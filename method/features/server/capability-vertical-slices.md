@@ -30,7 +30,7 @@ Drive the running application and read its own log. For each capability's operat
 ## Verify
 
 - `slices-live` Is every slice live: mutations persist and the log shows the full route-to-query path (`mde verify`, Live slices row)?
-- `layers-kept` Does each capability have a source folder of its own, with data access (the database driver, SQL) only in the data layer and never in a route (`mde verify`, Slices and layers row)?
+- `layers-kept` Does each capability have a source folder of its own holding its slice (a route, a service, and a repository, each real code naming the capability's entities, never a placeholder), with data access (the database driver, SQL) only in the data layer and never in a route (`mde verify`, Slices and layers row)?
 
 ## Audit
 

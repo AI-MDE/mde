@@ -179,3 +179,20 @@ test("evidence board: every Target is audited, not only the architecture; its Au
   const audited = { ...pkg, groups: [...pkg.groups, { name: "Audit", items: [{ id: "audit-run-app", title: "Audit report: run-app", proves: "", status: "passed", detail: "4 genuine · 0 fake · 0 not exercised", report: "evidence/audit/run-app.md", log: null }] }] };
   assert.equal(evidenceBoard(outline, audited).targets.find((t) => t.id === "run-app").boxes.filter((b) => b.id === "audit-run-app").map((b) => b.state).join(), "passed", "once written, the report fills it, once");
 });
+
+test("evidence dashboard: the audit, summed, under the verdict; not audited yet says how", async () => {
+  const fs = await import("node:fs"), path = await import("node:path");
+  const { auditSummary } = await import("../../cli/evidence-facts.mjs");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "mde-audit-sum-"));
+  fs.mkdirSync(path.join(root, "evidence", "audit"), { recursive: true });
+  fs.writeFileSync(path.join(root, "evidence", "audit", "api.md"), "# Audit — api\n\n| concern | verdict | witness | severity | fix |\n|---|---|---|---|---|\n| Endpoint contracts | fake | 404 on /contacts | high | Route every operation |\n| Errors | genuine | 409 seen | low | — |\n\n1 genuine · 1 fake · 0 not-exercised\n");
+  fs.writeFileSync(path.join(root, "evidence", "audit", "architecture.md"), "# Architecture audit\n\n| concern | verdict | witness | severity | fix |\n|---|---|---|---|---|\n| Layering | fake | one route file | medium | Split by capability |\n\n0 genuine · 1 fake · 0 not-exercised\n");
+  const audit = auditSummary(root, {});
+  assert.deepEqual([audit.genuine, audit.fake, audit.notExercised, audit.reports.length], [1, 2, 0, 2], "the Architecture Audit is summed with the others");
+  assert.deepEqual(audit.fakes.map((f) => `${f.severity} ${f.target} ${f.concern}`), ["high api Endpoint contracts", "medium architecture Layering"], "most severe first");
+  const withAudit = { ...pkg, audit: { ...audit, reports: audit.reports.map((r) => ({ ...r, file: `evidence/audit/${r.target}.md` })), fakes: audit.fakes.map((f) => ({ ...f, file: `evidence/audit/${f.target}.md` })) } };
+  const html = renderEvidenceDashboard(evidenceBoard(outline, withAudit), scope, withAudit, null, link, "");
+  assert.match(html, /<h2>Audit<\/h2>\s*<p><strong>1 genuine · 2 fake · 0 not exercised<\/strong>/);
+  assert.match(html, /<li><strong>high<\/strong> · <a href="\.\.\/evidence\/audit\/api\.md">api<\/a>: Endpoint contracts/);
+  assert.match(renderEvidenceDashboard(evidenceBoard(outline, pkg), scope, pkg, null, link, ""), /Not audited yet: say <code>mde audit<\/code>/);
+});

@@ -2,6 +2,12 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-11 — 0.3.156 — The audit summed on the Evidence page; Slices and layers no longer passes a placeholder (Method 0.3.101).
+
+- **Audit summary**, under the verdict, in `evidence/README.md` and the Workbench's Evidence dashboard: genuine, fake, and not exercised across every report (the Architecture Audit with the others), a line per report, and the most severe fakes with their fix (`auditSummary`, `evidence-facts.mjs`; `audit` in `package.json`). Not audited yet, it says to say `mde audit`.
+- **Slices and layers:** each capability's folder must hold a route, a service, and a repository, each with real code naming the capability's entities; a one-line placeholder fails. On proServices: 12 problems, a route, service, and repository missing in each of the four capabilities.
+- Tested in `spec-source-checks.test.js` and `evidence-view.test.js`.
+
 2026-10-11 — 0.3.155 — An Audit report row for every Target (Method 0.3.100).
 
 - **Evidence board:** every kept Target has its *Audit report* row (the Method's `audit` row, per Target), pending until `mde audit` writes `evidence/audit/<target>.md`; the architecture's is the Architecture Audit, its own row. Before, only the Architecture audit showed, and a Target never audited was invisible. Tested in `evidence-view.test.js`.

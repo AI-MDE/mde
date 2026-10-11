@@ -1,6 +1,6 @@
 {
   "name": "@ai-mde/mde",
-  "version": "0.3.155",
+  "version": "0.3.156",
   "description": "MDE CLI, Workbench, Method, and runtime tooling",
   "type": "module",
   "bin": {

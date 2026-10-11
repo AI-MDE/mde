@@ -110,3 +110,18 @@ test("every row the checks measure is defined by a Target of the Method, with it
   const undefinedRows = measured.filter((id) => !rows.get(id)?.title || !rows.get(id)?.proves || !rows.get(id)?.target);
   assert.deepEqual(undefinedRows, [], "a row the tools write is defined in a Target's ## Evidence table");
 });
+
+test("slices and layers: a capability folder holding only a placeholder is not its slice", () => {
+  const base = {
+    "specs/requirements/capabilities/sales/order/order.md": "---\ntype: entity\ntitle: Order\n---\n\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n| id | uuid | Yes | key |\n",
+    "app/backend/package.json": { dependencies: {} },
+  };
+  const placeholder = analyzeSource({ project: project({ ...base, "app/backend/src/sales/index.mjs": "export const capability='sales';\n" }) }).find((r) => r.id === "slices-and-layers");
+  assert.match(problems(placeholder), /no route in the capability `sales`/);
+  assert.match(problems(placeholder), /no repository in the capability `sales`/);
+  const body = (kind) => `// ${kind}\nexport class Order${kind} {\n  constructor(db) { this.db = db; }\n  async create(order) { return this.next.create(order); }\n  async update(order) { return this.next.update(order); }\n  async read(id) { return this.next.read(id); }\n}\n`;
+  const real = analyzeSource({ project: project({ ...base,
+    "app/backend/src/sales/order.routes.mjs": body("Routes"), "app/backend/src/sales/order.service.mjs": body("Service"), "app/backend/src/sales/order.repository.mjs": body("Repository"),
+  }) }).find((r) => r.id === "slices-and-layers");
+  assert.equal(real.status, "passed", problems(real));
+});

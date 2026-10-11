@@ -79,8 +79,22 @@ export function analyzeSource({ project, manifest = {}, rows = evidenceRows(proj
     if (backend) {
       const capsDir = path.join(specs, 'requirements', 'capabilities');
       const caps = fs.existsSync(capsDir) ? fs.readdirSync(capsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name) : [];
-      const dirs = new Set(); (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory() && e.name !== 'node_modules') { dirs.add(e.name.toLowerCase()); walk(path.join(d, e.name)); } })(backend);
-      for (const c of caps) if (!dirs.has(c.toLowerCase())) problems.push({ where: c, problem: `no source folder for the capability \`${c}\` under ${rel(backend)}` });
+      // Each capability's folder holds its slice: a route (or controller), a service, and a
+      // repository, each real code (not a placeholder) that names the capability's own entities.
+      const folders = new Map(); (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory() && e.name !== 'node_modules') { const p = path.join(d, e.name); if (!folders.has(e.name.toLowerCase())) folders.set(e.name.toLowerCase(), p); walk(p); } })(backend);
+      const entitiesOf = (cap) => [...readEntities(specs)].filter(([, e]) => e.capability === cap).map(([name]) => name);
+      const codeLines = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => l.trim() && !/^\s*(\/\/|import\b|export\s*\{)/.test(l)).length;
+      const LAYERS = [['route', /controller|routes?\.|router|handler|endpoint/i], ['service', /service/i], ['repository', /repositor/i]];
+      for (const c of caps) {
+        const dir = folders.get(c.toLowerCase());
+        if (!dir) { problems.push({ where: c, problem: `no source folder for the capability \`${c}\` under ${rel(backend)}` }); continue; }
+        const files = backendFiles.filter((f) => f.startsWith(dir + path.sep));
+        const names = entitiesOf(c).flatMap((n) => [n, slug(n), n.toLowerCase()]);
+        for (const [layer, re] of LAYERS) {
+          const real = files.filter((f) => re.test(path.basename(f)) && codeLines(read(f)) >= 5 && (!names.length || names.some((n) => read(f).includes(n))));
+          if (!real.length) problems.push({ where: rel(dir), problem: `no ${layer} in the capability \`${c}\`: its slice holds a ${layer} of its own, real code naming its entities, not a placeholder` });
+        }
+      }
       for (const f of backendFiles) {
         const text = read(f), name = rel(f);
         const imports = [...text.matchAll(/(?:from\s+|import\s*\(\s*|require\s*\(\s*)['"]([^'"]+)['"]/g)].map((m) => m[1]);

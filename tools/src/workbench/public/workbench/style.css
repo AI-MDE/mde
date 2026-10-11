@@ -6118,6 +6118,13 @@ body:not(.show-evidence-raw) [data-folder-path]:is([data-folder-path^="evidence/
 .evidence-verdict-failed { border-left-color: var(--error); background: var(--error-bg); }
 .evidence-when { color: var(--text-secondary); font-size: 12.5px; }
 .evidence-stale { padding: 8px 12px; border: 1px solid var(--warning-border); background: var(--warning-bg); color: var(--warning-strong); border-radius: 6px; }
+/* The audit, summed (evidence-view.ts auditBlock). */
+.evidence-audit { margin: 12px 0 4px; }
+.evidence-audit-table { border-collapse: collapse; margin: 6px 0 10px; font-size: 13px; }
+.evidence-audit-table th, .evidence-audit-table td { border: 1px solid var(--border, #d0d7de); padding: 3px 10px; text-align: left; }
+.evidence-audit-table td:not(:first-child) { text-align: right; }
+.evidence-audit-fake { color: var(--danger, #b42318); font-weight: 600; }
+.evidence-audit-fakes { margin: 4px 0 8px 18px; font-size: 13px; }
 .evidence-dashboard h2 { font-size: 15px; margin: 18px 0 8px; }
 .evidence-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .evidence-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-left-width: 4px; border-radius: 8px; color: var(--text); text-decoration: none; background: var(--panel, transparent); }

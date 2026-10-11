@@ -18,7 +18,25 @@ export type EvidencePackage = {
   toolsVersion?: string; fingerprint?: string; // stamped by mde verify (evidence-fingerprint.mjs)
   groups: { name: string; items: EvidenceItem[] }[];
   findings: { file: string; exists: boolean; open: { id: string; topic: string; disposition: string; blocking: boolean }[]; closed: number };
+  // The audit, summed (mde verify, from evidence/audit/): counts per report, and the fakes, most severe first.
+  audit?: { genuine: number; fake: number; notExercised: number;
+    reports: { target: string; file: string; genuine: number | null; fake: number | null; notExercised: number | null }[];
+    fakes: { target: string; concern: string; severity: string | null; fix: string | null; file: string }[] };
 };
+
+/** The audit, summed, under the verdict: totals, a line per report, and the most severe fakes. */
+function auditBlock(pkg: EvidencePackage | null, link: (projectPath: string) => string): string {
+  if (!pkg) return "";
+  const a = pkg.audit;
+  if (!a || !a.reports.length) return `<section class="evidence-audit"><h2>Audit</h2><p class="evidence-muted">Not audited yet: say <code>mde audit</code> to the agent; a sub-agent, or a new session, judges every Target in scope.</p></section>`;
+  const rows = a.reports.map((r) => `<tr><td><a href="${esc(link(r.file))}">${esc(r.target)}</a></td><td>${r.genuine ?? "—"}</td><td${r.fake ? ' class="evidence-audit-fake"' : ""}>${r.fake ?? "—"}</td><td>${r.notExercised ?? "—"}</td></tr>`).join("");
+  const fakes = a.fakes.slice(0, 10).map((f) => `<li><strong>${esc(f.severity || "unrated")}</strong> · <a href="${esc(link(f.file))}">${esc(f.target)}</a>: ${esc(f.concern)}${f.fix ? ` <span class="evidence-muted">— ${esc(f.fix)}</span>` : ""}</li>`).join("");
+  return `<section class="evidence-audit"><h2>Audit</h2>
+    <p><strong>${a.genuine} genuine · ${a.fake} fake · ${a.notExercised} not exercised</strong>, judged by a second agent (<code>mde audit</code>) across ${a.reports.length} reports.</p>
+    <table class="evidence-audit-table"><thead><tr><th>Target</th><th>Genuine</th><th>Fake</th><th>Not exercised</th></tr></thead><tbody>${rows}</tbody></table>
+    ${fakes ? `<p>Most severe fakes:</p><ul class="evidence-audit-fakes">${fakes}</ul>${a.fakes.length > 10 ? `<p class="evidence-muted">… and ${a.fakes.length - 10} more, in the reports.</p>` : ""}` : ""}
+  </section>`;
+}
 /** Why the evidence may no longer describe the code: null when it does. */
 export type Staleness = { reason: string } | null;
 
@@ -124,6 +142,7 @@ export function renderEvidenceDashboard(board: EvidenceBoard, scope: EvidenceSco
     </header>
     ${goalNote(scope, link)}
     ${stale ? `<p class="evidence-stale" role="status">⚠️ <strong>This evidence may be out of date.</strong> ${esc(stale.reason)} Run <code>mde verify</code> to bring it up to date.</p>` : ""}
+    ${auditBlock(pkg, link)}
     ${board.targets.filter((t) => t.boxes.length || t.claims?.length).map((t) => `<h2>${esc(t.title)}${t.state === "later" ? ` <span class="evidence-muted">later: the ${esc(t.stage)} stage</span>` : ""}</h2>${t.boxes.length ? `<div class="evidence-cards">${t.boxes.map(card).join("")}</div>` : ""}${t.claims?.length ? renderClaims(t.claims, link) : ""}`).join("")}
     ${empty.length ? `<p class="evidence-muted">Also kept for this Goal, with nothing to measure yet: ${empty.map((t) => esc(t.title)).join(", ")}.</p>` : ""}
     ${board.notKept.length ? `<p class="evidence-muted">Not kept for this Goal: ${board.notKept.map((t) => `${esc(t.title)} (${esc(t.why || "")})`).join(", ")}.</p>` : ""}

@@ -2,6 +2,16 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-11 — 0.3.102 — No live data before there is sample data.
+
+- **[Requirements](strategy/stages/requirements.md):** at the end of the stage, the agent points the user to what exists (the Specs, their diagrams, the workflows), never to live data that does not; entities have records only once sample data is written (the Prototype's data step, or the application's seed), which it offers to write if the user wants to see them. An agent had told the user to "try the entities (they have Live data)" at the end of Requirements, with no data.
+- **[Entity](metamodel/requirements/entity.md):** the runtime runs an entity from its spec once sample data exists for it.
+
+2026-10-11 — 0.3.101 — A check is never met by its shape alone.
+
+- **The rule** ([bootstrap](bootstrap.md), [`mde verify`](commands/verify.md), [`mde audit`](commands/audit.md)): a placeholder file, a stub, an empty handler, or a diagram of what does not exist passes no check; the audit reports it as fake, and it is a Finding against the work. On proServices, four capability folders each holding one line (`export const capability='…'`) had been added to pass Slices and layers.
+- **Slices and layers** (`layers-kept`, [capability vertical slices](features/server/capability-vertical-slices.md)): each capability's folder holds its slice, a route, a service, and a repository, each real code naming the capability's entities.
+
 2026-10-11 — 0.3.100 — `mde audit` audits every Target in scope, not only the architecture.
 
 - **[`mde audit`](commands/audit.md)** says it plainly: the audit covers every Target the Goal keeps whose stage is reached, one Audit Report each (`evidence/audit/<target>.md`), named before starting; the architecture's decisions are one part of it (`evidence/audit/architecture.md`). A Target skipped is reported, never silent. Agents had read it as the architecture audit alone.

@@ -337,3 +337,34 @@ export function seedCoverage(project, manifest = {}, inScope = null, entities = 
   const seeded = counts ? want.filter((n) => Number(counts[n]) > 0) : [];
   return { reported: Boolean(counts), producedAt: report?.producedAt || null, want, seeded, empty: want.filter((n) => !seeded.includes(n)), file };
 }
+
+/**
+ * The audit, summed: every report under evidence/audit/ (the Architecture Audit with the others),
+ * each with its counts, and every concern judged fake, most severe first. Read from each report's
+ * summary line and its table (concern | verdict | witness | severity | fix).
+ * { reports: [{ target, file, genuine, fake, notExercised }], genuine, fake, notExercised, fakes: [{ target, concern, severity, fix, file }] }
+ */
+export function auditSummary(project, manifest = {}) {
+  const dir = path.join(evidenceDir(project, manifest), 'audit');
+  const out = { reports: [], genuine: 0, fake: 0, notExercised: 0, fakes: [] };
+  if (!fs.existsSync(dir)) return out;
+  const RANK = { critical: 0, high: 1, medium: 2, low: 3 };
+  for (const n of fs.readdirSync(dir).filter((x) => x.endsWith('.md') && x !== 'README.md').sort()) {
+    const file = path.join(dir, n), text = read(file), target = n.replace(/\.md$/, '');
+    const m = text.match(/(\d+)\s*genuine\D{1,8}(\d+)\s*fake\D{1,8}(\d+)\s*not[- ]exercised/i);
+    const r = { target, file, genuine: m ? Number(m[1]) : null, fake: m ? Number(m[2]) : null, notExercised: m ? Number(m[3]) : null };
+    out.reports.push(r);
+    out.genuine += r.genuine || 0; out.fake += r.fake || 0; out.notExercised += r.notExercised || 0;
+    let cols = null;
+    for (const line of text.split('\n')) {
+      if (!/^\s*\|/.test(line)) { cols = null; continue; }
+      const cells = line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      if (!cols) { cols = cells.map((c) => c.toLowerCase()); continue; }
+      if (/^:?-+:?$/.test(cells[0])) continue;
+      const at = (k) => cells[cols.indexOf(k)] ?? '';
+      if (cols.includes('verdict') && /^fake\b/i.test(at('verdict'))) out.fakes.push({ target, concern: at('concern') || at('decision') || cells[0], severity: at('severity').toLowerCase() || null, fix: at('fix') || null, file });
+    }
+  }
+  out.fakes.sort((a, b) => (RANK[a.severity] ?? 9) - (RANK[b.severity] ?? 9) || a.target.localeCompare(b.target));
+  return out;
+}

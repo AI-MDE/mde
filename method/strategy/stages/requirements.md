@@ -27,3 +27,5 @@ Requirements may live in conversation at first and evolve informally. Capture th
 **Controlled:** design and building for a scope wait until its requirements are captured and the user has accepted them. Controlled may require deeper elaboration, but it still proceeds from conceptual understanding toward detail rather than beginning with low-level interrogation.
 
 When Requirements are sufficiently defined for the current Goal, the user may choose to visualize them (their entities, sample data, and use cases, as the [Prototype](../prototype.md) Strategy shows them) before proceeding. Visualization is a capability, not a universal gate.
+
+**Say only what exists.** At the end of this stage, point the user to what they can review now: the Specs, their diagrams, the workflows. Entities have no live data until sample data is written (the Prototype's data step, or the application's seed); never offer live data that does not exist. If the user wants to see the entities with data, offer to write the sample data first.

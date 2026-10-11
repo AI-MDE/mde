@@ -14,7 +14,7 @@ title: Verification — server
 ### Capability vertical slices (source)  `[feature: capability-vertical-slices]`
 
 - `capability-vertical-slices/slices-live` Is every slice live: mutations persist and the log shows the full route-to-query path (`mde verify`, Live slices row)?
-- `capability-vertical-slices/layers-kept` Does each capability have a source folder of its own, with data access (the database driver, SQL) only in the data layer and never in a route (`mde verify`, Slices and layers row)?
+- `capability-vertical-slices/layers-kept` Does each capability have a source folder of its own holding its slice (a route, a service, and a repository, each real code naming the capability's entities, never a placeholder), with data access (the database driver, SQL) only in the data layer and never in a route (`mde verify`, Slices and layers row)?
 
 ### Engineering for reuse  `[feature: engineering-for-reuse]`
 
