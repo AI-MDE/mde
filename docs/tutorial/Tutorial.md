@@ -7,30 +7,25 @@ to build an application and the verification framework to prove what it
 built.
 
 This tutorial walks through building a simple **Service Management
-application** with MDE. Two ideas drive the tutorial:
+application** with MDE. Three kinds of knowledge play different roles:
 
-1.  **Engineering Knowledge** --- MDE gives AI structured, reusable
-    knowledge about requirements, architecture, design, Features,
-    Targets, patterns, and engineering practices.
-2.  **Verification & Evidence** --- MDE verifies important claims about
-    the resulting application and records what was actually
-    demonstrated.
+1. **Engineering Method** — reusable engineering knowledge: the Metamodel,
+   Features, Targets, Strategies, verification rules, and engineering practices
+   that guide AI in *how to engineer* an application.
+2. **Application Knowledge (Specs)** — structured Requirements, Design, and
+   Architecture that describe *this application*. AI helps capture and evolve
+   this knowledge through requirements engineering and conversation.
+3. **Domain Knowledge** — reusable Industry Patterns that help AI understand
+   the business domain and inform the Requirements.
 
-``` text
-Requirements + Engineering Knowledge
-                 |
-                 v
-                AI
-                 |
-                 v
-            Application
-                 |
-                 v
-           Verification
-                 |
-                 v
-              Evidence
-```
+MDE then verifies important claims about the resulting application and preserves
+durable **Evidence** of what was actually demonstrated.
+
+![How MDE works: Domain Knowledge and Method guide the AI Agent, which reads and writes Specs and the App while Work tracks the current Goal, Step, and Status. Verification and Audit produce Evidence.](../overview.png)
+
+*Figure: MDE overview — Method guides the AI; Domain Knowledge informs
+Requirements; Specs hold application knowledge; the Agent creates the App and
+Evidence records demonstrated results.*
 
 MDE is not simply a better prompt for generating code. It creates an
 engineering environment in which AI can understand what must be built,
@@ -124,7 +119,13 @@ For this Goal, select **Prototype**.
 A prototype does not need the same controls and Evidence as a production
 release. The Strategy lets the engineering approach match the Goal.
 
-**\[SCREENSHOT 04 --- Goal and Strategy selection\]**
+**[SCREENSHOT 04 — Goal and Strategy selection]**
+
+![MDE Work Model showing Goal, Strategy, Step, Target, Output, Verification, Audit, and Evidence.](../work-model.png)
+
+*Figure: The Work Model. The Goal selects a Strategy; Strategy defines the
+Step; the Step receives the filtered Target and relevant Specs. Verification,
+Audit, and application outputs contribute durable Evidence.*
 
 ------------------------------------------------------------------------
 
@@ -220,7 +221,13 @@ guidance, expected guarantees, and verification rules.
 The selected Architecture determines how the AI realizes that knowledge
 in the chosen stack.
 
-**\[SCREENSHOT 08 --- Engineering Feature recommendations\]**
+**[SCREENSHOT 08 — Engineering Feature recommendations]**
+
+![MDE Method Model showing how the Metamodel structures Specs and how Features compile into Targets.](../method-model.png)
+
+*Figure: The Method Model. The Metamodel structures Specs. Reusable Features
+are assembled into Targets, while directly applied Features attach engineering
+knowledge to specific specification concepts.*
 
 > **AI provides intelligence. MDE provides organized engineering
 > knowledge that the AI can apply.**
