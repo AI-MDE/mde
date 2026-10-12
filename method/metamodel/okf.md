@@ -27,6 +27,8 @@ If the correct representation is unclear, preserve the knowledge without inventi
 
 ## Verification
 
+`mde verify` proves what a script can, per output, each on the Target that writes those Specs (the *OKF compliance* rows of business-requirements, architecture, and application-design): every concept file's front matter names a concept type this model defines (a `type: concept-type` file, by its name; a folder's `README.md` names the folder's type), `index.md` and `log.md` follow §9.3, no sequential identifiers, and every relative link resolves. The rest is the audit's.
+
 OKF compliance includes checking that:
 
 - specification objects use recognized concept types;

@@ -48,6 +48,10 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 ## Composed behavior
 
+### Conformance  `[feature: architecture-conformance]`
+
+The backend follows the resolved architecture: its layers, dependency direction, boundaries, and cross-cutting mechanisms. A deviation is either fixed or recorded as an explicit exception in the architecture's Specs.
+
 ### Boundary validation  `[feature: boundary-validation]`
 
 Validation happens where inputs cross into the system, at the API and UI boundaries and at important business-rule boundaries: explicit, consistent, deterministic, and testable, never scattered or skipped.

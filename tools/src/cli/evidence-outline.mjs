@@ -2,10 +2,11 @@
 // (method/metamodel/evidence/evidence-package.md, "Outline, Want, and Have"; metamodel/work/goal.md).
 //
 //   architecture (specs/architecture/overview.md: stack, targets)  — the candidate Targets
-//   Goal (work/goal.md: strategy, scope)                             — the scope, and its Strategy
+//   Goal (work/goal.md: strategy)                                    — its Strategy
 //   Strategy (method/strategy/<id>.md: targets, verification)        — which Targets apply, how rigorously
 //   Target (catalogue.json: stage, needs)                            — when it is due, what it needs
-//   Current Work (work/current/README.md: stage)                     — how far the work has come
+//   Work's Targets (work/targets.json: targets, scope, slices)       — the Goal's Targets, the slice's
+//                                                                      stage, and each Target's dates
 //
 // Shared by `mde verify` (which fills the boxes) and the Workbench's Evidence page (which builds the
 // outline whenever it opens, and places the latest results in it).
@@ -14,6 +15,7 @@ import path from 'node:path';
 import { knowledgeRoot } from '../paths.mjs';
 import { hasUserInterface, hasDatabase, hasOwnBackend } from './evidence-facts.mjs';
 import { scenariosWithResults } from './scenarios.mjs';
+import { readWorkTargets } from './work-targets.mjs';
 
 export const STAGES = ['requirements', 'architecture', 'design', 'skeleton', 'backend', 'frontend', 'testing', 'docs', 'release'];
 
@@ -45,19 +47,20 @@ const methodDir = (project, manifest) => path.resolve(project, manifest.method |
 // The application's own copy of the Method, else the one these tools ship.
 const methodFile = (project, manifest, rel) => [path.join(methodDir(project, manifest), rel), path.join(knowledgeRoot, 'method', rel)].find((f) => fs.existsSync(f)) || null;
 
-/** The Goal: its title, its Strategy, and its scope ('whole', or the capabilities it covers). */
+/**
+ * The Goal: its title and Strategy (work/goal.md), and from the work's Targets (work/targets.json)
+ * its scope ('whole', or the capabilities it covers), the Targets it is held to (a list, `pending`
+ * before the architecture is settled, or null when not recorded), those left out ({ id: reason }),
+ * and the work itself (`work`: its slices, the current one, its waivers).
+ */
 export function readGoal(project, manifest = {}) {
   const work = path.resolve(project, manifest.work || 'work');
   const fm = frontMatter(read(path.join(work, 'goal.md')));
   // The Strategy: the Goal's, else the one Current Work links (before Goals named it).
   let strategy = typeof fm.strategy === 'string' ? fm.strategy : null;
   if (!strategy) strategy = read(path.join(work, 'current', 'README.md'))?.match(/strategy\/(prototype|guided|controlled)\.md/)?.[1] || null;
-  const caps = fm.scope && typeof fm.scope === 'object' && Array.isArray(fm.scope.capabilities) ? fm.scope.capabilities : null;
-  // The Targets the Goal is held to (metamodel/work/goal.md): a list, `pending` before the
-  // architecture is settled, or absent (a Goal from before they were recorded).
-  const targets = Array.isArray(fm.targets) ? fm.targets : fm.targets === 'pending' ? 'pending' : null;
-  const leftOut = Array.isArray(fm.leftOut) ? fm.leftOut : [];
-  return { title: fm.title || null, strategy, scope: caps && caps.length ? { capabilities: caps } : 'whole', targets, leftOut };
+  const w = readWorkTargets(project, manifest, frontMatter);
+  return { title: fm.title || null, strategy, scope: w.scope, targets: w.targets, leftOut: w.leftOut, work: w };
 }
 
 /** The Strategy's Target logic and rigor, from its front matter (defaults for a Method copy that predates them). */
@@ -102,14 +105,18 @@ export function applicationFacts(project, manifest = {}) {
 
 /**
  * The outline: the Goal, its Strategy, the stage reached, the application's facts, and every
- * candidate Target with its state: due, later (its stage not reached), or not kept (with why).
+ * candidate Target with its state: due (completed in the current slice, so graded), in progress
+ * (its stage reached, its work not completed: measured, not graded), later (its stage not reached),
+ * or not kept (with why). Each carries its dates in the current slice (completedAt, verifiedAt,
+ * auditedAt) and whether its verification or audit is older than its completion (stale). An
+ * application from before work/targets.json has no dates: a Target whose stage is reached is due.
  */
 export function evidenceOutline(project, manifest = {}) {
   const goal = readGoal(project, manifest);
   const strategy = readStrategy(project, manifest, goal.strategy);
   const architecture = readArchitectureTargets(project, manifest);
-  const work = path.resolve(project, manifest.work || 'work');
-  const stage = frontMatter(read(path.join(work, 'current', 'README.md'))).stage || null;
+  const work = goal.work, slice = work.current;
+  const stage = slice?.stage || null;
   const facts = applicationFacts(project, manifest);
   const cat = catalogue(project, manifest);
   // The architecture's Targets are all on the page, whatever is built yet: what they need (persistence,
@@ -126,7 +133,7 @@ export function evidenceOutline(project, manifest = {}) {
     // Recorded, but no longer given by the Strategy and the architecture.
     extra: recorded && derived.length ? goal.targets.filter((id) => !derived.includes(id)) : [],
     // Given by them, but neither kept nor left out by the Goal.
-    missing: recorded ? derived.filter((id) => !goal.targets.includes(id) && !goal.leftOut.includes(id)) : [],
+    missing: recorded ? derived.filter((id) => !goal.targets.includes(id) && !(id in goal.leftOut)) : [],
   };
   goalTargets.outOfStep = goalTargets.extra.length + goalTargets.missing.length > 0;
   let candidates = recorded ? goal.targets : derived;
@@ -145,25 +152,25 @@ export function evidenceOutline(project, manifest = {}) {
     const unmet = declared.has(id) ? [] : (t.needs || []).filter((n) => !facts[n]);
     const at = STAGES.indexOf(t.stage);
     const dropped = !inStrategy.has(id);
-    const state = dropped || unmet.length ? 'not-kept' : at > reached ? 'later' : 'due';
-    const why = dropped ? (goal.leftOut.includes(id) ? 'left out by the Goal, not part of this strategy' : 'not part of this strategy')
-      : unmet.length ? `needs ${unmet.join(', ')}` : state === 'later' ? `its stage (${t.stage}) is not reached` : null;
-    return { id, title: t.title || id, stage: t.stage || 'any', needs: t.needs || [], state, why, path: t.path || null, checks: t.checks || [] };
+    const dates = { completedAt: null, verifiedAt: null, auditedAt: null, ...(slice?.targets?.[id] || {}) };
+    const state = dropped || unmet.length ? 'not-kept' : at > reached ? 'later' : work.legacy || dates.completedAt ? 'due' : 'in-progress';
+    const why = dropped ? (id in goal.leftOut ? `left out by the Goal, not part of this strategy${goal.leftOut[id] ? `: ${goal.leftOut[id]}` : ''}` : 'not part of this strategy')
+      : unmet.length ? `needs ${unmet.join(', ')}` : state === 'later' ? `its stage (${t.stage}) is not reached` : state === 'in-progress' ? 'in progress: its work in this slice is not completed' : null;
+    // Done before it was last verified or audited (or never): the date is older than the work.
+    const stale = dates.completedAt ? { verify: !dates.verifiedAt || dates.verifiedAt < dates.completedAt, audit: !dates.auditedAt || dates.auditedAt < dates.completedAt } : null;
+    return { id, title: t.title || id, stage: t.stage || 'any', needs: t.needs || [], state, why, dates, stale, path: t.path || null, checks: t.checks || [] };
   });
-  return { goal, goalTargets, strategy, architecture, stage, facts, targets, fallback, rows: evidenceRows(project, manifest), waived: readWaivers(project, manifest), checkScenarios: checkScenarios(project, manifest) };
+  return { goal, goalTargets, strategy, architecture, stage, slice: slice ? { id: slice.id, scope: slice.scope } : null, dated: !work.legacy, facts, targets, fallback, rows: evidenceRows(project, manifest), waived: readWaivers(project, manifest), checkScenarios: checkScenarios(project, manifest) };
 }
 
-/** The user's waivers (work/current/scope.json `waived`): { items: Map(id → waiver), checks: Map(id → waiver) }. */
+/** The user's waivers (work/targets.json `waived`): { items: Map(id → waiver), checks: Map(id → waiver) }. */
 export function readWaivers(project, manifest = {}) {
-  const work = path.resolve(project, manifest.work || 'work');
   const items = new Map(), checks = new Map();
-  try {
-    for (const w of JSON.parse(fs.readFileSync(path.join(work, 'current', 'scope.json'), 'utf8')).waived || []) {
-      const entry = { reason: w.reason || '', by: w.by || null, date: w.date || null };
-      if (w.item) items.set(String(w.item), entry);
-      if (w.check) checks.set(String(w.check), entry);
-    }
-  } catch { /* no scope.json, or no waivers */ }
+  for (const w of readWorkTargets(project, manifest, frontMatter).waived) {
+    const entry = { reason: w?.reason || '', by: w?.by || null, date: w?.date || null };
+    if (w?.item) items.set(String(w.item), entry);
+    if (w?.check) checks.set(String(w.check), entry);
+  }
   return { items, checks };
 }
 
@@ -236,7 +243,8 @@ function fromScenarios(scenarios) {
  * later; a box the user waived and that did not pass is waived. Each Target also carries its Checks
  * as claims: passed or failed as the boxes they name, or by their @feature:<feature>/<promise> scenarios; not applicable
  * (a condition the application does not meet), waived, later, or not run. The verdict covers only
- * the boxes and Checks that are due. `pkg` may be null (no run yet).
+ * the boxes and Checks that are due; a Target in progress is measured and shown, never counted.
+ * `pkg` may be null (no run yet).
  */
 export function evidenceBoard(outline, pkg) {
   const results = new Map((pkg?.groups || []).flatMap((g) => g.items || []).map((i) => [i.id, i]));
@@ -303,6 +311,7 @@ export function evidenceBoard(outline, pkg) {
     counts: {
       due: due.length, passed: count('passed') + count('present'), failed: failed.length, partial: count('partial'), missing: count('missing'), pending: count('pending'), waived: count('waived'),
       later: targets.filter((t) => t.state === 'later').reduce((n, t) => n + t.boxes.length, 0),
+      inProgress: targets.filter((t) => t.state === 'in-progress').reduce((n, t) => n + t.boxes.length, 0),
       checks: { due: dueClaims.length, passed: claimCount('passed'), failed: claimsFailed.length, notRun: claimsNotRun.length, waived: claimCount('waived'), notApplicable: claimCount('not-applicable') },
     },
     failed, short, claimsFailed, claimsNotRun,

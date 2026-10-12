@@ -11,9 +11,9 @@ title: Verification — ui-design
      HERE and nowhere else. targets/design\ui-design.md holds the
      generation behavior; targets/audit/ui-design.md holds the audit concerns. -->
 
-### Diagrams  `[feature: architecture-diagrams]`
+### Navigation diagram  `[feature: ui-design-navigation-diagram]`
 
-- `architecture-diagrams/architecture-interaction-diagrams` Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/`, and, with a user interface, the navigation diagram, in `specs/design/diagrams/` (`mde verify`, Diagrams row)?
+- `ui-design-navigation-diagram/navigation-drawn` With a user interface, is the navigation diagram delivered, in `specs/design/diagrams/` (`mde verify`, Navigation diagram row)?
 
 ### Operation coverage  `[feature: ui-design-operation-coverage]`
 

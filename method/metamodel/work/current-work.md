@@ -16,9 +16,9 @@ The `work/` area. These are the only things in it, whatever the Strategy:
 | Path | What | Written by |
 |---|---|---|
 | `work/goal.md` | the [Goal](goal.md) | the user and the agent |
+| `work/targets.json` | [Work Targets](targets.md): the Goal's Targets, its scope and slices, the current slice's stage and deferrals, each Target's dates, and the user's waivers | the agent (dates also by `mde verify` and `mde audit`), agreed with the user |
 | `work/current/README.md` | this concept (`type: current-work`): what is being worked on, the active Strategy | the agent |
 | `work/current/status.md` | [Status](status.md) | the agent |
-| `work/current/scope.json` | what the work deliberately defers within the Goal's scope, until when, and why, and the user's waivers (below) | the agent, agreed with the user |
 | `work/current/questions.md` | [Questions](questions.md) | the agent, answered by the user |
 | `work/current/findings.md` | [Findings](finding.md) | the agent |
 | `work/current/release-notes.md` | [Release Notes](release-notes.md), while a release is prepared | the agent |
@@ -35,39 +35,13 @@ Nothing else goes in `work/`:
 - **Durable knowledge**: a decision goes where it applies (the architecture, an Entity Design, the catalog, the page set), requirements in the requirements Specs; never in a notes file.
 - **Copies** of Specs, Method files, or earlier versions: Git keeps history.
 
-## Scope, when the work is sliced
+## Scope, slices, and the stage
 
-The Goal states the scope (the whole application, or a slice of its capabilities: [Goal](goal.md#structure)). Within it, `work/current/scope.json` says what the work deliberately leaves for later, so the evidence can tell what is deferred on purpose from what was missed:
-
-```json
-{ "deferred": [ { "items": ["pages"], "until": "the pages on the real API", "reason": "the API first, proven by scenarios" } ] }
-```
-
-(An older `"slice"` here, naming the slice in prose, is read as a note; the scope itself is the Goal's.)
-
-An item is `pages` (every page), `page:<name>`, `capability:<name>`, `use-case:<name>`, `operation:<Entity>.<operation>`, `rule:<slug>`, or `term:<id>`. A requirement not built and not deferred is missed: [Coverage](../evidence/coverage.md) reports it, and it is a [Finding](finding.md). Without the file, everything in the Goal's scope is due. When the slice completes, the next one replaces it; Git keeps the history.
-
-The same file records the user's **waivers** ([Strategy](strategy.md#waivers)): a box of the Evidence (its item id) or a single Check (its id, as `targets/verification/<target>.md` shows it) that the user accepts as not passing, and why. The agent writes a waiver only when the user gives it explicitly:
-
-```json
-{ "waived": [ { "item": "frontend-exercised", "reason": "the admin pages are generated and untested on purpose", "by": "user", "date": "2026-10-08" },
-              { "check": "end-to-end-tests/use-cases-walked", "reason": "no use case has a screen yet", "by": "user", "date": "2026-10-08" } ] }
-```
-
-A deferral says *not yet*; a waiver says *accepted as it is*. Both are visible in the Evidence, and neither is ever counted as passed.
+The Goal's scope, the slices it is built in, the stage the current slice has reached, what it defers, and the user's waivers are in [`work/targets.json`](targets.md), with each Target's dates (completed, verified, audited). Current Work does not repeat them.
 
 ## Structure
 
-`work/current/README.md`, its front matter naming the stage the work has reached:
-
-```markdown
----
-type: current-work
-stage: backend
----
-```
-
-`stage` is one of the Strategy's stages (`requirements`, `architecture`, `design`, `skeleton`, `backend`, `frontend`, `testing`, `docs`, `release`): the Targets of that stage and the ones before it are due; later ones are not yet. The agent updates it when the user moves the work to the next stage. Without it, every Target the Strategy keeps is due.
+`work/current/README.md`, with front matter `type: current-work`:
 
 - What is being worked on, and the expected output
 - Strategy: a link to the Method's Strategy file (`strategy/prototype.md`, `guided.md`, or `controlled.md`), the same one the Goal names

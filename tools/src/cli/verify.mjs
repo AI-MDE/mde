@@ -12,7 +12,8 @@ import { spawnSync } from 'node:child_process';
 import { renderDiagrams } from './render-diagrams.mjs';
 import { evidenceFingerprint } from './evidence-fingerprint.mjs';
 import { unmatchedReportFeatures } from './scenarios.mjs';
-import { evidenceOutline, evidenceBoard, targetOfItem, evidenceRows } from './evidence-outline.mjs';
+import { evidenceOutline, evidenceBoard, targetOfItem, evidenceRows, STAGES } from './evidence-outline.mjs';
+import { stampTargets } from './work-targets.mjs';
 import { packageRoot } from '../paths.mjs';
 
 // The tools' version, stamped on the Evidence Package it writes.
@@ -26,6 +27,7 @@ import { checkFeatures } from './features-check.mjs';
 import { writeApiCoverage, writePagesCoverage } from './coverage-report.mjs';
 import { checkRequirements } from './requirements-check.mjs';
 import { checkArchitecture } from './architecture-check.mjs';
+import { checkOkf } from './okf-check.mjs';
 import { checkSource } from './source-checks.mjs';
 import { testCounts, buildParts, storageChecked, diagramInventory, architectureDecisions, auditedDecisions, architectureAuditFile, auditReports, auditSummary, guideWants, hasDatabase, hasUserInterface, screenshotScenarios, projectEnv, hasOwnBackend, runtimeCallers, migrationRun, seedCoverage } from './evidence-facts.mjs';
 
@@ -70,11 +72,20 @@ function runRole(role, dir, timeoutMs) {
  * @param {string} opts.project - the application folder (contains mde.json)
  * @param {number} [opts.timeoutMs] - per script (default 10 minutes)
  */
-export async function verify({ project, timeoutMs = 10 * 60_000 }) {
+export async function verify({ project, timeoutMs = 10 * 60_000, target = null }) {
   project = path.resolve(project);
   const manifestPath = path.join(project, 'mde.json');
   if (!isFile(manifestPath)) return { ok: false, code: 2, error: `no mde.json in ${project} — this is not an MDE application.` };
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  // `--target <id>`: one Target, in the agent's loop (generate, verify, fix). Its boxes and Checks
+  // are reported, and nothing else: the Evidence Package keeps the last full run. A Target whose
+  // output is Specs (its stage before the skeleton) does not need the application's build and tests.
+  let targetDef = null;
+  if (target) {
+    targetDef = evidenceOutline(project, manifest).targets.find((t) => t.id === target);
+    if (!targetDef) return { ok: false, code: 2, error: `no Target \`${target}\` in this application's outline (see work/targets.json and method/targets/).` };
+  }
+  const specsOnly = Boolean(targetDef) && STAGES.indexOf(targetDef.stage) >= 0 && STAGES.indexOf(targetDef.stage) < STAGES.indexOf('skeleton');
   // Results go to the Evidence area (metamodel/evidence/): logs and the Test Report under tests/,
   // and the Evidence Package (README.md) as the reviewer's entry page.
   const evidenceDir = path.resolve(project, manifest.evidence || 'evidence');
@@ -89,6 +100,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
   for (const role of ROLES) {
     const name = role.replace(/^mde:/, '');
     const log = path.join(logDir, `${name}.log`);
+    if (specsOnly) { checks.push({ check: role, summary: true, status: 'skipped', detail: `not needed for the ${target} Target` }); continue; }
     if (!found || !found.scripts[role]) {
       checks.push({ check: role, status: 'missing', detail: `no "${role}" script in package.json (project root or ${manifest.app || 'app'}/)` });
       continue;
@@ -128,7 +140,24 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     ...inventory.map((d) => `| ${d.kind} | ${d.name} | \`${d.file}\` | ${d.exists ? '✅' : '❌ missing'} |`), '',
     ...(diagrams.diagrams.length ? ['## Rendered from DOT', '', '| SVG | Status |', '|---|---|', ...diagrams.diagrams.map((d) => `| \`${d.svg}\` | ${d.status === 'current' ? '✅ current' : `❌ ${d.status}`} |`), ''] : []),
   ].join(NL), 'utf8');
-  checks.push({ check: 'diagrams', status: behind.length ? 'failed' : missingDiagrams.length ? 'partial' : 'passed', detail: diagramParts.join('; '), report: rel(diagramsReport) });
+  checks.push({ check: 'diagrams-all', summary: true, status: behind.length ? 'failed' : missingDiagrams.length ? 'partial' : 'passed', detail: diagramParts.join('; '), report: rel(diagramsReport) });
+  // One row per Target that owns diagrams: each judged on its own diagrams, never on another
+  // stage's (an architecture is not short for a navigation diagram Design has yet to draw). A
+  // rendered SVG belongs to the row of the diagram beside it.
+  const rowOfSvg = (svg) => {
+    const p = String(svg).replace(/\\/g, '/');
+    if (p.includes('/architecture/')) return 'architecture-diagrams';
+    if (p.includes('/design/')) return /navigation/i.test(p) ? 'navigation-diagram' : 'physical-data-model';
+    return 'diagrams';
+  };
+  const diagramRows = {};
+  for (const id of ['diagrams', 'architecture-diagrams', 'navigation-diagram', 'physical-data-model']) {
+    const want = inventory.filter((d) => d.row === id), missing = want.filter((d) => !d.exists);
+    const stale = behind.filter((d) => rowOfSvg(d.svg) === id);
+    if (!want.length && !stale.length) continue;
+    const detail = [want.length ? `${want.length - missing.length} of ${want.length} delivered${missing.length ? `; to do: ${byKind(missing)}` : ''}` : '', stale.length ? `${stale.length} rendered SVG${stale.length === 1 ? '' : 's'} out of date (run mde render-diagrams)` : ''].filter(Boolean).join('; ');
+    diagramRows[id] = { status: stale.length ? 'failed' : missing.length ? 'partial' : 'passed', detail, report: rel(diagramsReport), have: want.length - missing.length, want: want.length };
+  }
   let featuresCount = null;
   // The Terms check's report, from before the unified Feature: the Features check replaces it.
   if (isFile(path.join(checksDir, 'terms.md'))) fs.rmSync(path.join(checksDir, 'terms.md'));
@@ -162,6 +191,8 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
   };
   { const r = checkRequirements({ project, manifest, reportFile: path.join(checksDir, 'requirements.md') }); area('requirements', r.results, r.report); }
   { const r = checkArchitecture({ project, manifest, reportFile: path.join(checksDir, 'architecture.md') }); area('architecture', r.results, r.report); }
+  // OKF compliance of the Specs, a row per output (okf-check.mjs).
+  { const r = checkOkf({ project, manifest, reportFile: path.join(checksDir, 'okf.md') }); area('okf', r.results, r.report); }
   { const r = checkSource({ project, manifest, reportDir: checksDir });
     for (const [target, name] of [['server', 'server-code'], ['run-app', 'run-app'], ['dev-setup', 'dev-setup']]) area(name, r.results.filter((x) => x.target === target), r.reports[target]); }
   // The layout before evidence/checks/: one folder per check holding a report.md. Gone, so no stale report stays beside a new one.
@@ -228,7 +259,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
   // Test report for this run's checks, with their logs. A detail of the Evidence Package, so it
   // carries no provenance of its own.
   const reportPath = path.join(testsDir, 'mde-test.md');
-  fs.writeFileSync(reportPath, [
+  if (!specsOnly) fs.writeFileSync(reportPath, [
     '# Test report — mde:build and mde:test',
     '',
     `Result: **${ok ? 'passed' : 'not passed'}**.`,
@@ -352,7 +383,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
       item('documentation', wantedGuides.length
         ? { status: graded(guidesHave.length, wantedGuides.length), detail: guidesHave.map((g) => g.name).join(', ') || `No guides in ${posixRelative(project, docsDir)}/`, report: guidesHave[0]?.file || null }
         : guides.length ? { status: 'present', detail: guides.map((g) => g.replace(/\.md$/, '')).join(', '), report: rel(path.join(docsDir, guides[0])) } : { status: 'missing', detail: `No guides in ${posixRelative(project, docsDir)}/` }, wantedGuides.length ? { count: count(guidesHave.length, wantedGuides.length, 'guides') } : {}),
-      item('diagrams', byCheck.diagrams, inventory.length ? { count: count(inventory.length - missingDiagrams.length, inventory.length, 'diagrams') } : {}),
+      ...Object.entries(diagramRows).map(([id, r]) => item(id, r, r.want ? { count: count(r.have, r.want, 'diagrams') } : {})),
     ] },
     { name: 'Specs and source', items: specChecks.map((r) => item(r.id, { status: r.status, detail: r.detail, report: r.report })) },
     { name: 'Audit', items: [
@@ -378,33 +409,51 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     }
   }
   // The outline (evidence-outline.mjs): the Targets the Goal's Strategy keeps from the architecture,
-  // each due or later by its stage, with this run's results placed in their boxes by id. The verdict
-  // counts every box that is due, not only the checks: a box that failed fails the run, and one short
-  // of what is wanted (partial, missing, or never measured) keeps it from passing. Boxes of a later
-  // stage, or of a Target the Strategy does not keep, do not count.
+  // each due (completed in the current slice), in progress, or later by its stage, with this run's
+  // results placed in their boxes by id. The verdict counts every box that is due, not only the
+  // checks: a box that failed fails the run, and one short of what is wanted (partial, missing, or
+  // never measured) keeps it from passing. Boxes of a Target in progress are shown, not counted; those
+  // of a later stage, or of a Target the Strategy does not keep, neither.
   for (const g of groups) for (const i of g.items) i.target = targetOfItem(i.id, rows);
   const outline = evidenceOutline(project, manifest);
   const board = evidenceBoard(outline, { groups });
+  // A completed Target whose evidence all passes is verified now (work/targets.json verifiedAt). Its
+  // audit is not part of it: the audit has its own date, written by `mde audit`.
+  const isAudit = (b) => b.id === 'architecture' || b.id.startsWith('audit-');
+  const clean = board.targets.filter((t) => t.state === 'due' && outline.dated && (!target || t.id === target)
+    && t.boxes.filter((b) => !isAudit(b)).every((b) => ['passed', 'present', 'waived', 'skipped'].includes(b.state))
+    && t.claims.every((c) => ['passed', 'waived', 'not-applicable'].includes(c.state)));
+  if (stampTargets(project, manifest, clean.map((t) => t.id), 'verifiedAt', at).length) {
+    const dated = new Map(evidenceOutline(project, manifest).targets.map((t) => [t.id, t]));
+    for (const t of [...outline.targets, ...board.targets]) if (dated.has(t.id)) Object.assign(t, { dates: dated.get(t.id).dates, stale: dated.get(t.id).stale });
+  }
   const failedItems = board.failed;
   const shortItems = board.short;
   // Each Check of a Target due is a claim of its own: one failed fails the run; one not run (no row
   // measures it and no @check scenario proves it) keeps it from passing; waived and not applicable don't count.
   const { claimsFailed, claimsNotRun } = board;
-  verdict = !ok || failedItems.length || claimsFailed.length ? 'Failed' : blockingOpen.length || partialChecks.length || shortItems.length || claimsNotRun.length ? 'Partial' : 'Passed';
-  const base = partialChecks.length ? `All checks ran; ${partialChecks.length === 1 ? 'one is' : `${partialChecks.length} are`} incomplete (${partialChecks.map((c) => c.check).join(', ')})` : 'All checks pass';
+  // With the work's dates (work/targets.json), the verdict is the completed Targets' alone: a raw
+  // check (the build, the tests, a spec check) counts through the boxes it fills, so a check of a
+  // Target in progress or later does not fail the run. Without them, every check counts, as before.
+  const gateOk = outline.dated || ok, gatePartial = outline.dated ? [] : partialChecks;
+  verdict = !gateOk || failedItems.length || claimsFailed.length ? 'Failed' : blockingOpen.length || gatePartial.length || shortItems.length || claimsNotRun.length ? 'Partial' : 'Passed';
+  const base = gatePartial.length ? `All checks ran; ${gatePartial.length === 1 ? 'one is' : `${gatePartial.length} are`} incomplete (${gatePartial.map((c) => c.check).join(', ')})` : outline.dated ? 'Every completed Target was measured' : 'All checks pass';
   const names = (list) => list.map((i) => i.title).join(', ');
-  const summary = (!ok ? 'A check failed or is missing.'
+  const summary = (!gateOk ? 'A check failed or is missing.'
     : blockingOpen.length ? `${base}; ${blockingOpen.length} blocking finding${blockingOpen.length === 1 ? ' is' : 's are'} open.`
-    : partialChecks.length ? `${base}.` : 'All checks pass and no blocking finding is open.')
+    : gatePartial.length ? `${base}.` : outline.dated ? `${base}, and no blocking finding is open.` : 'All checks pass and no blocking finding is open.')
     + (failedItems.length ? ` Failed: ${names(failedItems)}.` : '')
     + (shortItems.length ? ` Short of what is wanted: ${names(shortItems)}.` : '')
     + (claimsFailed.length ? ` Checks failed: ${claimsFailed.map((c) => c.id).join(', ')}.` : '')
     + (claimsNotRun.length ? ` ${claimsNotRun.length} Check${claimsNotRun.length === 1 ? '' : 's'} not run.` : '');
+  // Nothing completed in the slice: nothing is graded, so the run neither passes nor fails.
+  const nothingDue = outline.dated && !board.targets.some((t) => t.state === 'due');
+  if (nothingDue) verdict = 'Pending';
   const audit = auditSummary(project, manifest);
   const pkg = {
-    type: 'evidence-package', producedBy: 'mde verify', producedAt: at, commit, dirty, verdict, summary, groups,
+    type: 'evidence-package', producedBy: 'mde verify', producedAt: at, commit, dirty, verdict, summary: nothingDue ? `No Target is completed in slice ${outline.slice?.id ?? ''} yet, so nothing is graded; those in progress are measured below.` : summary, groups,
     // The outline this run was measured against; the Workbench builds its own, live, and places these results in it.
-    outline: { goal: outline.goal, strategy: { id: outline.strategy.id, verification: outline.strategy.verification }, stage: outline.stage, fallback: outline.fallback, targets: outline.targets.map(({ id, title, stage, state, why }) => ({ id, title, stage, state, why })) },
+    outline: { goal: outline.goal, strategy: { id: outline.strategy.id, verification: outline.strategy.verification }, stage: outline.stage, fallback: outline.fallback, slice: outline.slice, targets: outline.targets.map(({ id, title, stage, state, why, dates, stale }) => ({ id, title, stage, state, why, dates, stale })) },
     // Each Check of each Target kept, as a claim: its state, why (not applicable, waived), and its witness.
     claims: board.targets.flatMap((t) => t.claims),
     findings: { file: rel(findingsFile), exists: findings.exists, open: findings.open, closed: findings.closed.length },
@@ -415,6 +464,11 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
   const link = (p, text) => (p ? `[${text}](${posixRelative(evidenceDir, path.join(project, p))})` : '');
   const findingsLink = posixRelative(evidenceDir, findingsFile);
   const boxStatus = (s) => ({ pending: '⏳ Pending', later: '🕒 Later', waived: '🤝 Waived' })[s] || icon[s] || s;
+  // Where a Target stands in the current slice, from its dates (work/targets.json).
+  const day = (d) => String(d).slice(0, 10);
+  const standing = (t) => t.state === 'later' ? ` (later: the ${t.stage} stage)`
+    : t.state === 'in-progress' ? ' (in progress: shown, not graded)'
+    : t.dates?.completedAt ? ` (completed ${day(t.dates.completedAt)}; ${t.stale?.verify ? (t.dates.verifiedAt ? `verified ${day(t.dates.verifiedAt)}, before it was completed` : 'not verified since') : `verified ${day(t.dates.verifiedAt)}`}; ${t.stale?.audit ? (t.dates.auditedAt ? `audited ${day(t.dates.auditedAt)}, before it was completed` : 'not audited since') : `audited ${day(t.dates.auditedAt)}`})` : '';
   const claimStatus = (s) => ({ 'not-run': '⏳ Not run', 'not-applicable': '◻️ Not applicable', waived: '🤝 Waived', later: '🕒 Later' })[s] || icon[s] || s;
   const claimTally = (claims) => [['passed', 'passed'], ['failed', 'failed'], ['not-run', 'not run'], ['waived', 'waived'], ['not-applicable', 'not applicable'], ['later', 'later']]
     .map(([s, label]) => [claims.filter((c) => c.state === s || (s === 'not-run' && ['partial', 'missing'].includes(c.state))).length, label]).filter(([n]) => n).map(([n, label]) => `${n} ${label}`).join(' · ');
@@ -425,11 +479,11 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     '---', 'type: evidence-package', `commit: ${commit ?? 'none'}`, `produced-by: mde verify ${toolsVersion}`, `produced-at: ${at}`, '---', '',
     '# Evidence',
     '',
-    `**${verdict}${verdict === 'Passed' ? '' : ' — not release-ready'}.** ${summary}`,
+    `**${verdict}${verdict === 'Passed' ? '' : ' — not release-ready'}.** ${pkg.summary}`,
     '',
     `Produced by \`mde verify\` at ${at}${commit ? `, commit \`${commit}\`${dirty ? ' plus uncommitted changes' : ''}` : ', not in a Git repository'}.`,
     '',
-    `For: ${outline.goal.scope === 'whole' ? 'the whole application' : `the capabilities ${outline.goal.scope.capabilities.join(', ')}`}, ${outline.strategy.id ? `under the ${outline.strategy.title} Strategy` : 'with no Strategy selected'}${outline.stage ? `, at the ${outline.stage} stage` : ''}${outline.strategy.verification === 'optional' ? ' (verification optional: information, not a gate)' : ''}.${outline.fallback ? ' No architecture Targets are recorded, so every Target is shown.' : ''}${outline.goalTargets.outOfStep ? ` **The Goal is out of step with its Strategy and architecture**${outline.goalTargets.extra.length ? `: it holds ${outline.goalTargets.extra.join(', ')}, which they no longer give` : ''}${outline.goalTargets.missing.length ? `${outline.goalTargets.extra.length ? ';' : ':'} they give ${outline.goalTargets.missing.join(', ')}, which it neither keeps nor leaves out` : ''}. Review \`work/goal.md\`.` : outline.goalTargets.recorded ? ' The Targets are those the Goal records.' : ' The Goal does not record its Targets yet; they come from the Strategy and the architecture.'}`,
+    `For: ${outline.goal.scope === 'whole' ? 'the whole application' : `the capabilities ${outline.goal.scope.capabilities.join(', ')}`}, ${outline.strategy.id ? `under the ${outline.strategy.title} Strategy` : 'with no Strategy selected'}${outline.stage ? `, at the ${outline.stage} stage` : ''}${outline.strategy.verification === 'optional' ? ' (verification optional: information, not a gate)' : ''}.${outline.fallback ? ' No architecture Targets are recorded, so every Target is shown.' : ''}${outline.goalTargets.outOfStep ? ` **The Goal is out of step with its Strategy and architecture**${outline.goalTargets.extra.length ? `: it holds ${outline.goalTargets.extra.join(', ')}, which they no longer give` : ''}${outline.goalTargets.missing.length ? `${outline.goalTargets.extra.length ? ';' : ':'} they give ${outline.goalTargets.missing.join(', ')}, which it neither keeps nor leaves out` : ''}. Review \`work/targets.json\`.` : outline.goalTargets.recorded ? ' The Targets are those the Goal records.' : ' The Goal does not record its Targets yet; they come from the Strategy and the architecture.'}${outline.slice && outline.dated ? ` Slice **${outline.slice.id}**${outline.slice.scope ? ` (${[...(outline.slice.scope.capabilities || []), ...(outline.slice.scope.useCases || [])].join(', ')})` : ''}: only the Targets completed in it are graded; those in progress are shown.` : ''}`,
     '',
     // The audit, summed, before the Targets: what a second agent judged genuine and fake.
     '## Audit', '',
@@ -443,7 +497,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
     ] : ['Not audited yet: say `mde audit` to the agent; a sub-agent, or a new session, judges every Target in scope.', '']),
     // One section per Target the Goal's Strategy keeps, in the order the architecture lists them.
     ...board.targets.filter((t) => t.boxes.length || t.claims.length).flatMap((t) => [
-      `## ${t.title}${t.state === 'later' ? ` (later: the ${t.stage} stage)` : ''}`, '',
+      `## ${t.title}${standing(t)}`, '',
       ...(t.boxes.length ? [
         '| Evidence | Status | Result | What it proves |', '|---|---|---|---|',
         ...t.boxes.map((b) => {
@@ -473,6 +527,18 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
       : [`No findings recorded (\`${posixRelative(project, findingsFile)}\`).`]),
     '',
   ].join(NL);
+  // One Target, in the agent's loop: its own result, judged as if completed (the loop is how it gets
+  // there), and the Evidence Package left as the last full run wrote it.
+  if (targetDef) {
+    const t = board.targets.find((x) => x.id === target) || { boxes: [], claims: [] };
+    // A Target not yet reached is judged on its latest results, never passed for being later.
+    const boxes = t.boxes.filter((b) => !isAudit(b)).map((b) => (b.state === 'later' ? { ...b, state: b.result } : b));
+    const claims = (t.claims || []).map((c) => (c.state === 'later' ? { ...c, state: 'not-run' } : c));
+    const failed = [...boxes.filter((b) => b.state === 'failed'), ...claims.filter((c) => c.state === 'failed')];
+    const short = [...boxes.filter((b) => ['partial', 'missing', 'pending'].includes(b.state)), ...claims.filter((c) => ['not-run', 'partial', 'missing'].includes(c.state))];
+    const targetVerdict = targetDef.state === 'not-kept' ? 'Not kept' : failed.length ? 'Failed' : short.length ? 'Partial' : 'Passed';
+    return { ok: true, code: targetVerdict === 'Passed' ? 0 : 1, target: { id: target, title: targetDef.title, state: targetDef.state, why: targetDef.why, verdict: targetVerdict, boxes, claims, dates: (outline.targets.find((x) => x.id === target) || {}).dates || null }, verdict: targetVerdict, checks, scriptsDir: found ? rel(found.dir) || '.' : null, commit };
+  }
   // The page and its data, written whole, and fingerprinted together: an edit by hand afterwards is
   // told apart from what this run produced (evidence-fingerprint.mjs).
   fs.writeFileSync(summaryPath, readme, 'utf8');
@@ -482,7 +548,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000 }) {
 
   // Whether a second agent has audited the work: the reports mde audit leaves.
   const anyAudit = Boolean(archAudit) || audits.length > 0;
-  return { ok, code: ok && verdict !== 'Failed' ? 0 : 1, verdict, checks, summaryPath: rel(summaryPath), reportPath: rel(reportPath), scriptsDir: found ? rel(found.dir) || '.' : null, commit, audited: anyAudit };
+  return { ok, code: gateOk && verdict !== 'Failed' ? 0 : 1, verdict, checks, summaryPath: rel(summaryPath), reportPath: rel(reportPath), scriptsDir: found ? rel(found.dir) || '.' : null, commit, audited: anyAudit };
 }
 
 const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };

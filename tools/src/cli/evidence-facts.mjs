@@ -170,7 +170,10 @@ export function diagramInventory(project, manifest = {}) {
   const specs = path.resolve(project, manifest.specs || 'specs');
   const req = path.join(specs, 'requirements', 'diagrams');
   const rel = (f) => path.relative(project, f).split(path.sep).join('/');
-  const need = (kind, name, file) => ({ kind, name, file: rel(file), exists: fs.existsSync(file) });
+  // Each diagram is the evidence of the Target whose output it draws (its row): the requirements'
+  // `diagrams`, the architecture's `architecture-diagrams`, ui-design's `navigation-diagram`,
+  // persistence-design's `physical-data-model`.
+  const need = (kind, name, file, row = 'diagrams') => ({ kind, name, file: rel(file), exists: fs.existsSync(file), row });
   const out = [];
   const entities = entityFiles(specs);
   const capabilitiesDir = path.join(specs, 'requirements', 'capabilities');
@@ -187,18 +190,18 @@ export function diagramInventory(project, manifest = {}) {
     out.push(need('State', name, path.join(req, `state-${slug(path.basename(file, '.md'))}.md`)));
   }
   if (fs.existsSync(path.join(specs, 'design', 'catalog.json')) || fs.existsSync(path.join(specs, 'design', 'capabilities'))) {
-    out.push(need('Physical data model', 'all tables', path.join(specs, 'design', 'diagrams', 'pdm.md')));
+    out.push(need('Physical data model', 'all tables', path.join(specs, 'design', 'diagrams', 'pdm.md'), 'physical-data-model'));
   }
   // The architecture, once written, is drawn: its layers and components, and how they communicate
   // (metamodel/architecture/architecture-diagram.md, interaction-diagram.md). With a user interface,
   // its pages are drawn as a map too, in Design (metamodel/design/navigation-diagram.md).
   const archDiagrams = path.join(specs, 'architecture', 'diagrams');
   if (fs.existsSync(path.join(specs, 'architecture', 'overview.md'))) {
-    out.push(need('Architecture', 'components and layers', path.join(archDiagrams, 'architecture.md')));
-    out.push(need('Interaction', 'how the layers communicate', path.join(archDiagrams, 'interactions.md')));
+    out.push(need('Architecture', 'components and layers', path.join(archDiagrams, 'architecture.md'), 'architecture-diagrams'));
+    out.push(need('Interaction', 'how the layers communicate', path.join(archDiagrams, 'interactions.md'), 'architecture-diagrams'));
   }
   if (hasUserInterface(project, manifest) || fs.existsSync(path.join(specs, 'design', 'page-set.md'))) {
-    out.push(need('Navigation', 'the pages and how a person moves through them', path.join(specs, 'design', 'diagrams', 'navigation.md')));
+    out.push(need('Navigation', 'the pages and how a person moves through them', path.join(specs, 'design', 'diagrams', 'navigation.md'), 'navigation-diagram'));
   }
   return out;
 }

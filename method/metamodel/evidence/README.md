@@ -27,7 +27,7 @@ evidence/
 - [Test Report](test-report.md) — `evidence/tests/<suite>.md`: each suite's results, scenario by scenario, with logs and screenshots.
 - [Coverage](coverage.md) — `evidence/coverage/api.md` and `pages.md`: for the API and for the pages, is each requirement built, and is it tested: tested, built but not tested, deferred to a later slice, or missed.
 - [Audit Report](audit-report.md) — `evidence/audit/<target>.md`: a second agent's verdict on each Audit concern of a Target, with its witness.
-- [Architecture Audit](architecture-audit.md) — `evidence/audit/architecture.md`: each architecture decision, where it is realized, and whether the code conforms.
+- [Architecture Audit](architecture-audit.md) — `evidence/audit/architecture.md`: each architecture decision, resolved, traceable, and consistent; the code's conformance is in the server's and the web UI's reports.
 
 **Reports and raw output.** People read the Markdown reports; the raw output of tools (logs, coverage files, runner JSON) is what reports are built from and link to, kept under `logs/` and `raw/`. Each run replaces its own logs and raw output, so nothing from an earlier run or an abandoned attempt accumulates beside the current one.
 

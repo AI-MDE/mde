@@ -18,7 +18,7 @@ Coverage answers two questions a reviewer asks of each surface of the applicatio
 | 🗓️ Deferred | Not built, and the current work's scope defers it to a later slice, with a reason. Intentional. |
 | ❌ Missed | Not built, and in scope: a gap in the application, and a [Finding](../work/finding.md). |
 
-Tests failing on a requirement are shown as such. What is deferred comes only from the current work's scope (`work/current/scope.json`, see [Current Work](../work/current-work.md)); without one, everything the Specs state is in scope, and nothing is deferred.
+Tests failing on a requirement are shown as such. What is deferred comes only from the current slice ([`work/targets.json`](../work/targets.md): outside the slice's scope, or in its `deferred`); without either, everything the Specs state in the Goal's scope is in scope, and nothing is deferred.
 
 ## API — `evidence/coverage/api.md`
 

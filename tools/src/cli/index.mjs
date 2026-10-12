@@ -327,8 +327,18 @@ function cmdMigrateFeatures(opts) {
 
 async function cmdVerify(opts) {
   const project = path.resolve(opts.project || process.cwd());
-  const result = await verify({ project });
+  const result = await verify({ project, target: opts.target || null });
   if (!result.ok && result.error) { process.stderr.write(`ERROR: ${result.error}\n`); return result.code; }
+  if (result.target) {
+    // One Target, in the loop: what to fix before going on. The Evidence Package is not rewritten.
+    const t = result.target;
+    log(`Verifying the ${t.title} Target of ${project}${t.state === 'due' ? '' : ` (${t.why || t.state})`}`);
+    for (const b of t.boxes) log(`  ${String(b.state).padEnd(13)} ${b.title}${b.detail ? ` — ${b.detail}` : ''}${b.report ? `  [${b.report}]` : ''}`);
+    for (const c of t.claims) log(`  ${String(c.state).padEnd(13)} ${c.id}${c.why ? ` — ${c.why}` : ''}`);
+    log('');
+    log(`${t.verdict}.${t.verdict === 'Passed' ? ' Set its completedAt in work/targets.json when its work in the slice is done.' : ' Fix what is short or failed and verify it again; a second failure is a Finding.'} The Evidence Package is written by a full \`mde verify\`.`);
+    return result.code;
+  }
   log(`Verifying ${project}${result.scriptsDir ? ` (scripts in ${result.scriptsDir})` : ''}`);
   for (const c of result.checks) log(`  ${c.status.padEnd(8)} ${c.check.padEnd(10)} ${c.detail}${c.log ? `  [${c.log}]` : ''}`);
   log('');
@@ -381,7 +391,7 @@ function helpText() {
 Usage:
   mde init [project] [--stack <id>] [--strategy <id>] [--architecture <id>] [--non-interactive]
   mde update-app [project] [--dry-run] [--no-commit]
-  mde verify [project]
+  mde verify [project] [--target <id>]
   mde render-diagrams [project] [--check]
   mde authorization [project] [--check]
   mde migrate-features [project] [--write]
@@ -400,6 +410,9 @@ verify runs the application's own mde:build and mde:test scripts, checks that re
 diagrams are current, and writes evidence/README.md: the verdict, a status table that links to
 the details (this run's report and logs in evidence/tests/, coverage, the audits, the
 guides in app/docs/), and the open findings from work/current/findings.md.
+--target <id> verifies one Target, in the agent's loop (generate, verify, fix): its rows and
+Checks are printed and the Evidence Package is left as the last full run wrote it; a Target
+whose output is Specs (requirements, architecture, design) skips the build and the tests.
 render-diagrams renders every Graphviz .dot diagram to .svg beside it (native Graphviz if
 installed, otherwise the bundled WASM build); --check only reports missing or stale SVGs.
 authorization derives specs/design/authorization.json from the use cases: a role may run an
@@ -429,7 +442,7 @@ ${architectures.length ? architectures.map((a) => `  ${a.id}${a.default ? ' (rec
 export function parseArgs(argv) {
   const [command, ...raw] = argv;
   const rest = raw.flatMap(arg => arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg]);
-  const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode', '--config']);
+  const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode', '--config', '--target']);
   for (let i = 0; i < rest.length; i++) if (valueFlags.has(rest[i]) && (!rest[i + 1] || rest[i + 1].startsWith('--'))) throw new Error(`${rest[i]} requires a value`);
   const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, write: false, noCommit: false, check: false, site: false, config: null, port: null, host: null, mode: null };
   for (let i = 0; i < rest.length; i++) {
@@ -445,6 +458,7 @@ export function parseArgs(argv) {
     else if (a === '--check') opts.check = true;
     else if (a === '--site') opts.site = true;
     else if (a === '--config') opts.config = rest[++i] ?? null;
+    else if (a === '--target') opts.target = rest[++i] ?? null;
     else if (a === '--port') opts.port = rest[++i] ?? null;
     else if (a === '--host') opts.host = rest[++i] ?? null;
     else if (a === '--mode') {

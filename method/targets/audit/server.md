@@ -33,6 +33,12 @@ most-severe first** with their fix. A `fake` on an in-scope artifact is a real d
 plainly; do not soften it to "could be improved". "It exists / it responded 200 / the section is
 filled" is never a genuine verdict on its own.
 
+### Conformance  `[feature: architecture-conformance]`
+
+- For each architecture decision the backend realizes: where is it realized (paths or modules), how is it checked (a `mde verify` check, a test, or the auditor's judgment), and does the code conform (conforms, violates, or not checked), in the report's *Conformance* section? A decision not checked is shown as such, never as conforming; each violation is also a Finding.
+- Does the code conform to the layers, dependency direction, and boundaries, with every deviation recorded as an exception?
+- Do the architecture and interaction diagrams agree with what the backend's code does: its layers and components, and the same calls, requests, events, and order on the main path and on the paths that change the outcome?
+
 ### Boundary validation  `[feature: boundary-validation]`
 
 - Is validation explicit and deterministic at the API, UI, and business-rule boundaries?

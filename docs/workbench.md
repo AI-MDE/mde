@@ -43,7 +43,7 @@ Click **Evidence** in the tree to see what `mde verify` and the audit found, as 
 
 ## Live: the application running
 
-The MDE runtime runs the entity Specs as written, against the project's JSON data (`app/data/`), with no code. Open an entity and click ⚡ **Live ↗**: its data opens in the **Entity Data** window, beside the Workbench (every Live click reuses that window).
+The MDE runtime runs the entity Specs as written, against the project's JSON data (`app/data/`), with no code. Open an entity and click ⚡ **Live ↗**: its data opens in the **Entity Data** window, beside the Workbench (every Live click reuses that window). Each capability there also lists its **use cases**: one opens its walkthrough, its flow with each operation it invokes to run against the data, as the user and role you act as.
 
 - On the left, the project's entities, grouped by capability, each group led by its **◇ Logical data model**.
 - In the middle, the entity, with a brief description under its name, as a **Profile**: the record list with the selected record's related records beneath it, and the record itself beside it. **Grid** shows the list alone.

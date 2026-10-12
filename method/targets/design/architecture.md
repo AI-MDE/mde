@@ -38,15 +38,13 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 | Row | Title | Proves | Needs |
 |---|---|---|---|
-| architecture | Architecture audit | A second agent judged each architecture decision: where it is realized, how it is checked, and whether the code conforms. | — |
+| architecture | Architecture audit | A second agent judged each architecture decision: resolved, traceable to a need, and consistent with the stack and the other decisions. | — |
 | architecture-overview | Architecture overview | The architecture names a stack of the Method and Targets that exist, with nothing left as a placeholder. | — |
 | architecture-decisions | Architecture decisions | Every architecture decision is stated, none left as an empty heading. | — |
+| okf-architecture | OKF compliance | Every architecture Spec is as the [OKF profile](../../metamodel/okf.md) requires: front matter naming a concept type the Meta-model defines, the reserved files, semantic identifiers, and links that resolve. | — |
+| architecture-diagrams | Architecture diagrams | The architecture and interaction diagrams are delivered, and those rendered from DOT are current. | — |
 
 ## Composed behavior
-
-### Conformance  `[feature: architecture-conformance]`
-
-The code follows the resolved architecture: its layers, dependency direction, boundaries, and cross-cutting mechanisms. A deviation is either fixed or recorded as an explicit exception in the Specs.
 
 ### Content  `[feature: architecture-content]`
 

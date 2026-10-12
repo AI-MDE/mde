@@ -51,7 +51,8 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 | Row | Title | Proves | Needs |
 |---|---|---|---|
-| diagrams | Diagrams | The diagrams the Method requires of these Specs are delivered, and those rendered from DOT are current. | — |
+| okf-requirements | OKF compliance | Every requirement Spec is as the [OKF profile](../../metamodel/okf.md) requires: front matter naming a concept type the Meta-model defines, the reserved files, semantic identifiers, and links that resolve. | — |
+| diagrams | Requirements diagrams | The diagrams the Method requires of the requirements are delivered (data models, use cases, states), and those rendered from DOT are current. | — |
 | entity-placement | Entity placement | Every entity is in an ABE folder under its capability, each ABE has its Primary Entity, and entity names are unique. | — |
 | entity-model | Entity model | Each entity has typed attributes and a key, its relationships as the table linking real entities, and transitions between its declared states, held by an enum attribute. | — |
 | requirement-links | Requirement links | Every link inside the requirements resolves. | — |

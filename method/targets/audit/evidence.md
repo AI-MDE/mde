@@ -35,5 +35,5 @@ filled" is never a genuine verdict on its own.
 
 ### Architecture audit  `[feature: evidence-architecture-audit]`
 
-- Does the Architecture Audit show unchecked decisions as unchecked, with each violation also a Finding?
+- Does the Architecture Audit judge every decision, and does each Conformance section show unchecked decisions as unchecked, with each violation also a Finding?
 - Does each Audit Report give every concern a verdict with a witness, never "it exists" or "it responded" alone?

@@ -5,6 +5,7 @@ Work concepts describe how the work on an application is being done: the Goal it
 Work records what was done and why; it is not durable application knowledge (that belongs in Specs) and not proof of the product's state (that belongs in Evidence).
 
 - [Goal](goal.md)
+- [Work Targets](targets.md)
 - [Current Work](current-work.md)
 - [Status](status.md)
 - [Questions](questions.md)

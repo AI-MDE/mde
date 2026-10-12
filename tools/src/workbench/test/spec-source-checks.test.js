@@ -105,8 +105,9 @@ test("every row the checks measure is defined by a Target of the Method, with it
   const { REQUIREMENTS_ROWS } = await import("../../cli/requirements-check.mjs");
   const { ARCHITECTURE_ROWS } = await import("../../cli/architecture-check.mjs");
   const { SOURCE_ROWS } = await import("../../cli/source-checks.mjs");
+  const { OKF_ROWS } = await import("../../cli/okf-check.mjs");
   const rows = evidenceRows(os.tmpdir());
-  const measured = [...REQUIREMENTS_ROWS, ...ARCHITECTURE_ROWS, ...SOURCE_ROWS, "build", "tests", "api-built", "api-tested", "backend-exercised", "page-set", "pages-built", "specs-on-pages", "server-source", "pages-tested", "page-operations", "screenshots", "frontend-exercised", "design", "features", "use-cases", "scenarios", "migrations", "seed-data", "schema", "storage-tested", "reuse", "diagrams", "documentation", "architecture", "suite", "audit"];
+  const measured = [...REQUIREMENTS_ROWS, ...ARCHITECTURE_ROWS, ...SOURCE_ROWS, ...Object.keys(OKF_ROWS), "architecture-diagrams", "navigation-diagram", "physical-data-model", "build", "tests", "api-built", "api-tested", "backend-exercised", "page-set", "pages-built", "specs-on-pages", "server-source", "pages-tested", "page-operations", "screenshots", "frontend-exercised", "design", "features", "use-cases", "scenarios", "migrations", "seed-data", "schema", "storage-tested", "reuse", "diagrams", "documentation", "architecture", "suite", "audit"];
   const undefinedRows = measured.filter((id) => !rows.get(id)?.title || !rows.get(id)?.proves || !rows.get(id)?.target);
   assert.deepEqual(undefinedRows, [], "a row the tools write is defined in a Target's ## Evidence table");
 });

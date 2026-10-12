@@ -19,6 +19,8 @@ import {
   frameworkVersion, haveGit, RETIRED_COMMAND_FILE, currentWorkMdContents, questionsMdContents, specsReadmeContents, statusMdContents, evidencePackageContents, findingsMdContents, strategyLine, STRATEGY_FOR_RIGOR,
 } from './app-scaffold.mjs';
 import { hashFile, listMethodFiles, readBaseline, writeBaseline, methodVersion } from './method-baseline.mjs';
+import { migratedWorkTargets } from './work-targets.mjs';
+import { frontMatter } from './evidence-outline.mjs';
 
 export const UPDATE_AI_PROMPT = 'MDE method has been updated; read method/CHANGELOG.md for what changed, then analyze the impact on the app.';
 const GIT_TIMEOUT_MS = 10_000;
@@ -160,6 +162,22 @@ function moveRebasing(from, to) {
   fs.rmSync(from);
 }
 
+// Removes top-level keys (and their indented lines) from a Markdown file's front matter.
+function withoutFrontMatterKeys(text, keys) {
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!m) return text;
+  const nl = text.includes('\r\n') ? '\r\n' : '\n';
+  const out = [];
+  let dropping = false;
+  for (const line of m[1].split(/\r?\n/)) {
+    const top = line.match(/^([A-Za-z_][\w-]*):/);
+    if (top) dropping = keys.includes(top[1]);
+    else if (!/^\s/.test(line)) dropping = false;
+    if (!dropping) out.push(line);
+  }
+  return `---${nl}${out.join(nl)}${nl}---${text.slice(m[0].length)}`;
+}
+
 // Files the current layout expects that this application lacks. Never overwrites anything.
 function planLayout(project, manifest) {
   const specsDir = path.resolve(project, manifest.specs);
@@ -194,6 +212,22 @@ function planLayout(project, manifest) {
     actions.push({
       kind: 'update', path: relOf(readme), note: 'links the Strategy file',
       apply() { write(readme, rewriteStrategyLinks(fs.readFileSync(readme, 'utf8'))); },
+    });
+  }
+  // The Goal's Targets, scope, stage, deferrals and waivers move into work/targets.json (one slice,
+  // no dates yet): from work/goal.md's front matter (targets, leftOut, scope), work/current/README.md's
+  // stage, and work/current/scope.json, which are then removed.
+  const targetsJson = path.join(workDir, 'targets.json');
+  if (!isFile(targetsJson)) {
+    const goalMd = path.join(workDir, 'goal.md'), scopeJson = path.join(workDir, 'current', 'scope.json');
+    actions.push({
+      kind: 'migrate', path: relOf(targetsJson), from: [goalMd, readme, scopeJson].filter(isFile).map(relOf).join(', ') || 'nothing',
+      apply() {
+        write(targetsJson, `${JSON.stringify(migratedWorkTargets(project, manifest, frontMatter), null, 2)}\n`);
+        if (isFile(goalMd)) write(goalMd, withoutFrontMatterKeys(fs.readFileSync(goalMd, 'utf8'), ['targets', 'leftOut', 'scope']));
+        if (isFile(readme)) write(readme, withoutFrontMatterKeys(fs.readFileSync(readme, 'utf8'), ['stage']));
+        if (isFile(scopeJson)) fs.rmSync(scopeJson);
+      },
     });
   }
   const status = path.join(workDir, 'current', 'status.md');

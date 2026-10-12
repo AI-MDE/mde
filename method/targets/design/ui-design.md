@@ -40,12 +40,9 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 | Row | Title | Proves | Needs |
 |---|---|---|---|
 | page-set | Page set | The pages the application should have are recorded in the Specs, as what the pages built are measured against. | ui |
+| navigation-diagram | Navigation diagram | The navigation diagram is delivered, and current if rendered from DOT. | ui |
 
 ## Composed behavior
-
-### Diagrams  `[feature: architecture-diagrams]`
-
-- **The navigation diagram is required, in every Strategy, once the application has a user interface:** the [navigation diagram](../../metamodel/design/navigation-diagram.md) (`specs/design/diagrams/navigation.md`), drawn from the agreed page set (`specs/design/page-set.md`) and kept in step with the pages built. `mde verify` counts it with the other required diagrams.
 
 ### Page baseline recommendations  `[feature: page-defaulting]`
 
@@ -83,6 +80,10 @@ Generate the pages by the conventions: a list and a detail page per ABE, a flow 
 - A page maintains only its **subject**, the entity its task is about. Every other entity it touches is supporting: a Reference panel limited to `Select`, `Filter`, and `Open`, **never** a Maintenance panel with `Edit`, `Operate`, or create, update, delete, or status-change operations.
 - A workflow or task canvas exposes only the maintenance its task needs; it never becomes a general editing surface for the lookups it consumes. If the task needs a supporting entity to exist first, the user creates it on that entity's own page and returns.
 - A supporting entity with no page of its own is a **missing page**, not a licence to add its editing to the page that references it.
+
+### Navigation diagram  `[feature: ui-design-navigation-diagram]`
+
+- **The navigation diagram is required, in every Strategy, once the application has a user interface:** the [navigation diagram](../../metamodel/design/navigation-diagram.md) (`specs/design/diagrams/navigation.md`), drawn from the agreed page set (`specs/design/page-set.md`). Whether the pages built follow it is the web UI's ([architecture conformance](../../features/web-ui/architecture-conformance.md)).
 
 ### Operation coverage  `[feature: ui-design-operation-coverage]`
 

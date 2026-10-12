@@ -147,7 +147,7 @@ test("verify finds the scripts at the project root first, then in the App area, 
   assert.equal(findScriptsDir(project, { app: "./app" }).dir, path.join(project, "app"));
   write(project, "docs/diagrams/erd.dot", DOT);
   const result = await verify({ project });
-  assert.equal(result.checks.find((c) => c.check === "diagrams").status, "failed", "an unrendered diagram fails verification");
+  assert.equal(result.checks.find((c) => c.check === "diagrams-all").status, "failed", "an unrendered diagram fails verification");
   await renderDiagrams({ project });
   assert.equal((await verify({ project })).ok, true);
 });

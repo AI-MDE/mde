@@ -34,7 +34,7 @@ Sample data is a concrete design output, not a plan: a small, coherent set of fi
 - Inputs for rejection and error scenarios kept apart, so the normal dataset stays consistent with the model.
 - A documented way to view it and, with a prototype, to load or reset it repeatably in the development environment, without replacing unrelated records.
 
-Use the project's sample or seed location and its existing loader; when none exists, a small readable data file is enough; a database or UI is not a prerequisite. Identify fictional data as such and keep it apart from operational data. Keep the samples in step with entity, relationship, rule, and design changes, and reuse them in prototypes and verification rather than keeping divergent copies. Assumptions the examples expose stay in Work; the examples do not settle them.
+The sample data lives in one file, `app/data/seed.json`: an object keyed by entity name exactly as its spec titles it (`Professional`, `ClientContact`, never `professionals`), each a list of records whose fields are the entity's attribute names, references by the related record's `id`. The MDE runtime and the Workbench's live data read this file, so the data can be browsed as soon as it is written; the application's own seed loads the same records (its loader reads this file, or is derived from it). A database or UI is not a prerequisite. Never say the data can be browsed until it is in this file, in this shape. Identify fictional data as such and keep it apart from operational data. Keep the samples in step with entity, relationship, rule, and design changes, and reuse them in prototypes and verification rather than keeping divergent copies. Assumptions the examples expose stay in Work; the examples do not settle them.
 
 ## Audit
 

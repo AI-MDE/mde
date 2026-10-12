@@ -13,7 +13,7 @@ icon: 🗂️
 
 The page is not shaped by a run. Its outline exists from the moment the Goal is set, and a run only fills it in ([Goal](../work/goal.md#the-contract-goal-strategy-specs-implementation)):
 
-- **The outline: what must be proven.** The Targets that apply to the Goal: the architecture's candidates (`specs/architecture/overview.md`), kept by the Goal's Strategy by its logic and their `needs`, each due once the work reaches its `stage` (Current Work). Each Target brings its boxes: its *Verify* Checks, its *Audit* concerns, and the measured items of this page that belong to it. The Target names those items in its `## Evidence` table, each with its id, its title, what it proves, and the condition it needs (a database, a user interface); the tools measure an item by its id and take its words and its Target from there, never from their own code.
+- **The outline: what must be proven.** The Targets that apply to the Goal: the architecture's candidates (`specs/architecture/overview.md`), kept by the Goal's Strategy by its logic and their `needs`, each reached once the current slice reaches its `stage`, and due (graded) once completed in the slice ([Work Targets](../work/targets.md)). Each Target brings its boxes: its *Verify* Checks, its *Audit* concerns, and the measured items of this page that belong to it. The Target names those items in its `## Evidence` table, each with its id, its title, what it proves, and the condition it needs (a database, a user interface); the tools measure an item by its id and take its words and its Target from there, never from their own code.
 - **The Want: how many.** Counted from the Specs, within the Goal's scope: its capabilities' requirements, use cases, operations, pages, diagrams, and applied Features. It grows as the Specs are written, with no run.
 - **The Have: how many are done.** Measured by `mde verify`: its results are the items of `evidence/package.json`, one per box, by the box's id.
 
@@ -23,15 +23,16 @@ A box is in one of these states:
 
 | State | Meaning | In the verdict |
 |---|---|---|
-| out of scope | outside the Goal's capabilities, or deferred within them by Current Work (shown with the deferral's *until* and reason) | no |
+| out of scope | outside the Goal's capabilities, outside the current slice's scope, or deferred by the slice (shown with the deferral's *until* and reason) | no |
 | not applicable | the application does not meet a condition it needs (a Target's or a Check's `needs`), shown with why | no, and never as passed |
 | later | its Target's stage has not been reached | no |
+| in progress | its Target's stage is reached but its work in the slice is not completed (no `completedAt`); the latest result is shown | no |
 | pending (not run) | due, and no run has measured it yet | as not passed |
 | passed, partial, failed, present, missing | its latest result | yes |
 | waived | the user accepted it as it is ([Strategy](../work/strategy.md#waivers)), shown with the reason | not as a shortfall, and never as passed |
 | out of date | measured, but files it depends on changed since | as not passed |
 
-**Every Target of the architecture is on the page.** Each is due or later by its stage, or, when the Goal's Strategy does not keep it or the Goal leaves it out, named *not part of this strategy*, with no boxes. Nothing else drops one: its `needs` are the architecture's choice (persistence chooses a database), so they hold before any code exists, and the boxes that need them are wanted. `needs` leave out only a Target the architecture does not list, when there is no architecture yet. The verdict covers only what is due within the Goal's scope: a slice can pass while the rest of the application is out of scope, and the page says which. Under a Strategy whose `verification` is `optional` (Prototype), the boxes are information, never a gate.
+**Every Target of the architecture is on the page.** Each is due (completed), in progress, or later, with its dates (completed, verified, audited; *not verified since* or *not audited since* when one is older than the completion), or, when the Goal's Strategy does not keep it or the Goal leaves it out, named *not part of this strategy*, with no boxes. Nothing else drops one: its `needs` are the architecture's choice (persistence chooses a database), so they hold before any code exists, and the boxes that need them are wanted. `needs` leave out only a Target the architecture does not list, when there is no architecture yet. The verdict covers only what is due within the Goal's and the slice's scope: a slice can pass while the rest of the application is out of scope or in progress, and the page says which. An application with no `work/targets.json` has no dates: each Target whose stage is reached is due. Under a Strategy whose `verification` is `optional` (Prototype), the boxes are information, never a gate.
 
 ### Each Check, on its own
 

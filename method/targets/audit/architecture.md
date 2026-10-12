@@ -33,10 +33,6 @@ most-severe first** with their fix. A `fake` on an in-scope artifact is a real d
 plainly; do not soften it to "could be improved". "It exists / it responded 200 / the section is
 filled" is never a genuine verdict on its own.
 
-### Conformance  `[feature: architecture-conformance]`
-
-- Does the code conform to the layers, dependency direction, and boundaries, with every deviation recorded as an exception?
-
 ### Content  `[feature: architecture-content]`
 
 - Does the architecture reference the selected stack and keep its concerns separate?
@@ -44,10 +40,9 @@ filled" is never a genuine verdict on its own.
 
 ### Diagrams  `[feature: architecture-diagrams]`
 
-- Does the architecture diagram show every layer and component the application has, and only those?
-- Does the interaction diagram show every layer of the architecture diagram, communicating as the code does (the same calls, requests, events, and order), including the paths that change the outcome?
+- Does the architecture diagram show every layer and component the architecture decides, and only those?
+- Does the interaction diagram show every layer of the architecture diagram, communicating as the architecture decides (the calls, requests, events, and order), including the paths that change the outcome? Whether the code does the same is judged on the server and the web UI ([conformance](../../features/architecture/conformance.md)).
 - Does each diagram live in the `diagrams/` folder of the section it depicts, and agree with the Specs it shows?
-- Does the navigation diagram show every page of the agreed page set and of the application's page inventory, each role's entry, and the links a person actually follows, and nothing else?
 
 ### Resolve selections into Specs  `[feature: architecture-resolve-selections-into-specs]`
 

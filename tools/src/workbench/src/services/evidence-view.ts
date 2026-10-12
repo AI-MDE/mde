@@ -62,11 +62,13 @@ export type EvidenceClaim = {
   id: string; feature: string; text: string; state: string; why: string | null; target: string;
   witness: { boxes?: { id: string; title: string; report: string | null }[]; scenarios?: { file: string; line: number; name: string; status: string }[] } | null;
 };
-export type EvidenceBoardTarget = { id: string; title: string; stage: string; state: string; why: string | null; boxes: EvidenceBox[]; claims?: EvidenceClaim[] };
+/** A Target's dates in the current slice (work/targets.json), and whether verification or audit is older than its completion. */
+export type EvidenceTargetDates = { completedAt: string | null; verifiedAt: string | null; auditedAt: string | null };
+export type EvidenceBoardTarget = { id: string; title: string; stage: string; state: string; why: string | null; dates?: EvidenceTargetDates; stale?: { verify: boolean; audit: boolean } | null; boxes: EvidenceBox[]; claims?: EvidenceClaim[] };
 export type EvidenceBoard = {
   targets: EvidenceBoardTarget[]; verdict: string; informational: boolean;
   counts: {
-    due: number; passed: number; failed: number; partial: number; missing: number; pending: number; later: number; waived?: number;
+    due: number; passed: number; failed: number; partial: number; missing: number; pending: number; later: number; inProgress?: number; waived?: number;
     checks?: { due: number; passed: number; failed: number; notRun: number; waived: number; notApplicable: number };
   };
   failed: EvidenceBox[]; short: EvidenceBox[]; claimsFailed?: EvidenceClaim[]; claimsNotRun?: EvidenceClaim[]; notKept: { id: string; title: string; why: string | null }[];
@@ -74,7 +76,9 @@ export type EvidenceBoard = {
 /** What the page is for: the Goal's scope, its Strategy, the stage reached (evidence-outline.mjs evidenceOutline). */
 export type EvidenceScope = {
   scope: "whole" | { capabilities: string[] }; strategy: string | null; stage: string | null; fallback: boolean;
-  /** The Targets the Goal records (work/goal.md), and whether they are in step with its Strategy and architecture. */
+  /** The current slice (work/targets.json): its id and scope; `dated` when the work records its Targets' dates. */
+  slice?: { id: string; scope: { capabilities?: string[]; useCases?: string[] } | null } | null; dated?: boolean;
+  /** The Targets the Goal records (work/targets.json), and whether they are in step with its Strategy and architecture. */
   goal?: { recorded: boolean; pending: boolean; outOfStep: boolean; extra: string[]; missing: string[]; file: string };
 };
 
@@ -121,9 +125,14 @@ export function renderEvidenceDashboard(board: EvidenceBoard, scope: EvidenceSco
       ${b.report ? `<a class="evidence-card-open" href="${esc(link(b.report))}">Open report ›</a>` : ""}
     </div>`;
   };
-  const forWhat = `${scope.scope === "whole" ? "The whole application" : `The capabilities ${scope.scope.capabilities.join(", ")}`}, ${scope.strategy ? `under the ${esc(scope.strategy)} Strategy` : "with no Strategy selected"}${scope.stage ? `, at the ${esc(scope.stage)} stage` : ""}${board.informational ? " · verification optional: information, not a gate" : ""}${scope.fallback ? " · no architecture Targets recorded, so every Target is shown" : ""}`;
+  const forWhat = `${scope.scope === "whole" ? "The whole application" : `The capabilities ${scope.scope.capabilities.join(", ")}`}, ${scope.strategy ? `under the ${esc(scope.strategy)} Strategy` : "with no Strategy selected"}${scope.stage ? `, at the ${esc(scope.stage)} stage` : ""}${board.informational ? " · verification optional: information, not a gate" : ""}${scope.fallback ? " · no architecture Targets recorded, so every Target is shown" : ""}${scope.slice && scope.dated ? ` · slice ${esc(scope.slice.id)}${scope.slice.scope ? ` (${esc([...(scope.slice.scope.capabilities || []), ...(scope.slice.scope.useCases || [])].join(", "))})` : ""}: only completed Targets are graded` : ""}`;
+  // Where a Target stands in the current slice, from its dates.
+  const day = (d: string | null) => String(d || "").slice(0, 10);
+  const standing = (t: EvidenceBoardTarget) => t.state === "later" ? `later: the ${esc(t.stage)} stage`
+    : t.state === "in-progress" ? "in progress: shown, not graded"
+    : t.dates?.completedAt ? `completed ${day(t.dates.completedAt)} · ${t.stale?.verify ? (t.dates.verifiedAt ? `⚠️ verified ${day(t.dates.verifiedAt)}, before it was completed` : "⚠️ not verified since") : `verified ${day(t.dates.verifiedAt)}`} · ${t.stale?.audit ? (t.dates.auditedAt ? `⚠️ audited ${day(t.dates.auditedAt)}, before it was completed` : "⚠️ not audited since") : `audited ${day(t.dates.auditedAt)}`}` : "";
   const c = board.counts;
-  const tally = [[c.passed, "✅", "passed"], [c.failed, "❌", "failed"], [c.partial, "⚠️", "partial"], [c.missing, "➖", "missing"], [c.pending, "⏳", "pending"], [c.waived || 0, "🤝", "waived"], [c.later, "🕒", "later"]]
+  const tally = [[c.passed, "✅", "passed"], [c.failed, "❌", "failed"], [c.partial, "⚠️", "partial"], [c.missing, "➖", "missing"], [c.pending, "⏳", "pending"], [c.waived || 0, "🤝", "waived"], [c.inProgress || 0, "🚧", "in progress, not graded"], [c.later, "🕒", "later"]]
     .filter(([n]) => n).map(([n, icon, label]) => `${icon} ${n} ${label}`).join(" · ");
   const ch = c.checks;
   const checkTally = ch && ch.due ? `Checks: ${[[ch.passed, "passed"], [ch.failed, "failed"], [ch.notRun, "not run"], [ch.waived, "waived"], [ch.notApplicable, "not applicable"]].filter(([n]) => n).map(([n, label]) => `${n} ${label}`).join(", ")}` : "";
@@ -143,7 +152,7 @@ export function renderEvidenceDashboard(board: EvidenceBoard, scope: EvidenceSco
     ${goalNote(scope, link)}
     ${stale ? `<p class="evidence-stale" role="status">⚠️ <strong>This evidence may be out of date.</strong> ${esc(stale.reason)} Run <code>mde verify</code> to bring it up to date.</p>` : ""}
     ${auditBlock(pkg, link)}
-    ${board.targets.filter((t) => t.boxes.length || t.claims?.length).map((t) => `<h2>${esc(t.title)}${t.state === "later" ? ` <span class="evidence-muted">later: the ${esc(t.stage)} stage</span>` : ""}</h2>${t.boxes.length ? `<div class="evidence-cards">${t.boxes.map(card).join("")}</div>` : ""}${t.claims?.length ? renderClaims(t.claims, link) : ""}`).join("")}
+    ${board.targets.filter((t) => t.boxes.length || t.claims?.length).map((t) => `<h2>${esc(t.title)}${standing(t) ? ` <span class="evidence-muted">${standing(t)}</span>` : ""}</h2>${t.boxes.length ? `<div class="evidence-cards">${t.boxes.map(card).join("")}</div>` : ""}${t.claims?.length ? renderClaims(t.claims, link) : ""}`).join("")}
     ${empty.length ? `<p class="evidence-muted">Also kept for this Goal, with nothing to measure yet: ${empty.map((t) => esc(t.title)).join(", ")}.</p>` : ""}
     ${board.notKept.length ? `<p class="evidence-muted">Not kept for this Goal: ${board.notKept.map((t) => `${esc(t.title)} (${esc(t.why || "")})`).join(", ")}.</p>` : ""}
     <h2>Open findings</h2>

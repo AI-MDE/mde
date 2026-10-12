@@ -24,7 +24,7 @@ Design is stated briefly, each fact once. The [Design Catalog](design-catalog.md
 | Interaction | Pages, navigation, labels and references, forms, actions, and their states | Not designed page by page: the pages are generated from the requirements by the application's UI conventions (its architecture, after the Method's [UI architecture](../../architecture/ui.md)), and the generated pages are the design. A choice for one page that the conventions do not make is noted on its line in the page set, with its reason. |
 | Integrations | Contracts, mapping, triggers, retries, idempotency, failure handling, and security | [Integration](integration.md) |
 | Decisions | Each choice that needs explaining, with its reason | Where it applies: the architecture (`specs/architecture/`) for a choice across the application; the [Entity Design](entity-design.md) for an entity or operation; the [Design Catalog](design-catalog.md) for a Feature's realization; the page set for one page. No separate log |
-| Sample data | Representative fictional records, connected relationships, scenario coverage, and repeatable loading | Project sample or seed data; scenario descriptions in the owning design |
+| Sample data | Representative fictional records, connected relationships, scenario coverage, and repeatable loading | `app/data/seed.json`, keyed by entity name, which the runtime and the Workbench's live data read; scenario descriptions in the owning design |
 
 ## Capability design index
 

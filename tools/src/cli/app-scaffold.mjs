@@ -213,6 +213,14 @@ function goalMdContents(name, requirements, goalText) {
   return lines.join('\n');
 }
 
+// work/targets.json: the Goal's Targets, `pending` until the architecture is settled, and the first
+// slice at its first stage (method/metamodel/work/targets.md). Each Target's dates are added as it is
+// completed (the agent), verified (`mde verify`) and audited (`mde audit`).
+export function workTargetsContents() {
+  return `${JSON.stringify({ targets: 'pending', leftOut: {}, scope: 'whole', slices: [{ id: '1', scope: null, stage: 'requirements', targets: {} }], waived: [] }, null, 2)}
+`;
+}
+
 export function statusMdContents() {
   return `---\ntype: status\n---\n\n# Status\n\n## Stage\n\nNot started.\n\n## Approved\n\nNone yet.\n\n## Progress\n\nNothing yet.\n\n## Next\n\nRead the Goal and Specs, then begin.\n`;
 }
@@ -401,6 +409,7 @@ ${agentsMdContents()}`);
   // No slash commands: the Method's commands are text the user types (`mde verify`), in any agent;
   // AGENTS.md (and CLAUDE.md) name them.
   write('work/goal.md', goalMdContents(name, opts.requirements, opts.goal));
+  write('work/targets.json', workTargetsContents());
   const strategyLink = strategyLine(opts.strategy?.id);
   write('work/current/README.md', currentWorkMdContents(strategyLink));
   write('specs/README.md', specsReadmeContents());

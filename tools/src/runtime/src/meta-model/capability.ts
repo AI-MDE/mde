@@ -11,6 +11,8 @@ import path from "node:path";
 export interface AbeInfo { id: string; primary: string | null; entities: string[]; dataModel: string | null }
 export interface CapabilityInfo {
   id: string; title: string; description: string; entities: string[]; abes: AbeInfo[]; dataModel: string | null;
+  /** Its use cases (use-cases/*.md), by title: the names the runtime's GET /use-cases keys them by. */
+  useCases: string[];
 }
 
 /** Folders inside a capability that are not ABEs. */
@@ -73,7 +75,12 @@ export function loadCapabilities(requirementsDir: string, entityFiles: Map<strin
       if (name && !entities.includes(name)) entities.push(name);
     }
     const dataModel = page(path.join(diagrams, `erd-${entry.name}.md`)) ?? page(path.join(diagrams, "erd.md"));
-    result.push({ id: entry.name, title, description: purpose.replace(/\s*\n\s*/g, " "), entities, abes: abeInfos, dataModel });
+    const ucDir = path.join(root, entry.name, "use-cases");
+    const useCases = fs.existsSync(ucDir) ? fs.readdirSync(ucDir).filter((f) => f.endsWith(".md")).map((f) => {
+      const uc = fs.readFileSync(path.join(ucDir, f), "utf8").replace(/\r\n/g, "\n");
+      return uc.match(/^---\n[\s\S]*?^title:\s*(.+)$[\s\S]*?\n---/m)?.[1].trim().replace(/^["']|["']$/g, "") || uc.match(/^# (.+)$/m)?.[1].trim() || path.basename(f, ".md");
+    }).sort((a, b) => a.localeCompare(b)) : [];
+    result.push({ id: entry.name, title, description: purpose.replace(/\s*\n\s*/g, " "), entities, abes: abeInfos, dataModel, useCases });
   }
   return result.sort((a, b) => a.title.localeCompare(b.title));
 }

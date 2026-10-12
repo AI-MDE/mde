@@ -17,7 +17,7 @@ title: Verification — architecture
 
 ### Diagrams  `[feature: architecture-diagrams]`
 
-- `architecture-diagrams/architecture-interaction-diagrams` Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/`, and, with a user interface, the navigation diagram, in `specs/design/diagrams/` (`mde verify`, Diagrams row)?
+- `architecture-diagrams/architecture-interaction-diagrams` Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/` (`mde verify`, Architecture diagrams row)?
 
 ### Resolve selections into Specs  `[feature: architecture-resolve-selections-into-specs]`
 

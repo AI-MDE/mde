@@ -30,6 +30,14 @@ It governs: [Data Model](../../metamodel/design/data-model.md), each [Entity](..
 | Storage | the catalog's naming convention and the terms' `adds`; a capability design's `storage` only where a name differs | per persisted entity |
 | Physical data model diagram | `specs/design/diagrams/pdm.md` (a Mermaid `erDiagram`; one page per capability when large), drawn from the Storage Views | with the first Storage View |
 
+## Evidence
+
+The rows of the Evidence Package this Target owns: what `mde verify` measures and reports for it, each by its id. Tools take a row's title and what it proves from here.
+
+| Row | Title | Proves | Needs |
+|---|---|---|---|
+| physical-data-model | Physical data model | The physical data model diagram is delivered once there is a design, and current if rendered from DOT. | database |
+
 ## Composed behavior
 
 ### Audit history  `[feature: audit-history]`

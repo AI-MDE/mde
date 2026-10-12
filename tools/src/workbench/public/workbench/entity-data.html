@@ -35,6 +35,10 @@
     .entity-data-nav a.entity-data-abe-name { color: var(--text-strong); }
     .entity-data-nav .entity-data-abe ul a { padding-left: 32px; }
     .entity-data-nav a.entity-data-primary { font-weight: 600; }
+    /* A use case's walkthrough: one card per invoked entity operation. */
+    .uc-walkthrough .uc-op { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+    .uc-walkthrough .uc-op-controls { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+    .uc-walkthrough .uc-op-controls select { max-width: 320px; }
     /* Not a <main>: the Workbench's stylesheet lays out main as its own three-column shell. */
     .entity-data-main { overflow-y: auto; padding: 16px 24px; min-width: 0; }
     .entity-data-system { border-left: 1px solid var(--border); background: var(--bg-panel); overflow-y: auto; padding: 12px 16px; }

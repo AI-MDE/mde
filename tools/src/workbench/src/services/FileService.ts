@@ -812,7 +812,7 @@ export class FileService {
       try { manifest = JSON.parse(fs.readFileSync(path.join(appConfigDir, "mde.json"), "utf8")); } catch { /* no manifest: the default areas */ }
       const outline = evidenceOutline(appConfigDir, manifest);
       const board = evidenceBoard(outline, evidence?.pkg || null) as EvidenceBoard;
-      const scope = { scope: outline.goal.scope, strategy: outline.strategy.id ? outline.strategy.title : null, stage: outline.stage, fallback: outline.fallback, goal: { ...outline.goalTargets, file: `${String(manifest?.work || "work").replace(/^\.\//, "")}/goal.md` } } as EvidenceScope;
+      const scope = { scope: outline.goal.scope, strategy: outline.strategy.id ? outline.strategy.title : null, stage: outline.stage, fallback: outline.fallback, slice: outline.slice, dated: outline.dated, goal: { ...outline.goalTargets, file: `${String(manifest?.work || "work").replace(/^\.\//, "")}/targets.json` } } as EvidenceScope;
       bodyHtml = renderEvidenceDashboard(board, scope, evidence?.pkg || null, evidence ? this.evidenceStaleness(evidence.pkg, raw) : null, link, bodyHtml);
       mode = "evidence";
     } else if (evidence) {

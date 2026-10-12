@@ -6,7 +6,6 @@ title: Diagrams
 origin: mde
 impacts:
   - architecture
-  - ui-design
 ---
 
 # Diagrams
@@ -22,17 +21,12 @@ The "Diagrams" rules of the architecture Target that no other Feature supplies.
 - Each diagram lives with the section whose knowledge it shows, in that section's `diagrams/` folder ([Diagram](../../metamodel/diagram.md)): requirements, architecture, or design.
 - When a diagram disagrees with the specifications or the code, resolve it in the owning concept rather than only editing the diagram.
 
-## Impact on ui-design
-
-- **The navigation diagram is required, in every Strategy, once the application has a user interface:** the [navigation diagram](../../metamodel/design/navigation-diagram.md) (`specs/design/diagrams/navigation.md`), drawn from the agreed page set (`specs/design/page-set.md`) and kept in step with the pages built. `mde verify` counts it with the other required diagrams.
-
 ## Verify
 
-- `architecture-interaction-diagrams` Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/`, and, with a user interface, the navigation diagram, in `specs/design/diagrams/` (`mde verify`, Diagrams row)?
+- `architecture-interaction-diagrams` Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/` (`mde verify`, Architecture diagrams row)?
 
 ## Audit
 
-- Does the architecture diagram show every layer and component the application has, and only those?
-- Does the interaction diagram show every layer of the architecture diagram, communicating as the code does (the same calls, requests, events, and order), including the paths that change the outcome?
+- Does the architecture diagram show every layer and component the architecture decides, and only those?
+- Does the interaction diagram show every layer of the architecture diagram, communicating as the architecture decides (the calls, requests, events, and order), including the paths that change the outcome? Whether the code does the same is judged on the server and the web UI ([conformance](conformance.md)).
 - Does each diagram live in the `diagrams/` folder of the section it depicts, and agree with the Specs it shows?
-- Does the navigation diagram show every page of the agreed page set and of the application's page inventory, each role's entry, and the links a person actually follows, and nothing else?

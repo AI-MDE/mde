@@ -164,6 +164,10 @@ Drive the running application in a browser, and for each mutating control click 
 
 - The shell shows who is acting: a user-profile control at the top right of the header on every page (in the shell, not per page), with an avatar (image, or initials as fallback) and the user's display label, and a menu with sign out and, where the role switcher applies, switch user. It shows the current identity; it is not authentication.
 
+### Architecture conformance  `[feature: web-ui-architecture-conformance]`
+
+The frontend follows the resolved architecture: its layers, the calls it makes to the backend (and only those), its boundaries, and cross-cutting mechanisms. A deviation is either fixed or recorded as an explicit exception in the architecture's Specs.
+
 ## Verify and Audit
 
 The Checks `mde verify` proves for this target compile to `targets/verification/web-ui.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

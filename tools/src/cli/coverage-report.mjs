@@ -10,7 +10,7 @@
 //     and tested (a passing end-to-end scenario uses it), its operations, the use cases walked in
 //     the browser; then the frontend code the tests exercised.
 //
-// What is deferred comes from the current work's scope (work/current/scope.json). A scenario
+// What is deferred comes from the current slice (work/targets.json): outside its scope, or deferred by it. A scenario
 // proves a use case, rule or Feature by its tag (@<use-case>, @rule:<rule>, @feature:<id>/<promise>), and an
 // operation by its operation tag (@<entity>.<operation>; refused, with @refusal); a scenario tagged
 // @e2e acts through the pages, and @page:<page> names a page it uses (scenarios.mjs scenarioActs). Each instrumented
@@ -128,24 +128,31 @@ export function analyzeCodeCoverage({ project, manifest = {} }) {
 }
 
 /**
- * The current work's scope (work/current/scope.json, when the work is sliced): what this slice
- * defers, each entry { items, until, reason }. An item is "pages" (every page), "page:<name>",
- * "capability:<name>", "use-case:<name>", "operation:<Entity>.<operation>", "rule:<slug>" or
- * "feature:<id>" (by the Feature's id; the retired "term:<id>" defers nothing). Without the file, everything the Specs state is in scope.
+ * The current slice's scope (work/targets.json, its last slice): what the slice covers (its
+ * capabilities and use cases) and what it defers, each entry { items, until, reason }. An item is
+ * "pages" (every page), "page:<name>", "capability:<name>", "use-case:<name>",
+ * "operation:<Entity>.<operation>", "rule:<slug>" or "feature:<id>" (by the Feature's id; the
+ * retired "term:<id>" defers nothing). Without a slice scope or deferrals, everything the Specs
+ * state in the Goal's scope is in scope.
  */
 export function readScope(project, manifest = {}) {
-  const work = path.resolve(project, manifest.work || 'work');
-  const scope = readJson(path.join(work, 'current', 'scope.json'));
-  const deferred = Array.isArray(scope?.deferred) ? scope.deferred.filter((d) => Array.isArray(d?.items)) : [];
-  // The Goal's scope (work/goal.md): a requirement of a capability outside it is out of scope,
-  // reported as deferred to another Goal, never as missed.
+  // The Goal's scope: a requirement of a capability outside it is out of scope, reported as
+  // deferred to another Goal, never as missed. Inside it, one outside the current slice's scope
+  // is deferred to a later slice.
   const goal = readGoal(project, manifest);
+  const slice = goal.work.current;
+  const deferred = slice?.deferred || [];
   const inGoal = goal.scope === 'whole' ? null : new Set(goal.scope.capabilities);
+  const inSlice = slice?.scope?.capabilities ? new Set(slice.scope.capabilities) : null;
+  const sliceUseCases = slice?.scope?.useCases ? new Set(slice.scope.useCases) : null;
   const outsideGoal = { items: [], until: 'another Goal', reason: 'outside this Goal\'s scope', outOfScope: true };
+  const outsideSlice = { items: [], until: 'a later slice', reason: `outside the current slice (${slice?.id})` };
   return {
-    file: posix(path.relative(project, path.join(work, 'current', 'scope.json'))), exists: Boolean(scope), slice: scope?.slice || null, deferred, goalScope: goal.scope,
-    /** The deferral that covers a requirement (outside the Goal; by its key, its capability, or "pages" for a page), or null. */
+    file: posix(path.relative(project, goal.work.file)), exists: goal.work.exists || deferred.length > 0, slice: slice?.id || null, sliceScope: slice?.scope || null, deferred, goalScope: goal.scope,
+    /** The deferral that covers a requirement (outside the Goal or the slice; by its key, its capability, or "pages" for a page), or null. */
     deferralOf: (key, capability, isPage = false) => (inGoal && capability && !inGoal.has(capability) ? outsideGoal : null)
+      || (inSlice && capability && !inSlice.has(capability) ? outsideSlice : null)
+      || (sliceUseCases && key?.startsWith('use-case:') && !sliceUseCases.has(key.slice('use-case:'.length)) ? outsideSlice : null)
       || deferred.find((d) => d.items.some((i) => i === key || (capability && i === `capability:${capability}`) || (isPage && i === 'pages'))) || null,
   };
 }
@@ -259,7 +266,7 @@ function notYet(counts, rows) {
   ].filter(Boolean).join('; ');
 }
 const statusFrom = (counts) => (!counts.total ? 'missing' : counts.failing || counts.missed ? 'failed' : counts.untested || counts.deferred ? 'partial' : 'passed');
-const scopeLine = (scope) => (scope.slice ? `Current slice: **${scope.slice}**. ` : '') + (scope.deferred.length ? `Deferred by the current work (\`${scope.file}\`): ${scope.deferred.map((d) => `${d.items.join(', ')}, until ${d.until || 'a later slice'}${d.reason ? ` (${d.reason})` : ''}`).join('; ')}.` : 'Nothing is deferred: everything the Specs state is in scope.');
+const scopeLine = (scope) => (scope.slice ? `Current slice: **${scope.slice}**${scope.sliceScope ? ` (${[...(scope.sliceScope.capabilities || []).map((c) => `capability ${c}`), ...(scope.sliceScope.useCases || []).map((u) => `use case ${u}`)].join(', ')})` : ''}. ` : '') + (scope.deferred.length ? `Deferred by the current work (\`${scope.file}\`): ${scope.deferred.map((d) => `${d.items.join(', ')}, until ${d.until || 'a later slice'}${d.reason ? ` (${d.reason})` : ''}`).join('; ')}.` : 'Nothing is deferred: everything the Specs state is in scope.');
 
 /**
  * The API: evidence/coverage/api.md. Returns { status, detail, report, want, built, tested,

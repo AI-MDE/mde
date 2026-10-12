@@ -178,6 +178,12 @@
     ],
     "evidence": [
       {
+        "id": "okf-design",
+        "title": "OKF compliance",
+        "proves": "Every design Spec is as the [OKF profile](../../metamodel/okf.md) requires: front matter naming a concept type the Meta-model defines, the reserved files, semantic identifiers, and links that resolve.",
+        "needs": null
+      },
+      {
         "id": "design",
         "title": "Design",
         "proves": "The capability designs apply only known Features and design vocabulary, on real entities and operations.",
@@ -282,7 +288,7 @@
       {
         "id": "architecture",
         "title": "Architecture audit",
-        "proves": "A second agent judged each architecture decision: where it is realized, how it is checked, and whether the code conforms.",
+        "proves": "A second agent judged each architecture decision: resolved, traceable to a need, and consistent with the stack and the other decisions.",
         "needs": null
       },
       {
@@ -295,6 +301,18 @@
         "id": "architecture-decisions",
         "title": "Architecture decisions",
         "proves": "Every architecture decision is stated, none left as an empty heading.",
+        "needs": null
+      },
+      {
+        "id": "okf-architecture",
+        "title": "OKF compliance",
+        "proves": "Every architecture Spec is as the [OKF profile](../../metamodel/okf.md) requires: front matter naming a concept type the Meta-model defines, the reserved files, semantic identifiers, and links that resolve.",
+        "needs": null
+      },
+      {
+        "id": "architecture-diagrams",
+        "title": "Architecture diagrams",
+        "proves": "The architecture and interaction diagrams are delivered, and those rendered from DOT are current.",
         "needs": null
       }
     ],
@@ -313,10 +331,10 @@
         "id": "architecture-diagrams/architecture-interaction-diagrams",
         "alias": "architecture-diagrams.1",
         "feature": "architecture-diagrams",
-        "text": "Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/`, and, with a user interface, the navigation diagram, in `specs/design/diagrams/` (`mde verify`, Diagrams row)?",
+        "text": "Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/` (`mde verify`, Architecture diagrams row)?",
         "needs": [],
         "measures": [
-          "Diagrams"
+          "Architecture diagrams"
         ]
       },
       {
@@ -446,9 +464,15 @@
     ],
     "evidence": [
       {
+        "id": "okf-requirements",
+        "title": "OKF compliance",
+        "proves": "Every requirement Spec is as the [OKF profile](../../metamodel/okf.md) requires: front matter naming a concept type the Meta-model defines, the reserved files, semantic identifiers, and links that resolve.",
+        "needs": null
+      },
+      {
         "id": "diagrams",
-        "title": "Diagrams",
-        "proves": "The diagrams the Method requires of these Specs are delivered, and those rendered from DOT are current.",
+        "title": "Requirements diagrams",
+        "proves": "The diagrams the Method requires of the requirements are delivered (data models, use cases, states), and those rendered from DOT are current.",
         "needs": null
       },
       {
@@ -1262,7 +1286,14 @@
         "when": "with the first Storage View"
       }
     ],
-    "evidence": [],
+    "evidence": [
+      {
+        "id": "physical-data-model",
+        "title": "Physical data model",
+        "proves": "The physical data model diagram is delivered once there is a design, and current if rendered from DOT.",
+        "needs": "database"
+      }
+    ],
     "checks": [
       {
         "id": "design-in-catalog-terms/designs-use-catalog",
@@ -1937,17 +1968,25 @@
         "title": "Page set",
         "proves": "The pages the application should have are recorded in the Specs, as what the pages built are measured against.",
         "needs": "ui"
+      },
+      {
+        "id": "navigation-diagram",
+        "title": "Navigation diagram",
+        "proves": "The navigation diagram is delivered, and current if rendered from DOT.",
+        "needs": "ui"
       }
     ],
     "checks": [
       {
-        "id": "architecture-diagrams/architecture-interaction-diagrams",
-        "alias": "architecture-diagrams.1",
-        "feature": "architecture-diagrams",
-        "text": "Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/`, and, with a user interface, the navigation diagram, in `specs/design/diagrams/` (`mde verify`, Diagrams row)?",
-        "needs": [],
+        "id": "ui-design-navigation-diagram/navigation-drawn",
+        "alias": "ui-design-navigation-diagram.1",
+        "feature": "ui-design-navigation-diagram",
+        "text": "With a user interface, is the navigation diagram delivered, in `specs/design/diagrams/` (`mde verify`, Navigation diagram row)?",
+        "needs": [
+          "ui"
+        ],
         "measures": [
-          "Diagrams"
+          "Navigation diagram"
         ]
       },
       {
