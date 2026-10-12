@@ -148,7 +148,8 @@ export function readScope(project, manifest = {}) {
   const outsideGoal = { items: [], until: 'another Goal', reason: 'outside this Goal\'s scope', outOfScope: true };
   const outsideSlice = { items: [], until: 'a later slice', reason: `outside the current slice (${slice?.id})` };
   return {
-    file: posix(path.relative(project, goal.work.file)), exists: goal.work.exists || deferred.length > 0, slice: slice?.id || null, sliceScope: slice?.scope || null, deferred, goalScope: goal.scope,
+    // Where the deferrals are written: work/targets.json, or work/current/scope.json before it.
+    file: posix(path.relative(project, goal.work.legacy ? path.join(path.resolve(project, manifest.work || 'work'), 'current', 'scope.json') : goal.work.file)), exists: goal.work.exists || deferred.length > 0, slice: slice?.id || null, sliceScope: slice?.scope || null, deferred, goalScope: goal.scope,
     /** The deferral that covers a requirement (outside the Goal or the slice; by its key, its capability, or "pages" for a page), or null. */
     deferralOf: (key, capability, isPage = false) => (inGoal && capability && !inGoal.has(capability) ? outsideGoal : null)
       || (inSlice && capability && !inSlice.has(capability) ? outsideSlice : null)

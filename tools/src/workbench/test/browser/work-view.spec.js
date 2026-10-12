@@ -39,7 +39,7 @@ test.describe("work view", () => {
     }
   });
 
-  test("Release Current opens the AI panel and sends /release", async ({ page }) => {
+  test("Release Current opens the AI panel and sends mde release", async ({ page }) => {
     const wb = await bootWorkApp();
     try {
       let asked = null;
@@ -56,7 +56,7 @@ test.describe("work view", () => {
       await button.click();
 
       await expect(page.locator("#aiAssistPanel")).toBeVisible();
-      await expect.poll(() => asked?.question, { timeout: 5_000 }).toBe("/release");
+      await expect.poll(() => asked?.question, { timeout: 5_000 }).toBe("mde release"); // the commands are text, `mde <command>`
     } finally {
       await page.close();
       await wb.close();

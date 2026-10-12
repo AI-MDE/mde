@@ -131,8 +131,16 @@ async function loadFileDetails(path, options = {}) {
     return;
   }
   _detailsLoadedForPath = path;
-  // Keep controls visible until the response is ready for a synchronous replacement.
+  // Keep controls visible until the response is ready for a synchronous replacement; but say at
+  // once whose details are coming, and dim the previous file's (styled by [aria-busy]), so the
+  // panel never passes off one file's details as another's while the request is in flight.
   panel.setAttribute("aria-busy", "true");
+  panel.querySelector(".details-loading")?.remove();
+  const loading = document.createElement("p");
+  loading.className = "details-loading";
+  loading.setAttribute("role", "status");
+  loading.textContent = `Loading the details of ${path.replace(/^\.\//, "").split("/").pop()}…`;
+  panel.prepend(loading);
 
   let data;
   try {
@@ -148,6 +156,7 @@ async function loadFileDetails(path, options = {}) {
   }
   if (token !== _detailsRenderToken) return;
   panel.removeAttribute("aria-busy");
+  panel.querySelector(".details-loading")?.remove();
   const signature = JSON.stringify([path, data]);
   if (_detailsRendered?.signature === signature && _detailsRendered.node === panel.firstChild) {
     if (/\.(md|markdown)$/i.test(path)) await _renderFileTrace(path, panel.querySelector("#detailsDerivesFrom"));

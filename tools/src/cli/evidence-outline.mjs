@@ -264,7 +264,9 @@ export function evidenceBoard(outline, pkg) {
     const audit = rows.get('audit');
     if (audit && t.id !== 'architecture') expected.push({ ...audit, id: `audit-${t.id}`, title: `${audit.title}: ${t.title || t.id}`, target: t.id });
     // Results the run produced for this Target that no expected box names (a suite's report, an audit report).
-    const extra = [...results.values()].filter((r) => targetOfItem(r.id, rows) === t.id && !expected.some((b) => b.id === r.id));
+    // A row whose condition the application does not meet (pages without a user interface) is not shown.
+    const extra = [...results.values()].filter((r) => targetOfItem(r.id, rows) === t.id && !expected.some((b) => b.id === r.id)
+      && !(rows.get(r.id)?.needs && !/^per-/.test(rows.get(r.id).needs) && !outline.facts[rows.get(r.id).needs]));
     const boxes = [...expected, ...extra].map((b) => {
       const r = results.get(b.id);
       if (r) placed.add(b.id);

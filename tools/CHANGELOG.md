@@ -2,6 +2,25 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-12 — 0.3.159 — Document tabs in the Workbench.
+
+- **Tabs** over the open document (`components/doc-tabs.js`): the pages you hold open, so you need not navigate back and forth. A plain navigation (a tree click, a link, a review's Prev/Next, Back) shows the page in the one *preview* tab (italic, with a 📌), replacing what it showed; the tab is kept by its 📌, a double-click on it, a double-click on the page in the tree, opening the page with Ctrl/Cmd+click or a middle click, or editing, annotating, or suggesting on it, and the next page opens a new preview. A page already open activates its tab. (A tab's double-click is counted by the tabs themselves: the bar may redraw between the two clicks, which the browser's dblclick misses. Without the 📌, nothing said the tab was a preview, and it read as tabs not working.) Tab names keep a readable width; the row scrolls when full. Each tab restores its scroll; × or a middle click closes one, its neighbour opening; ▾ lists them all (and closes the others). Remembered per project in this browser. On a phone, tabs show as icons, the active one named.
+- **How:** `router.setCurrentPath` announces each navigation (`workbench:navigate`); the tabs follow it, so no view knows them. A tab reopens its page through the same path as the browser's Back.
+- Tested in `test/browser/tabs.spec.js` (the preview replaced; 📌, a tab's and a tree double-click, Ctrl+click and middle click keeping one; an open page's tab; switching, closing, a reload), and driven on the real Workbench.
+- **Tabs with the same name say where they are:** README open from three folders shows `README /`, `README markdown-dsl`, `README docs` (the fewest trailing folders that tell them apart), on the tab and in ▾. Each was always its own tab; all read "README".
+- **The version badge** (bottom left) shows the tools' version; the project index's build counter is in its tooltip. Both wrote the same badge, and after a restart it read "v1".
+- **The Details panel follows the page.** It was fetched only once the page had rendered, so for half a second or more it showed the previous file's details, unmarked. It is now fetched beside the page (`views/doc-viewer.js`), and while it loads the panel says whose details are coming and dims the previous file's (`components/file-details.js`).
+- **Fixed on the way, found by the test suites:**
+  - Markdown links and images (`[x](javascript:…)`) went into `href`/`src` unchecked: a script URL is now `#`, as in an HTML block (`markdown.js`), so a Spec cannot carry a script link (a workflow's steps table did).
+  - The Evidence summary said "All checks pass" beside a failed row; it now leads with what the verdict rests on. A row whose condition the application does not meet (pages, without a user interface) is no longer shown from a run's results.
+  - A legacy `scope.json`'s slice name is kept, and named as where the deferrals are.
+  - A missing readiness log is named in its problem ("missing `env-check.log`").
+  - `migrate-features` kept the blank line after `## Features`.
+  - The router runs outside a browser (its own tests).
+  - The Entity Data window's use cases have their own heading class, not an ABE's.
+  - The Method CHANGELOG no longer links pages it removed.
+  - Tests brought up to date with earlier changes: requirement counts, the area summary checks, the Specs and source group, MDE Docs in the tree, no implementation column in Features, the database facts, `mde release`. Driven by hand against a copy of the professional sample: no console errors; the tabs and the toolbar stay pinned as the page scrolls.
+
 2026-10-12 — 0.3.158 — `mde verify --target`; OKF compliance; diagrams judged per Target; the verdict is the completed Targets' (Method 0.3.105).
 
 - **`mde verify --target <id>`**, for the agent's loop: verifies one Target and prints its rows and Checks, passed or not, with what to do next; the Evidence Package is left as the last full run wrote it. A Target whose output is Specs (its stage before the skeleton) skips the build and the tests. A completed Target that passes gets its `verifiedAt`. An unknown Target is refused (exit 2).

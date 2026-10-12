@@ -106,7 +106,7 @@ Since 0.3.62 a capability design named a `guard` on each operation, as free text
 
 2026-10-09 — 0.3.88 — Design decisions are decisions only.
 
-- **[Design decisions log](features/application-design/design-decisions-log.md)**: `specs/design/design-decisions.md` holds one short entry per decision: the choice, why, and the alternatives set aside. It never restates another Spec (requirements, architecture, the catalog, the capability designs), and it says nothing about implementation: no file paths, components to build, or test notes. The Audit asks it.
+- **Design decisions log**: `specs/design/design-decisions.md` holds one short entry per decision: the choice, why, and the alternatives set aside. It never restates another Spec (requirements, architecture, the catalog, the capability designs), and it says nothing about implementation: no file paths, components to build, or test notes. The Audit asks it.
 
 2026-10-09 — 0.3.87 — All Targets per architecture.
 
@@ -316,7 +316,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 
 2026-10-07 — 0.3.73 — Multi-record sections: a row is found by its data.
 
-- **Standard UI phrases for rows** ([test-vocabulary.json](metamodel/test-vocabulary.json)). In a section showing many records (a table, a list, cards), a row is found by its record's data: its display label, or the value it shows in a column; never by its position. The phrases cover:
+- **Standard UI phrases for rows** (test-vocabulary.json). In a section showing many records (a table, a list, cards), a row is found by its record's data: its display label, or the value it shows in a column; never by its position. The phrases cover:
   - the rows a section shows, exactly and in order, or including these;
   - a row's values, by label or by a column's value;
   - no row for a record, and how many rows;
@@ -327,7 +327,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 
 2026-10-07 — 0.3.72 — Tests that look at a section of a page.
 
-- **Standard UI phrases for a section of a page** ([test-vocabulary.json](metamodel/test-vocabulary.json)). A section is found by its accessible name, the name a person sees ("the Contacts section"), never by a CSS path or its position among `div`s. The phrases check that it:
+- **Standard UI phrases for a section of a page** (test-vocabulary.json). A section is found by its accessible name, the name a person sees ("the Contacts section"), never by a CSS path or its position among `div`s. The phrases check that it:
   - is shown, or not shown;
   - shows, or does not show, a text;
   - shows these field values;
@@ -340,11 +340,11 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 
 2026-10-07 — 0.3.71 — Standard test phrases, for the API and the pages; the AI extends them.
 
-- **New [metamodel/test-vocabulary.json](metamodel/test-vocabulary.json): the Method's standard test phrases**, the starting vocabulary every application adopts.
+- **New metamodel/test-vocabulary.json: the Method's standard test phrases**, the starting vocabulary every application adopts.
   - **API phrases:** create, run an operation, list, two at once, succeeds or rejected, cannot, read back, history, journal, storage.
   - **UI phrases** (`surface: "ui"`), which act through the pages as a person does: signed in, opens a page or a record, starts a use case, fills in, presses, performs an operation on a page, creates on a page, the page shows, lists, says, cannot, and still shows after a reload.
   - Fields and controls are found by their accessible names, and each When step that changes the screen is followed by a screenshot.
-- **The AI extends the vocabulary as needed** ([Test Vocabulary](metamodel/design/test-vocabulary.md), [readable-test-data](features/testing/readable-test-data.md)). A new phrase is generic (any entity, any page), states its meaning, and has one implementation; it never renames or duplicates a standard phrase.
+- **The AI extends the vocabulary as needed** (Test Vocabulary, [readable-test-data](features/testing/readable-test-data.md)). A new phrase is generic (any entity, any page), states its meaning, and has one implementation; it never renames or duplicates a standard phrase.
 - **[end-to-end-tests](features/testing/end-to-end-tests.md)** uses the standard UI phrases.
 
 2026-10-07 — 0.3.70 — Every evidence item counts Have against Want; the page inventory.
@@ -369,7 +369,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 - **Four states per requirement:** tested; built but not tested (a gap in the tests); deferred to a later slice (intentional); missed (in scope, not built, which is a Finding). A requirement a passing test proves is built. Items lead with what is done, as "n of N (p%)".
 - **[Current Work](metamodel/work/current-work.md) records scope when the work is sliced:** `work/current/scope.json` names the slice and what it defers, until which slice and why. Without it, everything the Specs state is in scope.
 - **The implementation map lists the pages** ([code-coverage-matrix](features/documentation/code-coverage-matrix.md)): each page's file, its data source (`api` or a prototype substitute), its capability, its use cases, and the operations its controls perform.
-- **[Test Vocabulary](metamodel/design/test-vocabulary.md):** `surface: "ui"` marks a phrase that acts through the pages, and `{page}` names the page. [end-to-end-tests](features/testing/end-to-end-tests.md) uses both, and leaves the frontend's coverage in `coverage/raw/frontend/`.
+- **Test Vocabulary:** `surface: "ui"` marks a phrase that acts through the pages, and `{page}` names the page. [end-to-end-tests](features/testing/end-to-end-tests.md) uses both, and leaves the frontend's coverage in `coverage/raw/frontend/`.
 
 2026-10-07 — 0.3.68 — Coverage in two directions, and evidence that says what it found.
 
@@ -379,7 +379,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 
   Read together, each requirement is built and tested, built but untested, or not built.
 - **Build and test runs say what they did** ([app-runtime-scripts](features/server/app-runtime-scripts.md)): `mde:build` writes `tests/raw/build.json`, the parts it built; each suite writes `tests/raw/<suite>.json`, from which the package counts its tests.
-- **[Test Vocabulary](metamodel/design/test-vocabulary.md):** `checks: "storage"` marks a phrase that checks an entity's storage against the migrated database, so the Schema item covers the database too.
+- **Test Vocabulary:** `checks: "storage"` marks a phrase that checks an entity's storage against the migrated database, so the Schema item covers the database too.
 - **[Evidence Package](metamodel/evidence/evidence-package.md):**
   - results say what they found: a failing check names its first problem, and a count names what is missing;
   - Diagrams counts the diagrams the Method requires of the Specs against those delivered.
@@ -416,7 +416,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
   - rows come from the Specs: use cases, guard rules, entity operations, and now each design term applied;
   - a scenario proves a requirement by its tag, or an operation by performing it;
   - a provisional transition has no operation, and so no row.
-- **[Test Vocabulary](metamodel/design/test-vocabulary.md):** a phrase that performs an entity operation names it in `operation` (a fixed name, or `{operation}` from the step). With `refusal` set, the phrase proves the operation is refused to a role.
+- **Test Vocabulary:** a phrase that performs an entity operation names it in `operation` (a fixed name, or `{operation}` from the step). With `refusal` set, the phrase proves the operation is refused to a role.
 - **[Code Coverage](metamodel/evidence/coverage.md)** says where its data comes from:
   - each instrumented run leaves its tool's coverage summary and report in a folder under `evidence/coverage/`, with a `run.json` naming the run, the tool and each exclusion with its reason;
   - the threshold is `coverage.threshold` in `mde.json`, 80% by default;
@@ -438,7 +438,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
   - a working pattern is never copied into another file;
   - each design term is implemented once.
 - **[Design Catalog](metamodel/design/design-catalog.md):** each term records its `implementedBy`, the one component that implements it. This is the reuse map: the first design that applies a term causes its implementation, and every later one reuses it.
-- **New [Test Vocabulary](metamodel/design/test-vocabulary.md)** (`specs/design/test-vocabulary.json`): the application's step phrases, each with its keyword, pattern, meaning, table and one implementation. The AI writes it as it tests, and adds a phrase only when none can say what a scenario needs.
+- **New Test Vocabulary** (`specs/design/test-vocabulary.json`): the application's step phrases, each with its keyword, pattern, meaning, table and one implementation. The AI writes it as it tests, and adds a phrase only when none can say what a scenario needs.
 - **New feature [readable-test-data](features/testing/readable-test-data.md)**, compiled into the testing Target:
   - scenarios and data are Gherkin with tables;
   - records are named by display label, never by id;

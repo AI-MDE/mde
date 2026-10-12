@@ -81,6 +81,7 @@ test("evidence board: each Check a claim (measured by its row, proven by @check 
   ];
   const withChecks = {
     ...outline,
+    facts: { ...outline.facts, database: false }, // no database: a Check that needs one is not applicable
     targets: outline.targets.map((t) => (t.id === "testing" ? { ...t, checks } : t.id === "run-app" ? { ...t, checks: [checks[2]] } : t)),
     waived: { items: new Map([["api-tested", { reason: "the API comes next slice" }]]), checks: new Map([["gherkin-traceability.1", { reason: "tags added later" }]]) },
     checkScenarios: new Map([["test-scenarios.2", [{ file: "app/tests/rules.feature", line: 4, name: "both cases", status: "failed" }]]]),

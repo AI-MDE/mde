@@ -14,10 +14,11 @@ function inlineHtml(text) {
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     // ![alt](src) — before links, which would otherwise match its [alt](src) part. The server
     // resolves a relative src against the document's folder (FileService.resolveDocImages).
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1">')
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => `<img src="${safeUrl(src)}" alt="${alt}">`)
     // [label](url) — url is already HTML-escaped by esc() above (this runs on the whole line's
-    // escaped text, not raw markdown), so it's already safe to drop straight into href="".
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
+    // escaped text, not raw markdown), so it is safe inside href=""; a script URL (javascript:,
+    // vbscript:, a non-image data:) becomes "#", as in an HTML block (safeUrl).
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => `<a href="${safeUrl(url)}">${label}</a>`);
 }
 
 // Inline HTML blocks (a README's <p align="center"><img …></p>, <details>, <br>) — rendered, but

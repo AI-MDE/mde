@@ -52,7 +52,8 @@ export function readWorkTargets(project, manifest = {}, frontMatter) {
   const goal = frontMatter(read(path.join(work, 'goal.md')));
   const stage = frontMatter(read(path.join(work, 'current', 'README.md'))).stage || null;
   const scope = readJson(path.join(work, 'current', 'scope.json'));
-  const current = { id: 'current', scope: null, stage, deferred: Array.isArray(scope?.deferred) ? scope.deferred.filter((d) => Array.isArray(d?.items)) : [], targets: {} };
+  // An older scope.json named its slice in prose (`slice`): kept as the slice's name.
+  const current = { id: typeof scope?.slice === 'string' && scope.slice ? scope.slice : 'current', scope: null, stage, deferred: Array.isArray(scope?.deferred) ? scope.deferred.filter((d) => Array.isArray(d?.items)) : [], targets: {} };
   return {
     file, exists: false, legacy: true,
     targets: Array.isArray(goal.targets) ? goal.targets : goal.targets === 'pending' ? 'pending' : null,

@@ -59,7 +59,7 @@ export function migrateFeatures({ project, manifest = {}, write = false }) {
     const raw = read(file); const nl = eol(raw);
     let t = raw.replace(/\r\n/g, '\n');
     const what = [];
-    t = t.replace(/^## Aspects\s*\n([\s\S]*?)(?=^## |(?![\s\S]))/m, (m, body) => {
+    t = t.replace(/^## Aspects[ \t]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m, (m, body) => {
       what.push('## Aspects -> ## Features');
       return `## Features\n${body.replace(/^(\s*[-*]\s+[`*]*)([A-Za-z][\w.-]*)/gm, (x, pre, name) => `${pre}${id(name)}`)}`;
     });

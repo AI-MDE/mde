@@ -275,7 +275,7 @@ export function analyzeSource({ project, manifest = {}, rows = evidenceRows(proj
     const wanted = [['env-check.log', 'configuration resolved'], ...(hasDb ? [['db-connect.log', 'the database is reachable'], ['migrate.log', 'migrations apply']] : []), ['health.log', 'the application started and identifies itself'], ['smoke.log', 'the smoke test passed'], ['teardown.log', 'what was started was stopped']];
     for (const [name, proves] of wanted) {
       const file = path.join(logsDir, name), text = read(file);
-      if (!text) { problems.push({ where: name, problem: `missing: nothing proves ${proves}` }); continue; }
+      if (!text) { problems.push({ where: name, problem: `missing \`${name}\`: nothing proves ${proves}` }); continue; }
       const exit = lastExit(text);
       if (exit !== null && exit !== 0) problems.push({ where: name, file: rel(file), problem: `ended with exit ${exit}` });
       else if (/\b(error|failed|refused)\b/i.test(text) && exit === null) problems.push({ where: name, file: rel(file), problem: 'shows an error' });

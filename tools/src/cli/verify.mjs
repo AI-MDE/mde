@@ -439,9 +439,16 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null }
   verdict = !gateOk || failedItems.length || claimsFailed.length ? 'Failed' : blockingOpen.length || gatePartial.length || shortItems.length || claimsNotRun.length ? 'Partial' : 'Passed';
   const base = gatePartial.length ? `All checks ran; ${gatePartial.length === 1 ? 'one is' : `${gatePartial.length} are`} incomplete (${gatePartial.map((c) => c.check).join(', ')})` : outline.dated ? 'Every completed Target was measured' : 'All checks pass';
   const names = (list) => list.map((i) => i.title).join(', ');
-  const summary = (!gateOk ? 'A check failed or is missing.'
-    : blockingOpen.length ? `${base}; ${blockingOpen.length} blocking finding${blockingOpen.length === 1 ? ' is' : 's are'} open.`
-    : gatePartial.length ? `${base}.` : outline.dated ? `${base}, and no blocking finding is open.` : 'All checks pass and no blocking finding is open.')
+  // The lead says what the verdict rests on: a check, a row, or a Check that failed; else one short; else
+  // all passing. Never "all checks pass" beside a failed row.
+  const failing = failedItems.length || claimsFailed.length, shortOf = shortItems.length || claimsNotRun.length;
+  const lead = !gateOk ? 'A check failed or is missing'
+    : failing ? 'Evidence failed'
+    : gatePartial.length ? base
+    : shortOf ? 'Evidence is short of what is wanted'
+    : outline.dated ? 'Every completed Target passes' : 'All checks pass';
+  const summary = (blockingOpen.length ? `${lead}; ${blockingOpen.length} blocking finding${blockingOpen.length === 1 ? ' is' : 's are'} open.`
+    : `${lead}${failing || shortOf || !gateOk || gatePartial.length ? '' : ', and no blocking finding is open'}.`)
     + (failedItems.length ? ` Failed: ${names(failedItems)}.` : '')
     + (shortItems.length ? ` Short of what is wanted: ${names(shortItems)}.` : '')
     + (claimsFailed.length ? ` Checks failed: ${claimsFailed.map((c) => c.id).join(', ')}.` : '')

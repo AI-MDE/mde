@@ -79,7 +79,7 @@ async function showDiagram(diagram, group) {
 }
 
 function useCaseLinks(names) {
-  return names?.length ? `<li class="entity-data-abe"><span class="entity-data-abe-name">▶ Use cases</span><ul>${names.map((n) => `<li><a href="#" data-use-case="${escapeHtml(n)}">${escapeHtml(n)}</a></li>`).join("")}</ul></li>` : "";
+  return names?.length ? `<li class="entity-data-use-cases"><span class="entity-data-use-cases-name">▶ Use cases</span><ul>${names.map((n) => `<li><a href="#" data-use-case="${escapeHtml(n)}">${escapeHtml(n)}</a></li>`).join("")}</ul></li>` : "";
 }
 
 function entityLink(name, primary = false) {

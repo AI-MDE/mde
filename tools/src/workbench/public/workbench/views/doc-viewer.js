@@ -109,6 +109,9 @@ async function loadFile(path, options = {}) {
   const view = setCurrentPath(path);
   view.canReload = () => !_docEditState.editing;
   syncBrowserHistory(getCurrentPath(), historyMode);
+  // The file's details are fetched beside the file itself, not after it has rendered: the right
+  // panel follows the page at once instead of showing the previous file's details meanwhile.
+  loadFileDetails(path, { force: true });
   let data;
   try {
     data = await getJson(`/api/file?path=${encodeURIComponent(path)}`, { signal: view.signal });
@@ -149,7 +152,7 @@ async function loadFile(path, options = {}) {
       && renderedDocument.node === doc.firstChild) {
     _docEditState.version = data.version;
     loadFileHistory(path);
-    loadFileDetails(path, { force: true });
+    loadFileDetails(path); // already fetched, beside the file
     applyNavSelection();
     return;
   }
@@ -200,7 +203,7 @@ async function loadFile(path, options = {}) {
   const hasTrace = path.toLowerCase().endsWith(".md") || path.toLowerCase().endsWith(".markdown");
   _docTabState.hasTrace = hasTrace;
   loadFileHistory(path);
-  loadFileDetails(path, { force: true });
+  loadFileDetails(path); // already fetched, beside the file
   applyNavSelection();
 }
 

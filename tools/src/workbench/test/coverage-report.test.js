@@ -79,10 +79,10 @@ test("API: each requirement tested, built but not tested, deferred by the curren
   const reportFile = path.join(root, "evidence", "coverage", "api.md");
   const out = writeApiCoverage({ project: root, manifest: {}, reportFile });
   assert.equal(out.status, "partial");
-  assert.deepEqual([out.want, out.built, out.tested, out.exercised], [7, 6, 6, null]);
-  assert.equal(out.detail, "6 of 7 requirements tested (86%)");
+  assert.deepEqual([out.want, out.built, out.tested, out.exercised], [6, 5, 5, null]);
+  assert.equal(out.detail, "5 of 6 requirements tested (83%)");
   const md = fs.readFileSync(reportFile, "utf8");
-  assert.match(md, /\| Requirements built \| 7 \| 6 \| 86% \|\n\| Requirements tested \| 7 \| 6 \| 86% \|\n\| Backend code exercised \| 80% of its lines \| not measured \| — \|/);
+  assert.match(md, /\| Requirements built \| 6 \| 5 \| 83% \|\n\| Requirements tested \| 6 \| 5 \| 83% \|\n\| Backend code exercised \| 80% of its lines \| not measured \| — \|/);
   assert.match(md, /Current slice: \*\*Slice 1: taking orders\*\*\. Deferred by the current work \(`work\/current\/scope\.json`\): operation:Order\.read, until Slice 2 \(lists come with the pages\)\./);
   assert.match(md, /\| Order · read \| 🗓️ deferred until Slice 2 \| — \|/);
   assert.match(md, /## Code exercised by the tests\n\nNot measured yet/);

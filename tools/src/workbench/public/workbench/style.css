@@ -2038,9 +2038,81 @@ input {
      under it. .center is the scroll container; -12px cancels its padding so the bar sits at its
      very top edge, and the shadow (in the page background) hides content passing above it. */
   position: sticky;
-  top: -12px;
+  /* Under the document tabs, when there are any (components/doc-tabs.js sets their height). */
+  top: calc(-12px + var(--doc-tabs-h, 0px));
   z-index: 20;
   box-shadow: 0 -12px 0 0 var(--bg), 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+/* Document tabs (components/doc-tabs.js): the pages held open, above the concept header. The
+   preview tab, which the next page opened replaces, is in italics with a 📌 to keep it. */
+/* The Details panel while the open file's details load (components/file-details.js): the previous
+   file's dimmed under a line saying whose are coming. */
+#detailsPanel[aria-busy="true"] > :not(.details-loading) { opacity: 0.35; transition: opacity 0.1s; }
+#detailsPanel .details-loading { margin: 0 0 8px; font-size: 12px; color: var(--text-muted); }
+
+.doc-tabs {
+  position: sticky;
+  top: -12px;
+  z-index: 21;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin: -12px -12px 8px;
+  padding: 8px 12px 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.doc-tabs[hidden] { display: none; }
+.doc-tabs-list { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; min-width: 0; flex: 1; }
+.doc-tab {
+  display: flex; align-items: center; gap: 6px;
+  /* A readable name each; when they no longer fit, the row scrolls (and ▾ lists them). */
+  max-width: 200px; flex: 0 0 auto;
+  padding: 5px 6px 5px 10px;
+  border: 1px solid var(--border); border-bottom: 0; border-radius: 8px 8px 0 0;
+  background: var(--bg-subtle); color: var(--text-secondary);
+  font-size: 13px; cursor: pointer; user-select: none; white-space: nowrap;
+}
+.doc-tab:hover { background: var(--bg-hover); color: var(--text); }
+.doc-tab.active { background: var(--panel); color: var(--text-strong, var(--text)); font-weight: 600; margin-bottom: -1px; padding-bottom: 6px; }
+.doc-tab.preview .doc-tab-name { font-style: italic; }
+/* Where a tab is, when another open tab has the same name (README in several folders). */
+.doc-tab-where { font-size: 11px; font-weight: 400; font-style: normal; color: var(--text-muted); }
+.doc-tab-keep {
+  flex: none; padding: 0 2px; border: 0; border-radius: 4px; background: transparent;
+  font-size: 11px; line-height: 18px; cursor: pointer; opacity: 0.55;
+}
+.doc-tab-keep:hover { opacity: 1; background: var(--bg-hover); }
+.doc-tab:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.doc-tab-icon { flex: none; font-size: 12px; }
+.doc-tab-name { overflow: hidden; text-overflow: ellipsis; }
+.doc-tab-close {
+  flex: none; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 4px;
+  background: transparent; color: var(--text-muted); font-size: 14px; line-height: 18px; cursor: pointer;
+  visibility: hidden;
+}
+.doc-tab:hover .doc-tab-close, .doc-tab.active .doc-tab-close { visibility: visible; }
+.doc-tab-close:hover { background: var(--bg-hover); color: var(--text); }
+.doc-tabs-menu {
+  flex: none; margin-bottom: 4px; padding: 2px 8px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text-secondary); cursor: pointer;
+}
+.doc-tabs-menu[hidden] { display: none; }
+.doc-tabs-popup {
+  position: absolute; right: 12px; top: 100%; z-index: 30;
+  list-style: none; margin: 4px 0 0; padding: 4px; min-width: 220px; max-width: 360px; max-height: 60vh; overflow: auto;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+}
+.doc-tabs-popup li { padding: 6px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-tabs-popup li:hover, .doc-tabs-popup li:focus-visible { background: var(--bg-hover); outline: none; }
+.doc-tabs-popup li.active { font-weight: 600; }
+.doc-tabs-popup .doc-tabs-close-others { border-top: 1px solid var(--border); margin-top: 4px; color: var(--text-muted); }
+@media (max-width: 700px) {
+  /* A phone has no room for a row of tabs' names: icons, the active one named. */
+  .doc-tab { max-width: 44px; padding: 5px 8px; }
+  .doc-tab.active { max-width: 160px; }
+  .doc-tab:not(.active) .doc-tab-name, .doc-tab:not(.active) .doc-tab-close, .doc-tab:not(.active) .doc-tab-keep { display: none; }
 }
 
 @media (max-width: 700px) {

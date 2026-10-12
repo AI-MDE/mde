@@ -86,7 +86,7 @@ test("Features check: each promise proven on each object; one entity's proof doe
   assert.deepEqual(r.count, { have: 2, want: 6 });
   const reportFile = path.join(root, "evidence/checks/features.md");
   checkFeatures({ project: root, reportFile });
-  assert.match(fs.readFileSync(reportFile, "utf8"), /\| `optimistic-concurrency` \| Invoice \| requirements, design \| `app\/backend\/src\/c\.ts` \| 0 of 3 · 1 scenario tagged without a promise \|/);
+  assert.match(fs.readFileSync(reportFile, "utf8"), /\| `optimistic-concurrency` \| Invoice \| requirements, design \| 0 of 3 · 1 scenario tagged without a promise \|/);
 });
 
 test("Features check: the retired forms are reported, not read: ## Aspects, former names, @term and @check tags", () => {

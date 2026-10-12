@@ -8,8 +8,11 @@ export function getCurrentPath() { return currentPath; }
 // sessionStorage, so it survives a reload), each with where it went, where it was, and the code that
 // did it, and is reported in the console. After it happens, type mdeNavLog in the console.
 const NAV_LOG_KEY = "mde-workbench:nav-log";
-try { window.mdeNavLog = JSON.parse(sessionStorage.getItem(NAV_LOG_KEY) || "[]"); } catch { window.mdeNavLog = []; }
+if (typeof window !== "undefined") {
+  try { window.mdeNavLog = JSON.parse(sessionStorage.getItem(NAV_LOG_KEY) || "[]"); } catch { window.mdeNavLog = []; }
+}
 function traceNavigation(from, to) {
+  if (typeof window === "undefined") return; // run outside a browser (the router's own tests)
   if (from === to || from === null) return; // the first page, or the same page reloaded
   if (navigator.userActivation?.isActive) return; // the user clicked or typed just now
   // Or the navigation runs inside the user's own click or key handler, however long it took to get
@@ -41,6 +44,10 @@ export function setCurrentPath(path) {
     },
   };
   activeView = view;
+  // Announced for whoever follows the page shown (components/doc-tabs.js), without views knowing them.
+  if (typeof window !== "undefined") {
+    try { window.dispatchEvent(new CustomEvent("workbench:navigate", { detail: { path } })); } catch (error) { console.error("Navigation listener failed", error); }
+  }
   return view;
 }
 export function disposeCurrentView() { activeView?.dispose(); activeView = null; }

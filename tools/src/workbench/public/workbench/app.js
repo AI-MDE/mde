@@ -122,17 +122,27 @@ let activeMenu = (() => {
   }
 })();
 
-function setIndexStatus({ version = null, indexing = false, error = false } = {}) {
+// The badge at the bottom left: the tools' version (checkVersion), and the project index's state.
+// Two numbers arrive here: the tools' version and the index's build counter (the tree, the live
+// reload). Only the tools' version is shown as "v…"; the index build is in the tooltip. Before,
+// whichever came last won, so after a restart the badge read "v1".
+let toolsVersion = null;
+let indexBuild = null;
+function setIndexStatus({ version = null, indexing = false, error = false, tools = null } = {}) {
   const el = document.getElementById("indexStatus");
   if (!el) return;
+  if (tools !== null && tools !== undefined) toolsVersion = tools;
+  else if (version !== null && version !== undefined) indexBuild = version;
   const text = el.querySelector(".index-status-text");
   el.classList.toggle("indexing", !!indexing);
   el.classList.toggle("error", !!error);
   if (text) {
     if (error) text.textContent = "index error";
-    else if (version !== null && version !== undefined) text.textContent = `v${version}`;
-    else if (indexing) text.textContent = "indexing";
+    else if (indexing) text.textContent = toolsVersion ? `v${toolsVersion} · indexing` : "indexing";
+    else if (toolsVersion) text.textContent = `v${toolsVersion}`;
+    else if (indexBuild !== null) text.textContent = `index ${indexBuild}`;
   }
+  el.title = `MDE tools ${toolsVersion ? `v${toolsVersion}` : "(version not known yet)"} · project index ${error ? "error" : indexing ? "rebuilding" : indexBuild !== null ? `build ${indexBuild}` : "not built yet"}`;
 }
 
 function currentHistoryViewPath() {
@@ -453,7 +463,7 @@ let initSearch = () => {};
 async function checkVersion() {
   const data = await getJson("/api/version");
   if (data && data.version !== undefined) {
-    setIndexStatus({ version: data.version, indexing: false });
+    setIndexStatus({ tools: data.version, indexing: false });
   }
   // Shows which app.json this server actually loaded — easy to lose track of when running the
   // workbench against a non-default --app= (a stale process, the wrong sample), which looks identical to
@@ -645,6 +655,12 @@ let applyUiModes = async () => {};
     // The popped-out AI Assist window (?assist=window) shows only the panel: no tree, views, or live reload.
     if (new URLSearchParams(location.search).get("assist") === "window") return;
     initPanelControls();
+    // Document tabs follow every navigation from here on, so the first page is a tab too.
+    const { initDocTabs } = await import("./components/doc-tabs.js");
+    initDocTabs({
+      openPath: async (path) => { router.setCurrentPath(path || null); await reloadCurrentView({ historyMode: "push" }); },
+      normalizeNavPath, projectStorageScope,
+    });
     initWorkTreeFolders();
     initReviewPickerHeader();
     initReviewWidgets();

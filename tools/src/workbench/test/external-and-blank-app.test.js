@@ -170,7 +170,10 @@ test("mde.json alone resolves custom Specs, App, Work, and Method paths", async 
   assert.equal(server.ctx.dataFile, path.join(dir, "implementation/data/data.json"));
   assert.equal(server.ctx.notesFile, path.join(dir, "execution/notes/annotations.jsonl"));
   assert.equal(server.ctx.architectureFile, path.join(dir, "knowledge/architecture/overview.md"));
-  assert.deepEqual(server.ctx.navigation, { Specs: "knowledge", App: "implementation", Work: "execution", Method: manifest.method });
+  // The project's areas, then MDE Docs (the Workbench's own documentation, wherever the tools are).
+  const { "MDE Docs": docs, ...areas } = server.ctx.navigation;
+  assert.deepEqual(areas, { Specs: "knowledge", App: "implementation", Work: "execution", Method: manifest.method });
+  assert.ok(docs, "MDE Docs is in the tree");
   assert.equal((await fetch(server.baseUrl + "/")).status, 200);
   assert.ok(!fs.existsSync(path.join(dir, "implementation/workbench.json")));
 });

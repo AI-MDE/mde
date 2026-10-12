@@ -19,7 +19,7 @@ It opens on `http://localhost:3091`, or the port in the project's `.env` (`MDE_W
 |---|---|
 | Top bar | the project selector; the active review; search (scoped to All, Specs, App, Method, …); **Set user** (who you are acting as, see [Live](#live-the-application-running)); ✨ AI Assist |
 | Left | the tree of the project's areas (Specs, App, Work, Evidence, Method), and MDE Docs, this documentation; below it, the changed files, and Types, Tags, and Graph |
-| Middle | the open document, with its toolbar: ⚡ **Live**, **Annotate**, ✏️ **Edit**, and the table of contents |
+| Middle | the open pages as tabs, then the open document, with its toolbar: ⚡ **Live**, **Annotate**, ✏️ **Edit**, and the table of contents |
 | Right | Details of the open file (path, dates, relationships), and the review form when a review is active |
 
 Ctrl+B hides the tree. The theme (Auto, Light, Dark) is at the bottom left.
@@ -32,6 +32,8 @@ Click a file in the tree to read it. Links between Specs work as links: an entit
 - **Work**: the Goal, the current stage and its status, open questions, and progress.
 - **Evidence**: the Evidence dashboard (see [Evidence](#evidence-what-has-been-proven)).
 - **App**: the application's own home (see [The App view](#the-app-view-start-and-launch)).
+
+**Tabs** hold the pages you are working with, so you need not navigate back and forth. A page you open shows in the *preview* tab (its name in italics, with a 📌), which the next page you open replaces: walking through files, or a review's pages, leaves one tab. To keep a tab, click its 📌 or double-click it; double-click a page in the tree, or open it with Ctrl+click (⌘+click) or a middle click, to open it in a kept tab straight away. Editing, annotating, or suggesting on a page keeps its tab too. The next page then opens in a new preview. Clicking a page that is already open goes to its tab; each tab comes back where you had scrolled. × or a middle click closes a tab; ▾ lists them all when they no longer fit. The tabs are remembered per project, in this browser.
 
 **Changed files** lists what changed on disk while you were watching (the AI's edits as they happen); click one to open it. The Workbench refreshes on its own as files change.
 
@@ -124,7 +126,7 @@ Two ready-made files ship with the tools, in `tools/config/`: `workbench.full.js
 
 ## On a phone
 
-The Workbench works on a phone. The tree and the details panel slide in over the page: open the tree with the ☰ button at the top left, and it closes again when you pick a file or tap beside it.
+The Workbench works on a phone. The tree and the details panel slide in over the page: open the tree with the ☰ button at the top left, and it closes again when you pick a file or tap beside it. The tabs show as icons, the active one named; ▾ lists them by name.
 
 ## When something looks wrong
 
