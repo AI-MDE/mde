@@ -579,3 +579,6 @@ console.log(`-> ${catalogueFile} (${catalogue.length} targets)`);
 
 // The optional Feature catalog: indexed, never compiled into Targets, and checked for leaks.
 if (fs.existsSync(path.join(methodDir, 'optional-features'))) await import('./compile-optional-features.mjs');
+
+// The Features report in MDE's own docs (docs/features-report.md), generated from the Features.
+await import('./features-report.mjs');

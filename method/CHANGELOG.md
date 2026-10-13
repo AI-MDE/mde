@@ -2,6 +2,11 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-12 — 0.3.106 — The Features report is generated; the reuse Feature no longer points at a retired proposal.
+
+- **`scripts/features-report.mjs`**, run by `compile-targets.mjs`: MDE's `docs/features-report.md`, every build Feature by its primary Target with a one-line abstract, the other Targets it impacts, and its Checks, then the optional Features, linked to their files. It was written by hand once, and had gone stale (retired Features listed, every link broken); now it is regenerated with the Targets. It is written only where the Method sits beside MDE's `docs/`, never in an application's copy.
+- **[Engineering for reuse](features/server/engineering-for-reuse.md)** no longer refers to `docs/engineering-for-reuse.md`, a proposal built on what the Method has since retired (`implementedBy`, guard rules, the Test Vocabulary); it is archived.
+
 2026-10-12 — 0.3.105 — Each output judged on its own Target; OKF compliance verified; verification in the agent's loop.
 
 - **On the output, not the source.** Code is judged against the architecture on the Target that produced the code. [Conformance](features/architecture/conformance.md) impacts the server, and a new [architecture conformance](features/web-ui/architecture-conformance.md) the web UI: their Audit Reports carry a *Conformance* section, one row per decision the output realizes (where, how checked, conforms or violates), with the code's dependency diagram ([Audit Report](metamodel/evidence/audit-report.md)). The [Architecture Audit](metamodel/evidence/architecture-audit.md) judges each decision as written (resolved, traceable, consistent), never the code, so the architecture can be completed at its own stage. The [Diagrams](features/architecture/diagrams.md) audit judges the diagrams against the decisions; whether the code matches them is the server's and the web UI's.

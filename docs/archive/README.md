@@ -14,4 +14,7 @@ They are **not authoritative instructions for current MDE behavior**. Current do
 - `lessons-from-ai-hero.md` — research/lessons note.
 - `mdex-architecture.md` — earlier MDEX architecture.
 - `entity-class.md` — earlier runtime/entity design using MDEX terminology.
+- `engineering-for-reuse.md` — the reuse proposal (design `implementedBy`, guard rules, Test Vocabulary), retired; its rule lives in the Method's engineering-for-reuse Feature.
+- `architecture-principles.md` — principles from the MDEX era (three logical repositories, `project.yaml`), superseded by [Operating concepts](../operating-concepts.md).
+- `brownfield-review-guide.md` — an earlier guide to applying MDE to an existing application.
 - `walkthroughs/greenfield.md` — earlier greenfield walkthrough superseded by the current tutorial and quick start.

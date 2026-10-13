@@ -2,6 +2,14 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-12 — 0.3.160 — The documentation, brought up to date (Method 0.3.106).
+
+- **Operating concepts** (`docs/operating-concepts.md`) is back: it had been deleted while the README still called it the authoritative explanation, and five pages linked to it. Rewritten for today: the areas of a project, Targets and Features, `work/targets.json` with its slices and dates, the stages with generate → verify → fix inside each, verification / audit / review / Evidence, and the commands.
+- **Quick start:** the commands are text in any agent (`mde proceed`, `mde verify`, `mde audit`, `mde review`, `mde release`), no longer the slash commands; `work/targets.json` is named.
+- **Workflow diagram:** the stages as the Method has them (Requirements to Release), the verify-and-fix loop inside each, verification of the whole and audit as the Strategy says.
+- **The Workbench** and **Prototyping** pages say use cases are walked in the Entity Data window (one said they were not run there); "three ways" of feedback that listed five.
+- **Archived:** engineering-for-reuse (built on retired ideas), architecture principles and the brownfield review guide (both from the MDEX era); the duplicate lessons page is removed. The Features report is generated (Method 0.3.106). Every link in the current docs resolves.
+
 2026-10-12 — 0.3.159 — Document tabs in the Workbench.
 
 - **Tabs** over the open document (`components/doc-tabs.js`): the pages you hold open, so you need not navigate back and forth. A plain navigation (a tree click, a link, a review's Prev/Next, Back) shows the page in the one *preview* tab (italic, with a 📌), replacing what it showed; the tab is kept by its 📌, a double-click on it, a double-click on the page in the tree, opening the page with Ctrl/Cmd+click or a middle click, or editing, annotating, or suggesting on it, and the next page opens a new preview. A page already open activates its tab. (A tab's double-click is counted by the tabs themselves: the bar may redraw between the two clicks, which the browser's dblclick misses. Without the 📌, nothing said the tab was a preview, and it read as tabs not working.) Tab names keep a readable width; the row scrolls when full. Each tab restores its scroll; × or a middle click closes one, its neighbour opening; ▾ lists them all (and closes the others). Remembered per project in this browser. On a phone, tabs show as icons, the active one named.

@@ -14,18 +14,16 @@ The documentation is intentionally organized so each topic has one primary home.
 
 ## Core concepts
 
-- [Operating concepts](operating-concepts.md) — the authoritative explanation of Meta-model, Architecture, Goal, Strategy, Work, Targets, Features, Verification, Audit, Review, and Evidence, including the Project vs Method model.
-- [Architecture principles](architecture-principles.md) — durable technical and structural principles.
-- [Workflow diagram](mde-workflow-diagram.md) — a visual view of the requirements-to-implementation flow.
+- [Operating concepts](operating-concepts.md) — how Meta-model, Architecture, Goal, Strategy, Targets and Features, Work, Verification, Audit, Review, and Evidence fit together; the areas of a project; the stages and the commands.
+- [Workflow diagram](mde-workflow-diagram.md) — the stages from a Goal to an application, with verification inside each.
 - [Prototyping](prototyping.md) — progressive visualization and prototype behavior.
 
 ## Reference
 
 - [Installation](installation.md) — workstation installation and project Method updates.
-- [Brownfield review guide](brownfield-review-guide.md) — applying MDE to an existing application.
+- [Features](features-report.md) — every Feature of the Method, by Target, with a one-line abstract (generated).
 - [UI patterns](ui-patterns.md) — reusable UI patterns.
 - [UI design system](ui-design-system.md) — visual design guidance.
-- [Engineering for reuse](engineering-for-reuse.md) — current proposal for model-driven reuse and generated implementation.
 - [Developer guide](developer/README.md) — building, testing, and publishing MDE itself.
 
 ## The Method
@@ -42,4 +40,4 @@ A project uses `mde.json` to locate its major areas:
 
 ## Archive
 
-Historical proposals, reviews, POCs, and documents using earlier MDEX terminology have been moved to [`archive/`](archive/README.md). They preserve useful rationale but are **not current MDE instructions**.
+Historical proposals, reviews, POCs, and documents using earlier MDEX terminology (among them the architecture principles, the brownfield review guide, and the engineering-for-reuse proposal) are in [`archive/`](archive/README.md). They preserve useful rationale but are **not current MDE instructions**.

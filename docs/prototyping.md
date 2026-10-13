@@ -72,11 +72,11 @@ The [Prototype Strategy](../method/strategy/prototype.md) works in four steps, e
 3. the site navigation: the agreed page set and its links, recorded compactly in `specs/design/page-set.md` even when no frontend is generated;
 4. optionally, the web pages: a frontend the AI generates in the chosen stack's frontend technology, calling the runtime's API against the same data.
 
-After step 2 you try the data: open an entity in the Workbench and click ⚡ **Live ↗**, which opens the Entity Data window ([The Workbench](workbench.md#live-the-application-running)). Use **Set user** to act as each role; what a role may see and do follows the generated Authorization derived from the use cases. Use cases are tried in the generated pages of step 4, each as a wizard.
+After step 2 you try the data: open an entity in the Workbench and click ⚡ **Live ↗**, which opens the Entity Data window ([The Workbench](workbench.md#live-the-application-running)). Use **Set user** to act as each role; what a role may see and do follows the generated Authorization derived from the use cases. Each capability there also lists its use cases: one opens its walkthrough, its flow with each operation it invokes to run against the data. In the generated pages of step 4, each use case is a wizard.
 
 The pages of step 4 live in the App area (for example `app/frontend/`), and the Workbench's **App** view is their home: **Start** runs their development server, **Launch** opens them ([The App view](workbench.md#the-app-view-start-and-launch)). They have no sign-in; a **Role** menu in their header chooses who you act as. Their port is `WEB_PORT` in the project's `.env`.
 
-In terms of the [stages](operating-concepts.md#activities), the runtime stands in for most of the build: Backend is the runtime plus the seed data, there is no skeleton to generate, and the Frontend is the Entity Data window or the generated pages.
+In terms of the [stages](operating-concepts.md#stages), the runtime stands in for most of the build: Backend is the runtime plus the seed data, there is no skeleton to generate, and the Frontend is the Entity Data window or the generated pages.
 
 A user may instead choose a full stack, for example to try the real technology; the prototype is then built as the application itself, with its own backend and database, and run before it is reported.
 

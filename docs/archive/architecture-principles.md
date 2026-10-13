@@ -1,6 +1,6 @@
 # MDE Architecture Principles
 
-> Background reference from earlier MDE/MDEX work. Historical paths and workflow terminology may differ from the current product. See the [documentation index](README.md) for current guidance.
+> Background reference from earlier MDE/MDEX work. Historical paths and workflow terminology may differ from the current product. See the [documentation index](../README.md) for current guidance.
 
 This document records architectural principles discovered while developing MDE. These are framework-level concepts rather than application specifications.
 

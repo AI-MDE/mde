@@ -19,7 +19,7 @@ The application's code grows with what is specific to the business, not with the
 
 ## Applicability
 
-Applies to the application's server and persistence code, whatever the stack. The rationale, and the shape for NestJS, are in MDE's own documentation (`docs/engineering-for-reuse.md`).
+Applies to the application's server and persistence code, whatever the stack.
 
 ## Impact on server
 

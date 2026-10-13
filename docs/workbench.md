@@ -29,7 +29,7 @@ Ctrl+B hides the tree. The theme (Auto, Light, Dark) is at the bottom left.
 Click a file in the tree to read it. Links between Specs work as links: an entity's relationship opens the related entity, a use case's actor opens the role. Clicking a **folder** opens its view, or its README when it has none:
 
 - **Specs → requirements, architecture, design**: an overview of that area.
-- **Work**: the Goal, the current stage and its status, open questions, and progress.
+- **Work**: the Goal, its Targets and the stage reached (`work/targets.json`), the status, open questions, and progress.
 - **Evidence**: the Evidence dashboard (see [Evidence](#evidence-what-has-been-proven)).
 - **App**: the application's own home (see [The App view](#the-app-view-start-and-launch)).
 
@@ -52,7 +52,7 @@ The MDE runtime runs the entity Specs as written, against the project's JSON dat
 - On the right, the selected record's **System** details: its key, audit fields, history, and notes to the designer.
 - The page starts **read-only**; the ✏️ toggle shows the Create, Edit, and operation buttons (Deactivate, Approve, …).
 
-Use cases are not run in the Workbench: they are tried in the application's own pages, where each is a wizard (see [The App view](#the-app-view-start-and-launch)).
+A use case's walkthrough shows its goal, actors, preconditions, and flow, then each entity operation it invokes, to run in the order the flow needs: Create opens the entity's form, Read its records, a transition runs on a record it applies to. In the application's own pages, each use case is a wizard (see [The App view](#the-app-view-start-and-launch)).
 
 What you may see and do follows the entity's Authorization table for the role you act as. Choose it with **Set user** in the top bar. For development, **Bypass authorization** there skips the role checks for the Workbench's own requests (a *bypass* badge shows while it is on).
 
@@ -69,7 +69,7 @@ A prototype's generated pages live here. They have no sign-in: choose the role f
 
 ## Feedback
 
-There are three ways to tell the AI what is wrong, none of which holds the work up.
+There are several ways to tell the AI what is wrong, none of which holds the work up.
 
 - **Annotate** a page: click **Annotate** in the document toolbar, then click the part of the page you mean, write a note, and optionally attach a screenshot. Notes are kept in `work/notes/`; the count beside the tree shows them all.
 - **Suggest edits in place**: click **✍ Suggest** in the document toolbar, and the page's text becomes editable: type over words, delete them, add new ones, as in a word processor (the page's links don't react meanwhile, and Enter doesn't split a paragraph). Click **✓ Done**: every change becomes a suggestion, saved as your annotation, and the page shows the file's own text again with your changes drawn on it, deleted words struck through in red and new words underlined in green. **Cancel** (or Esc) discards the edits. The file is never changed.

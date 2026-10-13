@@ -27,8 +27,8 @@ mde init my-app
 `mde init` asks for the Goal (what you want to achieve), the [Strategy](operating-concepts.md#strategy--how-mde-orchestrates-the-work) (Prototype, Guided, or Controlled), the architecture and the stack, and whether to create a Git repository. It creates:
 
 - `mde.json`, the map of the project's areas: Specs, App, Work, Evidence, and Method (the project's own copy of the Method).
-- `work/goal.md` and `work/current/` (status, questions, findings), holding the Goal and the Strategy you chose.
-- `CLAUDE.md` and `AGENTS.md`, which point an AI agent at the Method, and the commands `/proceed`, `/verify`, `/review`, and `/release` for Claude Code.
+- `work/goal.md`, the Goal and the Strategy you chose; `work/targets.json`, the Targets it is held to and how far each has come; and `work/current/` (status, questions, findings).
+- `CLAUDE.md` and `AGENTS.md`, which point any AI agent at the Method and name its commands.
 - `.env` and `.env.example`, with the project's ports (`MDE_WORKBENCH_PORT`, `WEB_PORT`, `API_PORT`). Give each project on the machine its own.
 - A Git repository, unless you chose otherwise.
 
@@ -36,15 +36,16 @@ You can also start from the Workbench: `mde workbench` on an empty folder opens 
 
 ## 3. Tell the AI about the business
 
-Open the project folder in your AI tool. Describe the business and what people need to do in it, in a few plain paragraphs ([how to write it](guides/entering-business-requirements.md)), then type `/proceed`.
+Open the project folder in your AI tool (Claude Code, Codex, or another agent). Describe the business and what people need to do in it, in a few plain paragraphs ([how to write it](guides/entering-business-requirements.md)), then type `mde proceed`.
 
-`/proceed` starts the work, continues it, or, once a stage is done, moves to the next: Requirements, Architecture, Design, and on, taking only the stages the Goal needs ([Operating concepts](operating-concepts.md)). After each stage the AI reports where it stands; moving on is your decision, and your approval. You can correct it at any time.
+The commands are text you type to the AI, the same in every agent. `mde proceed` starts the work, continues it, or, once a stage is done, moves to the next: Requirements, Architecture, Design, and on, taking only the stages the Goal needs ([Operating concepts](operating-concepts.md#stages)). As it produces each part, the AI verifies it and fixes what fails before calling it done. After each stage it reports where it stands; moving on is your decision, and your approval. You can correct it at any time.
 
 The other commands:
 
-- `/verify`: `mde verify` builds and tests the application and writes the Evidence; then a second agent audits what no script can judge.
-- `/review`: the AI acts on your reviews and annotations from the Workbench.
-- `/release`: prepares a release, with your go-ahead.
+- `mde verify`: builds and tests the application, checks the Specs and the code, and writes the Evidence; then hands the audit to a second agent.
+- `mde audit`: a second agent, one that did not do the work, judges what no script can.
+- `mde review`: the AI acts on your reviews and annotations from the Workbench.
+- `mde release`: prepares a release, with your go-ahead.
 
 ## 4. Watch, try, and steer in the Workbench
 

@@ -1,122 +1,101 @@
 # MDE Workflow Diagram
 
-This page records the current workflow diagram and the rules it is intended to communicate.
+The flow of work from a Goal to an application, and the rules the diagram is meant to communicate. The concepts themselves are in [Operating concepts](operating-concepts.md).
 
 ## Diagram
 
 ```mermaid
 flowchart LR
-    G([Set Goal])
+    G([Set Goal<br/>and Strategy])
 
     subgraph CONTINUUM["Increasing specification / implementation detail"]
       direction LR
-      R["Requirements"] --> D["Design"] --> F["Frontend"] --> B["Backend"] --> T["Test"] --> V["Verify"] --> C["Check Goal"]
+      R["Requirements"] --> A["Architecture"] --> D["Design"] --> S["App skeleton"] --> B["Backend"] --> F["Frontend"] --> T["Testing"] --> Dc["Docs"] --> Rl["Release"]
     end
 
     G --> R
+    Rl --> C([Check Goal])
 
-    D -. "Prototype anytime after Design" .-> C
+    L["Inside every stage, per Target:<br/>generate → verify → fix"]
+    L -.-> CONTINUUM
 
-    RV["Formal Review can occur at any time"]
-    RV -.-> R
-    RV -.-> D
-    RV -.-> F
-    RV -.-> B
-    RV -.-> T
-    RV -.-> V
-    RV -.-> C
+    P["Prototype: the runtime runs the Specs<br/>against sample data"]
+    D -.-> P
+
+    RV["Review, at any time"]
+    RV -.-> CONTINUUM
+
+    V["Verify the whole and audit:<br/>when the Strategy says"]
+    V -.-> CONTINUUM
 ```
 
-> The main workflow is a **continuum**, not a set of isolated dialogs or mandatory gates. As work proceeds from Requirements through Design, Frontend, Backend, Test, and Verify, the application knowledge and implementation become progressively more complete.
+> The main workflow is a **continuum**, not a set of isolated dialogs. Each stage makes the application knowledge or the implementation more complete; the work takes only the stages the Goal needs, and may revisit earlier ones.
 
 ## Meaning
 
-### Set Goal
+### Set Goal and Strategy
 
-Work begins with a Goal. The Goal states the result the user is trying to achieve and provides the context for the Strategy and subsequent work.
+Work begins with a Goal, the result the user wants, and a Strategy: Prototype, Guided, or Controlled. Once the architecture is settled, the Goal records the Targets it is held to (`work/targets.json`).
 
-### Main continuum
-
-The primary progression is:
+### The stages
 
 ```text
-Requirements → Design → Frontend → Backend → Test → Verify → Check Goal
+Requirements → Architecture → Design → App skeleton → Backend → Frontend → Testing → Docs → Release
 ```
 
-These labels describe increasing maturity and detail. They do not imply that the user must complete one rigid phase before touching another. Work may iterate and revisit earlier knowledge.
+These describe increasing maturity and detail. One Goal goes from Requirements to Release; another starts at Design for an architecture change; a third touches only the Frontend. A large Goal is built in **slices** (a capability, a few use cases), each going through the stages it needs.
 
-The visual treatment should therefore use a **continuous stepped shape or staircase**, rather than disconnected boxes. The steps communicate increasing specification and implementation detail.
+### Inside every stage: generate, verify, fix
+
+Each Target's output is produced in a loop: the AI generates it, verifies that Target (`mde verify --target <id>`), fixes what failed, and verifies again. When the same failure remains after a fix, it stops and records a Finding for the user. A Target is marked completed only when it passes.
 
 ### Proceed
 
-`Proceed` represents continued movement through the work. It is not a separate stage.
+`mde proceed` is the user's go-ahead: it continues the current stage, or approves it and moves to the next. It is the direction of travel, not a stage.
 
 ### Prototype
 
-A prototype is an optional action available **any time after enough Design exists**.
+A prototype is available as soon as there is sample data: the MDE runtime runs the entity Specs as written, in the Workbench, with each use case's walkthrough. Under the Prototype Strategy it is the Goal itself; under the others it is a way to see the model before building it.
 
-```text
-Requirements → Design ───────────────────────────────→
-                  └── Prototype anytime from here
-```
+### Verify the whole, and audit
 
-Prototype is not a mandatory stage in the main continuum.
+Beyond the loop, `mde verify` measures every Target and writes the Evidence, grading the Targets completed in the current slice; a second agent audits what no script can judge (`mde audit`). When this runs is the Strategy's: when the user asks and before a release (Prototype, Guided), or at the end of every stage (Controlled).
 
-Depending on how far implementation has progressed, a prototype may use:
+### Review
 
-- design plus generated UI;
-- a frontend with simulated backend behavior;
-- frontend plus a real backend;
-- or the nearly complete application.
-
-The Prototype Strategy and the Prototype action are different concepts:
-
-- **Prototype Strategy** — controls how lightly MDE works toward a Prototype Goal.
-- **Prototype action** — lets the user visualize or run the current design after Design exists.
-
-### Formal Review
-
-A formal review may be requested by the user **at any time**.
-
-Review is cross-cutting and must not appear as the final workflow stage. A diagram may show it as a dashed line, bracket, or annotation spanning the workflow.
+The user may review at any time, in the Workbench: annotate, suggest edits, or step through a set of Specs. Review is cross-cutting, never the last stage.
 
 ### Check Goal
 
-`Check Goal` is the final goal-completion decision.
-
-It asks whether the work now satisfies the current Goal. It is distinct from Review:
-
-- **Review** examines selected work or artifacts and may occur at any time.
-- **Check Goal** determines whether the current Goal has been achieved.
+The final decision: does the work now satisfy the Goal? The AI says whether it looks achieved and what shows it; the user decides, and sets the next Goal. It is distinct from Review, which examines work at any time.
 
 ## Diagram design instructions
 
 When rendering this diagram visually:
 
-1. Use a left-to-right **continuous staircase** for Requirements → Design → Frontend → Backend → Test → Verify → Check Goal.
-2. Do not draw these as unrelated dialog boxes.
-3. Convey that detail/specification increases as the staircase progresses.
-4. Show **Set Goal** as the starting action feeding into Requirements.
+1. Draw the stages as a left-to-right **continuous staircase**: Requirements → Architecture → Design → App skeleton → Backend → Frontend → Testing → Docs → Release, ending at **Check Goal**.
+2. Do not draw them as unrelated dialog boxes; convey that detail increases as the staircase rises.
+3. Show **Set Goal and Strategy** as the start, feeding into Requirements.
+4. Show the **generate → verify → fix** loop as a small cycle on every step, not as a stage of its own.
 5. Show **Proceed** as the overall forward direction, not as a stage.
-6. Add a secondary line beginning at **Design**, labeled **Prototype anytime after Design**.
-7. The prototype line represents an optional capability; it must not interrupt the main continuum.
-8. Show **Formal Review can occur at any time** as a cross-cutting dashed annotation or bracket.
-9. Do not make Review the last stage.
-10. End the main continuum with **Check Goal**.
-11. Keep the visual simple enough to explain the operating model at a glance.
+6. Show **Prototype** as an optional branch from the point there is sample data; it must not interrupt the staircase.
+7. Show **Review, at any time** and **Verify the whole and audit, when the Strategy says** as cross-cutting dashed brackets spanning the staircase.
+8. Keep it simple enough to explain the operating model at a glance.
 
 ## Conceptual summary
 
 ```text
-                    Formal Review — anytime
-        ─────────────────────────────────────────────
+            Review — at any time · Verify the whole and audit — when the Strategy says
+        ──────────────────────────────────────────────────────────────────────────────
 
-Set Goal
+Set Goal and Strategy
    │
    ▼
-Requirements → Design → Frontend → Backend → Test → Verify → Check Goal
-                  │
-                  └──────── Prototype anytime after Design ────────→
+Requirements → Architecture → Design → Skeleton → Backend → Frontend → Testing → Docs → Release → Check Goal
+     ↻              ↻            ↻         ↻          ↻          ↻          ↻        ↻
+           each ↻ = per Target: generate → verify → fix
+                                 │
+                                 └── Prototype: the runtime runs the Specs against sample data
 
-        increasing specification / implementation detail ─────────→
+        increasing specification / implementation detail ───────────────────────────────→
 ```
