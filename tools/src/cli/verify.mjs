@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { renderDiagrams } from './render-diagrams.mjs';
 import { evidenceFingerprint } from './evidence-fingerprint.mjs';
 import { unmatchedReportFeatures } from './scenarios.mjs';
@@ -52,6 +53,46 @@ export function findScriptsDir(project, manifest, roles = ROLES) {
 function headCommit(project) {
   const r = spawnSync('git', ['-C', project, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8', timeout: 10_000 });
   return r.status === 0 ? r.stdout.trim() : null;
+}
+
+// The test suites each Target's evidence comes from, for the agent's loop: when the application
+// declares `mde:test:<suite>` for each (method/features/server/app-runtime-scripts.md), the loop
+// runs only those, so checking the API does not run the browser. A Target not listed, or a suite
+// not declared, runs the full `mde:test`.
+export const SUITES_OF = { api: ['api'], persistence: ['api'], server: ['unit', 'api'], 'run-app': ['api'], 'web-ui': ['ui'], prototype: ['ui'] };
+
+/** The suites the loop runs for these Targets: { suites, missing } when every one maps, else null (the full suite). */
+export function loopSuites(targetIds, scripts = {}) {
+  const lists = targetIds.map((id) => SUITES_OF[id]);
+  if (!lists.length || lists.some((l) => !l)) return null;
+  const suites = [...new Set(lists.flat())];
+  return { suites, missing: suites.filter((s) => !scripts[`mde:test:${s}`]) };
+}
+
+// What the loop remembers between runs (evidence/tests/loop.json): the sources of the last passing
+// build, so an unchanged application is not rebuilt, and what each Target last failed, so the same
+// failure again is said.
+const loopFile = (evidenceDir) => path.join(evidenceDir, 'tests', 'loop.json');
+const readLoop = (evidenceDir) => { try { return JSON.parse(fs.readFileSync(loopFile(evidenceDir), 'utf8')); } catch { return {}; } };
+const writeLoop = (evidenceDir, data) => { try { fs.writeFileSync(loopFile(evidenceDir), JSON.stringify(data, null, 2) + NL, 'utf8'); } catch { /* best effort */ } };
+
+// Folders a build or a test run writes, never its sources.
+const NOT_SOURCES = new Set(['node_modules', 'dist', 'build', 'out', 'coverage', '.git', '.next', '.nuxt', '.vite', '.turbo', '.cache', 'test-results', 'playwright-report', 'evidence', 'logs', 'tmp']);
+/** A fingerprint of the application's sources (the App area and the root package.json): paths, sizes, and times. */
+export function sourceFingerprint(project, manifest) {
+  const hash = createHash('sha1');
+  const walk = (dir) => {
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { if (!NOT_SOURCES.has(e.name)) walk(p); continue; }
+      try { const s = fs.statSync(p); hash.update(`${path.relative(project, p)}\0${s.size}\0${s.mtimeMs}\n`); } catch { /* gone */ }
+    }
+  };
+  walk(path.resolve(project, manifest.app || 'app'));
+  for (const f of ['package.json', 'package-lock.json']) { try { const s = fs.statSync(path.join(project, f)); hash.update(`${f}\0${s.size}\0${s.mtimeMs}\n`); } catch { /* none */ } }
+  return hash.digest('hex');
 }
 
 function runRole(role, dir, timeoutMs) {
@@ -114,9 +155,19 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
   const found = findScriptsDir(project, manifest);
   const checks = [];
   let buildFailed = false;
+  const loop = readLoop(evidenceDir);
+  // In the loop: only the suites the Targets need, when the application declares them; a full run tests everything.
+  const suitesNow = chosen && !specsOnly ? loopSuites(chosen.map((t) => t.id), found?.scripts) : null;
+  const loopHint = suitesNow?.missing.length ? `declare ${suitesNow.missing.map((s) => `"mde:test:${s}"`).join(' and ')} so a check of ${target_} runs only its tests` : null;
+  const run1 = (role, check = role) => {
+    const log = path.join(logDir, `${role.replace(/^mde:/, '').replace(/:/g, '-')}.log`);
+    const run = runRole(role, found.dir, timeoutMs);
+    const status = run.exitCode === 0 ? 'passed' : 'failed';
+    const header = [`# ${role}`, `# command: npm run ${role}`, `# cwd: ${found.dir}`, `# exit: ${run.timedOut ? 'timed out' : run.exitCode}  time: ${run.seconds}s  at: ${new Date().toISOString()}`, '', ''].join(NL);
+    fs.writeFileSync(log, header + run.output, 'utf8'); // UTF-8, no BOM
+    return { check, status, detail: run.timedOut ? `timed out after ${Math.round(timeoutMs / 1000)}s` : `exit ${run.exitCode}, ${run.seconds}s`, log: rel(log) };
+  };
   for (const role of ROLES) {
-    const name = role.replace(/^mde:/, '');
-    const log = path.join(logDir, `${name}.log`);
     if (specsOnly) { checks.push({ check: role, summary: true, status: 'skipped', detail: `not needed for ${target_}` }); continue; }
     if (!found || !found.scripts[role]) {
       checks.push({ check: role, status: 'missing', detail: `no "${role}" script in package.json (project root or ${manifest.app || 'app'}/)` });
@@ -126,13 +177,25 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
       checks.push({ check: role, status: 'skipped', detail: 'build failed' });
       continue;
     }
-    const run = runRole(role, found.dir, timeoutMs);
-    const status = run.exitCode === 0 ? 'passed' : 'failed';
-    if (role === 'mde:build' && status !== 'passed') buildFailed = true;
-    const header = [`# ${role}`, `# command: npm run ${role}`, `# cwd: ${found.dir}`, `# exit: ${run.timedOut ? 'timed out' : run.exitCode}  time: ${run.seconds}s  at: ${new Date().toISOString()}`, '', ''].join(NL);
-    fs.writeFileSync(log, header + run.output, 'utf8'); // UTF-8, no BOM
-    checks.push({ check: role, status, detail: run.timedOut ? `timed out after ${Math.round(timeoutMs / 1000)}s` : `exit ${run.exitCode}, ${run.seconds}s`, log: rel(log) });
+    if (role === 'mde:build') {
+      // In the loop, sources unchanged since the last passing build are not built again.
+      const before = sourceFingerprint(project, manifest);
+      if (chosen && loop.build?.fingerprint === before) { checks.push({ check: role, status: 'passed', detail: `not rebuilt: the sources are unchanged since the build at ${loop.build.at}` }); continue; }
+      const c = run1(role);
+      if (c.status === 'passed') loop.build = { fingerprint: sourceFingerprint(project, manifest), at: new Date().toISOString() };
+      else { buildFailed = true; delete loop.build; }
+      checks.push(c);
+      continue;
+    }
+    if (suitesNow && !suitesNow.missing.length) {
+      // The Targets' own suites, each its script; the check is mde:test's, passing when every one passes.
+      const runs = suitesNow.suites.map((s) => run1(`mde:test:${s}`));
+      checks.push({ check: role, status: runs.every((r) => r.status === 'passed') ? 'passed' : 'failed', detail: `only ${runs.map((r) => `${r.check.replace(/^mde:test:/, '')} (${r.detail})`).join(', ')}, for ${target_}`, log: runs[0].log });
+      continue;
+    }
+    checks.push(run1(role));
   }
+  writeLoop(evidenceDir, loop);
 
   // Conformance checks, each with its report under evidence/checks/ (metamodel/evidence/README.md).
   const checksDir = path.join(evidenceDir, 'checks');
@@ -562,11 +625,16 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
       const failed = [...boxes.filter((b) => b.state === 'failed'), ...claims.filter((c) => c.state === 'failed')];
       const short = [...boxes.filter((b) => ['partial', 'missing', 'pending'].includes(b.state)), ...claims.filter((c) => ['not-run', 'partial', 'missing'].includes(c.state))];
       const verdict = def.state === 'not-kept' ? 'Not kept' : failed.length ? 'Failed' : short.length ? 'Partial' : 'Passed';
-      return { id: def.id, title: def.title, state: def.state, why: def.why, verdict, boxes, claims, dates: (outline.targets.find((x) => x.id === def.id) || {}).dates || null };
+      // Failed in the last loop run too: a fix did not change it, so it is a Finding, not another round.
+      const failing = failed.map((x) => x.id);
+      const repeated = failing.filter((id) => (loop.failed?.[def.id] || []).includes(id));
+      loop.failed = { ...(loop.failed || {}), [def.id]: failing };
+      return { id: def.id, title: def.title, state: def.state, why: def.why, verdict, boxes, claims, repeated, dates: (outline.targets.find((x) => x.id === def.id) || {}).dates || null };
     });
+    writeLoop(evidenceDir, loop);
     const all = results.map((r) => r.verdict);
     const loopVerdict = all.includes('Failed') ? 'Failed' : all.some((v) => v !== 'Passed') ? 'Partial' : 'Passed';
-    return { ok: true, code: loopVerdict === 'Passed' ? 0 : 1, targets: results, target: results.length === 1 ? results[0] : null, verdict: loopVerdict, checks, scriptsDir: found ? rel(found.dir) || '.' : null, commit };
+    return { ok: true, code: loopVerdict === 'Passed' ? 0 : 1, targets: results, target: results.length === 1 ? results[0] : null, verdict: loopVerdict, checks, hint: loopHint, scriptsDir: found ? rel(found.dir) || '.' : null, commit };
   }
   // The page and its data, written whole, and fingerprinted together: an edit by hand afterwards is
   // told apart from what this run produced (evidence-fingerprint.mjs).

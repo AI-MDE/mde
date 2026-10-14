@@ -51,9 +51,11 @@ The application declares its operations as scripts named by role, which callers,
 | `mde:install` | install every dependency | exit 0 |
 | `mde:build` | typecheck and build every tier, and say what it built in `evidence/tests/raw/build.json`: `{ "parts": [{ "name": "backend", "output": "app/backend/dist", "files": 64 }] }` | exit 0 |
 | `mde:test` | run the full test suite (starts nothing; the application is already running if tests need it), each suite leaving its raw results in `evidence/tests/raw/<suite>.json` (Cucumber, Playwright or Vitest JSON) | exit 0 |
+| `mde:test:<suite>` | run one suite only: `api` (the API scenarios, including those that read the database back), `ui` (the browser), `unit`; each leaves its raw results as `mde:test` does. Optional: `mde verify --current` runs only the suites of the Targets it checks when they are declared (API, persistence, run-app: `api`; server: `unit` and `api`; web UI: `ui`), and the full `mde:test` otherwise | exit 0 |
 | `mde:start` | stop the application's own previous run, if any, then start every tier on its configured ports | the application answers its health check |
 | `mde:health` | check that the running application identifies itself and its dependencies | reports healthy |
 
+- No role reinstalls dependencies on its own: `mde:build`, `mde:test`, and `mde:start` use what `mde:install` installed. Reinstalling under a running application fails on Windows (its native binaries are locked) and costs minutes in every run.
 - A stack without npm declares equivalent commands with the same roles. Declare only roles that really work: a script that does nothing and exits 0 is a defect, and an unsupported operation is visible, not a successful no-op.
 
 ### Application start and health contract  `[feature: app-start-contract]`

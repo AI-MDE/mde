@@ -2,6 +2,13 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-14 — 0.3.167 — A faster loop (Method 0.3.114).
+
+- **`mde verify --current` / `--target`** skip the build when the application's sources are unchanged since the last passing build (`evidence/tests/loop.json`); a full `mde verify` always builds.
+- In the loop, **only the Targets' own suites run** when the application declares `mde:test:<suite>` (API, persistence, run-app: `api`; server: `unit` and `api`; web UI and prototype: `ui`); otherwise the full `mde:test`, and the run says which script to declare.
+- **A failure the last loop run also had is marked** *same as the last run*, and the run says to record it as a Finding. The closing line now says to fix everything reported before running again.
+- **`mde changes [--since <version>]`** prints the Method CHANGELOG entries after a version (default: the one `work/current/status.md` records as reconciled). **`mde update-app`** prints the entries between the versions it updated, so the agent never reads the whole file (33k tokens in professional, over its read limit).
+
 2026-10-13 — 0.3.165 — `work/targets.json`: a record per Target and scope (Method 0.3.112).
 
 - **The tools read the new shape** (`{ "<target>": { "<scope>": { started, completed, verified, audited, waived, delayed, leftOut } } }`): a Target is later until a record is started, in progress while one is started and not completed, due when every started record is completed; stale per record. The stage shown is the latest stage among the Targets in progress; the slice is the capabilities and use cases the records name. `mde verify` stamps `verified` on completed records only; `mde verify --current` checks the Targets started and not completed.

@@ -14,6 +14,7 @@ import { renderDiagrams } from './render-diagrams.mjs';
 import { generateAuthorization } from './authorization.mjs';
 import { migrateFeatures } from './migrate-features.mjs';
 import { verify } from './verify.mjs';
+import { methodChanges } from './changelog.mjs';
 
 import { packageRoot, workbenchRoot, resolveMdeDirectory } from '../paths.mjs';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -277,10 +278,39 @@ function cmdUpdateApp(opts) {
     if (result.committed) log('  git commit: MDE method update (only the files above)');
     else if (result.commitNote && result.commitNote !== 'nothing to commit') log(`  not committed: ${result.commitNote}`);
   }
+  // What changed in the Method, entry by entry: what the agent reads next, instead of the whole CHANGELOG.
+  if (result.versionChanged && !result.dryRun) {
+    let manifest = {};
+    try { manifest = JSON.parse(fs.readFileSync(path.join(project, 'mde.json'), 'utf8')); } catch { /* defaults */ }
+    const upto = methodChanges({ project, manifest, since: result.from }).entries;
+    if (upto.length) {
+      log('');
+      log(`  What changed in the Method, ${result.from} -> ${result.to} (method/CHANGELOG.md, ${upto.length} entr${upto.length === 1 ? 'y' : 'ies'}):`);
+      log('');
+      for (const e of upto) { log(e.text); log(''); }
+    }
+  }
   if (result.changed || result.reportPath) {
     log('');
     log(result.dryRun ? '  Run without --dry-run to apply.' : `  Next: say \`${UPDATE_AI_PROMPT}\` to your AI agent. It merges what is listed above, reads what changed in the Method, and brings the application in line.`);
   }
+  return 0;
+}
+
+// --- changes ---------------------------------------------------------------------------
+
+function cmdChanges(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  let manifest = {};
+  try { manifest = JSON.parse(fs.readFileSync(path.join(project, 'mde.json'), 'utf8')); } catch { /* defaults */ }
+  const r = methodChanges({ project, manifest, since: opts.since || null });
+  if (r.error) { process.stderr.write(`ERROR: ${r.error}
+`); return 2; }
+  if (!r.since) log('No reconciled version recorded (work/current/status.md: "Method reconciled to <version>"); the latest entry:');
+  else if (!r.entries.length) { log(`Nothing in the Method's CHANGELOG after ${r.since}.`); return 0; }
+  else log(`The Method's CHANGELOG after ${r.since} (${r.entries.length} entr${r.entries.length === 1 ? 'y' : 'ies'}), newest first:`);
+  log('');
+  for (const e of r.entries) { log(e.text); log(''); }
   return 0;
 }
 
@@ -331,14 +361,20 @@ async function cmdVerify(opts) {
   if (result.targets) {
     // The Targets in the loop: what to fix before going on. The Evidence Package is not rewritten.
     if (!result.targets.length) { log(result.nothing); return result.code; }
+    for (const c of result.checks.filter((x) => /^mde:/.test(x.check) && x.status !== 'skipped')) log(`${c.check}: ${c.status} — ${c.detail}`);
+    if (result.hint) log(`Faster: ${result.hint}.`);
+    log('');
+    const repeated = [];
     for (const t of result.targets) {
       log(`${t.title} (${t.id})${t.state === 'due' ? '' : ` — ${t.why || t.state}`}`);
-      for (const b of t.boxes) log(`  ${String(b.state).padEnd(13)} ${b.title}${b.detail ? ` — ${b.detail}` : ''}${b.report ? `  [${b.report}]` : ''}`);
-      for (const c of t.claims) log(`  ${String(c.state).padEnd(13)} ${c.id}${c.why ? ` — ${c.why}` : ''}`);
+      for (const b of t.boxes) log(`  ${String(b.state).padEnd(13)} ${b.title}${b.detail ? ` — ${b.detail}` : ''}${b.report ? `  [${b.report}]` : ''}${t.repeated?.includes(b.id) ? '  ⟲ same as the last run' : ''}`);
+      for (const c of t.claims) log(`  ${String(c.state).padEnd(13)} ${c.id}${c.why ? ` — ${c.why}` : ''}${t.repeated?.includes(c.id) ? '  ⟲ same as the last run' : ''}`);
       log(`  → ${t.verdict}`);
       log('');
+      repeated.push(...(t.repeated || []).map((id) => `${t.id}: ${id}`));
     }
-    log(`${result.verdict}.${result.verdict === 'Passed' ? ' Set each Target\'s `completed` in work/targets.json when its work in that scope is done.' : ' Fix what is short or failed and verify again; the same failure after a fix is a Finding.'} The Evidence Package is written by a full \`mde verify\`.`);
+    if (repeated.length) log(`Failed again after a fix: ${repeated.join(', ')}. Each failure gets one fix: stop working on these, record each as a Finding (work/current/findings.md), and leave it to the user.`);
+    log(`${result.verdict}.${result.verdict === 'Passed' ? ' Set each Target\'s `completed` in work/targets.json when its work in that scope is done.' : ' Fix everything above that is short or failed, then verify again once.'} The Evidence Package is written by a full \`mde verify\`.`);
     return result.code;
   }
   log(`Verifying ${project}${result.scriptsDir ? ` (scripts in ${result.scriptsDir})` : ''}`);
@@ -394,6 +430,7 @@ Usage:
   mde init [project] [--stack <id>] [--strategy <id>] [--architecture <id>] [--non-interactive]
   mde update-app [project] [--dry-run] [--no-commit]   (also: mde update)
   mde verify [project] [--current | --target <id>]
+  mde changes [project] [--since <version>]
   mde render-diagrams [project] [--check]
   mde authorization [project] [--check]
   mde migrate-features [project] [--write]
@@ -415,7 +452,13 @@ guides in app/docs/), and the open findings from work/current/findings.md.
 --current verifies the Targets in progress (work/targets.json: started, not yet completed), in the agent's loop (generate, verify, fix); --target <id> one Target.
 Either prints each Target's rows and Checks and leaves the Evidence Package as the last full
 run wrote it; when every Target checked has Specs as its output (requirements, architecture,
-design), the build and the tests are skipped.
+design), the build and the tests are skipped. In the loop the build is skipped when the sources
+are unchanged since the last passing build, only the Targets' own suites run when the app
+declares them (mde:test:api, mde:test:ui, mde:test:unit), and a failure the last loop run also
+had is marked: it is a Finding, not another round.
+changes prints the Method CHANGELOG entries after --since <version> (default: the version
+work/current/status.md records as reconciled), so the agent never reads the whole file.
+update-app prints the entries between the versions it updated.
 render-diagrams renders every Graphviz .dot diagram to .svg beside it (native Graphviz if
 installed, otherwise the bundled WASM build); --check only reports missing or stale SVGs.
 authorization derives specs/design/authorization.json from the use cases: a role may run an
@@ -445,7 +488,7 @@ ${architectures.length ? architectures.map((a) => `  ${a.id}${a.default ? ' (rec
 export function parseArgs(argv) {
   const [command, ...raw] = argv;
   const rest = raw.flatMap(arg => arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg]);
-  const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode', '--config', '--target']);
+  const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode', '--config', '--target', '--since']);
   for (let i = 0; i < rest.length; i++) if (valueFlags.has(rest[i]) && (!rest[i + 1] || rest[i + 1].startsWith('--'))) throw new Error(`${rest[i]} requires a value`);
   const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, write: false, noCommit: false, check: false, site: false, config: null, port: null, host: null, mode: null };
   for (let i = 0; i < rest.length; i++) {
@@ -463,6 +506,7 @@ export function parseArgs(argv) {
     else if (a === '--site') opts.site = true;
     else if (a === '--config') opts.config = rest[++i] ?? null;
     else if (a === '--target') opts.target = rest[++i] ?? null;
+    else if (a === '--since') opts.since = rest[++i] ?? null;
     else if (a === '--port') opts.port = rest[++i] ?? null;
     else if (a === '--host') opts.host = rest[++i] ?? null;
     else if (a === '--mode') {
@@ -489,6 +533,7 @@ export async function main(argv) {
     case 'update-app':
     case 'update': return cmdUpdateApp(opts); // `mde update` is also the agent's command (method/commands/update.md)
     case 'verify': return await cmdVerify(opts);
+    case 'changes': return cmdChanges(opts);
     case 'render-diagrams': return await cmdRenderDiagrams(opts);
     case 'authorization': return cmdAuthorization(opts);
     case 'migrate-features': return cmdMigrateFeatures(opts);

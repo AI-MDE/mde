@@ -54,3 +54,16 @@ The result is recorded in [`work/targets.json`](targets.md) ([Goal](goal.md#keep
 ## Waivers
 
 Only the user waives. A waiver names a box of the Evidence (an item id, such as `frontend-exercised`) or a single Check (its id, such as `end-to-end-tests/screenshots-left`), with the reason and the date, and is recorded in `work/targets.json`, under `waived` on the Target's record ([Work Targets](targets.md)). The agent records a waiver the user gives explicitly; it never infers one from silence or urgency. A waived box or Check is reported as **waived**, never as passed; the Strategy decides whether waived counts toward a gate (Controlled: passed or waived, before a release).
+
+## Changing the Strategy
+
+The user changes the Strategy by saying so, in plain words ("switch to Controlled", "let's just prototype this"); there is no command for it. The agent then:
+
+1. **Records it**: `strategy` in `work/goal.md`'s front matter, the Goal's *Strategy* section, and Current Work's Strategy link, all three the same; and, in [Status](status.md), the change, its date, and why.
+2. **Proposes the Goal's Targets anew**, from the new Strategy's logic ([Which Targets, how rigorously](#which-targets-how-rigorously)), and records them once the user agrees: in [`work/targets.json`](targets.md), a Target the new Strategy adds is listed with `{ "*": {} }`, and one it drops gets `leftOut` on `*`, with the reason. The records of work already done stay, as history; nothing is deleted.
+3. **Brings the work up to the new rigor**, depending on the direction:
+   - **Stricter** (Prototype to Guided or Controlled, Guided to Controlled). Approvals stay scoped to what the user saw, and switching approves nothing. From Prototype, follow Guided's [transition from Prototype](../../strategy/guided.md#transition-from-prototype): assess the work against the new Targets, then choose the stages still needed. To Controlled, before the next stage starts: a full `mde verify` and an `mde audit` of every completed Target whose verification or audit is missing or older than its completion (the Evidence marks them *not verified since*, *not audited since*). What fails is work, like any other.
+   - **Looser** (Controlled to Guided, Guided or Controlled to Prototype). Nothing is redone: the gates relax from now on. A Target the looser Strategy drops is `leftOut` with the reason, so its work and records stay for a later switch back.
+4. **Says what changed** in its reply: the Targets added and dropped, the verification and audits now due, and the stages still ahead.
+
+A change of Strategy never changes the Goal's scope or its Specs on its own; when the new Strategy suggests one, the agent proposes it as it would any change to the Goal.

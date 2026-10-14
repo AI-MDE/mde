@@ -2,6 +2,22 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-14 — 0.3.115 — Changing the Strategy, in any direction.
+
+- **[Changing the Strategy](metamodel/work/strategy.md#changing-the-strategy)**: the user says so in plain words; there is no command. The agent records it in the Goal's front matter and *Strategy* section and in Current Work's link together, and logs it in Status; proposes the Goal's Targets anew (in `work/targets.json`, added ones `{ "*": {} }`, dropped ones `leftOut` with the reason, records of work done kept); and brings the work up to the new rigor. Stricter: from Prototype, Guided's transition assessment; to Controlled, a full verify and an audit of every completed Target not verified or audited since its completion, before the next stage. Looser: nothing redone, the gates relax from now on.
+- [Goal](metamodel/work/goal.md#keeping-the-goal-in-step) and the [bootstrap](bootstrap.md) point to it; before, only Prototype to Guided or Controlled was described.
+
+2026-10-14 — 0.3.114 — A faster, shorter loop.
+
+From the agents' last sessions: each `mde verify --target` rebuilt and re-ran every test (about two minutes), agents fixed one item per run (nine rounds for one Target), stopped after each slice, and read the whole CHANGELOG.
+
+- **[How a stage runs](strategy/guided.md#how-a-stage-runs)** and the [bootstrap](bootstrap.md): fix everything a run reports, then verify once more, never one item per run; each failure gets one fix: one marked *same as the last run* is a Finding, never another round. Work in whole pieces (a file written whole, not a fragment per step). Existing code that disagrees with the Method is what changes. Carry the stage through until its Targets are completed or a Question or Finding blocks them; do not stop to report after each piece.
+- **What to read** ([bootstrap](bootstrap.md)): every file read is paid for on every later step; never read `method/CHANGELOG.md` whole.
+- **[`mde update`](commands/update.md)**: read the entries `mde update-app` prints, or `mde changes` (after the reconciled version), not the whole CHANGELOG.
+- **[`mde verify`](commands/verify.md)** in the loop: no rebuild when the sources are unchanged; only the Targets' own suites when declared; repeats marked.
+- **[Runtime scripts](features/server/app-runtime-scripts.md)**: optional `mde:test:api`, `mde:test:ui`, `mde:test:unit`, one suite each; no role reinstalls dependencies on its own.
+- **For an application:** declare `mde:test:api` and `mde:test:ui` (and `mde:test:unit` when it has unit tests), each running one suite and leaving its raw results as `mde:test` does; drop any reinstall from `mde:build`, `mde:test`, and `mde:start`.
+
 2026-10-13 — 0.3.112 — `work/targets.json` is a record per Target and scope.
 
 - **[Work Targets](metamodel/work/targets.md)** is a log of the work: the first level is the Target, the second a scope of its work (`*` for the whole Goal, a capability for a slice, or one requirement such as `use-case:<name>` or `page:<name>`), and the value that scope's record: `started`, `completed`, `verified`, `audited` (dates), `waived`, `delayed` (until when, and why), or `leftOut` (on `*`). No more `targets`, `leftOut`, `scope`, and `slices` at the top, nor a slice's `stage`: a Target is **later** until a record is started, **in progress** while one is started and not completed (what `mde verify --current` checks), and **completed** when every started record is; stale when its `verified` or `audited` is older than its `completed`. `delayed` replaces `deferred`; waivers sit on the Target's record.
