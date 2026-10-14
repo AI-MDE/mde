@@ -250,7 +250,7 @@ npm install -g @ai-mde/mde@latest
 
 Updating MDE must never silently replace an application's `method/` directory.
 
-To bring an application up to the installed MDE, run this from the application (or pass its path):
+To bring an application up to the installed MDE, say **`mde update`** to its AI agent: the agent runs the tool below, merges what the application changed, reads what changed in the Method, and brings the application in line ([`mde update`](../method/commands/update.md)). The tool on its own, from the application (or with its path):
 
 ```bash
 mde update-app --dry-run   # show what would change, write nothing

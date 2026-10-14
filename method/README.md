@@ -63,7 +63,7 @@ Work proceeds through a default sequence of stages (Requirements, Architecture, 
 
 Architecture is the complementary structural realization: it records durable structural decisions and constraints. **Architecture constrains behavior; Strategy guides behavior.** A Strategy may discover or refine Architecture, but must not silently override an established architectural decision.
 
-`strategy/` offers three Strategies, one file each. [Prototype](strategy/prototype.md) applies the Prototype Target on the MDE runtime, or its runnable baseline on a full stack; further Targets, formal design detail, and Evidence are optional unless requested. [Guided](strategy/guided.md) works through the stage pages (`strategy/stages/`) with advisory controls and delayed verification (when the user asks, and before a release). [Controlled](strategy/controlled.md) is Guided with immediate verification at the end of every stage, confirmed choices, and verified releases. Review is the user's feedback, at any time; it never gates the flow unless the user sets a review to wait on. Current Work links the selected Strategy.
+`strategy/` offers three Strategies, one file each. [Prototype](strategy/prototype.md) applies the Prototype Target on the MDE runtime, or its runnable baseline on a full stack; further Targets, formal design detail, and Evidence are optional unless requested. [Guided](strategy/guided.md) works through the stage pages (`strategy/stages/`) with advisory controls; each Target is verified in the loop as it is built, and the whole when the user asks, and before a release. [Controlled](strategy/controlled.md) is Guided with immediate verification at the end of every stage, confirmed choices, and verified releases. Review is the user's feedback, at any time; it never gates the flow unless the user sets a review to wait on. Current Work links the selected Strategy.
 
 ## Architecture and stacks — choices to resolve
 
@@ -79,7 +79,7 @@ The Meta-model declares what knowledge and behavior mean; it does not impose pro
 
 ## Commands
 
-The commands `mde proceed`, `mde verify`, `mde audit`, `mde review`, and `mde release`, said to the agent, are optional vocabulary for user intent: `mde proceed` starts, continues, or moves the work to its next stage, whichever it needs. Equivalent intent may be expressed naturally.
+The commands `mde proceed`, `mde verify`, `mde audit`, `mde review`, `mde release`, and `mde update`, said to the agent, are optional vocabulary for user intent: `mde proceed` starts, continues, or moves the work to its next stage, whichever it needs. Equivalent intent may be expressed naturally.
 
 A Command defines what the user is asking to do. How that intent is controlled is determined by the selected Method-owned Strategy.
 

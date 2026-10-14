@@ -811,11 +811,15 @@ export class FileService {
       let manifest: any = {};
       try { manifest = JSON.parse(fs.readFileSync(path.join(appConfigDir, "mde.json"), "utf8")); } catch { /* no manifest: the default areas */ }
       const outline = evidenceOutline(appConfigDir, manifest);
-      const board = evidenceBoard(outline, evidence?.pkg || null) as EvidenceBoard;
+      // A package mde verify did not write as it is (no fingerprint, or edited since) is not the
+      // run's word: its results are not shown, and the page says so.
+      const notGenuine = evidence ? this.evidenceNotGenuine(evidence.pkg, raw) : this.evidencePackageMalformed();
+      const trusted = notGenuine ? null : evidence?.pkg || null;
+      const board = evidenceBoard(outline, trusted) as EvidenceBoard;
       const scope = { scope: outline.goal.scope, strategy: outline.strategy.id ? outline.strategy.title : null, stage: outline.stage, fallback: outline.fallback, slice: outline.slice, dated: outline.dated, goal: { ...outline.goalTargets, file: `${String(manifest?.work || "work").replace(/^\.\//, "")}/targets.json` } } as EvidenceScope;
-      bodyHtml = renderEvidenceDashboard(board, scope, evidence?.pkg || null, evidence ? this.evidenceStaleness(evidence.pkg, raw) : null, link, bodyHtml);
+      bodyHtml = renderEvidenceDashboard(board, scope, trusted, notGenuine ? { reason: notGenuine, rejected: true } : evidence ? this.evidenceStaleness(evidence.pkg, raw) : null, link, bodyHtml);
       mode = "evidence";
-    } else if (evidence) {
+    } else if (evidence && !this.evidenceNotGenuine(evidence.pkg, this.safeProjectText(evidence.readme) || "")) {
       const projectPath = path.relative(appConfigDir, resolved).split(path.sep).join("/");
       {
         const bar = renderEvidenceBar(evidence.pkg, projectPath, link, link(evidence.readme));
@@ -843,6 +847,28 @@ export class FileService {
    * files changed since it was produced (outside the Evidence and Work areas). Null when it still
    * holds, or when Git cannot say.
    */
+  /** When evidence/package.json exists but is not a package `mde verify` writes (a malformed shape), why; else null. */
+  private evidencePackageMalformed(): string | null {
+    const dir = this.context.appConfigDir;
+    let manifest: any = {};
+    try { manifest = JSON.parse(fs.readFileSync(path.join(dir, "mde.json"), "utf8")); } catch { /* the default area */ }
+    const area = typeof manifest.evidence === "string" && manifest.evidence.trim() ? manifest.evidence : "evidence";
+    const file = path.join(dir, area, "package.json");
+    if (!fs.existsSync(file)) return null;
+    try {
+      const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+      return `Its package.json is not one mde verify writes${pkg?.producedBy && pkg.producedBy !== "mde verify" ? ` (it says it was produced by "${pkg.producedBy}")` : ""}.`;
+    } catch { return "Its package.json is not valid JSON."; }
+  }
+
+  /** Why `mde verify` did not write this Evidence as it is (the fingerprint missing or not matching), or null when it did. */
+  private evidenceNotGenuine(pkg: EvidencePackage, readme: string): string | null {
+    const unchanged = evidenceUnchanged(readme, pkg);
+    if (unchanged === false) return "It was changed after mde verify wrote it.";
+    if (unchanged === null) return `It carries no fingerprint from mde verify${(pkg as any).producedBy && (pkg as any).producedBy !== "mde verify" ? ` (it says it was produced by "${(pkg as any).producedBy}")` : ""}: an older run, or written by other means.`;
+    return null;
+  }
+
   private evidenceStaleness(pkg: EvidencePackage, readme: string): { reason: string } | null {
     const dir = this.context.appConfigDir;
     // Written whole by mde verify and fingerprinted: a page edited afterwards, or one no run of

@@ -2,6 +2,34 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-13 — 0.3.165 — `work/targets.json`: a record per Target and scope (Method 0.3.112).
+
+- **The tools read the new shape** (`{ "<target>": { "<scope>": { started, completed, verified, audited, waived, delayed, leftOut } } }`): a Target is later until a record is started, in progress while one is started and not completed, due when every started record is completed; stale per record. The stage shown is the latest stage among the Targets in progress; the slice is the capabilities and use cases the records name. `mde verify` stamps `verified` on completed records only; `mde verify --current` checks the Targets started and not completed.
+- **Coverage** takes `delayed` records (by requirement, capability, or `pages`) as deferrals, before the slice's own bounds, so an explicit delay shows its reason.
+- **`mde update-app`** converts the file's first shape (`targets`, `slices`, `completedAt`…) and the older goal front matter, `scope.json`, and stage into records; the Goal's `scope` stays in, or goes back to, `work/goal.md`. Reached Targets are started, never completed.
+- New applications get an empty `work/targets.json` (`{}`), and the Method acceptance run allows it in `work/`.
+- The Evidence page and the Evidence Package name the dates `completed`, `verified`, `audited`; a later Target reads *not started*.
+
+2026-10-13 — 0.3.164 — `mde verify --current` (Method 0.3.111).
+
+- **`mde verify --current`** verifies the Targets in progress in the current slice, read from `work/targets.json` (their stage reached, not yet completed), each with its rows, Checks, and verdict, and an overall one; it writes no Evidence, and skips the build and the tests when every Target checked has Specs as its output. Nothing in progress: it says so, and passes. An application without `work/targets.json` takes its current stage's Targets. `--target <id>` stays, for one. Tested in `verify-current.test.js`.
+- New applications' `AGENTS.md` and `CLAUDE.md` name `mde verify --current` as the loop.
+
+2026-10-13 — 0.3.163 — Evidence `mde verify` did not write is refused, not trusted (Method 0.3.110).
+
+- **The Evidence dashboard** shows none of the results of a package with no fingerprint from `mde verify`, or one changed after the run wrote it: the board stays pending and the page says why ("not written by `mde verify`"; it names the package's own `producedBy` when it claims another author). Reports' Evidence bars skip it too. Before, such a package filled the board as if verified, with only an "out of date" note.
+- **No crash on a malformed package:** a `package.json` whose groups lack `items`, or whose findings lack `open`, is not taken as one. Professional's hand-written package (no `findings.open`) crashed the Evidence page (`pkg.findings.open is not iterable`).
+
+2026-10-13 — 0.3.162 — `mde update` (Method 0.3.109).
+
+- **`mde update`** is the agent's command for a Method update; the CLI accepts it too, as `mde update-app`. Run by hand, the tool no longer prints a prompt to copy: it says to tell the agent `mde update`, which merges, reads what changed, and brings the application in line.
+- New applications' `AGENTS.md` and `CLAUDE.md` list `mde update` with the other commands; the quick start, operating concepts, and installation guide name it.
+
+2026-10-13 — 0.3.161 — New applications' agent instructions say to verify in the loop (Method 0.3.107–0.3.108).
+
+- **`AGENTS.md` and `CLAUDE.md`** written by `mde init`: besides the commands the user types, *verify your own work as you go*: after producing or changing a Target's output, run `mde verify --target <id>` yourself, fix, and run it again; never ask the user to run it. (An existing application gets the same rule from its Method's bootstrap, after `mde update-app`.)
+- Ships Method 0.3.107 (industry patterns as the catalog now is: common models by subject) and 0.3.108 (the agent verifies its own work in every Strategy).
+
 2026-10-12 — 0.3.160 — The documentation, brought up to date (Method 0.3.106).
 
 - **Operating concepts** (`docs/operating-concepts.md`) is back: it had been deleted while the README still called it the authoritative explanation, and five pages linked to it. Rewritten for today: the areas of a project, Targets and Features, `work/targets.json` with its slices and dates, the stages with generate → verify → fix inside each, verification / audit / review / Evidence, and the commands.

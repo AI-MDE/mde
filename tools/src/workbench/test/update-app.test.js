@@ -458,3 +458,18 @@ test("update-app removes the slash-command files earlier versions wrote; a comma
   assert.ok(!exists(commands, "verify.md"), "commands are text now (`mde verify`)");
   assert.ok(exists(commands, "mine.md"), "the user's own command file is left alone");
 });
+
+test("update-app converts work/targets.json's first shape to a record per Target and scope; the Goal's scope goes back to goal.md", () => {
+  const { install, project } = setup();
+  fs.writeFileSync(path.join(project, "work", "targets.json"), JSON.stringify({
+    targets: ["business-requirements", "api"], leftOut: { "web-ui": "no UI yet" }, scope: { capabilities: ["sales", "billing"] },
+    slices: [{ id: "1", scope: null, stage: "backend", targets: { "business-requirements": { completedAt: "2026-10-08T00:00:00Z" } } }], waived: [],
+  }));
+  const result = updateApp({ project, frameworkDir: install, commit: false });
+  assert.ok(result.layout.some((a) => a.path === "work/targets.json" && a.kind === "migrate"));
+  const json = JSON.parse(read(project, "work", "targets.json"));
+  assert.deepEqual(json["business-requirements"], { "*": { started: "2026-10-08T00:00:00Z", completed: "2026-10-08T00:00:00Z" } });
+  assert.deepEqual(json["web-ui"], { "*": { leftOut: "no UI yet" } });
+  assert.match(read(project, "work", "goal.md"), /\nscope:\n  capabilities: \[sales, billing\]\n/);
+  assert.ok(!updateApp({ project, frameworkDir: install, commit: false }).layout.some((a) => a.path === "work/targets.json"), "converted once");
+});

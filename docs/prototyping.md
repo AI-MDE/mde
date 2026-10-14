@@ -28,7 +28,7 @@ A Prototype Goal normally uses lightweight Requirements:
 
 The AI should prefer proposing a coherent high-level model and letting the user correct it rather than repeatedly interrupting conceptualization with detailed questions.
 
-Industry knowledge and reusable patterns inform that proposal: the AI consults the [MDE Industry Patterns](https://github.com/AI-MDE/Industry-Patterns) catalog and starts from the closest pattern's Simple variant, and records in the Domain what it took and what it left out. The resulting application model owns its vocabulary. Patterns inform semantics; they never force their internal terminology into the application.
+Industry knowledge and reusable patterns inform that proposal: the AI consults the [MDE Industry Patterns](https://github.com/AI-MDE/Industry-Patterns) catalog, starts from the closest industry pattern's Simple variant and the common concepts it selects, adds what the business needs beyond them, and records in the Domain what it took, added, and left out. The resulting application model owns its vocabulary. Patterns inform semantics; they never force their internal terminology into the application.
 
 ## Visualize Requirements
 

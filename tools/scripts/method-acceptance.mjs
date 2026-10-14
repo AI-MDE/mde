@@ -61,7 +61,7 @@ const listFiles = (dir, base = dir) => fs.existsSync(dir) ? fs.readdirSync(dir, 
 }) : [];
 
 // What work/ may hold (metamodel/work/current-work.md, Location).
-const WORK_ALLOWED = [/^goal\.md$/, /^current\/(README|status|questions|findings|release-notes)\.md$/, /^current\/method-update\//, /^reviews\/[^/]+\.json$/, /^notes\/(page-)?annotations\.jsonl$/, /^notes\/[^/]+\.(png|jpe?g|webp)$/, /^history\//];
+const WORK_ALLOWED = [/^goal\.md$/, /^targets\.json$/,/^current\/(README|status|questions|findings|release-notes)\.md$/, /^current\/method-update\//, /^reviews\/[^/]+\.json$/, /^notes\/(page-)?annotations\.jsonl$/, /^notes\/[^/]+\.(png|jpe?g|webp)$/, /^history\//];
 
 async function score(project, expect, bin) {
   const checks = [];

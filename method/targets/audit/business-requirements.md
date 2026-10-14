@@ -131,7 +131,7 @@ filled" is never a genuine verdict on its own.
 ### Industry patterns  `[feature: industry-patterns]`
 
 - Was the catalog consulted for the domain, and is the pattern and variant used (or that none matched, or that it could not be reached) recorded in the Domain's `## Industry patterns`?
-- Is every concept taken from a pattern one the business needs, named in the business's own words?
+- Is every concept taken from the catalog one the business needs, named in the business's own words, and is what the business needs beyond the common model added in the application's Specs rather than missing?
 - Are the pattern's modeling questions that the requirements do not answer open Questions, each with a default?
 
 ### Role success factors and dashboards  `[feature: role-success-factors]`

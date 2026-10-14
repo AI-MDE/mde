@@ -42,7 +42,7 @@ A prototype takes the [stages](guided.md#stages) of the build, each named by its
 | Testing | none required; informal checks welcome | none required; the run before reporting |
 | Docs | optional | optional |
 
-Moving from one step to the next is the user's decision, as in every Strategy. Verification is delayed and optional: when a check is run and fails, fix it once and check again, then stop and report.
+Moving from one step to the next is the user's decision, as in every Strategy. Each step's output is verified in the loop, as in every Strategy: `mde verify --current` for the Targets this Strategy keeps (the Prototype Target, the business requirements), run by the agent itself, fixed, and verified again; the same failure after a fix is reported. The verification of the whole and its Evidence are optional.
 
 ## Working light
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { renderEvidenceDashboard, renderEvidenceBar, evidenceReports } from "../src/services/evidence-view.ts";
+import { renderEvidenceDashboard, renderEvidenceBar, evidenceReports, isEvidencePackage } from "../src/services/evidence-view.ts";
 import os from "node:os";
 import { evidenceBoard, evidenceRows } from "../../cli/evidence-outline.mjs";
 
@@ -196,4 +196,13 @@ test("evidence dashboard: the audit, summed, under the verdict; not audited yet 
   assert.match(html, /<h2>Audit<\/h2>\s*<p><strong>1 genuine · 2 fake · 0 not exercised<\/strong>/);
   assert.match(html, /<li><strong>high<\/strong> · <a href="\.\.\/evidence\/audit\/api\.md">api<\/a>: Endpoint contracts/);
   assert.match(renderEvidenceDashboard(evidenceBoard(outline, pkg), scope, pkg, null, link, ""), /Not audited yet: say <code>mde audit<\/code>/);
+});
+
+test("evidence not written by mde verify: a malformed package is not taken; a refused one shows none of its results", () => {
+  assert.equal(isEvidencePackage({ type: "evidence-package", groups: [{ name: "x", items: [] }], findings: { exists: true } }), false, "findings without an open list");
+  assert.equal(isEvidencePackage({ type: "evidence-package", groups: [{ name: "x" }] }), false, "a group without items");
+  const board = evidenceBoard(outline, null);
+  const html = renderEvidenceDashboard(board, scope, null, { reason: "It carries no fingerprint from mde verify.", rejected: true }, link, "");
+  assert.match(html, /This evidence was not written by <code>mde verify<\/code>, so its results are not shown\./);
+  assert.match(html, /<header class="evidence-verdict evidence-verdict-pending">/, "nothing measured, as far as the board knows");
 });

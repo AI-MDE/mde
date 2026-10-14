@@ -38,7 +38,8 @@ function auditBlock(pkg: EvidencePackage | null, link: (projectPath: string) => 
   </section>`;
 }
 /** Why the evidence may no longer describe the code: null when it does. */
-export type Staleness = { reason: string } | null;
+/** Why the Evidence may not hold. `rejected`: `mde verify` did not write it as it is (no fingerprint, or edited), so its results are not shown. */
+export type Staleness = { reason: string; rejected?: boolean } | null;
 
 const STATUS: Record<string, { icon: string; label: string }> = {
   passed: { icon: "✅", label: "Passed" }, failed: { icon: "❌", label: "Failed" }, partial: { icon: "⚠️", label: "Partial" },
@@ -47,7 +48,8 @@ const STATUS: Record<string, { icon: string; label: string }> = {
 const status = (s: string) => STATUS[s] || { icon: "•", label: s };
 
 export function isEvidencePackage(v: any): v is EvidencePackage {
-  return v?.type === "evidence-package" && Array.isArray(v.groups);
+  return v?.type === "evidence-package" && Array.isArray(v.groups) && v.groups.every((g: any) => Array.isArray(g?.items))
+    && (!v.findings || Array.isArray(v.findings.open));
 }
 
 /** The package's reports in reading order: every item that has one. */
@@ -63,7 +65,7 @@ export type EvidenceClaim = {
   witness: { boxes?: { id: string; title: string; report: string | null }[]; scenarios?: { file: string; line: number; name: string; status: string }[] } | null;
 };
 /** A Target's dates in the current slice (work/targets.json), and whether verification or audit is older than its completion. */
-export type EvidenceTargetDates = { completedAt: string | null; verifiedAt: string | null; auditedAt: string | null };
+export type EvidenceTargetDates = { completed: string | null; verified: string | null; audited: string | null };
 export type EvidenceBoardTarget = { id: string; title: string; stage: string; state: string; why: string | null; dates?: EvidenceTargetDates; stale?: { verify: boolean; audit: boolean } | null; boxes: EvidenceBox[]; claims?: EvidenceClaim[] };
 export type EvidenceBoard = {
   targets: EvidenceBoardTarget[]; verdict: string; informational: boolean;
@@ -76,7 +78,7 @@ export type EvidenceBoard = {
 /** What the page is for: the Goal's scope, its Strategy, the stage reached (evidence-outline.mjs evidenceOutline). */
 export type EvidenceScope = {
   scope: "whole" | { capabilities: string[] }; strategy: string | null; stage: string | null; fallback: boolean;
-  /** The current slice (work/targets.json): its id and scope; `dated` when the work records its Targets' dates. */
+  /** The slice the work's records cover (work/targets.json): its capabilities and use cases; `dated` when the work records its Targets. */
   slice?: { id: string; scope: { capabilities?: string[]; useCases?: string[] } | null } | null; dated?: boolean;
   /** The Targets the Goal records (work/targets.json), and whether they are in step with its Strategy and architecture. */
   goal?: { recorded: boolean; pending: boolean; outOfStep: boolean; extra: string[]; missing: string[]; file: string };
@@ -125,12 +127,12 @@ export function renderEvidenceDashboard(board: EvidenceBoard, scope: EvidenceSco
       ${b.report ? `<a class="evidence-card-open" href="${esc(link(b.report))}">Open report ›</a>` : ""}
     </div>`;
   };
-  const forWhat = `${scope.scope === "whole" ? "The whole application" : `The capabilities ${scope.scope.capabilities.join(", ")}`}, ${scope.strategy ? `under the ${esc(scope.strategy)} Strategy` : "with no Strategy selected"}${scope.stage ? `, at the ${esc(scope.stage)} stage` : ""}${board.informational ? " · verification optional: information, not a gate" : ""}${scope.fallback ? " · no architecture Targets recorded, so every Target is shown" : ""}${scope.slice && scope.dated ? ` · slice ${esc(scope.slice.id)}${scope.slice.scope ? ` (${esc([...(scope.slice.scope.capabilities || []), ...(scope.slice.scope.useCases || [])].join(", "))})` : ""}: only completed Targets are graded` : ""}`;
-  // Where a Target stands in the current slice, from its dates.
+  const forWhat = `${scope.scope === "whole" ? "The whole application" : `The capabilities ${scope.scope.capabilities.join(", ")}`}, ${scope.strategy ? `under the ${esc(scope.strategy)} Strategy` : "with no Strategy selected"}${scope.stage ? `, at the ${esc(scope.stage)} stage` : ""}${board.informational ? " · verification optional: information, not a gate" : ""}${scope.fallback ? " · no architecture Targets recorded, so every Target is shown" : ""}${scope.dated ? `${scope.slice ? ` · slice ${esc(scope.slice.id)}` : ""} · only completed Targets are graded` : ""}`;
+  // Where a Target stands, from its records (work/targets.json).
   const day = (d: string | null) => String(d || "").slice(0, 10);
-  const standing = (t: EvidenceBoardTarget) => t.state === "later" ? `later: the ${esc(t.stage)} stage`
+  const standing = (t: EvidenceBoardTarget) => t.state === "later" ? (scope.dated ? "later: not started" : `later: the ${esc(t.stage)} stage`)
     : t.state === "in-progress" ? "in progress: shown, not graded"
-    : t.dates?.completedAt ? `completed ${day(t.dates.completedAt)} · ${t.stale?.verify ? (t.dates.verifiedAt ? `⚠️ verified ${day(t.dates.verifiedAt)}, before it was completed` : "⚠️ not verified since") : `verified ${day(t.dates.verifiedAt)}`} · ${t.stale?.audit ? (t.dates.auditedAt ? `⚠️ audited ${day(t.dates.auditedAt)}, before it was completed` : "⚠️ not audited since") : `audited ${day(t.dates.auditedAt)}`}` : "";
+    : t.dates?.completed ? `completed ${day(t.dates.completed)} · ${t.stale?.verify ? (t.dates.verified ? `⚠️ verified ${day(t.dates.verified)}, before it was completed` : "⚠️ not verified since") : `verified ${day(t.dates.verified)}`} · ${t.stale?.audit ? (t.dates.audited ? `⚠️ audited ${day(t.dates.audited)}, before it was completed` : "⚠️ not audited since") : `audited ${day(t.dates.audited)}`}` : "";
   const c = board.counts;
   const tally = [[c.passed, "✅", "passed"], [c.failed, "❌", "failed"], [c.partial, "⚠️", "partial"], [c.missing, "➖", "missing"], [c.pending, "⏳", "pending"], [c.waived || 0, "🤝", "waived"], [c.inProgress || 0, "🚧", "in progress, not graded"], [c.later, "🕒", "later"]]
     .filter(([n]) => n).map(([n, icon, label]) => `${icon} ${n} ${label}`).join(" · ");
@@ -140,7 +142,7 @@ export function renderEvidenceDashboard(board: EvidenceBoard, scope: EvidenceSco
   const summary = board.verdict === "Pending" ? "Nothing measured yet: every box is pending until `mde verify` runs."
     : [board.failed.length ? `Failed: ${board.failed.map((b) => b.title).join(", ")}.` : "", board.short.length ? `Short of what is wanted: ${board.short.map((b) => b.title).join(", ")}.` : "",
       claimsFailed.length ? `Checks failed: ${claimsFailed.map((x) => x.id).join(", ")}.` : "", claimsNotRun.length ? `${claimsNotRun.length} Check${claimsNotRun.length === 1 ? "" : "s"} not run.` : ""].filter(Boolean).join(" ") || "Every box and Check that is due has passed.";
-  const open = pkg ? [...pkg.findings.open].sort((a, b) => Number(b.blocking) - Number(a.blocking)) : [];
+  const open = pkg && Array.isArray(pkg.findings?.open) ? [...pkg.findings.open].sort((a, b) => Number(b.blocking) - Number(a.blocking)) : [];
   const empty = board.targets.filter((t) => !t.boxes.length && !t.claims?.length);
   return `<section class="evidence-dashboard">
     <header class="evidence-verdict evidence-verdict-${verdictClass}">
@@ -150,7 +152,8 @@ export function renderEvidenceDashboard(board: EvidenceBoard, scope: EvidenceSco
       <p class="evidence-when">${pkg ? `Last measured by <code>mde verify</code> ${esc(new Date(pkg.producedAt).toLocaleString())}${pkg.commit ? `, commit <code>${esc(pkg.commit)}</code>${pkg.dirty ? " plus uncommitted changes" : ""}` : ""}` : "Not measured yet: run <code>mde verify</code>."}${tally ? ` · ${tally}` : ""}${checkTally ? ` · ${checkTally}` : ""}</p>
     </header>
     ${goalNote(scope, link)}
-    ${stale ? `<p class="evidence-stale" role="status">⚠️ <strong>This evidence may be out of date.</strong> ${esc(stale.reason)} Run <code>mde verify</code> to bring it up to date.</p>` : ""}
+    ${stale?.rejected ? `<p class="evidence-stale" role="status">⚠️ <strong>This evidence was not written by <code>mde verify</code>, so its results are not shown.</strong> ${esc(stale.reason)} Only <code>mde verify</code> writes the Evidence Package: run it to produce it.</p>`
+      : stale ? `<p class="evidence-stale" role="status">⚠️ <strong>This evidence may be out of date.</strong> ${esc(stale.reason)} Run <code>mde verify</code> to bring it up to date.</p>` : ""}
     ${auditBlock(pkg, link)}
     ${board.targets.filter((t) => t.boxes.length || t.claims?.length).map((t) => `<h2>${esc(t.title)}${standing(t) ? ` <span class="evidence-muted">${standing(t)}</span>` : ""}</h2>${t.boxes.length ? `<div class="evidence-cards">${t.boxes.map(card).join("")}</div>` : ""}${t.claims?.length ? renderClaims(t.claims, link) : ""}`).join("")}
     ${empty.length ? `<p class="evidence-muted">Also kept for this Goal, with nothing to measure yet: ${empty.map((t) => esc(t.title)).join(", ")}.</p>` : ""}

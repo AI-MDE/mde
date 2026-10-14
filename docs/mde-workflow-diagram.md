@@ -43,11 +43,11 @@ Work begins with a Goal, the result the user wants, and a Strategy: Prototype, G
 Requirements → Architecture → Design → App skeleton → Backend → Frontend → Testing → Docs → Release
 ```
 
-These describe increasing maturity and detail. One Goal goes from Requirements to Release; another starts at Design for an architecture change; a third touches only the Frontend. A large Goal is built in **slices** (a capability, a few use cases), each going through the stages it needs.
+These describe increasing maturity and detail. One Goal goes from Requirements to Release; another starts at Design for an architecture change; a third touches only the Frontend. A large Goal is built in **slices** (a capability, a few use cases), each going through the stages it needs; `work/targets.json` keeps a record per Target and slice.
 
 ### Inside every stage: generate, verify, fix
 
-Each Target's output is produced in a loop: the AI generates it, verifies that Target (`mde verify --target <id>`), fixes what failed, and verifies again. When the same failure remains after a fix, it stops and records a Finding for the user. A Target is marked completed only when it passes.
+Each Target's output is produced in a loop: the AI generates it, verifies that Target (`mde verify --current`), fixes what failed, and verifies again. When the same failure remains after a fix, it stops and records a Finding for the user. A Target's work is marked started as it begins, and completed only when it passes.
 
 ### Proceed
 
@@ -59,7 +59,7 @@ A prototype is available as soon as there is sample data: the MDE runtime runs t
 
 ### Verify the whole, and audit
 
-Beyond the loop, `mde verify` measures every Target and writes the Evidence, grading the Targets completed in the current slice; a second agent audits what no script can judge (`mde audit`). When this runs is the Strategy's: when the user asks and before a release (Prototype, Guided), or at the end of every stage (Controlled).
+Beyond the loop, `mde verify` measures every Target and writes the Evidence, grading the completed Targets; a second agent audits what no script can judge (`mde audit`). When this runs is the Strategy's: when the user asks and before a release (Prototype, Guided), or at the end of every stage (Controlled).
 
 ### Review
 

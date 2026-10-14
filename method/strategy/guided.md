@@ -1,6 +1,6 @@
 ---
 title: Guided
-description: Build with momentum. Verification is delayed; controls are advisory, except the Architecture choice, the testing baseline, and the release.
+description: Build with momentum. Each Target is verified in the loop as it is built; the whole is verified and audited when the user asks, and before a release. Controls are advisory, except the Architecture choice, the testing baseline, and the release.
 order: 2
 targets: architecture
 verification: delayed
@@ -8,7 +8,7 @@ verification: delayed
 
 # Guided Strategy
 
-Use this Strategy when the current Goal is to build the application and the user wants momentum: work through the stages, keep known gaps visible, and decide as you go. Controls are advisory: when one is not met, say what is missing and keep working. Verification is delayed: it runs when the user asks for it, and before a release. Two things never relax: a consequential technology choice is made explicit before it becomes costly to change, and nothing is released that the user has not seen. For verification after every stage, use the [Controlled Strategy](controlled.md), which builds on this one.
+Use this Strategy when the current Goal is to build the application and the user wants momentum: work through the stages, keep known gaps visible, and decide as you go. Controls are advisory: when one is not met, say what is missing and keep working. The agent verifies each Target it builds as it goes (generate, verify, fix), running `mde verify --target` itself; the verification of the whole, with its Evidence and audit, is delayed: it runs when the user asks for it, and before a release. Two things never relax: a consequential technology choice is made explicit before it becomes costly to change, and nothing is released that the user has not seen. For verification after every stage, use the [Controlled Strategy](controlled.md), which builds on this one.
 
 **The testing baseline is not advisory.** The [Testing Target's baseline](../targets/app/testing.md#baseline) holds here as in Controlled, wherever its conditions hold. Guided delays when it is verified, not whether its tests are written.
 
@@ -21,7 +21,7 @@ When switching from Prototype to Guided (or Controlled, which inherits this sect
 - Carry forward the agreed requirements, data profiles, recorded page set, and generated pages. Fill missing detail supported by existing decisions in its owning Specs; put business policy that needs the user in Questions. Retain known implementation and verification gaps as Findings, and record the remaining work and recommended stages in Status.
 - Use this assessment to choose the stages still needed. Do not skip Requirements or Design solely because a prototype runs. Existing approvals remain scoped to what the user saw; new consequential choices and stage progression follow the selected Strategy's controls.
 
-The assessment is not a mandatory full verification run: Guided verification remains delayed, while Controlled verifies the stages it completes. When resuming after the switch, use the recorded assessment and update it for changed scope rather than repeating it from scratch.
+The assessment is not a mandatory full verification run: Guided's verification of the whole remains delayed, while Controlled verifies the stages it completes. When resuming after the switch, use the recorded assessment and update it for changed scope rather than repeating it from scratch.
 
 ## Stages
 
@@ -49,9 +49,9 @@ The stack lists candidate Targets; this Strategy selects those that apply, recor
 1. **Read** the Goal, Current Work, the Specs, and the App as they are.
 2. **Plan**: decide what the stage produces (Specs, App, or both) and the activity, from the Goal and this Strategy. Take the Targets in scope whose *Applies when* matches what the stage produces; a stage that adds an endpoint and its table takes API and persistence.
 3. **Produce** the output, guided by those Targets and shaped by the [Meta-model](../metamodel/README.md); follow the stage's control. Ask a question when the work depends on something only the user knows (see [Questions](#questions)).
-4. **Verify in the loop: generate, verify, fix.** Each time a Target's output is produced or changed, verify that Target: `mde verify --target <id>` (quick: a Target whose output is Specs skips the build and the tests, and the Evidence Package is left as it is). Fix what failed or is short, and verify it again, until it passes. When the same failure remains after a fix, stop, record it as a [Finding](#findings), and leave the decision to the user. Never weaken a Check, a test, or a Target to get a pass, and never meet one with its shape alone. Only when the Target passes, and its work in the slice is done, set its `completedAt` in [`work/targets.json`](../metamodel/work/targets.md): from then on it is graded.
+4. **Verify in the loop: generate, verify, fix.** Each time a Target's output is produced or changed, verify that Target yourself, never asking the user to: `mde verify --current` (quick: a Target whose output is Specs skips the build and the tests, and the Evidence Package is left as it is). Fix what failed or is short, and verify it again, until it passes. When the same failure remains after a fix, stop, record it as a [Finding](#findings), and leave the decision to the user. Never weaken a Check, a test, or a Target to get a pass, and never meet one with its shape alone. Set `started` on the Target's record in [`work/targets.json`](../metamodel/work/targets.md) as its work begins (the scope: `*`, a capability, or one requirement); only when the Target passes, and that work is done, set `completed`: from then on it is graded.
 5. **Record** the work in Current Work, and keep what was created traceable to the Specs it realizes, as the Targets' traceability rules say.
-6. **Verify the whole and audit**, when the Strategy says (in this Strategy, when the user asks, and before a release): `mde verify` over every Target, which writes the [Evidence](../metamodel/evidence/README.md) and each completed Target's `verifiedAt`, and a second agent's audit against their Audit ([`mde audit`](../commands/audit.md)), which writes their `auditedAt`.
+6. **Verify the whole and audit**, when the Strategy says (in this Strategy, when the user asks, and before a release): `mde verify` over every Target, which writes the [Evidence](../metamodel/evidence/README.md) and each completed Target's `verified`, and a second agent's audit against their Audit ([`mde audit`](../commands/audit.md)), which writes their `audited`.
 7. **Report** in [Status](../metamodel/work/status.md): passed, failed, or blocked on a question, with the recommended next step.
 8. **Commit** coherent work with its Specs references. A commit may contain work awaiting verification or a known gap; say so rather than calling it passed.
 

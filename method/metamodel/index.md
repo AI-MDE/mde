@@ -54,7 +54,7 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 ## [Work](work/README.md)
 
 - [🎯 Goal](work/goal.md) — The result the user is ultimately trying to achieve.
-- [🎯 Work Targets](work/targets.md) — The Goal's Targets, its scope and slices, and how far each Target has come, as dates.
+- [🎯 Work Targets](work/targets.md) — The Goal's Targets and what has been done to each, a record per Target and scope, as dates.
 - [🔨 Current Work](work/current-work.md) — The bounded work currently being performed toward a Goal.
 - [❓ Questions](work/questions.md) — Open questions about the work, with the user's answers and the defaults assumed until they answer.
 - [📍 Status](work/status.md) — The current state of the work: what has been done and what comes next.

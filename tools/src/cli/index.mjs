@@ -279,8 +279,7 @@ function cmdUpdateApp(opts) {
   }
   if (result.changed || result.reportPath) {
     log('');
-    log(result.dryRun ? '  Run without --dry-run to apply.' : '  Next: ask your AI to analyze the impact of this update on the app. Copy this prompt to your AI:');
-    if (!result.dryRun) { log(''); log(`      ${UPDATE_AI_PROMPT}`); }
+    log(result.dryRun ? '  Run without --dry-run to apply.' : `  Next: say \`${UPDATE_AI_PROMPT}\` to your AI agent. It merges what is listed above, reads what changed in the Method, and brings the application in line.`);
   }
   return 0;
 }
@@ -327,16 +326,19 @@ function cmdMigrateFeatures(opts) {
 
 async function cmdVerify(opts) {
   const project = path.resolve(opts.project || process.cwd());
-  const result = await verify({ project, target: opts.target || null });
+  const result = await verify({ project, target: opts.target || null, current: Boolean(opts.current) });
   if (!result.ok && result.error) { process.stderr.write(`ERROR: ${result.error}\n`); return result.code; }
-  if (result.target) {
-    // One Target, in the loop: what to fix before going on. The Evidence Package is not rewritten.
-    const t = result.target;
-    log(`Verifying the ${t.title} Target of ${project}${t.state === 'due' ? '' : ` (${t.why || t.state})`}`);
-    for (const b of t.boxes) log(`  ${String(b.state).padEnd(13)} ${b.title}${b.detail ? ` — ${b.detail}` : ''}${b.report ? `  [${b.report}]` : ''}`);
-    for (const c of t.claims) log(`  ${String(c.state).padEnd(13)} ${c.id}${c.why ? ` — ${c.why}` : ''}`);
-    log('');
-    log(`${t.verdict}.${t.verdict === 'Passed' ? ' Set its completedAt in work/targets.json when its work in the slice is done.' : ' Fix what is short or failed and verify it again; a second failure is a Finding.'} The Evidence Package is written by a full \`mde verify\`.`);
+  if (result.targets) {
+    // The Targets in the loop: what to fix before going on. The Evidence Package is not rewritten.
+    if (!result.targets.length) { log(result.nothing); return result.code; }
+    for (const t of result.targets) {
+      log(`${t.title} (${t.id})${t.state === 'due' ? '' : ` — ${t.why || t.state}`}`);
+      for (const b of t.boxes) log(`  ${String(b.state).padEnd(13)} ${b.title}${b.detail ? ` — ${b.detail}` : ''}${b.report ? `  [${b.report}]` : ''}`);
+      for (const c of t.claims) log(`  ${String(c.state).padEnd(13)} ${c.id}${c.why ? ` — ${c.why}` : ''}`);
+      log(`  → ${t.verdict}`);
+      log('');
+    }
+    log(`${result.verdict}.${result.verdict === 'Passed' ? ' Set each Target\'s `completed` in work/targets.json when its work in that scope is done.' : ' Fix what is short or failed and verify again; the same failure after a fix is a Finding.'} The Evidence Package is written by a full \`mde verify\`.`);
     return result.code;
   }
   log(`Verifying ${project}${result.scriptsDir ? ` (scripts in ${result.scriptsDir})` : ''}`);
@@ -390,8 +392,8 @@ function helpText() {
 
 Usage:
   mde init [project] [--stack <id>] [--strategy <id>] [--architecture <id>] [--non-interactive]
-  mde update-app [project] [--dry-run] [--no-commit]
-  mde verify [project] [--target <id>]
+  mde update-app [project] [--dry-run] [--no-commit]   (also: mde update)
+  mde verify [project] [--current | --target <id>]
   mde render-diagrams [project] [--check]
   mde authorization [project] [--check]
   mde migrate-features [project] [--write]
@@ -410,9 +412,10 @@ verify runs the application's own mde:build and mde:test scripts, checks that re
 diagrams are current, and writes evidence/README.md: the verdict, a status table that links to
 the details (this run's report and logs in evidence/tests/, coverage, the audits, the
 guides in app/docs/), and the open findings from work/current/findings.md.
---target <id> verifies one Target, in the agent's loop (generate, verify, fix): its rows and
-Checks are printed and the Evidence Package is left as the last full run wrote it; a Target
-whose output is Specs (requirements, architecture, design) skips the build and the tests.
+--current verifies the Targets in progress (work/targets.json: started, not yet completed), in the agent's loop (generate, verify, fix); --target <id> one Target.
+Either prints each Target's rows and Checks and leaves the Evidence Package as the last full
+run wrote it; when every Target checked has Specs as its output (requirements, architecture,
+design), the build and the tests are skipped.
 render-diagrams renders every Graphviz .dot diagram to .svg beside it (native Graphviz if
 installed, otherwise the bundled WASM build); --check only reports missing or stale SVGs.
 authorization derives specs/design/authorization.json from the use cases: a role may run an
@@ -454,6 +457,7 @@ export function parseArgs(argv) {
     else if (a === '--non-interactive') opts.nonInteractive = true;
     else if (a === '--dry-run') opts.dryRun = true;
     else if (a === '--write') opts.write = true;
+    else if (a === '--current') opts.current = true;
     else if (a === '--no-commit') opts.noCommit = true;
     else if (a === '--check') opts.check = true;
     else if (a === '--site') opts.site = true;
@@ -482,7 +486,8 @@ export async function main(argv) {
   if (opts.version) { process.stdout.write(`${versionLine()}\n`); return 0; }
   switch (opts.command) {
     case 'init': return await cmdInitApp(opts);
-    case 'update-app': return cmdUpdateApp(opts);
+    case 'update-app':
+    case 'update': return cmdUpdateApp(opts); // `mde update` is also the agent's command (method/commands/update.md)
     case 'verify': return await cmdVerify(opts);
     case 'render-diagrams': return await cmdRenderDiagrams(opts);
     case 'authorization': return cmdAuthorization(opts);

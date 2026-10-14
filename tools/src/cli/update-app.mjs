@@ -20,9 +20,11 @@ import {
 } from './app-scaffold.mjs';
 import { hashFile, listMethodFiles, readBaseline, writeBaseline, methodVersion } from './method-baseline.mjs';
 import { migratedWorkTargets } from './work-targets.mjs';
-import { frontMatter } from './evidence-outline.mjs';
+import { frontMatter, STAGES, catalogue } from './evidence-outline.mjs';
 
-export const UPDATE_AI_PROMPT = 'MDE method has been updated; read method/CHANGELOG.md for what changed, then analyze the impact on the app.';
+// What to tell the user when they ran the tool themselves: the agent's `mde update` does the rest
+// (method/commands/update.md): merging, reading the CHANGELOG, bringing the application in line.
+export const UPDATE_AI_PROMPT = 'mde update';
 const GIT_TIMEOUT_MS = 10_000;
 
 const posix = (p) => p.split(path.sep).join('/');
@@ -178,6 +180,15 @@ function withoutFrontMatterKeys(text, keys) {
   return `---${nl}${out.join(nl)}${nl}---${text.slice(m[0].length)}`;
 }
 
+// Sets a top-level front matter key to `lines` (its own line first, then any indented ones), replacing it if present.
+function withFrontMatterKey(text, key, lines) {
+  const m = withoutFrontMatterKeys(text, [key]).match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!m) return text;
+  const nl = text.includes('\r\n') ? '\r\n' : '\n';
+  const kept = withoutFrontMatterKeys(text, [key]);
+  return `---${nl}${m[1]}${nl}${lines.join(nl)}${nl}---${kept.slice(m[0].length)}`;
+}
+
 // Files the current layout expects that this application lacks. Never overwrites anything.
 function planLayout(project, manifest) {
   const specsDir = path.resolve(project, manifest.specs);
@@ -214,19 +225,34 @@ function planLayout(project, manifest) {
       apply() { write(readme, rewriteStrategyLinks(fs.readFileSync(readme, 'utf8'))); },
     });
   }
-  // The Goal's Targets, scope, stage, deferrals and waivers move into work/targets.json (one slice,
-  // no dates yet): from work/goal.md's front matter (targets, leftOut, scope), work/current/README.md's
-  // stage, and work/current/scope.json, which are then removed.
+  // The Goal's Targets and what has been done to each move into work/targets.json, a record per
+  // Target and scope (method/metamodel/work/targets.md): from work/goal.md's front matter (targets,
+  // leftOut), work/current/README.md's stage, and work/current/scope.json, which are then removed;
+  // or from the file's first shape ({ targets, leftOut, scope, slices }). The Goal's scope stays in,
+  // or goes back to, work/goal.md.
   const targetsJson = path.join(workDir, 'targets.json');
+  const goalMd = path.join(workDir, 'goal.md');
+  const firstShape = (() => { try { const j = JSON.parse(fs.readFileSync(targetsJson, 'utf8')); return Array.isArray(j.slices) || Array.isArray(j.targets) || j.targets === 'pending' ? j : null; } catch { return null; } })();
+  const cat = catalogue(project, manifest);
+  const migrate = () => migratedWorkTargets(project, manifest, frontMatter, { stages: STAGES, stageOf: (id) => cat.get(id)?.stage || null });
   if (!isFile(targetsJson)) {
-    const goalMd = path.join(workDir, 'goal.md'), scopeJson = path.join(workDir, 'current', 'scope.json');
+    const scopeJson = path.join(workDir, 'current', 'scope.json');
     actions.push({
       kind: 'migrate', path: relOf(targetsJson), from: [goalMd, readme, scopeJson].filter(isFile).map(relOf).join(', ') || 'nothing',
       apply() {
-        write(targetsJson, `${JSON.stringify(migratedWorkTargets(project, manifest, frontMatter), null, 2)}\n`);
-        if (isFile(goalMd)) write(goalMd, withoutFrontMatterKeys(fs.readFileSync(goalMd, 'utf8'), ['targets', 'leftOut', 'scope']));
+        write(targetsJson, `${JSON.stringify(migrate(), null, 2)}\n`);
+        if (isFile(goalMd)) write(goalMd, withoutFrontMatterKeys(fs.readFileSync(goalMd, 'utf8'), ['targets', 'leftOut']));
         if (isFile(readme)) write(readme, withoutFrontMatterKeys(fs.readFileSync(readme, 'utf8'), ['stage']));
         if (isFile(scopeJson)) fs.rmSync(scopeJson);
+      },
+    });
+  } else if (firstShape) {
+    actions.push({
+      kind: 'migrate', path: relOf(targetsJson), from: `${relOf(targetsJson)} (its first shape)`,
+      apply() {
+        write(targetsJson, `${JSON.stringify(migrate(), null, 2)}\n`);
+        const caps = firstShape.scope?.capabilities;
+        if (Array.isArray(caps) && caps.length && isFile(goalMd)) write(goalMd, withFrontMatterKey(fs.readFileSync(goalMd, 'utf8'), 'scope', ['scope:', `  capabilities: [${caps.join(', ')}]`]));
       },
     });
   }

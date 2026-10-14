@@ -72,20 +72,37 @@ function runRole(role, dir, timeoutMs) {
  * @param {string} opts.project - the application folder (contains mde.json)
  * @param {number} [opts.timeoutMs] - per script (default 10 minutes)
  */
-export async function verify({ project, timeoutMs = 10 * 60_000, target = null }) {
+export async function verify({ project, timeoutMs = 10 * 60_000, target = null, current = false }) {
   project = path.resolve(project);
   const manifestPath = path.join(project, 'mde.json');
   if (!isFile(manifestPath)) return { ok: false, code: 2, error: `no mde.json in ${project} — this is not an MDE application.` };
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  // `--target <id>`: one Target, in the agent's loop (generate, verify, fix). Its boxes and Checks
-  // are reported, and nothing else: the Evidence Package keeps the last full run. A Target whose
-  // output is Specs (its stage before the skeleton) does not need the application's build and tests.
-  let targetDef = null;
-  if (target) {
-    targetDef = evidenceOutline(project, manifest).targets.find((t) => t.id === target);
-    if (!targetDef) return { ok: false, code: 2, error: `no Target \`${target}\` in this application's outline (see work/targets.json and method/targets/).` };
+  // In the agent's loop (generate, verify, fix): `--current` verifies the Targets in progress in the
+  // current slice, as work/targets.json says (its stage reached, not yet completed); `--target <id>`
+  // one Target. Their boxes and Checks are reported, and nothing else: the Evidence Package keeps
+  // the last full run. Targets whose output is Specs (stages before the skeleton) do not need the
+  // application's build and tests.
+  let chosen = null;
+  if (target || current) {
+    const outlineNow = evidenceOutline(project, manifest);
+    if (target) {
+      const def = outlineNow.targets.find((t) => t.id === target);
+      if (!def) return { ok: false, code: 2, error: `no Target \`${target}\` in this application's outline (see work/targets.json and method/targets/).` };
+      chosen = [def];
+    } else {
+      // In progress: started in work/targets.json, not completed. Without records (an application
+      // from before work/targets.json), the current stage's Targets.
+      chosen = outlineNow.dated ? outlineNow.targets.filter((t) => t.state === 'in-progress')
+        : outlineNow.targets.filter((t) => t.state === 'due' && t.stage === outlineNow.stage);
+      if (!outlineNow.dated && !outlineNow.stage) return { ok: false, code: 2, error: 'no current stage recorded (work/targets.json), so no Target is in progress: name one with --target <id>.' };
+      if (!chosen.length) return { ok: true, code: 0, verdict: 'Nothing in progress', targets: [], checks: [], nothing: outlineNow.dated
+        ? 'No Target is started and not completed in work/targets.json: nothing is in progress. A full `mde verify` grades the completed ones.'
+        : `No Target of the ${outlineNow.stage} stage is kept for this Goal.` };
+    }
   }
-  const specsOnly = Boolean(targetDef) && STAGES.indexOf(targetDef.stage) >= 0 && STAGES.indexOf(targetDef.stage) < STAGES.indexOf('skeleton');
+  const chosenIds = chosen ? new Set(chosen.map((t) => t.id)) : null;
+  const target_ = chosen ? chosen.map((t) => t.id).join(', ') : null;
+  const specsOnly = Boolean(chosen) && chosen.every((t) => STAGES.indexOf(t.stage) >= 0 && STAGES.indexOf(t.stage) < STAGES.indexOf('skeleton'));
   // Results go to the Evidence area (metamodel/evidence/): logs and the Test Report under tests/,
   // and the Evidence Package (README.md) as the reviewer's entry page.
   const evidenceDir = path.resolve(project, manifest.evidence || 'evidence');
@@ -100,7 +117,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null }
   for (const role of ROLES) {
     const name = role.replace(/^mde:/, '');
     const log = path.join(logDir, `${name}.log`);
-    if (specsOnly) { checks.push({ check: role, summary: true, status: 'skipped', detail: `not needed for the ${target} Target` }); continue; }
+    if (specsOnly) { checks.push({ check: role, summary: true, status: 'skipped', detail: `not needed for ${target_}` }); continue; }
     if (!found || !found.scripts[role]) {
       checks.push({ check: role, status: 'missing', detail: `no "${role}" script in package.json (project root or ${manifest.app || 'app'}/)` });
       continue;
@@ -417,13 +434,13 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null }
   for (const g of groups) for (const i of g.items) i.target = targetOfItem(i.id, rows);
   const outline = evidenceOutline(project, manifest);
   const board = evidenceBoard(outline, { groups });
-  // A completed Target whose evidence all passes is verified now (work/targets.json verifiedAt). Its
+  // A completed Target whose evidence all passes is verified now (`verified` on its completed records in work/targets.json). Its
   // audit is not part of it: the audit has its own date, written by `mde audit`.
   const isAudit = (b) => b.id === 'architecture' || b.id.startsWith('audit-');
-  const clean = board.targets.filter((t) => t.state === 'due' && outline.dated && (!target || t.id === target)
+  const clean = board.targets.filter((t) => t.state === 'due' && outline.dated && (!chosenIds || chosenIds.has(t.id))
     && t.boxes.filter((b) => !isAudit(b)).every((b) => ['passed', 'present', 'waived', 'skipped'].includes(b.state))
     && t.claims.every((c) => ['passed', 'waived', 'not-applicable'].includes(c.state)));
-  if (stampTargets(project, manifest, clean.map((t) => t.id), 'verifiedAt', at).length) {
+  if (stampTargets(project, manifest, clean.map((t) => t.id), 'verified', at).length) {
     const dated = new Map(evidenceOutline(project, manifest).targets.map((t) => [t.id, t]));
     for (const t of [...outline.targets, ...board.targets]) if (dated.has(t.id)) Object.assign(t, { dates: dated.get(t.id).dates, stale: dated.get(t.id).stale });
   }
@@ -458,7 +475,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null }
   if (nothingDue) verdict = 'Pending';
   const audit = auditSummary(project, manifest);
   const pkg = {
-    type: 'evidence-package', producedBy: 'mde verify', producedAt: at, commit, dirty, verdict, summary: nothingDue ? `No Target is completed in slice ${outline.slice?.id ?? ''} yet, so nothing is graded; those in progress are measured below.` : summary, groups,
+    type: 'evidence-package', producedBy: 'mde verify', producedAt: at, commit, dirty, verdict, summary: nothingDue ? 'No Target is completed yet (work/targets.json), so nothing is graded; those in progress are measured below.' : summary, groups,
     // The outline this run was measured against; the Workbench builds its own, live, and places these results in it.
     outline: { goal: outline.goal, strategy: { id: outline.strategy.id, verification: outline.strategy.verification }, stage: outline.stage, fallback: outline.fallback, slice: outline.slice, targets: outline.targets.map(({ id, title, stage, state, why, dates, stale }) => ({ id, title, stage, state, why, dates, stale })) },
     // Each Check of each Target kept, as a claim: its state, why (not applicable, waived), and its witness.
@@ -471,11 +488,11 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null }
   const link = (p, text) => (p ? `[${text}](${posixRelative(evidenceDir, path.join(project, p))})` : '');
   const findingsLink = posixRelative(evidenceDir, findingsFile);
   const boxStatus = (s) => ({ pending: '⏳ Pending', later: '🕒 Later', waived: '🤝 Waived' })[s] || icon[s] || s;
-  // Where a Target stands in the current slice, from its dates (work/targets.json).
+  // Where a Target stands, from its records (work/targets.json).
   const day = (d) => String(d).slice(0, 10);
-  const standing = (t) => t.state === 'later' ? ` (later: the ${t.stage} stage)`
+  const standing = (t) => t.state === 'later' ? (outline.dated ? ' (later: not started)' : ` (later: the ${t.stage} stage)`)
     : t.state === 'in-progress' ? ' (in progress: shown, not graded)'
-    : t.dates?.completedAt ? ` (completed ${day(t.dates.completedAt)}; ${t.stale?.verify ? (t.dates.verifiedAt ? `verified ${day(t.dates.verifiedAt)}, before it was completed` : 'not verified since') : `verified ${day(t.dates.verifiedAt)}`}; ${t.stale?.audit ? (t.dates.auditedAt ? `audited ${day(t.dates.auditedAt)}, before it was completed` : 'not audited since') : `audited ${day(t.dates.auditedAt)}`})` : '';
+    : t.dates?.completed ? ` (completed ${day(t.dates.completed)}; ${t.stale?.verify ? (t.dates.verified ? `verified ${day(t.dates.verified)}, before it was completed` : 'not verified since') : `verified ${day(t.dates.verified)}`}; ${t.stale?.audit ? (t.dates.audited ? `audited ${day(t.dates.audited)}, before it was completed` : 'not audited since') : `audited ${day(t.dates.audited)}`})` : '';
   const claimStatus = (s) => ({ 'not-run': '⏳ Not run', 'not-applicable': '◻️ Not applicable', waived: '🤝 Waived', later: '🕒 Later' })[s] || icon[s] || s;
   const claimTally = (claims) => [['passed', 'passed'], ['failed', 'failed'], ['not-run', 'not run'], ['waived', 'waived'], ['not-applicable', 'not applicable'], ['later', 'later']]
     .map(([s, label]) => [claims.filter((c) => c.state === s || (s === 'not-run' && ['partial', 'missing'].includes(c.state))).length, label]).filter(([n]) => n).map(([n, label]) => `${n} ${label}`).join(' · ');
@@ -534,17 +551,22 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null }
       : [`No findings recorded (\`${posixRelative(project, findingsFile)}\`).`]),
     '',
   ].join(NL);
-  // One Target, in the agent's loop: its own result, judged as if completed (the loop is how it gets
-  // there), and the Evidence Package left as the last full run wrote it.
-  if (targetDef) {
-    const t = board.targets.find((x) => x.id === target) || { boxes: [], claims: [] };
-    // A Target not yet reached is judged on its latest results, never passed for being later.
-    const boxes = t.boxes.filter((b) => !isAudit(b)).map((b) => (b.state === 'later' ? { ...b, state: b.result } : b));
-    const claims = (t.claims || []).map((c) => (c.state === 'later' ? { ...c, state: 'not-run' } : c));
-    const failed = [...boxes.filter((b) => b.state === 'failed'), ...claims.filter((c) => c.state === 'failed')];
-    const short = [...boxes.filter((b) => ['partial', 'missing', 'pending'].includes(b.state)), ...claims.filter((c) => ['not-run', 'partial', 'missing'].includes(c.state))];
-    const targetVerdict = targetDef.state === 'not-kept' ? 'Not kept' : failed.length ? 'Failed' : short.length ? 'Partial' : 'Passed';
-    return { ok: true, code: targetVerdict === 'Passed' ? 0 : 1, target: { id: target, title: targetDef.title, state: targetDef.state, why: targetDef.why, verdict: targetVerdict, boxes, claims, dates: (outline.targets.find((x) => x.id === target) || {}).dates || null }, verdict: targetVerdict, checks, scriptsDir: found ? rel(found.dir) || '.' : null, commit };
+  // The Targets in the agent's loop: each its own result, judged as if completed (the loop is how it
+  // gets there), and the Evidence Package left as the last full run wrote it.
+  if (chosen) {
+    const results = chosen.map((def) => {
+      const t = board.targets.find((x) => x.id === def.id) || { boxes: [], claims: [] };
+      // A Target not yet reached is judged on its latest results, never passed for being later.
+      const boxes = t.boxes.filter((b) => !isAudit(b)).map((b) => (b.state === 'later' ? { ...b, state: b.result } : b));
+      const claims = (t.claims || []).map((c) => (c.state === 'later' ? { ...c, state: 'not-run' } : c));
+      const failed = [...boxes.filter((b) => b.state === 'failed'), ...claims.filter((c) => c.state === 'failed')];
+      const short = [...boxes.filter((b) => ['partial', 'missing', 'pending'].includes(b.state)), ...claims.filter((c) => ['not-run', 'partial', 'missing'].includes(c.state))];
+      const verdict = def.state === 'not-kept' ? 'Not kept' : failed.length ? 'Failed' : short.length ? 'Partial' : 'Passed';
+      return { id: def.id, title: def.title, state: def.state, why: def.why, verdict, boxes, claims, dates: (outline.targets.find((x) => x.id === def.id) || {}).dates || null };
+    });
+    const all = results.map((r) => r.verdict);
+    const loopVerdict = all.includes('Failed') ? 'Failed' : all.some((v) => v !== 'Passed') ? 'Partial' : 'Passed';
+    return { ok: true, code: loopVerdict === 'Passed' ? 0 : 1, targets: results, target: results.length === 1 ? results[0] : null, verdict: loopVerdict, checks, scriptsDir: found ? rel(found.dir) || '.' : null, commit };
   }
   // The page and its data, written whole, and fingerprinted together: an edit by hand afterwards is
   // told apart from what this run produced (evidence-fingerprint.mjs).

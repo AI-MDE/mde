@@ -213,12 +213,12 @@ function goalMdContents(name, requirements, goalText) {
   return lines.join('\n');
 }
 
-// work/targets.json: the Goal's Targets, `pending` until the architecture is settled, and the first
-// slice at its first stage (method/metamodel/work/targets.md). Each Target's dates are added as it is
+// work/targets.json: the Goal's Targets, a record per Target and scope (method/metamodel/work/targets.md),
+// empty until the architecture is settled. Each record's dates are added as its work is started and
 // completed (the agent), verified (`mde verify`) and audited (`mde audit`).
 export function workTargetsContents() {
-  return `${JSON.stringify({ targets: 'pending', leftOut: {}, scope: 'whole', slices: [{ id: '1', scope: null, stage: 'requirements', targets: {} }], waived: [] }, null, 2)}
-`;
+  // No Target yet: the agent lists the Goal's once the architecture is settled (method/metamodel/work/targets.md).
+  return '{}\n';
 }
 
 export function statusMdContents() {
@@ -290,7 +290,7 @@ function bootstrapMdContents(name) {
 export const RETIRED_COMMAND_FILE = /^description: The MDE Method's \/[a-z-]+ command \(method\/commands\/[a-z-]+\.md\)\.$/m;
 
 function agentsMdContents() {
-  return `# AI Agent Instructions\n\nRead \`bootstrap.md\` before doing anything else in this project.\n\nThe MDE commands are text the user types to you, in any agent: \`mde proceed\`, \`mde verify\`, \`mde audit\`, \`mde review\`, \`mde release\`. Each is a page of the Method's \`commands/\`; the bootstrap says where.\n`;
+  return `# AI Agent Instructions\n\nRead \`bootstrap.md\` before doing anything else in this project.\n\nThe MDE commands are text the user types to you, in any agent: \`mde proceed\`, \`mde verify\`, \`mde audit\`, \`mde review\`, \`mde release\`, \`mde update\`. Each is a page of the Method's \`commands/\`; the bootstrap says where.\n\nVerify your own work as you go, in every Strategy: each time you produce or change a Target's output, run \`mde verify --current\` yourself, fix what it reports, and run it again until it passes. Never ask the user to run \`mde verify\`, or any check, test, or build you can run.\n`;
 }
 
 function gitignoreContents() {

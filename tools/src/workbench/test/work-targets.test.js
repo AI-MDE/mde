@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { evidenceOutline, evidenceBoard } from "../../cli/evidence-outline.mjs";
 import { readScope } from "../../cli/coverage-report.mjs";
-import { stampTargets, readWorkTargets } from "../../cli/work-targets.mjs";
+import { stampTargets, readWorkTargets, migratedWorkTargets } from "../../cli/work-targets.mjs";
 import { frontMatter } from "../../cli/evidence-outline.mjs";
 
 function project(files) {
@@ -15,25 +15,27 @@ function project(files) {
 }
 const overview = "---\ntype: architecture\nstack: node-react-postgres\ntargets: [business-requirements, architecture, api, web-ui]\n---\n\n# Architecture\n";
 
-test("work/targets.json: completed Targets are graded, reached ones in progress, later ones later; dates and staleness carried", () => {
+test("work/targets.json: completed Targets are graded, started ones in progress, unstarted ones later; dates and staleness carried", () => {
   const dir = project({
     "specs/architecture/overview.md": overview,
     "work/goal.md": "---\ntype: goal\ntitle: T\nstrategy: guided\n---\n\n# Goal\n",
     "work/targets.json": JSON.stringify({
-      targets: ["business-requirements", "architecture", "api", "web-ui"], leftOut: {}, scope: "whole",
-      slices: [{ id: "1", scope: { capabilities: ["sales"], useCases: ["take-order"] }, stage: "backend", targets: {
-        "business-requirements": { completedAt: "2026-10-08T00:00:00Z", verifiedAt: "2026-10-09T00:00:00Z", auditedAt: "2026-10-07T00:00:00Z" },
-      } }],
-      waived: [{ check: "x/y", reason: "accepted", by: "user", date: "2026-10-08" }],
+      "business-requirements": { "*": { started: "2026-10-07T00:00:00Z", completed: "2026-10-08T00:00:00Z", verified: "2026-10-09T00:00:00Z", audited: "2026-10-07T00:00:00Z",
+        waived: [{ check: "x/y", reason: "accepted", date: "2026-10-08" }] } },
+      architecture: { "*": { started: "2026-10-09T00:00:00Z" } },
+      api: { sales: { started: "2026-10-10T00:00:00Z", completed: "2026-10-11T00:00:00Z" }, "use-case:take-order": { started: "2026-10-10T00:00:00Z" }, billing: { delayed: "until the next Goal: billing waits for the bank" } },
+      "web-ui": { "*": {} },
     }),
   });
   const outline = evidenceOutline(dir, {});
   const state = Object.fromEntries(outline.targets.map((t) => [t.id, t.state]));
   assert.equal(state["business-requirements"], "due");
   assert.equal(state.architecture, "in-progress");
-  assert.equal(state.api, "in-progress");
-  assert.equal(state["web-ui"], "later");
+  assert.equal(state.api, "in-progress", "one of its scopes is not completed");
+  assert.equal(state["web-ui"], "later", "listed, not started");
+  assert.equal(outline.stage, "backend", "the latest stage in progress");
   const br = outline.targets.find((t) => t.id === "business-requirements");
+  assert.equal(br.dates.completed, "2026-10-08T00:00:00Z");
   assert.deepEqual(br.stale, { verify: false, audit: true }, "audited before it was completed");
   assert.ok(outline.dated);
   assert.equal(outline.waived.checks.get("x/y").reason, "accepted");
@@ -44,13 +46,46 @@ test("work/targets.json: completed Targets are graded, reached ones in progress,
   const scope = readScope(dir, {});
   assert.equal(scope.deferralOf("use-case:refund", "sales")?.until, "a later slice", "a use case outside the slice");
   assert.equal(scope.deferralOf("use-case:take-order", "sales"), null);
-  assert.equal(scope.deferralOf("rule:r", "billing")?.until, "a later slice", "a capability outside the slice");
+  assert.match(scope.deferralOf("rule:r", "billing")?.reason, /next Goal/, "a delayed capability");
+  assert.equal(scope.deferralOf("rule:r", "shipping")?.until, "a later slice", "a capability outside the slice");
 
-  assert.deepEqual(stampTargets(dir, {}, ["api"], "verifiedAt", "2026-10-11T00:00:00Z"), ["api"]);
-  assert.equal(readWorkTargets(dir, {}, frontMatter).current.targets.api.verifiedAt, "2026-10-11T00:00:00Z");
+  assert.deepEqual(stampTargets(dir, {}, ["api", "architecture"], "verified", "2026-10-12T00:00:00Z"), ["api"], "only completed records are verified");
+  const api = JSON.parse(fs.readFileSync(path.join(dir, "work", "targets.json"), "utf8")).api;
+  assert.equal(api.sales.verified, "2026-10-12T00:00:00Z");
+  assert.equal(api["use-case:take-order"].verified, undefined);
 });
 
-test("without work/targets.json, the old places are read and every reached Target is due, as before", () => {
+test("a Target left out by the Goal is not kept; an empty file means the Targets are not settled", () => {
+  const dir = project({
+    "specs/architecture/overview.md": overview,
+    "work/goal.md": "---\ntype: goal\ntitle: T\nstrategy: guided\n---\n\n# Goal\n",
+    "work/targets.json": JSON.stringify({ "business-requirements": { "*": { started: "2026-10-07T00:00:00Z" } }, architecture: { "*": {} }, api: { "*": {} }, "web-ui": { "*": { leftOut: "no UI in this Goal" } } }),
+  });
+  const t = evidenceOutline(dir, {}).targets.find((x) => x.id === "web-ui");
+  assert.equal(t.state, "not-kept");
+  assert.match(t.why, /no UI in this Goal/);
+  fs.writeFileSync(path.join(dir, "work", "targets.json"), "{}\n");
+  assert.equal(readWorkTargets(dir, {}, frontMatter).targets, "pending");
+});
+
+test("the first shape of work/targets.json is read, and converted to records", () => {
+  const dir = project({
+    "specs/architecture/overview.md": overview,
+    "work/goal.md": "---\ntype: goal\ntitle: T\nstrategy: guided\n---\n\n# Goal\n",
+    "work/targets.json": JSON.stringify({
+      targets: ["business-requirements", "architecture", "api"], leftOut: { "web-ui": "later Goal" }, scope: "whole",
+      slices: [{ id: "1", scope: null, stage: "design", targets: { "business-requirements": { completedAt: "2026-10-08T00:00:00Z", verifiedAt: "2026-10-09T00:00:00Z" } } }],
+    }),
+  });
+  const state = Object.fromEntries(evidenceOutline(dir, {}).targets.map((t) => [t.id, t.state]));
+  assert.equal(state["business-requirements"], "due");
+  assert.equal(state["web-ui"], "not-kept");
+  const json = migratedWorkTargets(dir, {}, frontMatter);
+  assert.deepEqual(json["business-requirements"], { "*": { started: "2026-10-08T00:00:00Z", completed: "2026-10-08T00:00:00Z", verified: "2026-10-09T00:00:00Z" } });
+  assert.deepEqual(json["web-ui"], { "*": { leftOut: "later Goal" } });
+});
+
+test("without work/targets.json, the old places are read and every reached Target is due, as before; the migration starts the reached ones", () => {
   const dir = project({
     "specs/architecture/overview.md": overview,
     "work/goal.md": "---\ntype: goal\ntitle: T\nstrategy: guided\ntargets: [business-requirements, architecture, api]\nleftOut: [web-ui]\n---\n\n# Goal\n",
@@ -61,7 +96,14 @@ test("without work/targets.json, the old places are read and every reached Targe
   const state = Object.fromEntries(outline.targets.map((t) => [t.id, t.state]));
   assert.deepEqual([state["business-requirements"], state.architecture, state.api, state["web-ui"]], ["due", "due", "due", "not-kept"]);
   assert.equal(outline.dated, false);
+  assert.equal(outline.stage, "backend");
   assert.equal(outline.waived.items.get("suite").reason, "r");
   assert.equal(readScope(dir, {}).deferralOf("page:x", null, true)?.until, "later");
-  assert.deepEqual(stampTargets(dir, {}, ["api"], "verifiedAt", "2026-10-11T00:00:00Z"), [], "nothing written without the file");
+  assert.deepEqual(stampTargets(dir, {}, ["api"], "verified", "2026-10-11T00:00:00Z"), [], "nothing written without the file");
+  const stages = ["requirements", "architecture", "design", "skeleton", "backend", "frontend"];
+  const stageOf = (id) => ({ "business-requirements": "requirements", architecture: "architecture", api: "backend", "web-ui": "frontend" })[id];
+  const json = migratedWorkTargets(dir, {}, frontMatter, { stages, stageOf, now: "2026-10-13T00:00:00Z" });
+  assert.deepEqual(json.api["*"], { started: "2026-10-13T00:00:00Z" });
+  assert.deepEqual(json["web-ui"]["*"], { leftOut: "left out by the Goal" });
+  assert.equal(json["web-ui"].pages, undefined, "nothing delayed on a Target left out");
 });

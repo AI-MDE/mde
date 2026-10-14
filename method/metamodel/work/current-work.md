@@ -16,13 +16,13 @@ The `work/` area. These are the only things in it, whatever the Strategy:
 | Path | What | Written by |
 |---|---|---|
 | `work/goal.md` | the [Goal](goal.md) | the user and the agent |
-| `work/targets.json` | [Work Targets](targets.md): the Goal's Targets, its scope and slices, the current slice's stage and deferrals, each Target's dates, and the user's waivers | the agent (dates also by `mde verify` and `mde audit`), agreed with the user |
+| `work/targets.json` | [Work Targets](targets.md): the Goal's Targets, a record per Target and scope (started, completed, verified, audited), what is delayed, and the user's waivers | the agent (dates also by `mde verify` and `mde audit`), agreed with the user |
 | `work/current/README.md` | this concept (`type: current-work`): what is being worked on, the active Strategy | the agent |
 | `work/current/status.md` | [Status](status.md) | the agent |
 | `work/current/questions.md` | [Questions](questions.md) | the agent, answered by the user |
 | `work/current/findings.md` | [Findings](finding.md) | the agent |
 | `work/current/release-notes.md` | [Release Notes](release-notes.md), while a release is prepared | the agent |
-| `work/current/method-update/` | the latest `mde update-app` report, with MDE's versions of files to merge | `mde update-app` |
+| `work/current/method-update/` | the latest Method update's report, with MDE's versions of files to merge; removed once merged ([`mde update`](../../commands/update.md)) | `mde update-app`, run by the agent for `mde update` |
 | `work/reviews/<id>.json` | [Reviews](review.md) | the user, in the Workbench |
 | `work/notes/annotations.jsonl`, `work/notes/page-annotations.jsonl` | [Annotations](annotation.md) | the user, in the Workbench |
 | `work/history/<work>/` | completed current work worth keeping (the files above, moved as they were) | the agent, when the work completes |
@@ -35,9 +35,9 @@ Nothing else goes in `work/`:
 - **Durable knowledge**: a decision goes where it applies (the architecture, an Entity Design, the catalog, the page set), requirements in the requirements Specs; never in a notes file.
 - **Copies** of Specs, Method files, or earlier versions: Git keeps history.
 
-## Scope, slices, and the stage
+## Scope, slices, and the records
 
-The Goal's scope, the slices it is built in, the stage the current slice has reached, what it defers, and the user's waivers are in [`work/targets.json`](targets.md), with each Target's dates (completed, verified, audited). Current Work does not repeat them.
+The Goal's scope is in `work/goal.md`. The slices the work is built in, what has been started and completed on each Target, what is delayed, and the user's waivers are in [`work/targets.json`](targets.md), a record per Target and scope. Current Work does not repeat them.
 
 ## Structure
 

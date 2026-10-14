@@ -21,4 +21,4 @@ One per application: `specs/requirements/domain.md`.
 - Glossary, when useful
 - Features (application-level [optional Features](../feature.md), such as `inbox` or `annotations`, from the [catalog](../../optional-features/index.md); the retired `## Aspects` section is not read)
 - Inputs, when the user gave any: the files the requirements are drawn from (briefs, notes, spreadsheets, screenshots), kept as given in `specs/requirements/inputs/` and listed here with links. Read them before writing the requirements; they are source material, not Specs, and a requirement taken from one traces to it.
-- Industry patterns: each pattern and variant from the [Industry Patterns](https://github.com/AI-MDE/Industry-Patterns) catalog that informed the model, what was taken from it and what was left out (or that none matched)
+- Industry patterns: each industry pattern and variant from the [Industry Patterns](https://github.com/AI-MDE/Industry-Patterns) catalog that informed the model, the common concepts taken from its subjects, what was added beyond them, and what was left out (or that none matched)

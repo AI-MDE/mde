@@ -37,7 +37,7 @@ It governs: the requirements and design Specs the prototype shows, the runtime's
 
 ### Industry patterns  `[feature: industry-patterns]`
 
-- The first step's conceptual model is proposed from the matching pattern's Simple variant, so the user corrects a plausible model rather than building one from nothing; the pattern's concepts the prototype leaves out stay listed in the Domain for later.
+- The first step's conceptual model is proposed from the matching pattern's Simple variant and the common concepts it selects, so the user corrects a plausible model rather than building one from nothing; what the prototype leaves out stays listed in the Domain for later.
 
 ### Prototype in four visuals  `[feature: prototype]`
 

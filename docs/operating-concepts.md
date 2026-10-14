@@ -24,7 +24,7 @@ A project's `mde.json` names its areas:
 | **App** | the implementation, its tests, its sample data | the application |
 | **Work** | the Goal, its Targets and how far each has come, status, questions, findings, reviews | the current work |
 | **Evidence** | the proof: what `mde verify` measured and what a second agent audited | produced, never hand-written |
-| **Method** | the project's own copy of the Method: Meta-model, Strategies, Targets, Features | the project, updated from MDE by `mde update-app` |
+| **Method** | the project's own copy of the Method: Meta-model, Strategies, Targets, Features | the project, updated from MDE by `mde update` |
 
 The Method is reusable engineering knowledge; the other areas are this application's. A project owns its copy of the Method, so it can make controls lighter or stronger without changing MDE.
 
@@ -108,7 +108,7 @@ The architecture lists its Targets; the Strategy keeps those the Goal needs; the
 Work records the pursuit of a Goal under its Strategy:
 
 - `work/goal.md` — the Goal and its Strategy, in words;
-- `work/targets.json` — the Goal's Targets and scope; the **slices** it is built in (the last is the current one), each with its scope (capabilities, use cases), the **stage** it has reached, what it defers, and for each Target three dates: `completedAt` (the AI, when the Target's work in the slice is done and passes), `verifiedAt` (`mde verify`), `auditedAt` (the audit); and the user's waivers;
+- `work/targets.json` — the Goal's Targets, each with a record per scope of the work: `*` (the whole Goal), a capability (a **slice**), or one requirement. A record holds dates: `started` and `completed` (the AI, as the work begins and when it is done and passes), `verified` (`mde verify`), `audited` (the audit); or `delayed` (put off, with why) or `leftOut` (the Goal does not take the Target); and the user's waivers. The Goal's scope is in `work/goal.md`;
 - `work/current/` — what is being done, its status, open questions, and findings;
 - reviews and annotations from the Workbench.
 
@@ -129,16 +129,16 @@ Requirements → Architecture → Design → App skeleton → Backend → Fronte
 One Goal goes from Requirements to Release, another starts at Design for an architecture change, a third touches only the Frontend. Within a stage, every Target's output is produced in a loop:
 
 ```text
-generate → mde verify --target <id> → fix → verify again … → completed
+generate → mde verify --current → fix → verify again … → completed
 ```
 
-When the same failure remains after a fix, the AI stops and records a Finding for the user. A Target is marked completed (its `completedAt`) only when its work in the slice is done and its verification passes. Moving to the next stage is the user's decision, and their approval of the stage before (`mde proceed`).
+When the same failure remains after a fix, the AI stops and records a Finding for the user. A Target's work is marked `started` as it begins, and `completed` only when it is done and its verification passes. Moving to the next stage is the user's decision, and their approval of the stage before (`mde proceed`).
 
 ## Verification, Audit, Review, and Evidence
 
 Three kinds of checking, kept apart:
 
-- **Verification** — what a script settles. `mde verify` builds the application, runs its tests, checks the Specs and the code, and measures how much of the Specs is built and tested. Only the Targets completed in the current slice are graded; those in progress are measured and shown, never counted against the verdict.
+- **Verification** — what a script settles. `mde verify` builds the application, runs its tests, checks the Specs and the code, and measures how much of the Specs is built and tested. Only the completed Targets are graded; those in progress are measured and shown, never counted against the verdict.
 - **Audit** — what needs judgment: a second AI agent, one that did not do the work, judges each Target's concerns by reading the Specs and driving the running application (`mde audit`). A check met by its shape alone (a placeholder, a stub) is reported as fake.
 - **Review** — what the user decides: feedback and approvals, at any time, in the Workbench (`mde review`).
 
@@ -155,6 +155,7 @@ The commands are text the user types to the AI, in any agent:
 | `mde audit` | a second agent judges the work |
 | `mde review` | act on the user's reviews and annotations |
 | `mde release` | prepare a release, with the user's go-ahead |
+| `mde update` | update the project's Method to the installed MDE, merge, and bring the application in line with what changed |
 
 ## How the concepts work together
 
@@ -180,7 +181,7 @@ The commands are text the user types to the AI, in any agent:
                 Specs / App / Evidence
                          │
                          ▼
-          WORK — targets.json (slices, stage, dates), status
+          WORK — targets.json (a record per Target and scope), status
 ```
 
 > **Meta-model defines the knowledge. Architecture constrains the solution. Goal defines the outcome. Strategy orchestrates the approach. Targets say what good output is. Work records the execution. Evidence proves it.**
@@ -205,7 +206,7 @@ Consider the Goal *Add employee performance reviews*, under the Guided Strategy.
 | Goal | Work | defines the desired outcome |
 | Strategy | Method | orchestrates how the Goal is pursued |
 | Targets, Features | Method | say what good output is, and how it is checked |
-| Work, Work Targets | Work | record the execution, the slices, and each Target's dates |
+| Work, Work Targets | Work | record the execution, and each Target's records |
 | Evidence | Evidence | proves what was verified and audited |
 
 Keeping these concepts separate lets MDE adapt without mixing application knowledge, methodology, intent, execution state, and proof.

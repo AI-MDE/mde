@@ -48,10 +48,10 @@ const methodDir = (project, manifest) => path.resolve(project, manifest.method |
 const methodFile = (project, manifest, rel) => [path.join(methodDir(project, manifest), rel), path.join(knowledgeRoot, 'method', rel)].find((f) => fs.existsSync(f)) || null;
 
 /**
- * The Goal: its title and Strategy (work/goal.md), and from the work's Targets (work/targets.json)
- * its scope ('whole', or the capabilities it covers), the Targets it is held to (a list, `pending`
- * before the architecture is settled, or null when not recorded), those left out ({ id: reason }),
- * and the work itself (`work`: its slices, the current one, its waivers).
+ * The Goal: its title, Strategy and scope (work/goal.md: 'whole', or the capabilities it covers), and
+ * from the work's Targets (work/targets.json) those it is held to (a list, `pending` before the
+ * architecture is settled, or null when not recorded), those left out ({ id: reason }), and the work
+ * itself (`work`: each Target's records, what is delayed, the waivers; work-targets.mjs).
  */
 export function readGoal(project, manifest = {}) {
   const work = path.resolve(project, manifest.work || 'work');
@@ -88,7 +88,7 @@ export function readArchitectureTargets(project, manifest = {}) {
 }
 
 /** The Targets' stage and needs, from the catalogue (the tools' own, which always has them). */
-function catalogue(project, manifest) {
+export function catalogue(project, manifest) {
   const files = [path.join(knowledgeRoot, 'method', 'targets', 'catalogue.json'), path.join(methodDir(project, manifest), 'targets', 'catalogue.json')];
   const out = new Map();
   for (const f of files.reverse()) { try { for (const t of JSON.parse(fs.readFileSync(f, 'utf8'))) out.set(t.id, { ...(out.get(t.id) || {}), ...t }); } catch { /* none */ } }
@@ -104,19 +104,19 @@ export function applicationFacts(project, manifest = {}) {
 }
 
 /**
- * The outline: the Goal, its Strategy, the stage reached, the application's facts, and every
- * candidate Target with its state: due (completed in the current slice, so graded), in progress
- * (its stage reached, its work not completed: measured, not graded), later (its stage not reached),
- * or not kept (with why). Each carries its dates in the current slice (completedAt, verifiedAt,
- * auditedAt) and whether its verification or audit is older than its completion (stale). An
- * application from before work/targets.json has no dates: a Target whose stage is reached is due.
+ * The outline: the Goal, its Strategy, the stage the work is at, the application's facts, and every
+ * candidate Target with its state, from its records in work/targets.json: due (every started scope
+ * completed, so graded), in progress (a scope started, not completed: measured, not graded), later
+ * (not started, or only delayed), or not kept (with why). Each carries its dates (completed, the
+ * latest; verified and audited, the earliest across its completed scopes) and whether a verification
+ * or audit is older than the work it covers (stale). An application from before work/targets.json
+ * has no records: a Target whose stage is reached is due.
  */
 export function evidenceOutline(project, manifest = {}) {
   const goal = readGoal(project, manifest);
   const strategy = readStrategy(project, manifest, goal.strategy);
   const architecture = readArchitectureTargets(project, manifest);
-  const work = goal.work, slice = work.current;
-  const stage = slice?.stage || null;
+  const work = goal.work;
   const facts = applicationFacts(project, manifest);
   const cat = catalogue(project, manifest);
   // The architecture's Targets are all on the page, whatever is built yet: what they need (persistence,
@@ -146,21 +146,39 @@ export function evidenceOutline(project, manifest = {}) {
   // one the Goal or its Strategy does not keep is named, not part of this strategy.
   const inStrategy = new Set(candidates);
   const all = [...new Set([...architecture.targets, ...candidates])];
-  const reached = stage && STAGES.includes(stage) ? STAGES.indexOf(stage) : STAGES.length;
+  // Legacy: the stage recorded in Current Work; a Target whose stage is reached is graded.
+  const legacyStage = work.legacy ? work.stage || null : null;
+  const reached = legacyStage && STAGES.includes(legacyStage) ? STAGES.indexOf(legacyStage) : STAGES.length;
   const targets = all.map((id) => {
     const t = cat.get(id) || { id, title: id, stage: 'any', needs: [] };
     const unmet = declared.has(id) ? [] : (t.needs || []).filter((n) => !facts[n]);
     const at = STAGES.indexOf(t.stage);
     const dropped = !inStrategy.has(id);
-    const dates = { completedAt: null, verifiedAt: null, auditedAt: null, ...(slice?.targets?.[id] || {}) };
-    const state = dropped || unmet.length ? 'not-kept' : at > reached ? 'later' : work.legacy || dates.completedAt ? 'due' : 'in-progress';
+    // Its records in work/targets.json, the delayed scopes aside: started, completed, or neither.
+    const records = (work.records.get(id) || []).filter((r) => !r.delayed);
+    const started = records.filter((r) => r.started || r.completed);
+    const open = started.filter((r) => !r.completed);
+    const done = started.filter((r) => r.completed);
+    const latest = (xs) => (xs.length ? xs.sort().at(-1) : null);
+    const earliest = (xs) => (xs.length && xs.every(Boolean) ? [...xs].sort()[0] : null);
+    const dates = { completed: latest(done.map((r) => r.completed)), verified: earliest(done.map((r) => r.verified)), audited: earliest(done.map((r) => r.audited)) };
+    const state = dropped || unmet.length ? 'not-kept'
+      : work.legacy ? (at > reached ? 'later' : 'due')
+      : !started.length ? 'later' : open.length ? 'in-progress' : 'due';
     const why = dropped ? (id in goal.leftOut ? `left out by the Goal, not part of this strategy${goal.leftOut[id] ? `: ${goal.leftOut[id]}` : ''}` : 'not part of this strategy')
-      : unmet.length ? `needs ${unmet.join(', ')}` : state === 'later' ? `its stage (${t.stage}) is not reached` : state === 'in-progress' ? 'in progress: its work in this slice is not completed' : null;
-    // Done before it was last verified or audited (or never): the date is older than the work.
-    const stale = dates.completedAt ? { verify: !dates.verifiedAt || dates.verifiedAt < dates.completedAt, audit: !dates.auditedAt || dates.auditedAt < dates.completedAt } : null;
-    return { id, title: t.title || id, stage: t.stage || 'any', needs: t.needs || [], state, why, dates, stale, path: t.path || null, checks: t.checks || [] };
+      : unmet.length ? `needs ${unmet.join(', ')}`
+      : state === 'later' ? (work.legacy ? `its stage (${t.stage}) is not reached` : 'not started')
+      : state === 'in-progress' ? `in progress: ${open.map((r) => (r.scope === '*' ? 'its work' : r.scope)).join(', ')} not completed` : null;
+    // Completed after it was last verified or audited (or never): a record's date is older than its work.
+    const stale = done.length ? { verify: done.some((r) => !r.verified || r.verified < r.completed), audit: done.some((r) => !r.audited || r.audited < r.completed) } : null;
+    return { id, title: t.title || id, stage: t.stage || 'any', needs: t.needs || [], state, why, dates, stale, scopes: records.map((r) => r.scope), path: t.path || null, checks: t.checks || [] };
   });
-  return { goal, goalTargets, strategy, architecture, stage, slice: slice ? { id: slice.id, scope: slice.scope } : null, dated: !work.legacy, facts, targets, fallback, rows: evidenceRows(project, manifest), waived: readWaivers(project, manifest), checkScenarios: checkScenarios(project, manifest) };
+  // The stage the work is at, for display: the latest stage among the Targets in progress (else those done).
+  const stageAt = (list) => list.map((t) => t.stage).filter((s) => STAGES.includes(s)).sort((x, y) => STAGES.indexOf(x) - STAGES.indexOf(y)).at(-1) || null;
+  const stage = work.legacy ? legacyStage : stageAt(targets.filter((t) => t.state === 'in-progress')) || stageAt(targets.filter((t) => t.state === 'due'));
+  const sliceId = work.sliceScope ? [...(work.sliceScope.capabilities || []), ...(work.sliceScope.useCases || []).map((u) => `use-case:${u}`)].join(', ') : work.sliceName || null;
+  const slice = work.sliceScope || work.sliceName ? { id: sliceId, scope: work.sliceScope } : null;
+  return { goal, goalTargets, strategy, architecture, stage, slice, dated: !work.legacy, facts, targets, fallback, rows: evidenceRows(project, manifest), waived: readWaivers(project, manifest), checkScenarios: checkScenarios(project, manifest) };
 }
 
 /** The user's waivers (work/targets.json `waived`): { items: Map(id → waiver), checks: Map(id → waiver) }. */

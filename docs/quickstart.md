@@ -46,6 +46,7 @@ The other commands:
 - `mde audit`: a second agent, one that did not do the work, judges what no script can.
 - `mde review`: the AI acts on your reviews and annotations from the Workbench.
 - `mde release`: prepares a release, with your go-ahead.
+- `mde update`: brings the project's Method up to the installed MDE, merges what the project changed, and brings the application in line with what changed.
 
 ## 4. Watch, try, and steer in the Workbench
 
