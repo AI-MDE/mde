@@ -199,15 +199,25 @@ async function loadGraphView(options = {}) {
 
   const types = [...new Set(nodes.map((n) => n.type))].sort();
   const typeColor = new Map(types.map((t, i) => [t, GRAPH_TYPE_COLORS[i % GRAPH_TYPE_COLORS.length]]));
+  // Each type's icon (its concept type's), drawn as the node: an emoji in a small SVG image.
+  const typeIcon = new Map(nodes.filter((n) => n.icon).map((n) => [n.type, n.icon]));
+  const iconImage = new Map([...typeIcon].map(([t, icon]) => [t, `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><text x="32" y="36" font-size="44" text-anchor="middle" dominant-baseline="middle">${icon}</text></svg>`)}`]));
+  // Types grouped by the area their files are in (the tree's top folders), in the tree's order;
+  // a type found in several goes where most of its files are.
+  const AREA_ORDER = ["specs", "work", "evidence", "app", "method", "docs"];
+  const areaLabel = (a) => ({ specs: "Specs", work: "Work", evidence: "Evidence", app: "App", method: "Method", docs: "MDE Docs" })[a] || (a ? a[0].toUpperCase() + a.slice(1) : "Other");
+  const areaOfType = new Map(types.map((t) => {
+    const count = new Map();
+    for (const n of nodes) if (n.type === t) { const a = String(n.path || "").replace(/^\.\//, "").split("/")[0].toLowerCase(); count.set(a, (count.get(a) || 0) + 1); }
+    return [t, [...count].sort((x, y) => y[1] - x[1])[0]?.[0] || ""];
+  }));
+  const areas = [...new Set(areaOfType.values())].sort((x, y) => ((AREA_ORDER.indexOf(x) + 1) || 99) - ((AREA_ORDER.indexOf(y) + 1) || 99) || x.localeCompare(y));
+  const chip = (t) => `<button type="button" class="graph-legend-item" data-graph-type="${escapeHtml(t)}" aria-pressed="false" title="Show ${escapeHtml(t)} (click again to hide; none chosen shows every type)">${typeIcon.has(t) ? `<span class="graph-legend-icon" style="border-color:${typeColor.get(t)}">${escapeHtml(typeIcon.get(t))}</span>` : `<span class="graph-legend-dot" style="background:${typeColor.get(t)}"></span>`}${escapeHtml(t)}</button>`;
 
   doc.innerHTML = `
     <div class="graph-view">
       <div class="graph-toolbar">
         <input id="graphSearch" class="graph-search" type="search" placeholder="Find a concept by title or path…">
-        <select id="graphTypeFilter">
-          <option value="">All types</option>
-          ${types.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("")}
-        </select>
         <button id="graphReset" type="button">Reset</button>
         <span id="graphSummary" class="graph-summary">${nodes.length} concepts · ${edges.length} links</span>
       </div>
@@ -217,14 +227,18 @@ async function loadGraphView(options = {}) {
           <div class="graph-detail-empty">Click a node to see its details. Double-click to open it.</div>
         </aside>
       </div>
-      <div class="graph-legend">
-        ${types.map((t) => `<span class="graph-legend-item"><span class="graph-legend-dot" style="background:${typeColor.get(t)}"></span>${escapeHtml(t)}</span>`).join("")}
+      <div class="graph-legend" role="group" aria-label="Show types">
+        <span class="graph-legend-label">Show types <span class="graph-legend-hint">(none chosen: all)</span></span>
+        ${areas.map((a) => `<div class="graph-legend-area">
+          <button type="button" class="graph-legend-area-name" data-graph-area="${escapeHtml(a)}" title="Show or hide every ${escapeHtml(areaLabel(a))} type">${escapeHtml(areaLabel(a))}</button>
+          ${types.filter((t) => areaOfType.get(t) === a).map(chip).join("")}
+        </div>`).join("")}
       </div>
     </div>`;
 
   const elements = [
     ...nodes.map((n) => ({
-      data: { id: n.id, label: n.title, type: n.type, path: n.path, description: n.description, tags: n.tags },
+      data: { id: n.id, label: n.title, type: n.type, path: n.path, description: n.description, tags: n.tags, ...(iconImage.has(n.type) ? { iconImage: iconImage.get(n.type) } : {}) },
     })),
     ...edges.map((e, i) => ({ data: { id: `e${i}`, source: e.from, target: e.to } })),
   ];
@@ -254,6 +268,20 @@ async function loadGraphView(options = {}) {
           "height": 18,
           "border-width": 2,
           "border-color": cssVar("--bg-panel", "#fff"),
+        },
+      },
+      {
+        // A type with an icon: the icon on the panel's background, ringed in the type's colour.
+        selector: "node[iconImage]",
+        style: {
+          "background-image": "data(iconImage)",
+          "background-fit": "contain",
+          "background-clip": "node",
+          "background-color": cssVar("--panel", "#fff"),
+          "border-color": (el) => typeColor.get(el.data("type")) || GRAPH_TYPE_COLORS[0],
+          "border-width": 2,
+          "width": 26,
+          "height": 26,
         },
       },
       {
@@ -312,11 +340,20 @@ async function loadGraphView(options = {}) {
     detail.querySelector(".graph-open-btn")?.addEventListener("click", () => loadFile(node.path));
   }
 
+  // Zoom to some nodes, animated (the graph's maxZoom keeps a lone node from filling the canvas).
+  function zoomTo(eles) {
+    if (!eles || !eles.length) return;
+    _graphCy.stop();
+    _graphCy.animate({ fit: { eles, padding: 50 }, duration: 300, easing: "ease-in-out-cubic" });
+  }
+
   _graphCy.on("tap", "node", (evt) => {
     const id = evt.target.id();
     _graphCy.nodes().removeClass("graph-selected");
     evt.target.addClass("graph-selected");
     showDetail(nodeById.get(id));
+    // The node and what it links to and from, the context it is read in.
+    zoomTo(evt.target.closedNeighborhood());
   });
   _graphCy.on("dbltap", "node", (evt) => {
     const node = nodeById.get(evt.target.id());
@@ -331,11 +368,11 @@ async function loadGraphView(options = {}) {
 
   function applyFilter() {
     const query = (document.getElementById("graphSearch")?.value || "").trim().toLowerCase();
-    const typeFilter = document.getElementById("graphTypeFilter")?.value || "";
-    const active = Boolean(query || typeFilter);
+    const shown = new Set([...document.querySelectorAll('.graph-legend-item[aria-pressed="true"]')].map((b) => b.dataset.graphType));
+    const active = Boolean(query || shown.size);
     const matchIds = new Set();
     for (const n of nodes) {
-      if (typeFilter && n.type !== typeFilter) continue;
+      if (shown.size && !shown.has(n.type)) continue;
       if (query && !`${n.title} ${n.path} ${(n.tags || []).join(" ")}`.toLowerCase().includes(query)) continue;
       matchIds.add(n.id);
     }
@@ -350,19 +387,33 @@ async function loadGraphView(options = {}) {
         ? `${matchIds.size} of ${nodes.length} concepts match`
         : `${nodes.length} concepts · ${edges.length} links`;
     }
+    // Zoom to what matches; back out to everything when nothing filters.
+    zoomTo(active ? _graphCy.nodes().filter((el) => matchIds.has(el.id())) : _graphCy.nodes());
   }
 
-  document.getElementById("graphSearch")?.addEventListener("input", applyFilter);
-  document.getElementById("graphTypeFilter")?.addEventListener("change", applyFilter);
+  // Typing zooms once the user pauses, not on every keystroke.
+  let searchTimer = null;
+  document.getElementById("graphSearch")?.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(applyFilter, 250); });
+  // Each type's chip toggles it: any combination of types, none meaning every type.
+  for (const chip of document.querySelectorAll(".graph-legend-item[data-graph-type]")) {
+    chip.addEventListener("click", () => { chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") === "true" ? "false" : "true"); applyFilter(); });
+  }
+  // An area's name toggles all its types: on, unless they all are, then off.
+  for (const name of document.querySelectorAll(".graph-legend-area-name")) {
+    name.addEventListener("click", () => {
+      const chips = [...name.parentElement.querySelectorAll(".graph-legend-item[data-graph-type]")];
+      const on = !chips.every((c) => c.getAttribute("aria-pressed") === "true");
+      for (const c of chips) c.setAttribute("aria-pressed", String(on));
+      applyFilter();
+    });
+  }
   document.getElementById("graphReset")?.addEventListener("click", () => {
     const searchEl = document.getElementById("graphSearch");
-    const typeEl = document.getElementById("graphTypeFilter");
     if (searchEl) searchEl.value = "";
-    if (typeEl) typeEl.value = "";
-    applyFilter();
+    for (const chip of document.querySelectorAll(".graph-legend-item[data-graph-type]")) chip.setAttribute("aria-pressed", "false");
     _graphCy.nodes().removeClass("graph-selected");
     showDetail(null);
-    _graphCy.fit(undefined, 30);
+    applyFilter(); // nothing filters: zooms back out to every node
   });
 }
 

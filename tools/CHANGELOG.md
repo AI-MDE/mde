@@ -2,6 +2,27 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-14 — 0.3.171 — Graph: the concept types' icons, and types grouped by area.
+
+- **Nodes show their type's icon** (the concept type's, as in the Types view), ringed in the type's colour; a type without an icon stays a coloured circle. The type chips show the icon too.
+- **The type chips are grouped by area**, as the tree is (Specs, Work, Evidence, App, Method, MDE Docs): a type sits where most of its files are. An area's name toggles all its types at once.
+
+2026-10-14 — 0.3.170 — Graph: several types at once, and zoom to what is selected.
+
+- **Types:** the legend is the filter. Each type is a chip that toggles: show any combination of types; none chosen shows every type. The single-choice dropdown is gone.
+- **Zoom:** clicking a node zooms to it and the nodes it links to and from; filtering by types or search zooms to what matches (searching once typing pauses); Reset zooms back out to the whole graph.
+
+2026-10-14 — 0.3.169 — The Details panel stops blinking; the Evidence header lays out.
+
+- **Details panel:** refreshing the open file (a rebuild notification, which arrives for any change in the project, so constantly while an agent works) no longer dims the panel and pushes a "Loading the details of…" line above it before finding nothing changed. The line shows only when switching to another file, and overlays the top of the panel instead of moving its content.
+- **Evidence page header:** the top bar's styles were on every `header` element, so the Evidence verdict (and the Types and Annotations views' headers) became a 64px flex row drawn above the page: verdict, summary, scope, and tallies squeezed into overlapping columns. They are now the top bar's alone (`body > header`). The verdict's summary is one labeled line each (Failed, Short of what is wanted, Checks failed, Checks not run), not one paragraph.
+- **Evidence rules** show the Method's inline Markdown as text (a link's words, code as code) on the cards and in the Evidence Package's tables, not `[OKF profile](../../metamodel/okf.md)`.
+
+2026-10-14 — 0.3.168 — The Evidence says which line is the rule and which the result.
+
+- **Evidence dashboard cards** label their two lines: **Rule** (what the row proves, the Method's words) first, then **Result** (passed) or **Found** (anything else), this run's words. Before, "9 problems: data access outside the data layer…" sat beside "Each capability has its own source folder…" with nothing saying which was which.
+- The Evidence Package's tables name the column **Rule**, not *What it proves*.
+
 2026-10-14 — 0.3.167 — A faster loop (Method 0.3.114).
 
 - **`mde verify --current` / `--target`** skip the build when the application's sources are unchanged since the last passing build (`evidence/tests/loop.json`); a full `mde verify` always builds.

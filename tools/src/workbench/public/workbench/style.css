@@ -392,9 +392,12 @@ textarea {
   cursor: default;
 }
 
-header {
+body > header {
   position: relative;
-  /* Above .left/.right's z-index: 9000 (see their rule below) so the header
+  /* The top bar only (body > header): a bare `header` also caught the headers inside views (the
+     Evidence verdict, the concept and type views' headers), squeezing them into a 64px flex row
+     drawn above the page.
+     Above .left/.right's z-index: 9000 (see their rule below) so the header
      search results dropdown — an absolutely positioned descendant of this
      element — always paints over the right panel's tabs/content instead of
      being intercepted by them (the dropdown visually overlapped the right
@@ -452,12 +455,12 @@ header {
 
 
 
-header h1 {
+body > header h1 {
   margin: 0;
   font-size: 20px;
 }
 
-header p {
+body > header p {
   margin: 2px 0 0;
   font-size: 12px;
   color: var(--muted);
@@ -2047,9 +2050,11 @@ input {
 /* Document tabs (components/doc-tabs.js): the pages held open, above the concept header. The
    preview tab, which the next page opened replaces, is in italics with a 📌 to keep it. */
 /* The Details panel while the open file's details load (components/file-details.js): the previous
-   file's dimmed under a line saying whose are coming. */
+   file's dimmed under a line saying whose are coming. The line overlays the top of the panel rather
+   than pushing its content down, so the panel does not jump. */
+#detailsPanel { position: relative; }
 #detailsPanel[aria-busy="true"] > :not(.details-loading) { opacity: 0.35; transition: opacity 0.1s; }
-#detailsPanel .details-loading { margin: 0 0 8px; font-size: 12px; color: var(--text-muted); }
+#detailsPanel .details-loading { position: absolute; top: 0; left: 0; right: 0; z-index: 1; margin: 0; padding: 2px 0; font-size: 12px; color: var(--text-muted); background: var(--bg-secondary, var(--bg)); }
 
 .doc-tabs {
   position: sticky;
@@ -4569,7 +4574,23 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
   display: flex;
   align-items: center;
   gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
+.graph-legend-item:hover { background: var(--bg-hover); }
+.graph-legend-item[aria-pressed="true"] { border-color: var(--accent); background: var(--bg-subtle); color: var(--text); font-weight: 600; }
+.graph-legend { flex-direction: column; gap: 6px; }
+.graph-legend-label { font-weight: 600; }
+.graph-legend:has(.graph-legend-item[aria-pressed="true"]) .graph-legend-hint { visibility: hidden; }
+.graph-legend-area { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.graph-legend-area-name { min-width: 72px; padding: 2px 6px; border: none; background: transparent; font: inherit; font-weight: 600; color: var(--text); text-align: left; cursor: pointer; border-radius: 4px; }
+.graph-legend-area-name:hover { background: var(--bg-hover); }
+.graph-legend-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 2px solid; border-radius: 50%; font-size: 11px; line-height: 1; }
 
 .graph-legend-dot {
   width: 8px;
@@ -5254,7 +5275,7 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
      search box, the review picker, and several fixed-width controls — their
      combined intrinsic width exceeds a tablet/phone viewport with nothing to
      give, so the row must wrap instead of overflowing. */
-  header {
+  body > header {
     height: auto;
     flex-wrap: wrap;
     row-gap: 8px;
@@ -6185,6 +6206,7 @@ body:not(.show-evidence-raw) [data-folder-path]:is([data-folder-path^="evidence/
 .evidence-verdict { padding: 14px 18px; border-radius: 8px; border-left: 5px solid var(--border); background: var(--bg-subtle); margin-bottom: 12px; }
 .evidence-verdict h1 { margin: 0 0 4px; font-size: 22px; }
 .evidence-verdict p { margin: 2px 0; }
+.evidence-verdict .evidence-summary-line { margin: 4px 0; }
 .evidence-verdict-passed { border-left-color: var(--success); background: var(--success-bg); }
 .evidence-verdict-partial { border-left-color: var(--warning); background: var(--warning-bg); }
 .evidence-verdict-failed { border-left-color: var(--error); background: var(--error-bg); }
@@ -6212,6 +6234,7 @@ a.evidence-card-title:hover { text-decoration: underline; }
 .evidence-card-head { display: flex; gap: 6px; align-items: baseline; font-weight: 600; }
 .evidence-card-detail { font-size: 13px; }
 .evidence-card-proves { font-size: 12px; color: var(--text-secondary); }
+.evidence-card-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-secondary); margin-right: 4px; }
 .evidence-findings { padding-left: 20px; }
 .evidence-blocking { color: var(--error-strong); }
 .evidence-muted { color: var(--muted); font-size: 12.5px; }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { renderEvidenceDashboard, renderEvidenceBar, evidenceReports, isEvidencePackage } from "../src/services/evidence-view.ts";
+import { renderEvidenceDashboard, renderEvidenceBar, evidenceReports, isEvidencePackage, ruleHtml } from "../src/services/evidence-view.ts";
 import os from "node:os";
 import { evidenceBoard, evidenceRows } from "../../cli/evidence-outline.mjs";
 
@@ -109,7 +109,7 @@ test("evidence board: each Check a claim (measured by its row, proven by @check 
   assert.match(html, /data-evidence-check="readable-test-data\.1">[\s\S]*?<td class="evidence-claim-witness"><a href="\.\.\/evidence\/tests\/mde-test\.md">Tests<\/a><\/td>/, "the witness of a measured Check is its row");
   assert.match(html, /data-evidence-check="readable-test-data\.4"><td title="Not applicable">◻️<\/td>[\s\S]*?needs database/);
   assert.match(html, /data-evidence-item="api-tested">[\s\S]*?Waived: the API comes next slice/);
-  assert.match(html, /Checks failed: test-scenarios\.2\. 2 Checks not run\./);
+  assert.match(html, /<strong>Checks failed:<\/strong> test-scenarios\.2<\/p><p class="evidence-summary-line"><strong>Checks not run:<\/strong> 2<\/p>/, "one labeled line each");
 });
 
 test("evidence bar: on a report the package links, which one it is, previous, next, and back", () => {
@@ -205,4 +205,9 @@ test("evidence not written by mde verify: a malformed package is not taken; a re
   const html = renderEvidenceDashboard(board, scope, null, { reason: "It carries no fingerprint from mde verify.", rejected: true }, link, "");
   assert.match(html, /This evidence was not written by <code>mde verify<\/code>, so its results are not shown\./);
   assert.match(html, /<header class="evidence-verdict evidence-verdict-pending">/, "nothing measured, as far as the board knows");
+});
+
+test("a card's rule shows the Method's inline Markdown as text: a link's words, code as code", () => {
+  assert.equal(ruleHtml("Every Spec is as the [OKF profile](../../metamodel/okf.md) requires, in `specs/` <b>"),
+    "Every Spec is as the OKF profile requires, in <code>specs/</code> &lt;b&gt;");
 });

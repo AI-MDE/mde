@@ -114,6 +114,16 @@ function renderClaims(claims: EvidenceClaim[], link: (projectPath: string) => st
  * each box filled from the latest `mde verify` result for it, or pending. `pkg` is null before the
  * first run. `link` turns a project path into a link from the page.
  */
+/**
+ * A rule's words, as the Method writes them (inline Markdown), for a card: a link shows its text
+ * (it is relative to the Target's page, not to this one), a code span stays code, the rest is text.
+ */
+export function ruleHtml(md: string): string {
+  return String(md || "").split(/(`[^`]+`)/).map((part) => (/^`[^`]+`$/.test(part)
+    ? `<code>${esc(part.slice(1, -1))}</code>`
+    : esc(part.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1")))).join("");
+}
+
 export function renderEvidenceDashboard(board: EvidenceBoard, scope: EvidenceScope, pkg: EvidencePackage | null, stale: Staleness, link: (projectPath: string) => string, readmeHtml: string): string {
   const verdictClass = board.verdict === "Passed" ? "passed" : board.verdict === "Failed" ? "failed" : board.verdict === "Pending" ? "pending" : "partial";
   const card = (b: EvidenceBox) => {
@@ -122,8 +132,8 @@ export function renderEvidenceDashboard(board: EvidenceBoard, scope: EvidenceSco
     const title = b.report ? `<a class="evidence-card-title" href="${esc(link(b.report))}">${esc(b.title)}</a>` : `<span class="evidence-card-title">${esc(b.title)}</span>`;
     return `<div class="evidence-card evidence-${esc(b.state)}${b.report ? "" : " evidence-card-noreport"}" data-evidence-item="${esc(b.id)}">
       <span class="evidence-card-head"><span class="evidence-card-status" title="${esc(s.label)}">${s.icon}</span>${title}</span>
-      <span class="evidence-card-detail">${esc(b.detail || s.label)}</span>
-      <span class="evidence-card-proves">${esc(b.proves)}</span>
+      ${b.proves ? `<span class="evidence-card-proves"><span class="evidence-card-label">Rule</span> ${ruleHtml(b.proves)}</span>` : ""}
+      <span class="evidence-card-detail"><span class="evidence-card-label">${b.state === "passed" || b.state === "present" ? "Result" : "Found"}</span> ${esc(b.detail || s.label)}</span>
       ${b.report ? `<a class="evidence-card-open" href="${esc(link(b.report))}">Open report ›</a>` : ""}
     </div>`;
   };
@@ -139,15 +149,18 @@ export function renderEvidenceDashboard(board: EvidenceBoard, scope: EvidenceSco
   const ch = c.checks;
   const checkTally = ch && ch.due ? `Checks: ${[[ch.passed, "passed"], [ch.failed, "failed"], [ch.notRun, "not run"], [ch.waived, "waived"], [ch.notApplicable, "not applicable"]].filter(([n]) => n).map(([n, label]) => `${n} ${label}`).join(", ")}` : "";
   const claimsFailed = board.claimsFailed || [], claimsNotRun = board.claimsNotRun || [];
-  const summary = board.verdict === "Pending" ? "Nothing measured yet: every box is pending until `mde verify` runs."
-    : [board.failed.length ? `Failed: ${board.failed.map((b) => b.title).join(", ")}.` : "", board.short.length ? `Short of what is wanted: ${board.short.map((b) => b.title).join(", ")}.` : "",
-      claimsFailed.length ? `Checks failed: ${claimsFailed.map((x) => x.id).join(", ")}.` : "", claimsNotRun.length ? `${claimsNotRun.length} Check${claimsNotRun.length === 1 ? "" : "s"} not run.` : ""].filter(Boolean).join(" ") || "Every box and Check that is due has passed.";
+  // What the verdict rests on, one labeled line each: what failed, what is short, which Checks.
+  const summaryLines: [string, string][] = board.verdict === "Pending" ? [["", "Nothing measured yet: every box is pending until `mde verify` runs."]]
+    : [["Failed", board.failed.map((b) => b.title).join(", ")], ["Short of what is wanted", board.short.map((b) => b.title).join(", ")],
+      ["Checks failed", claimsFailed.map((x) => x.id).join(", ")], ["Checks not run", claimsNotRun.length ? String(claimsNotRun.length) : ""]].filter(([, v]) => v) as [string, string][];
+  const summary = summaryLines.length ? summaryLines.map(([label, v]) => `<p class="evidence-summary-line">${label ? `<strong>${esc(label)}:</strong> ` : ""}${esc(v)}</p>`).join("")
+    : `<p class="evidence-summary-line">Every box and Check that is due has passed.</p>`;
   const open = pkg && Array.isArray(pkg.findings?.open) ? [...pkg.findings.open].sort((a, b) => Number(b.blocking) - Number(a.blocking)) : [];
   const empty = board.targets.filter((t) => !t.boxes.length && !t.claims?.length);
   return `<section class="evidence-dashboard">
     <header class="evidence-verdict evidence-verdict-${verdictClass}">
       <h1>Evidence: ${esc(board.informational && board.verdict !== "Pending" ? `${board.verdict} (information)` : board.verdict)}</h1>
-      <p>${esc(summary)}</p>
+      ${summary}
       <p class="evidence-when">${forWhat}</p>
       <p class="evidence-when">${pkg ? `Last measured by <code>mde verify</code> ${esc(new Date(pkg.producedAt).toLocaleString())}${pkg.commit ? `, commit <code>${esc(pkg.commit)}</code>${pkg.dirty ? " plus uncommitted changes" : ""}` : ""}` : "Not measured yet: run <code>mde verify</code>."}${tally ? ` · ${tally}` : ""}${checkTally ? ` · ${checkTally}` : ""}</p>
     </header>

@@ -130,17 +130,22 @@ async function loadFileDetails(path, options = {}) {
     _detailsRendered = null;
     return;
   }
+  // Another file: say at once whose details are coming, and dim the previous file's (styled by
+  // [aria-busy]), so the panel never passes off one file's details as another's while the request
+  // is in flight. The same file refreshed (a rebuild notification, which arrives for any change in
+  // the project) shows nothing of the sort: its details are redrawn only if they changed, so the
+  // panel does not blink every time an agent saves a file.
+  const switching = path !== _detailsLoadedForPath;
   _detailsLoadedForPath = path;
-  // Keep controls visible until the response is ready for a synchronous replacement; but say at
-  // once whose details are coming, and dim the previous file's (styled by [aria-busy]), so the
-  // panel never passes off one file's details as another's while the request is in flight.
-  panel.setAttribute("aria-busy", "true");
   panel.querySelector(".details-loading")?.remove();
-  const loading = document.createElement("p");
-  loading.className = "details-loading";
-  loading.setAttribute("role", "status");
-  loading.textContent = `Loading the details of ${path.replace(/^\.\//, "").split("/").pop()}…`;
-  panel.prepend(loading);
+  if (switching) {
+    panel.setAttribute("aria-busy", "true");
+    const loading = document.createElement("p");
+    loading.className = "details-loading";
+    loading.setAttribute("role", "status");
+    loading.textContent = `Loading the details of ${path.replace(/^\.\//, "").split("/").pop()}…`;
+    panel.prepend(loading);
+  }
 
   let data;
   try {

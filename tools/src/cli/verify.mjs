@@ -586,10 +586,10 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
     ...board.targets.filter((t) => t.boxes.length || t.claims.length).flatMap((t) => [
       `## ${t.title}${standing(t)}`, '',
       ...(t.boxes.length ? [
-        '| Evidence | Status | Result | What it proves |', '|---|---|---|---|',
+        '| Evidence | Status | Result | Rule |', '|---|---|---|---|',
         ...t.boxes.map((b) => {
           const i = groups.flatMap((g) => g.items).find((x) => x.id === b.id);
-          return `| ${(i && link(i.report, i.title)) || b.title}${i?.log ? ` · ${link(i.log, 'log')}` : ''} | ${boxStatus(b.state)} | ${b.state === 'waived' ? b.detail : i ? (i.count || i.detail) : '—'} | ${b.proves} |`;
+          return `| ${(i && link(i.report, i.title)) || b.title}${i?.log ? ` · ${link(i.log, 'log')}` : ''} | ${boxStatus(b.state)} | ${b.state === 'waived' ? b.detail : i ? (i.count || i.detail) : '—'} | ${String(b.proves || '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')} |`;
         }),
         '',
       ] : []),
