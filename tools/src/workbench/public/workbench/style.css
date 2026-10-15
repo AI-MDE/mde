@@ -2580,6 +2580,12 @@ a.spec-header-icon-type:hover .spec-header-type {
   min-width: 200px;
 }
 
+/* {{diagram:type}} block: a concept's Mermaid diagram on a view page, with a link to its file. */
+.diagram-block-open {
+  font-size: 13px;
+  margin-top: 4px;
+}
+
 .list-block-empty {
   color: var(--text-muted);
   font-size: 13px;
@@ -5921,6 +5927,15 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
 .doc-image img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; background: repeating-conic-gradient(#0000000d 0% 25%, transparent 0% 50%) 50% / 16px 16px; }
 .doc-image figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); }
 /* A linked SVG (a workflow's illustration), inlined so each item opens the spec it shows. */
+/* Diagrams zoom and pan with the mouse (components/diagram-zoom.js): a grab cursor, the clicked one
+   outlined (its plain wheel zooms), and a hint until it is used. */
+.diagram-zoomable { position: relative; }
+.diagram-zoomable svg { cursor: grab; user-select: none; -webkit-user-select: none; }
+.diagram-zoomable.diagram-panning svg { cursor: grabbing; }
+.diagram-zoomable.diagram-zoom-active svg { outline: 2px solid var(--accent); outline-offset: 2px; touch-action: none; }
+.diagram-zoomable::after { content: "Click, then scroll to zoom · drag to pan · double-click to reset"; position: absolute; right: 8px; top: 8px; padding: 2px 8px; border-radius: 4px; font-size: 11px; color: var(--text-muted, var(--muted)); background: var(--bg-panel, var(--bg)); border: 1px solid var(--border); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.diagram-zoomable:hover::after { opacity: 0.9; }
+.diagram-zoomable.diagram-zoom-active::after { content: "Scroll to zoom · drag to pan · double-click to reset"; }
 .doc-svg { display: block; margin: 12px 0; }
 .doc-svg svg { display: block; width: 100%; max-width: 1200px; height: auto; border: 1px solid var(--border); border-radius: 6px; }
 .doc-svg a { cursor: pointer; }

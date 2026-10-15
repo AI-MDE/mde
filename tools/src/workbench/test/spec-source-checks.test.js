@@ -18,8 +18,8 @@ function project(files) {
 const byId = (results) => Object.fromEntries(results.map((r) => [r.id, r]));
 const problems = (r) => r.problems.map((p) => p.problem).join("\n");
 
-const ORDER = (extra = "") => `---\ntype: entity\ntitle: Order\n---\n\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n| id | uuid | Yes | key |\n| status | enum | Yes | Draft, Submitted |\n\n## Relationships\n\n| Related | Role | Cardinality | Kind | Cascade | Description |\n|---|---|---|---|---|---|\n| [Line](line.md) | has | 0..* | composition | delete: cascade | its lines |\n\n## Operations\n\n- **Create** — x.\n- **Submit** — x.\n\n## States\n\n- **Draft** — x.\n- **Submitted** — x.\n\n## Transitions\n\n- Draft → Submitted: Submit\n\n## Rules\n\n- [Credit limit](../../../rules/credit-limit.md).\n${extra}`;
-const LINE = "---\ntype: entity\ntitle: Line\n---\n\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n| id | uuid | Yes | key |\n\n## Relationships\n\n| Related | Role | Cardinality | Kind | Cascade | Description |\n|---|---|---|---|---|---|\n| [Order](order.md) | belongs to | 1 | reference | delete: none | its order |\n\n## Operations\n\n- **Create** — x.\n";
+const ORDER = (extra = "") => `---\ntype: entity\ntitle: Order\n---\n\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n| id | uuid | Yes | key |\n| number | string | Yes | order number |\n| status | enum | Yes | Draft, Submitted |\n\n**Display label:** number\n\n## Relationships\n\n| Related | Role | Cardinality | Kind | Cascade | Description |\n|---|---|---|---|---|---|\n| [Line](line.md) | has | 0..* | composition | delete: cascade | its lines |\n\n## Operations\n\n- **Create** — x.\n- **Submit** — x.\n\n## States\n\n- **Draft** — x.\n- **Submitted** — x.\n\n## Transitions\n\n- Draft → Submitted: Submit\n\n## Rules\n\n- [Credit limit](../../../rules/credit-limit.md).\n${extra}`;
+const LINE = "---\ntype: entity\ntitle: Line\n---\n\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n| id | uuid | Yes | key |\n| product | string | Yes | what is ordered |\n\n**Display label:** product\n\n## Relationships\n\n| Related | Role | Cardinality | Kind | Cascade | Description |\n|---|---|---|---|---|---|\n| [Order](order.md) | belongs to | 1 | reference | delete: none | its order |\n\n## Operations\n\n- **Create** — x.\n";
 const CLEAN = {
   "specs/requirements/domain.md": "---\ntype: domain\ntitle: Shop\n---\n\n## Purpose\n\nSell things.\n\n## Scope / Boundaries\n\nOrders only.\n",
   "specs/requirements/roles/clerk.md": "---\ntype: role\nid: clerk\n---\n",
@@ -44,6 +44,7 @@ test("requirements: each check finds what it is for", () => {
     "specs/requirements/rules/orphan.md": "---\ntype: business-rule\ntitle: Orphan\n---\n",
     "specs/requirements/capabilities/sales/overview.md": "---\ntype: capability\n---\n\n## ABEs\n\nNone listed. See [missing](nowhere.md).\n",
     "specs/requirements/capabilities/sales/order/order.md": ORDER().replace("| status | enum | Yes | Draft, Submitted |", "| status | money | Yes | x |").replace("| 0..* | composition", "| many | composition").replace("- Draft → Submitted: Submit", "- Draft → Shipped: Submit").replace("| id | uuid | Yes | key |\n", ""),
+    "specs/requirements/capabilities/sales/order/line.md": LINE.replace("**Display label:** product\n\n", ""),
     "specs/requirements/capabilities/sales/use-cases/take-order.md": "---\ntype: use-case\ntitle: Take order\n---\n\n## Actors\n\n- [Ghost](../ghost.md)\n\n## Invoked Entity Operations\n\n- [Order](../order/order.md) — Create, Ship\n",
   }) }));
   assert.match(problems(r["entity-model"]), /type `money`/);
@@ -51,6 +52,7 @@ test("requirements: each check finds what it is for", () => {
   assert.match(problems(r["entity-model"]), /cardinality `many`/);
   assert.match(problems(r["entity-model"]), /names `Shipped`, which is not one of its States/);
   assert.match(problems(r["entity-model"]), /no enum attribute holds its states/);
+  assert.match(problems(r["entity-model"]), /no Display label/);
   assert.match(problems(r["requirement-links"]), /links `nowhere\.md`, which does not exist/);
   assert.match(problems(r["use-case-references"]), /is not a role of specs\/requirements\/roles\//);
   assert.match(problems(r["use-case-references"]), /invokes `Order\.ship`, which `Order` does not declare/);

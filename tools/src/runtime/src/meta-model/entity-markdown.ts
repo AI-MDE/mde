@@ -41,6 +41,16 @@ function table(text: string | null): Record<string, string>[] {
 const bullets = (text: string | null) => (text || "").split("\n").filter((l) => /^\s*[-*]\s+/.test(l)).map((l) => l.replace(/^\s*[-*]\s+/, ""));
 const boldName = (bullet: string) => bullet.match(/^\*\*([^*]+)\*\*/)?.[1]?.trim() ?? null;
 
+// `**Display label:** fullName`, or several attributes (`firstName lastName`, `firstName + lastName`):
+// the attributes of this entity it names, in order; undefined when the spec declares none it has.
+function displayLabel(text: string, attributes: string[]): string | string[] | undefined {
+  const line = text.match(/^\s*\*\*Display label:?\*\*:?\s*(.+)$/im)?.[1];
+  if (!line) return undefined;
+  const byName = new Map(attributes.map((a) => [a.toLowerCase(), a]));
+  const names = clean(line).split(/\s[—–-]\s/)[0].replace(/\([^)]*\)/g, " ").split(/[\s,+]+|\band\b/).map((w) => byName.get(w.replace(/[.;:]+$/, "").toLowerCase())).filter(Boolean) as string[];
+  return names.length > 1 ? names : names[0];
+}
+
 /** The entity's name: its frontmatter title, else its first heading, else its file name. */
 export function entityName(text: string, file: string): string {
   text = text.replace(/\r\n/g, "\n");
@@ -127,12 +137,14 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
   const key = Object.keys(attributes).find((a) => a.toLowerCase() === "id") ?? Object.keys(attributes).find((a) => attributes[a].type === "uuid");
   if (key) attributes[key].generated = true;
   else attributes.id = { type: "uuid", generated: true };
-  // A record's label: a naming attribute, else first and last name together, else the first
-  // required text attribute.
+  // A record's label, how people recognize it: the spec's `**Display label:** fullName` (or several
+  // attributes, `firstName lastName`); without one, a naming attribute, else first and last name
+  // together, else the first required text attribute.
   const attrNames = Object.keys(attributes);
+  const declared = displayLabel(text, attrNames);
   const named = attrNames.find((a) => /^(name|title|label|full_?name|display_?name|code)$/i.test(a));
   const first = attrNames.find((a) => /^first_?name$/i.test(a)), last = attrNames.find((a) => /^last_?name$/i.test(a));
-  const display = named ?? (first && last ? [first, last] : attrNames.find((a) => !attributes[a].generated && attributes[a].required && attributes[a].type === "string"));
+  const display = declared ?? named ?? (first && last ? [first, last] : attrNames.find((a) => !attributes[a].generated && attributes[a].required && attributes[a].type === "string"));
 
   // States, the attribute that holds them, and transitions.
   const states = bullets(section(text, "States")).map(boldName).filter(Boolean) as string[];

@@ -40,6 +40,10 @@ export async function getOrBuildBundle(appConfigPath: string, cliArgs: CliArgs, 
     const ctx = await buildContext({ ...cliArgs, app: appConfigPath, project: undefined }, root);
     const handleDesignRequest = createDesignRoutes(ctx);
     const runtime = new LazyRuntimePlugin(ctx);
+    // A change under the Specs (or one the OS did not name) reloads the runtime's model on its next request.
+    const specsPrefix = path.relative(ctx.appConfigDir, path.dirname(ctx.requirementsDir)).split(path.sep).join("/");
+    const inSpecs = (p: string) => !specsPrefix || p === specsPrefix || p.startsWith(`${specsPrefix}/`);
+    handleDesignRequest.liveReload.onChanges((paths, unknown) => { if (unknown || paths.some(inSpecs)) runtime.reload(); });
     const dispatch = async (req: IncomingMessage, res: ServerResponse) => {
       try {
         // The edit plugin off (workbench-config.ts): every write is refused here, in one place,

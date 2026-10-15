@@ -42,6 +42,16 @@ export class LazyRuntimePlugin {
     await runtime.handleRequest(req, res);
     return true;
   }
+  // The Specs changed: the loaded model is out of date (an entity, a use case, or the authorization
+  // added since it loaded). The next runtime request loads it again; the records are safe, the
+  // store writes its data file after each transaction.
+  reload(): void {
+    if (this.closed || !this.pending) return;
+    const previous = this.pending;
+    this.pending = null;
+    this.state = "unloaded";
+    previous.then((runtime) => runtime.dispose(), () => {}).catch((error) => console.warn("[workbench] runtime dispose failed:", error.message));
+  }
   dispose(): Promise<void> {
     this.closed = true; this.state = "closed";
     return this.disposal ||= (async () => {

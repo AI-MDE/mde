@@ -96,6 +96,10 @@ const WORKSTATUS_BLOCK_RE = /\{\{workstatus:([^}]*)\}\}/gi;
 // progress, its output), so the server emits only the container; views/app-run-view.js fills it
 // from /api/app-run and keeps it current.
 const APPSTATUS_BLOCK_RE = /\{\{appstatus\}\}/gi;
+// {{diagram:<type>}} — the diagram of the project's file declaring that type (for example
+// conceptual-data-model-diagram, use-case-diagram): its Mermaid block, drawn as in the file
+// itself, with a link to open it; a note when the project has not drawn it yet.
+const DIAGRAM_BLOCK_RE = /\{\{diagram:([a-z0-9-]+)\}\}/gi;
 
 // specs/<folder> -> the concept type its .md/.json files are expected to declare, per
 // mde/method/metamodel/folder-catalog.json. Loaded once, relative to this file, since
@@ -233,13 +237,24 @@ export class FileService {
   private tokenizeListBlocks(markdown: string) {
     const list: string[] = [];
     const workstatus: string[] = [];
+    const diagram: string[] = [];
     let tokenized = markdown.replace(LIST_BLOCK_RE, (_, type) => { const token = `\u0000LISTBLOCK${list.length}\u0000`; list.push(type); return token; });
     tokenized = tokenized.replace(WORKSTATUS_BLOCK_RE, (_, folder) => { const token = `\u0000WORKSTATUSBLOCK${workstatus.length}\u0000`; workstatus.push(folder); return token; });
     tokenized = tokenized.replace(APPSTATUS_BLOCK_RE, "\u0000APPSTATUSBLOCK\u0000");
-    return { tokenized, pending: { list, workstatus } };
+    tokenized = tokenized.replace(DIAGRAM_BLOCK_RE, (_, type) => { const token = `\u0000DIAGRAMBLOCK${diagram.length}\u0000`; diagram.push(type); return token; });
+    return { tokenized, pending: { list, workstatus, diagram } };
   }
 
-  private expandListBlocks(rendered: string, pending: { list: string[]; workstatus: string[] }) {
+  private renderDiagramBlock(type: string) {
+    const entry = this.scanner.scan([type]).get(type)?.sort((a, b) => a.path.localeCompare(b.path))[0];
+    if (!entry) return `<p class="list-block-empty"><em>Not drawn yet: no ${escAttr(type)} in this project.</em></p>`;
+    const text = this.safeProjectText(entry.path)?.replace(/\r\n?/g, "\n") || "";
+    const blocks = [...text.matchAll(/```mermaid\n([\s\S]*?)```/g)].map((m) => `<pre><code class="language-mermaid">${escHtml(m[1])}</code></pre>`);
+    const open = `<a class="known-object" href="?path=${encodeURIComponent(entry.path)}" data-workbench-file="${escAttr(entry.path)}">${escAttr(entry.name)}</a>`;
+    return `<div class="diagram-block" data-diagram-type="${escAttr(type)}">${blocks.join("") || `<p class="list-block-empty"><em>No Mermaid diagram in it yet.</em></p>`}<p class="diagram-block-open">${open}</p></div>`;
+  }
+
+  private expandListBlocks(rendered: string, pending: { list: string[]; workstatus: string[]; diagram: string[] }) {
     // markdownToHtml wraps every plain-text line (including our tokens) in <p>...</p> — strip
     // that specific wrapper back off before substituting the real (block-level) markup.
     rendered = rendered.replace(/<p>\u0000LISTBLOCK(\d+)\u0000<\/p>/g, "\u0000LISTBLOCK$1\u0000");
@@ -259,6 +274,7 @@ export class FileService {
       return warning + `<div class="list-block" data-list-type="${escAttr(type)}"><div class="list-block-head">${icon ? `<span class="list-block-icon" aria-hidden="true">${escAttr(icon)}</span> ` : ""}<span class="list-block-count">${items.length}</span></div><ul class="list-block-items">${rows}</ul></div>`;
     });
     rendered = rendered.replace(/\u0000WORKSTATUSBLOCK(\d+)\u0000/g, (_, index) => this.renderWorkstatusBlock(pending.workstatus[Number(index)]));
+    rendered = rendered.replace(/(<p>)?\u0000DIAGRAMBLOCK(\d+)\u0000(<\/p>)?/g, (_, _open, index) => this.renderDiagramBlock(pending.diagram[Number(index)]));
     rendered = rendered.replace(/(<p>)?\u0000APPSTATUSBLOCK\u0000(<\/p>)?/g, '<div class="appstatus-block" data-app-run><p class="appstatus-loading">Loading the application status…</p></div>');
     return rendered;
   }

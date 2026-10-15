@@ -114,6 +114,18 @@ test("an entity defined both in Markdown and in JSON is refused", async () => {
   await assert.rejects(loadEntities(dir), /defined twice/);
 });
 
+test("a record's label is the spec's Display label when it declares one, over any guess", async () => {
+  const entity = (title, rows, label) => `---\ntype: entity\ntitle: ${title}\n---\n\n# ${title}\n\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n${rows}\n\n${label}\n\n## Operations\n\n- **Create** — add.\n`;
+  const entities = await loadEntities(specs({
+    "client.md": entity("Client", "| id | UUID | Yes | Id |\n| clientCode | string | Yes | Code |\n| name | string | Yes | Name |\n| legalName | string | No | Registered name |", "**Display label:** legalName — as the contract names it"),
+    "member.md": entity("Member", "| id | UUID | Yes | Id |\n| givenName | string | Yes | Given |\n| familyName | string | Yes | Family |", "**Display label:** `givenName` + `familyName`"),
+    "thing.md": entity("Thing", "| id | UUID | Yes | Id |\n| name | string | Yes | Name |", "**Display label:** nickname"),
+  }));
+  assert.equal(entities.get("Client").display, "legalName", "declared, not the guessed name or code; the note after the dash is not read");
+  assert.deepEqual(entities.get("Member").display, ["givenName", "familyName"]);
+  assert.equal(entities.get("Thing").display, "name", "naming no attribute it has: the guess");
+});
+
 test("a record's label is its naming attribute, or first and last name together", async () => {
   const entity = (title, rows) => `---\ntype: entity\ntitle: ${title}\n---\n\n# ${title}\n\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n${rows}\n\n## Operations\n\n- **Create** — add.\n- **Read** — view.\n`;
   const entities = await loadEntities(specs({

@@ -69,7 +69,7 @@ export class PageStore {
     return loaded.length ? loaded : defaultPages();
   }
 
-  // The entity's own sourceFiles entry (see loadEntities/loadEntitiesAcrossSlices) tells us
+  // The entity's own sourceFiles entry (see the runtime's loadEntities/loadEntitiesFrom) tells us
   // which directory that entity's JSON artifact lives in; a page's own pages subfolder is a
   // sibling of that. This is best-effort string matching against this store's known pages
   // directories, not a formal slice link, since PageStore only ever receives already-resolved

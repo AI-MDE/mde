@@ -2,50 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import type { CoreCtx } from "./context.ts";
 
-// Merge entities/use-cases across every resolved slice directory into one combined Map, each
-// still carrying sourceFiles (and, for entities, appClasses) so downstream code that writes
-// back to an artifact's own file keeps working unmodified. A duplicate name across two slices
-// throws rather than silently letting the later slice win, since that's a real authoring
-// conflict, not something to guess at. Moved here from context.ts along with everything else
-// runtime-dependent.
-async function loadEntitiesAcrossSlices(directories: string[]) {
-  const { loadEntities, entityNamesIn, deriveRelationships } = await import("../../../runtime/meta-model.ts");
-  // Every folder's entity names are known to every folder (entities live in their ABE folders, and
-  // relationships cross between them); the relationships one entity implies on another are derived
-  // once all are loaded.
-  const names = entityNamesIn(directories);
-  const merged = Object.assign(new Map<string, import("../../../runtime/model-types.ts").EntityDefinition>(), { sourceFiles: new Map<string, string>(), appClasses: new Map<string, unknown>() });
-  for (const directory of directories) {
-    const loaded = await loadEntities(directory, names);
-    for (const [name, entity] of loaded) {
-      if (merged.has(name)) throw new Error(`Entity "${name}" is declared in more than one slice (also found under ${directory})`);
-      merged.set(name, entity);
-      merged.sourceFiles.set(name, loaded.sourceFiles.get(name));
-      if (loaded.appClasses.has(name)) merged.appClasses.set(name, loaded.appClasses.get(name));
-    }
-  }
-  deriveRelationships(merged);
-  return merged;
-}
-async function loadUseCasesAcrossSlices(directories: string[]) {
-  const { loadUseCases } = await import("../../../runtime/meta-model.ts");
-  const merged = Object.assign(new Map<string, import("../../../runtime/model-types.ts").UseCaseDefinition>(), { sourceFiles: new Map<string, string>() });
-  for (const directory of directories) {
-    const loaded = loadUseCases(directory);
-    for (const [name, useCase] of loaded) {
-      if (merged.has(name)) throw new Error(`Use case "${name}" is declared in more than one slice (also found under ${directory})`);
-      merged.set(name, useCase);
-      merged.sourceFiles.set(name, loaded.sourceFiles.get(name));
-    }
-  }
-  return merged;
-}
-
 // Knowledge mode reads declared concepts without loading application classes or
 // constructing runtime stores, schema editors, or executable page stores.
 export async function buildModelContext(core: CoreCtx) {
   const {
     loadArchitecture, loadRoles, validateArchitecture, loadFeatureCatalog, featuresFor, loadCapabilities, applyAuthorizationFile,
+    specFolders, loadEntitiesFrom, loadUseCasesFrom,
   } = await import("../../../runtime/meta-model.ts");
   // The Workbench's own design data: notes, the ERD layout, page layouts and definitions.
   const { loadNotes, saveNotes: saveNotesFile } = await import("../design-data/notes.ts");
@@ -55,10 +17,11 @@ export async function buildModelContext(core: CoreCtx) {
   const { EntityDesignService } = await import("../entity-design.ts");
 
   const executionEnabled = true;
-  const entities = await loadEntitiesAcrossSlices(core.knowledgeDirs);
+  const folders = specFolders(core.requirementsDir);
+  const entities = await loadEntitiesFrom(core.entityDirs ?? folders.entities);
   // Who may run each operation: specs/design/authorization.json, derived from the use cases.
   if (core.requirementsDir) applyAuthorizationFile(entities, path.join(path.dirname(core.requirementsDir), "design", "authorization.json"));
-  const useCases = await loadUseCasesAcrossSlices(core.useCaseDirs);
+  const useCases = loadUseCasesFrom(core.useCaseDirs ?? folders.useCases);
   let architecture = loadArchitecture(core.architectureFile);
   let roles = loadRoles(core.rolesFile);
   let architectureFindings = validateArchitecture(architecture, entities, useCases) as { status: string; subject: string; message: string }[];

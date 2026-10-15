@@ -662,7 +662,10 @@ async function entityFieldHtml(e, a, r, refs) {
   return `<label class="notes-field-label">${entityEsc(a)}${s.required ? " *" : ""}<input name="${entityEsc(a)}" class="roles-actor-name" value="${entityEsc(r[a])}" ${s.required ? "required" : ""}></label>`;
 }
 async function entityRenderEdit(doc, name, id) {
-  const e = entityViewState.model[name], r = id ? await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`) : {}, refs = {};
+  // A new record may start from values the URL gives (set.<attribute>=…): a use case's wizard
+  // carries the records chosen in its earlier steps into the form.
+  const given = Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => k.startsWith("set.")).map(([k, v]) => [k.slice(4), v]));
+  const e = entityViewState.model[name], r = id ? await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`) : given, refs = {};
   for (const [a, s] of Object.entries(e.attributes)) if (s.type === "reference") refs[a] = await entityApi(`/data/${encodeURIComponent(s.entity)}`);
   const fields = await Promise.all(entityEditableAttributes(e).map((a) => entityFieldHtml(e, a, r, refs)));
   doc.innerHTML = `<div class="${entityRootClass(true)}"><p><a href="#" class="entity-edit-cancel">← Cancel</a></p><h1>${id ? "Edit" : "Create"} ${entityEsc(name)}</h1><form id="entityForm" class="notes-card">${fields.join("")}<button type="submit" class="command-run-btn entity-edit-control">Save</button></form></div>`;

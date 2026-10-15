@@ -2,7 +2,7 @@
 // about the requirement Specs before any judgment of their content, which stays the audit's.
 //
 //   entity-placement   every entity in an ABE folder under its capability, one Primary Entity per ABE, names unique
-//   entity-model       attributes with valid types and a key; relationships as the table, valid, linking real
+//   entity-model       attributes with valid types and a key, and a Display label naming them; relationships as the table, valid, linking real
 //                      entities; transitions between declared states; the states held by an enum attribute
 //   requirement-links  every link inside specs/requirements/ resolves
 //   use-case-references every actor a role, every invoked operation one its entity declares
@@ -107,6 +107,15 @@ export function analyzeRequirements({ project, manifest = {}, rows = evidenceRow
         if (!ok) p(`attribute \`${r.attribute}\` has type \`${t}\`, which is not a type of the Method or an entity`);
       }
       if (!attrs.rows.some((r) => /^id$/i.test(String(r.attribute).replace(/[`*]/g, '')) || typeOf(r).toLowerCase() === 'uuid')) p('no key: an `id` attribute, or a `uuid` one');
+      // How people recognize a record: `**Display label:** name` (or several attributes), never the bare id.
+      const label = text.match(/^\s*\*\*Display label:?\*\*:?\s*(.+)$/im)?.[1];
+      if (!label) p('no Display label: `**Display label:** <attribute>` under the Attributes table, the attribute people recognize a record by');
+      else {
+        const own = new Set(attrs.rows.map((r) => String(r.attribute).replace(/[`*]/g, '').trim().toLowerCase()));
+        const named = label.replace(/[`*]/g, '').split(/\s[—–-]\s/)[0].replace(/\([^)]*\)/g, ' ').split(/[\s,+]+|\band\b/).map((w) => w.replace(/[.;:]+$/, '').toLowerCase()).filter((w) => own.has(w));
+        if (!named.length) p(`the Display label \`${label.trim()}\` names none of its attributes`);
+        else if (named.every((w) => w === 'id')) p('the Display label is the technical id: name the attribute people recognize a record by');
+      }
       const rel_ = section(text, 'Relationships');
       if (rel_ !== null && rel_.trim()) {
         const t = table(rel_);

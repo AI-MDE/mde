@@ -117,6 +117,24 @@ function bindApplicationStep(panel) {
 
 function effectiveName() { return state.answers.name.trim() || state.setup.name; }
 
+// What a step shows as selected is what is created: the person's choice, else the default the step
+// shows. A prototype's default stack is mde-runtime (method/strategy/prototype.md): no backend or
+// database to install; a stack chosen here is then the build's.
+function effectiveStrategy() {
+  const list = state.setup.strategies;
+  return state.answers.strategy || list.find((s) => s.default) || list[0] || null;
+}
+function effectiveArchitecture() {
+  const list = state.setup.architectures;
+  return state.answers.architecture || list.find((a) => a.default) || list[0] || null;
+}
+function effectiveStack() {
+  const list = state.setup.stacks;
+  if (state.answers.stack) return state.answers.stack;
+  if (effectiveStrategy()?.id === "prototype") return list.find((s) => s.id === "mde-runtime") || null;
+  return list.find((s) => s.default) || null;
+}
+
 function renderGoalStrategyStep() {
   const a = state.answers;
   const suggestions = state.setup.suggestedGoals.map((g) => g.replace(state.setup.name, effectiveName()));
@@ -127,7 +145,7 @@ function renderGoalStrategyStep() {
       </label>`).join("");
   const customChecked = a.goalCustom ? "checked" : "";
   const strategies = state.setup.strategies;
-  const selectedStrategy = a.strategy || strategies.find((s) => s.default) || strategies[0] || null;
+  const selectedStrategy = effectiveStrategy();
   const strategyCards = strategies.map((s) => strategyCardHtml(s, selectedStrategy?.id === s.id)).join("");
   return `
     <h2>5. Goal &amp; Strategy</h2>
@@ -181,7 +199,7 @@ function architectureCardHtml(arch, selected) {
 }
 function renderArchitectureStep() {
   const archs = state.setup.architectures;
-  const selected = state.answers.architecture || archs.find((a) => a.default) || archs[0] || null;
+  const selected = effectiveArchitecture();
   const recommended = archs.filter((a) => a.default);
   const others = archs.filter((a) => !a.default);
   return `
@@ -217,7 +235,7 @@ function stackCardHtml(stack, selected) {
 }
 function renderStackStep() {
   const stacks = state.setup.stacks;
-  const selected = state.answers.stack || stacks.find((s) => s.default) || null;
+  const selected = effectiveStack();
   const recommended = stacks.filter((s) => selected && s.id === selected.id);
   const others = stacks.filter((s) => !selected || s.id !== selected.id);
   return `
@@ -291,11 +309,12 @@ function fileTreeHtml() {
   lines.push("  current/", "    README.md", "    status.md", "    questions.md", "    notes/", "    reviews/", "    logs/", "", "specs/", "  README.md", "  requirements/");
   lines.push("    domain.md");
   if (a.inputs.length) lines.push("    inputs/", ...a.inputs.map((f) => `      ${f.name}`));
-  if (a.architecture || a.stack) lines.push("  architecture/", "    overview.md");
+  if (effectiveArchitecture() || effectiveStack()) lines.push("  architecture/", "    overview.md");
   return lines.join("\n");
 }
 function renderReviewStep() {
   const a = state.answers;
+  const strategy = effectiveStrategy(), architecture = effectiveArchitecture(), stack = effectiveStack();
   const gitSummary = a.gitOptions.mode === "none" ? "Not configured"
     : `${a.gitOptions.mode === "init" ? "New repository" : "Existing repository"}${a.gitOptions.branch ? ` · branch: ${esc(a.gitOptions.branch)}` : ""}${a.gitOptions.commit ? " · commit setup" : ""}`;
   return `
@@ -304,9 +323,9 @@ function renderReviewStep() {
     <dl class="wiz-review-section"><dt>Requirements</dt><dd>${esc(a.requirements) || "<em>(none given)</em>"}</dd></dl>
     <dl class="wiz-review-section"><dt>Input files</dt><dd>${a.inputs.length ? a.inputs.map((f) => esc(f.name)).join(", ") : "<em>(none)</em>"}</dd></dl>
     <dl class="wiz-review-section"><dt>Goal</dt><dd>${esc(a.goal)}</dd></dl>
-    <dl class="wiz-review-section"><dt>Strategy</dt><dd>${a.strategy ? `✓ ${esc(a.strategy.title || a.strategy.id)}` : "None selected"}</dd></dl>
-    <dl class="wiz-review-section"><dt>Architecture</dt><dd>${a.architecture ? `✓ ${esc(a.architecture.name || a.architecture.id)}` : "None selected"}</dd></dl>
-    <dl class="wiz-review-section"><dt>Technology</dt><dd>${a.stack ? `✓ ${esc(a.stack.id)}` : "None selected"}</dd></dl>
+    <dl class="wiz-review-section"><dt>Strategy</dt><dd>${strategy ? `✓ ${esc(strategy.title || strategy.id)}` : "None selected"}</dd></dl>
+    <dl class="wiz-review-section"><dt>Architecture</dt><dd>${architecture ? `✓ ${esc(architecture.name || architecture.id)}` : "None selected"}</dd></dl>
+    <dl class="wiz-review-section"><dt>Technology</dt><dd>${stack ? `✓ ${esc(stack.id)}` : "None selected"}</dd></dl>
     <dl class="wiz-review-section"><dt>Git</dt><dd>${gitSummary}</dd></dl>
     <div class="wiz-field-label" style="margin-top:8px">What MDE will create/configure</div>
     <div class="wiz-tree">${esc(fileTreeHtml())}</div>
@@ -331,9 +350,9 @@ async function submit() {
       requirements: a.requirements,
       inputs: a.inputs.map(({ name, data }) => ({ name, data })),
       goal: a.goal,
-      strategy: a.strategy?.id || null,
-      architecture: a.architecture?.id || null,
-      stack: a.stack?.id || null,
+      strategy: effectiveStrategy()?.id || null,
+      architecture: effectiveArchitecture()?.id || null,
+      stack: effectiveStack()?.id || null,
       gitOptions: a.gitOptions,
     });
     state.done = result;

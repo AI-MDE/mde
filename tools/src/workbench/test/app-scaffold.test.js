@@ -32,6 +32,7 @@ test("listStackPresets / listStrategyPresets / listArchitecturePresets read the 
   const stacks = listStackPresets(FRAMEWORK_DIR);
   assert.ok(stacks.some((s) => s.id === "nest-carbon"));
   assert.ok(!stacks.some((s) => s.id === "prototype"), "a prototype is a mode of the Prototyping Strategy, not a stack");
+  assert.deepEqual(stacks.find((s) => s.id === "mde-runtime")?.targets, ["business-requirements", "ui-design", "prototype"], "the technology a prototype runs on by default: no backend to build");
   assert.ok(stacks.every((s) => typeof s.description === "string"));
 
   const strategies = listStrategyPresets(FRAMEWORK_DIR);

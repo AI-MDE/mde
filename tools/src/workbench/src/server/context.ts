@@ -4,7 +4,6 @@ import { packageRoot, knowledgeRoot, repositoryRoot, workbenchRoot } from '../..
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { abeFolders } from "../../../runtime/meta-model.ts";
 import { isWithin } from "../security/safe-path.ts";
 import { loadWorkbenchConfig, type WorkbenchConfig } from "./workbench-config.ts";
 
@@ -226,20 +225,11 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
 
   const resolveAppPath = (value: string | undefined) => (value ? path.resolve(appConfigDir, value) : undefined) as string;
   const requirementsDir = resolveAppPath(area(manifest.specs, "requirements"));
-  // Entities live in their ABE's folder under its capability
-  // (specs/requirements/capabilities/<capability>/<abe>/), or, in applications from before ABEs, in
-  // specs/requirements/entities/: both are read (unless workbench.json configures the folder).
-  const knowledgeDirs = configured.Application?.specs?.entities ? resolveSliceDirs(resolveAppPath, specs.entities) : [...new Set([
-    ...resolveSliceDirs(resolveAppPath, specs.entities),
-    ...abeFolders(requirementsDir).map((a) => a.dir),
-  ])];
-  // Use cases live in specs/requirements/use-cases/, or under their capability
-  // (specs/requirements/capabilities/<capability>/use-cases/) when the application is organized by
-  // capability: the Method's Use Case location allows both, so both are read (unless configured).
-  const useCaseDirs = configured.Application?.specs?.useCases ? resolveSliceDirs(resolveAppPath, specs.useCases) : [...new Set([
-    ...resolveSliceDirs(resolveAppPath, specs.useCases),
-    ...resolveSliceDirs(resolveAppPath, area(manifest.specs, "requirements/capabilities/*/use-cases")),
-  ])];
+  // Where the entities and use cases are is the runtime's to know (runtime/meta-model.ts:
+  // specFolders); the Workbench passes on only folders workbench.json configures in its place
+  // (null: the runtime's).
+  const entityDirs = configured.Application?.specs?.entities ? resolveSliceDirs(resolveAppPath, specs.entities) : null;
+  const useCaseDirs = configured.Application?.specs?.useCases ? resolveSliceDirs(resolveAppPath, specs.useCases) : null;
   const pageDirs = resolveSliceDirs(resolveAppPath, specs.pages);
   // A brand-new app may have only workbench.json: missing folders/files mean "nothing authored yet",
   // never a startup failure. Report what's missing and continue with empty knowledge; files are
@@ -266,8 +256,6 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   // No log file when logs are off: "" sends the runtime's log lines to the console (logging.js).
   const accessLogFile = uiModes.logs ? resolveAppPath(specs.accessLog) || path.join(appConfigDir, "logs/workbench.log") : "";
 
-  if (!specs.entities) warn("Application.specs.entities is not set in workbench.json; the application has no entities yet");
-  else if (!knowledgeDirs.length) warn(`Entities folder not found (${specs.entities}); the application has no entities yet`);
   // The access log is appended on every request, so its folder must exist.
   if (accessLogFile) fs.mkdirSync(path.dirname(accessLogFile), { recursive: true });
   // Configured paths that don't exist are reported (a folder not created yet, or a typo) — the
@@ -324,7 +312,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
     // Kept on core ctx for the runtime plugin's own build() to consume (resolving its own
     // entities/use-cases/pages slice dirs, feature catalog, persistence, seed) without core
     // needing to know what any of it means.
-    knowledgeDirs, useCaseDirs, pageDirs, featureCatalogFile, requirementsDir,
+    entityDirs, useCaseDirs, pageDirs, featureCatalogFile, requirementsDir,
   };
 }
 

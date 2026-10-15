@@ -2,6 +2,65 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-15 — 0.3.187 — Enhanced use cases (Method 0.3.120, preview).
+
+- **Use case parsing** reads the enhanced form as well as the old: each Flow step with the operations indented under it (an indented line continues the step), `**Waits**` steps, named outcomes, alternatives anchored to a step (`At 3` / `At any step`, and where they end), and `Preceded by`. `operations` is the steps' and the written list's together, so `mde authorization` and the checks read either form. New fields: `flowSteps`, `outcomes`, `branches`, `precededBy`.
+- **The use case wizard** follows an enhanced use case's steps exactly (no verb guessing): each step shows its change, else what it reads, and notes the other operations it runs, that it waits, and the alternatives that branch from it; the last step lists the named outcomes and the alternatives at any step. An old-form use case is walked as before.
+- `compile-targets.mjs` honors a Feature's `status` (`preview`: compiled and marked; `off`: left out).
+
+2026-10-15 — 0.3.186 — Entities' Display label (Method 0.3.119).
+
+- **The runtime reads `**Display label:** …`** from an entity spec (one attribute, or several: `firstName lastName`, `givenName + familyName`, a note after a dash ignored) and labels records by it, in lists, references, and the prototype; a declared label wins over the guess, which stays for specs without one, or whose label names no attribute it has.
+- **`mde verify`, Entity model row:** an entity with no Display label, one naming none of its attributes, or only the technical id, is reported.
+
+2026-10-15 — 0.3.185 — Diagrams zoom and pan with the mouse.
+
+- **Every diagram the Workbench shows** (Mermaid, and the inline SVG of DOT and workflow diagrams), in the Workbench and the Entity Data window: the wheel zooms in and out around the pointer once the diagram is clicked (so scrolling a page past a diagram still scrolls it), Ctrl/⌘ + wheel or a pinch zooms at once; a drag pans; a double-click returns to the whole diagram. Zooming changes the diagram's view, not its size, so it stays sharp and the page does not move; a drag never opens a link it started on. A hint shows on hover (`components/diagram-zoom.js`).
+
+2026-10-14 — 0.3.184 — Follows Method 0.3.118: a prototype keeps the UI design Target.
+
+- The stack catalog test expects `mde-runtime`'s Targets as business-requirements, ui-design, and prototype. The tools read a Strategy's Targets from its front matter, so nothing else changes.
+
+2026-10-14 — 0.3.183 — The use case wizard follows the use case's Flow.
+
+- **Its steps are the Flow's lines**, not the Invoked Entity Operations one after another (which showed Project, Employee, ProjectAssignment lists, then a form, with no link to what the actor does). Each line shows the page of the entity it names, by its verb: *selects, reads, identifies*: the records, to open the one meant; *creates, registers*: the Create form; *updates, corrects*: the chosen record's form; an invoked operation (approve, close…) or *deletes*: run on a chosen record. *Supplies, enters, provides* (the actor's input) opens the form a later line creates or updates, and that line then shows the saved record; *sees, confirms*, or a line naming nothing, stays on the record before it. Entities are recognized as the Method writes them, capitalized (lowercase only when nothing capitalized is named, so "the employee commitment" is prose). Invoked operations on an entity no line reaches follow the Flow.
+- **Records carry through the walk:** a record opened, created, or changed is remembered (*Chosen so far* in the right panel) and fills the matching reference of a later Create form, when only one reference names its entity. The entity form takes initial values from `set.<attribute>=…` in its URL.
+- **Use case parsing:** Preconditions, Input, and Alternatives written as a paragraph, not a list, are read as one item, not dropped.
+
+2026-10-14 — 0.3.182 — A use case is walked as a wizard, one step at a time.
+
+- **Entity Data window, a use case** (from a role in the left panel): a wizard instead of one long page. It opens on the use case (goal, actors, preconditions, flow); each Invoked Entity Operation is then a step of its own, the entity's page in a frame beneath it (Create its form, Read its records, Update the chosen record's form; a transition or Delete runs on a chosen record, the frame showing the result); it ends on the outcome and alternatives. Back and Next move between steps; *Walk it again* starts over.
+- **The right panel lists the steps** while a use case is walked, the current one marked, those seen ticked, each a way back to it; it returns to the System details when an entity or a data model is opened.
+- The window shows only its middle with `&embed=1`, as the wizard's frame does.
+
+2026-10-14 — 0.3.181 — Each ABE is listed once, as its Primary Entity.
+
+- **Entity Data window:** an ABE was a heading with its Primary Entity's name and then the same entity again beneath it. Now the Primary Entity is the ABE's row (bold), with a ◇ at its end opening the ABE's logical data model, and the ABE's other entities indented beneath it.
+
+2026-10-14 — 0.3.180 — The prototype's left panel: ABEs and roles, no capabilities.
+
+- **Entity Data window** (the ⚡ Live prototype, `entity-data.html`): the left panel lists the conceptual data model, then the **ABEs** whatever capability holds them, each under its Primary Entity's name (opening its logical data model) with its entities beneath, the Primary Entity first and in bold; entities no ABE holds are under **Other** (**Entities** when the application has no ABEs). Capabilities are no longer headings.
+- **Roles**, below: each role with the use cases it performs (a use case's Actors naming the role), each opening its walkthrough against the live data; use cases no role performs are listed under *No role yet*. Before, use cases were listed per capability.
+
+2026-10-14 — 0.3.179 — The runtime picks up Specs changed after it loaded.
+
+- **The runtime's model was fixed at its first load**, and the folders it read at the project's first visit: an entity, ABE, use case, or authorization added while an agent built the prototype stayed unknown until the Workbench restarted, and `specs/design/authorization.json` naming the new entity failed every runtime request ("\"Client\" is not an entity"). A change under the Specs now reloads the model on the runtime's next request (the records stay: the data file is written after each change). With file watching off (a read-only Workbench), the model is read once, as before.
+
+2026-10-14 — 0.3.178 — The new-project wizard creates what it shows; a prototype defaults to the `mde-runtime` stack.
+
+- **The wizard sent no Strategy or architecture unless a card was clicked**, though it showed the first as selected: a project created as it stood had no Strategy (Current Work said "No Strategy selected yet"), `SERVER_SOURCE=api` in `.env`, and an Evidence README, even with Prototype shown. What a step shows as selected is now what is created, on the Review step too.
+- **The stack step defaults to `mde-runtime`** (Method 0.3.117) when the Strategy is Prototype; a stack the person picks is kept, as the build's.
+
+2026-10-14 — 0.3.177 — The Requirements view shows the conceptual data model and the use-case model.
+
+- **Requirements view** (`views/requirements.md`): opens with the project's Conceptual Data Model and Use-Case Model diagrams, each drawn as in its own file with a link to open it, then the Capabilities, Entities, Roles, and Use Cases lists. A diagram not drawn yet says so. The Capabilities/Entities table, whose Entities list fell outside it, is now plain sections.
+- **`{{diagram:<type>}}`**, a new view-page block: the Mermaid diagram of the project's file declaring that type (`conceptual-data-model-diagram`, `use-case-diagram`, …), found by type wherever it is.
+
+2026-10-14 — 0.3.176 — Where the entities are is the runtime's to know; the Workbench stops warning about them.
+
+- **The runtime's model loader finds an application's entities and use cases itself** (`runtime/meta-model.ts`: `specFolders`, `loadEntitiesFrom`, `loadUseCasesFrom`): the ABE folders and the legacy `requirements/entities/`, `requirements/use-cases/` and each capability's `use-cases/`, loaded as one model. Before, the Workbench worked out the folders and merged them, though the runtime's architecture says the loader does.
+- **The Workbench no longer warns "Entities folder not found (specs\requirements\entities)"** on a project with no entities yet, which is every new one until the prototype's data step, and which named only the legacy folder. It passes on only folders `workbench.json` configures in place of the runtime's (`Application.specs.entities`, `useCases`).
+
 2026-10-14 — 0.3.175 — A read-only Workbench lists every folder under its access root.
 
 - **The read-only picker** now lists every folder directly under `accessRoot`, with or without an `mde.json` or `.git`, browsed as-is. A folder that holds projects lists those projects instead (`samples/` lists `samples/hr`, …); empty and hidden folders are left out. Folders named in `folders` are listed whenever they hold anything. The picker reads the folders on each visit, so a folder cloned onto the server shows without a restart.

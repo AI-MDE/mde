@@ -81,6 +81,20 @@ test("{{list:type}} lists matching concept files by frontmatter type, sorted by 
   } finally { cleanup(); }
 });
 
+test("{{diagram:type}} embeds the Mermaid block of the file declaring that type, with a link to open it", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  write(appConfigDir, "specs/requirements/diagrams/erd.md", "---\ntype: conceptual-data-model-diagram\ntitle: Conceptual Data Model\n---\n\n# Conceptual Data Model\n\n```mermaid\nflowchart LR\n  Client -->|sponsors| Engagement\n```\n\n## Reading\n\nNot embedded.\n");
+  write(appConfigDir, "view.md", "# View\n\n{{diagram:conceptual-data-model-diagram}}\n\n{{diagram:use-case-diagram}}\n");
+  try {
+    const result = service.getFile("view.md");
+    assert.match(result.html, /<div class="diagram-block" data-diagram-type="conceptual-data-model-diagram"><pre><code class="language-mermaid">flowchart LR\n  Client --&gt;\|sponsors\| Engagement\n<\/code><\/pre>/);
+    assert.match(result.html, /data-workbench-file="specs\/requirements\/diagrams\/erd.md">Conceptual Data Model</);
+    assert.doesNotMatch(result.html, /Not embedded/, "only the diagram, not the rest of the file");
+    assert.match(result.html, /Not drawn yet: no use-case-diagram in this project/);
+    assert.doesNotMatch(result.html, /DIAGRAMBLOCK/);
+  } finally { cleanup(); }
+});
+
 test("{{list:type}} renders an empty-state message, with no warning, when nothing of that type exists anywhere", () => {
   const { appConfigDir, service, cleanup } = makeAppDir();
   write(appConfigDir, "view.md", "# View\n\n{{list:entity}}\n");

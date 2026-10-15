@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { loadEntities } from "../src/meta-model/entity.ts";
 import { loadUseCases } from "../src/meta-model/use-case.ts";
+import { specFolders, loadEntitiesFrom, loadUseCasesFrom } from "../src/meta-model/application.ts";
 
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "mdex-missing-"));
 
@@ -28,4 +29,20 @@ test("loadEntities: an invalid artifact in an existing folder still fails loudly
 
 test("loadUseCases: a missing folder is empty", () => {
   assert.equal(loadUseCases(path.join(scratch(), "nope")).size, 0);
+});
+
+test("specFolders: an application with no entities or use cases yet has no folders, and loads an empty model", async () => {
+  const requirements = path.join(scratch(), "specs", "requirements");
+  const folders = specFolders(requirements);
+  assert.deepEqual(folders, { entities: [], useCases: [] });
+  assert.equal((await loadEntitiesFrom(folders.entities)).size, 0);
+  assert.equal(loadUseCasesFrom(folders.useCases).size, 0);
+});
+
+test("specFolders: the ABE folders and the legacy entities/, use-cases/ and each capability's use-cases/; reserved folders are not ABEs", () => {
+  const requirements = path.join(scratch(), "specs", "requirements");
+  for (const rel of ["entities", "use-cases", "capabilities/hr/employee", "capabilities/hr/use-cases", "capabilities/hr/workflows", "capabilities/crm/client"]) fs.mkdirSync(path.join(requirements, rel), { recursive: true });
+  const folders = specFolders(requirements);
+  assert.deepEqual(folders.entities, [path.join(requirements, "entities"), path.join(requirements, "capabilities/crm/client"), path.join(requirements, "capabilities/hr/employee")]);
+  assert.deepEqual(folders.useCases, [path.join(requirements, "use-cases"), path.join(requirements, "capabilities/hr/use-cases")]);
 });

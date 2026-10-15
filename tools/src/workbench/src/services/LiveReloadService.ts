@@ -34,6 +34,15 @@ export class LiveReloadService {
   private fsWatcher: fs.FSWatcher | null = null;
   private pendingTimers = new Set<ReturnType<typeof setTimeout>>();
 
+  // Listeners told of each settled burst of changes, with the changed files (relative to the
+  // project) and whether the OS dropped some without naming them: the runtime reloads its model
+  // when the Specs change (project-bundle.ts).
+  private readonly changeListeners = new Set<(paths: string[], unknown: boolean) => void>();
+  onChanges(listener: (paths: string[], unknown: boolean) => void): () => void {
+    this.changeListeners.add(listener);
+    return () => this.changeListeners.delete(listener);
+  }
+
   private broadcast(payload: unknown) {
     const data = `data: ${JSON.stringify(payload)}\n\n`;
     for (const res of this.clients) {
@@ -66,8 +75,12 @@ export class LiveReloadService {
       burstStarted = 0;
       if (!changed.size && !unknownChange) return;
       const paths = [...changed];
+      const unknown = unknownChange;
       changed.clear();
       unknownChange = false;
+      for (const listener of this.changeListeners) {
+        try { listener(paths, unknown); } catch (error) { console.warn("[workbench] change listener failed:", (error as Error).message); }
+      }
       this.version++;
       this.broadcast({ type: "changed", paths: paths.slice(0, MAX_PATHS_PER_MESSAGE), total: paths.length });
       this.broadcast({ type: "rebuilt", version: this.version, initial: false });
