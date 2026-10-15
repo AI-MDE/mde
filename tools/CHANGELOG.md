@@ -2,6 +2,24 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-14 — 0.3.175 — A read-only Workbench lists every folder under its access root.
+
+- **The read-only picker** now lists every folder directly under `accessRoot`, with or without an `mde.json` or `.git`, browsed as-is. A folder that holds projects lists those projects instead (`samples/` lists `samples/hr`, …); empty and hidden folders are left out. Folders named in `folders` are listed whenever they hold anything. The picker reads the folders on each visit, so a folder cloned onto the server shows without a restart.
+
+2026-10-14 — 0.3.174 — A read-only Workbench lists repositories without an mde.json, such as industry-patterns.
+
+- **The read-only picker** (an access root or `folders`) listed only folders holding an `mde.json`, so a repository like `industry-patterns`, which has none, could not be chosen, though the full Workbench browses such a folder as-is. A git repository's root without an `mde.json` is now listed too, and opens as-is. A repository that holds projects lists those instead, and a plain folder (no `mde.json`, no `.git`) still is not a project.
+
+2026-10-14 — 0.3.173 — The Ubuntu server updates itself from GitHub.
+
+- **`scripts/server-update.sh`:** run from cron (`*/5 * * * * bash <repo>/tools/scripts/server-update.sh`), it fetches `origin/main` and, only when there are new commits, pulls, builds (`npm ci` when `package-lock.json` changed, else `npm run build`), and restarts the PM2 read-only Workbench (or starts it the first time). A failed pull or build leaves the running Workbench as it is. One run at a time; it loads nvm's Node under cron; it logs to `logs/server-update.log`. `--force` rebuilds and restarts with nothing new; `MDE_BRANCH` and `MDE_PM2_APP` override the branch and app.
+
+2026-10-14 — 0.3.172 — The Details panel can be opened at every width.
+
+- **The right panel's expand button (⟨⟨) was hidden under the document tabs**, added since the phone layout: on a phone or a narrow window, where the panel starts closed, and on a desktop with it collapsed, the Details could not be opened. The button is drawn above the tabs, and the tabs leave it its room.
+- **On a phone the opened panel had no width**: a rule from the first release hides the right panel below 1100px, and the phone overlay never set its display. It now shows as the overlay.
+- **Between 900 and 1100px the Details had no way in at all** (hidden, and no ⟨⟨). There the right panel is now an overlay too: closed at first, opened by ⟨⟨, closed by a tap outside it; the navigation stays a column down to 900px.
+
 2026-10-14 — 0.3.171 — Graph: the concept types' icons, and types grouped by area.
 
 - **Nodes show their type's icon** (the concept type's, as in the Types view), ringed in the type's colour; a type without an icon stays a coloured circle. The type chips show the icon too.

@@ -7,7 +7,8 @@
 //   pm2 save && pm2 startup                        (to start it again after a reboot)
 //
 // It runs the built Workbench (bin/mde.mjs -> dist/): run `npm run build` first, and
-// `pm2 restart mde-workbench-readonly` after each build.
+// `pm2 restart mde-workbench-readonly` after each build. On the Ubuntu server,
+// scripts/server-update.sh does both from cron whenever origin/main has new commits.
 //
 // MDE_READONLY_PROJECT: the folder it opens on (default: the workspace that holds mde/, the same as
 // the config's accessRoot); readers switch projects with the picker.

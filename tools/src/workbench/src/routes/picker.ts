@@ -22,22 +22,30 @@ function badRequest(message: string) { return Object.assign(new Error(message), 
 
 const SKIP = new Set(["node_modules", ".git", "app", "method", "specs", "work", "evidence", "dist", "build"]);
 
+const hasManifest = (dir: string) => fs.existsSync(path.join(dir, "mde.json"));
+// Something to browse: a folder with nothing but dotfiles (or unreadable) opens nothing (main.ts).
+const hasContent = (dir: string) => { try { return fs.readdirSync(dir).some((name) => !name.startsWith(".")); } catch { return false; } };
+const entryFor = (root: string | null, dir: string) => ({ name: (root ? path.relative(root, dir).split(path.sep).join("/") : "") || path.basename(dir), path: path.join(dir, "mde.json") });
+
 /**
- * The projects under an access root: each folder holding an mde.json, the root itself included,
- * searched a few levels down (a project's own folders are not searched). Named by their path
- * from the root. [{ name, path }] (path = the project's mde.json), sorted by name.
+ * The projects under an access root, searched a few levels down: each folder holding an mde.json
+ * (whose own folders are not searched), and every other folder directly under the root, browsed
+ * as-is (as main.ts does for a manifest-less folder it is started on, e.g. industry-patterns),
+ * unless it holds projects, which are listed instead (samples/ lists samples/hr, …). Empty
+ * folders are left out. Named by their path from the root. [{ name, path }] (path = the
+ * project's mde.json, which a folder browsed as-is does not have), sorted by name.
  */
 export function projectsUnder(accessRoot: string, depth = 3): { name: string; path: string }[] {
   const out: { name: string; path: string }[] = [];
   const visit = (dir: string, level: number) => {
-    if (fs.existsSync(path.join(dir, "mde.json"))) {
-      out.push({ name: path.relative(accessRoot, dir).split(path.sep).join("/") || path.basename(dir), path: path.join(dir, "mde.json") });
-      return;
+    if (hasManifest(dir)) { out.push(entryFor(accessRoot, dir)); return; }
+    const before = out.length;
+    if (level < depth) {
+      let entries: fs.Dirent[] = [];
+      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const e of entries) if (e.isDirectory() && !e.name.startsWith(".") && !SKIP.has(e.name)) visit(path.join(dir, e.name), level + 1);
     }
-    if (level >= depth) return;
-    let entries: fs.Dirent[] = [];
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
-    for (const e of entries) if (e.isDirectory() && !e.name.startsWith(".") && !SKIP.has(e.name)) visit(path.join(dir, e.name), level + 1);
+    if (level === 1 && out.length === before && hasContent(dir)) out.push(entryFor(accessRoot, dir));
   };
   visit(accessRoot, 0);
   return out.sort((a, b) => a.name.localeCompare(b.name));
@@ -56,7 +64,7 @@ export interface PickerOptions {
 export function createPickerRoutes({ allows = (_project: string) => true, readOnly = false, accessRoot = null, folders = [] }: PickerOptions = {}) {
   const restricted = readOnly && (Boolean(accessRoot) || folders.length > 0);
   const listed = () => (folders.length
-    ? folders.filter((f) => fs.existsSync(path.join(f, "mde.json"))).map((f) => ({ name: accessRoot ? path.relative(accessRoot, f).split(path.sep).join("/") || path.basename(f) : path.basename(f), path: path.join(f, "mde.json") }))
+    ? folders.filter((f) => hasManifest(f) || hasContent(f)).map((f) => entryFor(accessRoot, f))
     : projectsUnder(accessRoot as string)).filter((p) => allows(p.path));
   return async function handlePickerRoutes(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
     if (req.method === "GET" && url.pathname === "/picker.js") {

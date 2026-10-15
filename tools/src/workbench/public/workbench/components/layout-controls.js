@@ -27,6 +27,10 @@ function setNavCollapsed(collapsed) {
 // closed (see initNarrowLayout).
 const NARROW_LAYOUT_MEDIA = "(max-width: 900px)";
 const isNarrow = () => window.matchMedia(NARROW_LAYOUT_MEDIA).matches;
+// The right panel has no column below 1100px (style.css): up to there it is an overlay too, starting
+// closed and opened with its ⟨⟨ button, while the navigation stays a column down to 900px.
+const RIGHT_OVERLAY_MEDIA = "(max-width: 1100px)";
+const isRightOverlay = () => window.matchMedia(RIGHT_OVERLAY_MEDIA).matches;
 
 // On a phone the panels are overlays over the page, so they start closed on every visit (a
 // remembered "open" would cover the page on load), and close again once they have done their job:
@@ -41,6 +45,12 @@ function initNarrowLayout() {
   }
   const closeBoth = () => { setNavCollapsed(true); setRightCollapsed(true); };
   window.matchMedia(NARROW_LAYOUT_MEDIA).addEventListener("change", (e) => { if (e.matches) closeBoth(); });
+  window.matchMedia(RIGHT_OVERLAY_MEDIA).addEventListener("change", (e) => { if (e.matches) setRightCollapsed(true); });
+  // Above the phone width there is no dimmed backdrop: a tap outside the open right panel closes it.
+  document.addEventListener("click", (e) => {
+    if (!isNarrow() && isRightOverlay() && !document.body.classList.contains("right-collapsed")
+      && !e.target.closest("aside.right, #rightExpand")) setRightCollapsed(true);
+  });
   // The dimmed backdrop is the body's ::before/::after, so a tap on it targets the body itself.
   document.addEventListener("click", (e) => { if (isNarrow() && e.target === document.body) closeBoth(); });
   const left = document.querySelector("aside.left");
@@ -85,7 +95,7 @@ const PANEL_MAX_PX       = 800;
 
 function setRightCollapsed(collapsed) {
   document.body.classList.toggle("right-collapsed", collapsed);
-  if (isNarrow()) return;
+  if (isRightOverlay()) return; // an overlay: never remember it open
   try {
     localStorage.setItem(RIGHT_COLLAPSE_KEY, collapsed ? "1" : "0");
   } catch (_) { /* ignore */ }
@@ -157,7 +167,7 @@ export function initPanelControls() {
   // Right collapse state. Same narrow-viewport first-visit default as the
   // left panel (see NARROW_LAYOUT_MEDIA above initNavToggle) — a stored
   // user choice still wins over it.
-  let rightCollapsed = isNarrow();
+  let rightCollapsed = isRightOverlay();
   try {
     const stored = localStorage.getItem(RIGHT_COLLAPSE_KEY);
     if (stored !== null && !rightCollapsed) rightCollapsed = stored === "1";
