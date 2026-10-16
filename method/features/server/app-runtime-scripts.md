@@ -37,7 +37,10 @@ The application declares its operations as scripts named by role, which callers,
 
 ## Verify
 
-- `roles-declared` Is every runtime role (`mde:install`, `mde:build`, `mde:test`, `mde:start`, `mde:health`) a real script, with no successful no-op and no destructive reset inside another role (`mde verify`, Runtime scripts row)?
+- `roles-declared` [run-app · check] Is every runtime role (`mde:install`, `mde:build`, `mde:test`, `mde:start`, `mde:health`) a real script, with no successful no-op and no destructive reset inside another role (`mde verify`, Runtime scripts row)?
+  ```check
+  Then every runtime role must be a real script, with destructive resets kept apart
+  ```
 
 ## Audit
 

@@ -6,9 +6,21 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { readFeatureCatalog, canonicalId, normalizeCatalog, provesOf } from "../../cli/feature-catalog.mjs";
-import { analyzeFeatures, checkFeatures, listedFeatures } from "../../cli/features-check.mjs";
+import { fileURLToPath } from "node:url";
+import { listedFeatures } from "../../cli/features-check.mjs";
 import { migrateFeatures } from "../../cli/migrate-features.mjs";
-import { analyzeDesign } from "../../cli/design-model.mjs";
+import { runFeatureChecks } from "../../cli/feature-checks.mjs";
+import { loadFacts } from "../../cli/check-facts.mjs";
+
+// The Features row's rules are the Features' checks (method/features/application-design/aspect-realization.md),
+// run from their steps; these run them on a fixture and read one check's result.
+const methodDir = fileURLToPath(new URL("../../../../method", import.meta.url));
+async function check(root, id) {
+  const { results } = await runFeatureChecks({ project: root, manifest: {}, methodDir });
+  const r = results.find((x) => x.id === `application-design-aspect-realization/${id}`);
+  assert.ok(r, `no check ${id}`);
+  return r;
+}
 
 const fc = readFeatureCatalog(null, {});
 
@@ -43,19 +55,19 @@ test("former Aspect and Design Term names resolve to one Feature id; the design 
   assert.deepEqual(listedFeatures("- `optimistic-concurrency`\n- **audit-trail** (createdBy)\n- soft-delete: x\n"), ["optimistic-concurrency", "audit-trail", "soft-delete"]);
 });
 
-test("a Feature in the unified catalog form reads its meaning from the Method; the design checks it against its scope", () => {
+test("a Feature in the unified catalog form reads its meaning from the Method; the design checks it against its scope", async () => {
   const root = project({
     "specs/requirements/capabilities/sales/order/order.md": entity("Order"),
     "specs/design/catalog.json": { type: "design-catalog", features: { "optimistic-concurrency": { realization: "version-column", implementedBy: "app/backend/src/c.ts" }, "standard-errors": { realization: "an error mapper" } }, defaults: { application: ["standard-errors"] } },
     "specs/design/capabilities/sales/design.json": { type: "capability-design", capability: "sales", entities: { Order: { features: { "optimistic-concurrency": {}, unique: { columns: [["id"]] } }, operations: { update: { sets: { fields: "x" } } } } } },
   });
-  const r = analyzeDesign(path.join(root, "specs"));
-  assert.deepEqual(r.problems, []);
+  const design = async () => (await runFeatureChecks({ project: root, manifest: {}, methodDir })).results.find((r) => r.id === "design-in-catalog-terms/designs-use-catalog").failures;
+  assert.deepEqual(await design(), []);
   fs.writeFileSync(path.join(root, "specs/design/capabilities/sales/design.json"), JSON.stringify({ type: "capability-design", capability: "sales", entities: { Order: { operations: { update: { "optimistic-concurrency": {} } } } } }));
-  assert.match(analyzeDesign(path.join(root, "specs")).problems[0].problem, /`optimistic-concurrency` applies to entity, not operation/);
+  assert.match((await design()).join("\n"), /`optimistic-concurrency` applies to entity, not operation/);
 });
 
-test("Features check: each promise proven on each object; one entity's proof does not stand for another", () => {
+test("Features check: each promise proven on each object; one entity's proof does not stand for another", async () => {
   const feature = [
     "Feature: Orders", "",
     "  @feature:optimistic-concurrency/stale-rejected @feature:optimistic-concurrency/increments @order.update", "  Scenario: Order versions",
@@ -75,59 +87,40 @@ test("Features check: each promise proven on each object; one entity's proof doe
       { type: "scenario", line: 8, steps: [{ line: 9, result: { status: "passed" } }] },
     ] }],
   });
-  const r = analyzeFeatures({ project: root });
-  assert.deepEqual(r.problems, []);
-  const on = (object) => r.applications.find((a) => a.id === "optimistic-concurrency" && a.object === object);
-  assert.deepEqual(on("Order").promises.map((p) => [p.id, p.state]), [["increments", "passed"], ["stale-rejected", "passed"], ["no-silent-overwrite", "unproven"]]);
-  assert.deepEqual([...on("Invoice").in].sort(), ["design", "requirements"]);
-  assert.ok(on("Invoice").promises.every((p) => p.state === "unproven"), "the Order's proof is not the Invoice's; a tag without a promise proves none");
-  assert.equal(on("Invoice").untagged, 1);
-  assert.equal(r.status, "partial");
-  assert.deepEqual(r.count, { have: 2, want: 6 });
-  const reportFile = path.join(root, "evidence/checks/features.md");
-  checkFeatures({ project: root, reportFile });
-  assert.match(fs.readFileSync(reportFile, "utf8"), /\| `optimistic-concurrency` \| Invoice \| requirements, design \| 0 of 3 · 1 scenario tagged without a promise \|/);
+  for (const id of ["features-known", "features-allowed", "features-realized", "features-current-forms"]) assert.equal((await check(root, id)).status, "passed", id);
+  const proven = await check(root, "features-proven");
+  assert.equal(proven.status, "partial", "promises not proven yet are short, not failed");
+  const text = proven.failures.join("\n");
+  assert.match(text, /`optimistic-concurrency` on Order: `no-silent-overwrite` is proven by no scenario yet/);
+  assert.doesNotMatch(text, /on Order: `(increments|stale-rejected)`/, "the Order's two tagged promises are proven");
+  for (const p of ["increments", "stale-rejected", "no-silent-overwrite"]) assert.match(text, new RegExp(`on Invoice: \`${p}\` is proven by no scenario`), "the Order's proof is not the Invoice's; a tag without a promise proves none");
 });
 
-test("Features check: the retired forms are reported, not read: ## Aspects, former names, @term and @check tags", () => {
+test("Features check: the retired forms are reported, not read: ## Aspects, former names, @term and @check tags", async () => {
   const root = project({
     "specs/requirements/capabilities/sales/order/order.md": entity("Order", "## Aspects\n\n- versioning"),
     "specs/requirements/capabilities/sales/order/invoice.md": entity("Invoice", "## Features\n\n- softDelete"),
     "app/tests/features/orders.feature": "Feature: x\n\n  @term:versioning @check:end-to-end-tests.3\n  Scenario: y\n    Then z\n",
   });
-  const r = analyzeFeatures({ project: root });
-  const problems = r.problems.map((p) => p.problem).join("\n");
-  assert.match(problems, /the retired `## Aspects` section is not read: write `## Features`; run `mde migrate-features`/);
-  assert.match(problems, /`softDelete` is a former name of `soft-delete`/);
-  assert.match(problems, /1 scenario carries retired tags \(`@term:`, `@check:`\), which prove nothing/);
-  assert.ok(!r.applications.some((a) => a.object === "Order"), "an ## Aspects section applies nothing");
+  const forms = (await check(root, "features-current-forms")).failures.join("\n");
+  assert.match(forms, /the retired `## Aspects` section is not read: write `## Features`; run `mde migrate-features`/);
+  assert.match(forms, /1 scenario carries retired tags \(`@term:`, `@check:`\), which prove nothing/);
+  assert.match((await check(root, "features-known")).failures.join("\n"), /`softDelete` is a former name of `soft-delete`/);
+  const facts = await loadFacts({ project: root, manifest: {}, methodDir });
+  assert.ok(!facts.features.uses.some((a) => a.object === "Order"), "an ## Aspects section applies nothing");
 });
 
-test("Features check: where a Feature may be applied, and that the design realizes what the requirements ask", () => {
+test("Features check: where a Feature may be applied, and that the design realizes what the requirements ask", async () => {
   const root = project({
     "specs/requirements/capabilities/sales/order/order.md": entity("Order", "## Features\n\n- storage-naming\n- soft-delete\n- no-such-feature"),
     "specs/design/catalog.json": { type: "design-catalog", features: {} },
     "specs/design/capabilities/sales/design.json": { type: "capability-design", capability: "sales", entities: { Order: { features: { bookmarks: {} } } } },
   });
-  const problems = analyzeFeatures({ project: root }).problems.map((p) => p.problem);
+  const problems = [...(await check(root, "features-known")).failures, ...(await check(root, "features-allowed")).failures, ...(await check(root, "features-realized")).failures];
   assert.ok(problems.some((p) => /`no-such-feature` is neither an optional Feature/.test(p)));
   assert.ok(problems.some((p) => /`storage-naming` is a design choice, not a business need/.test(p)));
   assert.ok(problems.some((p) => /`bookmarks` is a business need the requirements never asked for/.test(p)));
   assert.ok(problems.some((p) => /`soft-delete` is applied in the requirements but not realized/.test(p)));
-});
-
-test("Features check: the invocation convention the architecture declares", () => {
-  const root = project({
-    "specs/architecture/overview.md": "---\ntype: architecture\ninvocation:\n  entities: app/backend/src/entities\n  marker: \"MDE: {feature}\"\n---\n",
-    "specs/requirements/capabilities/sales/order/order.md": entity("Order", "## Features\n\n- optimistic-concurrency\n- soft-delete"),
-    "specs/design/catalog.json": { type: "design-catalog", features: { "optimistic-concurrency": { realization: "r", implementedBy: "app/backend/src/c.ts" }, "soft-delete": { realization: "r", implementedBy: "app/backend/src/c.ts" } } },
-    "specs/design/capabilities/sales/design.json": { type: "capability-design", capability: "sales", entities: { Order: { features: { "optimistic-concurrency": {}, "soft-delete": {} } } } },
-    "app/backend/src/c.ts": "export {};\n",
-    "app/backend/src/entities/order.ts": "// MDE: optimistic-concurrency\n// MDE: bookmarks\n",
-  });
-  const r = analyzeFeatures({ project: root });
-  assert.ok(r.invocation.declared);
-  assert.deepEqual(r.invocation.entities.map((e) => [e.entity, e.missing, e.extra]), [["Order", ["soft-delete"], ["bookmarks"]]]);
 });
 
 test("migrate-features: names to ids, terms to features, tags to Feature tags; nothing is written without --write", () => {

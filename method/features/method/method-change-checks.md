@@ -16,4 +16,4 @@ Checks of the Method change Target that span several of its Features, so they be
 
 ## Verify
 
-- `references-resolve` Do all references resolve, and were the indexes and documentation updated with the definitions?
+- `references-resolve` [method-change · ask] Do all references resolve, and were the indexes and documentation updated with the definitions?

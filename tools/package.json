@@ -1,6 +1,6 @@
 {
   "name": "@ai-mde/mde",
-  "version": "0.3.187",
+  "version": "0.3.195",
   "description": "MDE CLI, Workbench, Method, and runtime tooling",
   "type": "module",
   "bin": {
@@ -30,6 +30,7 @@
     "test:browser": "playwright test --config src/workbench/playwright.config.js",
     "test:coverage": "node scripts/coverage.mjs",
     "test:method": "node scripts/method-acceptance.mjs",
+    "walkthrough": "node scripts/workbench-walkthrough.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -27,4 +27,4 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Verify
 
-- `scenarios-traced` Are behavioral scenarios readable and traced: each tagged with the spec it proves, and every entity operation with an endpoint also covered by a scenario?
+- `scenarios-traced` [testing · ask] Are behavioral scenarios readable and traced: each tagged with the spec it proves, and every entity operation with an endpoint also covered by a scenario?

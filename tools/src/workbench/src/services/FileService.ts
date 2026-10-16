@@ -29,6 +29,7 @@ import { evidenceOutline, evidenceBoard } from "../../../cli/evidence-outline.mj
 import { latestReport } from "../../../cli/scenarios.mjs";
 import { readFeatureCatalog, normalizeCatalog, normalizeApplied } from "../../../cli/feature-catalog.mjs";
 import { useCaseFiles } from "../../../cli/authorization.mjs";
+import { operationApplied } from "../../../cli/design-model.mjs";
 import { isPageFile, pageViewUrl } from "../routes/page-view.ts";
 
 export interface FileServiceContext {
@@ -127,9 +128,27 @@ function folderCatalogTypes(): Map<string, string> {
  */
 export function changedSinceCommit(dir: string, commit: string): string[] | null {
   try {
+    const counts = evidenceInputs(dir);
     return execFileSync("git", ["-C", dir, "diff", "--name-only", "--relative", commit, "HEAD"], { encoding: "utf8", timeout: 10000 })
-      .split("\n").map((p) => p.trim()).filter(Boolean).filter((p) => !/^(evidence|work)\//.test(p));
+      .split("\n").map((p) => p.trim()).filter(Boolean).filter(counts);
   } catch { return null; }
+}
+
+/**
+ * Which project files the Evidence describes, so a change to one can leave it out of date: the
+ * Specs, App, and Method areas (mde.json's, else their default folders), and the project's own
+ * mde.json and package.json. A walkthrough, an export, or a note beside them is not what was
+ * verified. An area at the project root ("." ) makes every file count but the Evidence and Work areas.
+ */
+export function evidenceInputs(dir: string): (rel: string) => boolean {
+  let manifest: any = {};
+  try { manifest = JSON.parse(fs.readFileSync(path.join(dir, "mde.json"), "utf8")); } catch { /* the default areas */ }
+  const area = (key: string) => (typeof manifest[key] === "string" && manifest[key].trim() ? manifest[key] : key).replace(/\\/g, "/").replace(/^\.\/+|\/+$/g, "");
+  const outside = [area("evidence"), area("work")];
+  const inputs = [area("specs"), area("app"), area("method")];
+  const under = (rel: string, a: string) => rel === a || rel.startsWith(`${a}/`);
+  if (inputs.some((a) => a === "." || a === "")) return (rel) => !outside.some((a) => under(rel, a));
+  return (rel) => rel === "mde.json" || rel === "package.json" || inputs.some((a) => under(rel, a));
 }
 
 export class FileService {
@@ -564,7 +583,7 @@ export class FileService {
       const n = normalizeCatalog(c, fc);
       return { ...n, terms: Object.fromEntries(Object.entries(n.terms || {}).filter(([, t]: [string, any]) => !t?.auto)) };
     };
-    const designOf = (d: any) => (d?.entities ? { ...d, entities: Object.fromEntries(Object.entries(d.entities as Record<string, any>).map(([name, e]) => [name, e && typeof e === "object" ? { ...e, terms: { ...normalizeApplied(e.terms, fc), ...normalizeApplied(e.features, fc) }, operations: e.operations && Object.fromEntries(Object.entries(e.operations as Record<string, any>).map(([op, a]) => [op, normalizeApplied(a, fc)])) } : e])) } : d);
+    const designOf = (d: any) => (d?.entities ? { ...d, entities: Object.fromEntries(Object.entries(d.entities as Record<string, any>).map(([name, e]) => [name, e && typeof e === "object" ? { ...e, terms: { ...normalizeApplied(e.terms, fc), ...normalizeApplied(e.features, fc) }, operationDesigns: e.operations, operations: e.operations && Object.fromEntries(Object.entries(e.operations as Record<string, any>).map(([op, a]) => [op, normalizeApplied(operationApplied(a), fc)])) } : e])) } : d);
     if (parsed.type === "design-catalog") {
       parsed = catalogOf(parsed);
       const usage = new Map<string, string[]>();
@@ -860,7 +879,7 @@ export class FileService {
 
   /**
    * Why the evidence may no longer describe the code: another commit than the one it ran on, or
-   * files changed since it was produced (outside the Evidence and Work areas). Null when it still
+   * files it describes changed since it was produced (evidenceInputs). Null when it still
    * holds, or when Git cannot say.
    */
   /** When evidence/package.json exists but is not a package `mde verify` writes (a malformed shape), why; else null. */
@@ -905,8 +924,9 @@ export class FileService {
       }
       const produced = new Date(pkg.producedAt).getTime();
       const status = execFileSync("git", ["-C", dir, "status", "--porcelain", "--untracked-files=all"], { encoding: "utf8", timeout: 10000 });
+      const counts = evidenceInputs(dir);
       const changed = status.split("\n").map((l) => l.slice(3).replace(/^.* -> /, "").replace(/^"|"$/g, "").trim()).filter(Boolean)
-        .filter((p) => !/^(evidence|work)\//.test(p))
+        .filter(counts)
         .filter((p) => { try { return fs.statSync(path.join(dir, p)).mtimeMs > produced; } catch { return true; } });
       if (changed.length) return { reason: `${changed.length} file${changed.length === 1 ? " has" : "s have"} changed since it was produced (${changed.slice(0, 3).join(", ")}${changed.length > 3 ? ", …" : ""}).` };
     } catch { return null; }

@@ -13,13 +13,13 @@ title: Verification — method-change
 
 ### Method change checks across Features  `[feature: method-change-checks]`
 
-- `method-change-checks/references-resolve` Do all references resolve, and were the indexes and documentation updated with the definitions?
+- `method-change-checks/references-resolve` [method-change · ask] Do all references resolve, and were the indexes and documentation updated with the definitions?
 
 ### Method internal consistency  `[feature: method-internal-consistency]`
 
-- `method-internal-consistency/types-shape-only` Does every type definition stay shape only (the contract test passes), and does each rule live in exactly one layer?
-- `method-internal-consistency/version-bumped` Were the Method's version and changelog (and the tools', if changed) incremented for this change?
+- `method-internal-consistency/types-shape-only` [method-change · ask] Does every type definition stay shape only (the contract test passes), and does each rule live in exactly one layer?
+- `method-internal-consistency/version-bumped` [method-change · ask] Were the Method's version and changelog (and the tools', if changed) incremented for this change?
 
 ### Semantic references  `[feature: semantic-references]`
 
-- `semantic-references/references-resolve` Do all references resolve to their owning documents?
+- `semantic-references/references-resolve` [method-change · ask] Do all references resolve to their owning documents?

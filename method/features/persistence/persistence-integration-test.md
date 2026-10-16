@@ -33,7 +33,7 @@ Persistence is proven against a real schema, never a mock: mocks pass even when 
 
 ## Verify
 
-- `schema-dump-complete` Does the schema dump show every touched entity's tables and columns, and does the down migration apply cleanly?
+- `schema-dump-complete` [persistence · ask] Does the schema dump show every touched entity's tables and columns, and does the down migration apply cleanly?
 
 ## Audit
 

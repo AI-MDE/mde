@@ -35,7 +35,7 @@ Static checks reject floating base images, a root runtime, baked secrets, missin
 
 ## Verify
 
-- `runtime-exercised` Was the production-like runtime actually exercised (build, start, migrate, health, smoke, backup and restore, rollback, teardown) where its engine is available?
+- `runtime-exercised` [deployment · ask] Was the production-like runtime actually exercised (build, start, migrate, health, smoke, backup and restore, rollback, teardown) where its engine is available?
 
 ## Audit
 

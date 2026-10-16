@@ -38,7 +38,10 @@ External standards are background references, not a declaration of compliance.
 
 ## Verify
 
-- `one-logger` Is there one shared logger, with no console output elsewhere in the backend, and does it write `correlationId` and `principalId` (`mde verify`, Logging row)?
+- `one-logger` [server · lint] Is there one shared logger, with no console output elsewhere in the backend, and does it write `correlationId` and `principalId` (`mde verify`, Logging row)?
+  ```check
+  Given the application has backend source
+  ```
 
 ## Audit
 

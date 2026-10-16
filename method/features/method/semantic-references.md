@@ -25,4 +25,4 @@ Applies to maintenance of the Method itself. This is engineering guidance, not a
 
 ## Verify
 
-- `references-resolve` Do all references resolve to their owning documents?
+- `references-resolve` [method-change · ask] Do all references resolve to their owning documents?

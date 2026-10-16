@@ -1,47 +1,117 @@
 ---
 type: concept-type
 title: Capability Design
-description: How one capability's entities and operations are realized, stated as the Features they apply and the design vocabulary.
+description: The complete, concrete design of one capability, in JSON: its entities as stored, their operations, its use cases, and its pages, each linked to the requirement it realizes.
 icon: 🛠️
 ---
 
 # Capability Design
 
-A Capability Design states how a [Capability](../requirements/capability.md)'s entities and their operations are realized, as the [Features](../feature.md) they apply (recorded in the application's [Design Catalog](design-catalog.md)) and the Method's design vocabulary: which Features and words each entity and each operation applies, with their options, and the entity's storage names where they differ from the convention. It holds no prose. Its rules and checks are in the [application-design](../../targets/design/application-design.md) and [persistence-design](../../targets/design/persistence-design.md) Targets.
+A Capability Design is the **complete, concrete design** of one [Capability](../requirements/capability.md), in JSON: its entities as they are stored, their operations as they are carried out, its use cases as they run, and its pages as they are built. It is what the code is written from and what verification reads: everything a check needs about the design is here, so no check has to read prose or code. Its rules and checks are in the [application-design](../../targets/design/application-design.md), [persistence-design](../../targets/design/persistence-design.md), and [UI design](../../targets/design/ui-design.md) Targets. Its shape is [capability-design.schema.json](capability-design.schema.json).
+
+**Complete and concrete.** Every entity, attribute, relationship, operation, use case, and page of the capability is in it, with its realization stated even where it follows the conventions and the catalog's defaults: a column whose name follows the convention is still written. That is what lets verification compare the design with the requirements on one side and with the database and the application on the other.
+
+**Realizes, never redefines.** Each element names the requirement it realizes (`realizes`). Business meaning stays in the requirements and is not copied: no descriptions, no business rule wording, no reasons a requirement already gives. The design adds how: storage names and types, keys, operation inputs and failures, which rule is enforced where, which page shows what.
 
 ## Location
 
-One file per capability: `specs/design/capabilities/<capability>/design.json`, beside the capability's design overview. An entity's design is in the design of the capability its ABE belongs to.
+One file per capability: `specs/design/capabilities/<capability>/design.json`. An entity's design is in the design of the capability its ABE belongs to. The application-wide design stays in the [Design Catalog](design-catalog.md) (`specs/design/catalog.json`) and the [Authorization](authorization.md) (`specs/design/authorization.json`).
 
 ## Structure
 
 ```json
 {
   "type": "capability-design",
-  "capability": "service-request-management",
+  "capability": "project-assignments",
+  "realizes": "specs/requirements/capabilities/project-assignments/overview.md",
   "entities": {
-    "ServiceRequest": {
-      "features": { "optimistic-concurrency": {}, "status-history": {}, "index": { "columns": [["status", "scheduled_date", "id"]] } },
+    "ProjectAssignment": {
+      "realizes": "specs/requirements/capabilities/project-assignments/project/project-assignment.md",
+      "storage": { "table": "project_assignments" },
+      "attributes": {
+        "id": { "column": "id", "type": "uuid", "nullable": false, "key": "primary" },
+        "responsibility": { "column": "responsibility", "type": "text", "nullable": false },
+        "startDate": { "column": "start_date", "type": "date", "nullable": false },
+        "allocationPercent": { "column": "allocation_percent", "type": "numeric(5,2)", "nullable": false, "check": "allocation_percent > 0 AND allocation_percent <= 100" }
+      },
+      "relationships": {
+        "project": { "column": "project_id", "references": "Project", "nullable": false, "onDelete": "restrict", "index": true },
+        "employee": { "column": "employee_id", "references": "Employee", "nullable": false, "onDelete": "restrict", "index": true }
+      },
+      "label": ["responsibility"],
+      "states": null,
+      "features": { "unique": { "columns": [["project_id", "employee_id", "start_date"]] } },
       "operations": {
-        "assign": { "delegates": { "to": "ServiceRequestAssignment.create" } }
+        "create": {
+          "inputs": ["project", "employee", "responsibility", "startDate", "endDate", "allocationPercent"],
+          "outputs": "record",
+          "locks": { "entities": ["Employee"] },
+          "enforces": [
+            { "rule": "specs/requirements/rules/assignment-commitment.md", "where": "service", "refusal": { "status": 422, "code": "business-rule" } }
+          ],
+          "failures": [
+            { "when": "the project or employee does not exist", "status": 404, "code": "not-found" },
+            { "when": "the same assignment already exists", "status": 409, "code": "duplicate" }
+          ],
+          "why": "The employee is locked so two concurrent assignments cannot both pass the 100% total."
+        }
       }
-    },
-    "StatusHistory": { "features": { "immutable-record": {} }, "storage": { "table": "status_history" } },
-    "ServiceType": { "features": { "unique": { "columns": [["name"]] } } }
+    }
+  },
+  "useCases": {
+    "assign-employee-to-project": {
+      "realizes": "specs/requirements/capabilities/project-assignments/use-cases/assign-employee-to-project.md",
+      "actors": ["projectCoordinator"],
+      "operations": ["Project.read", "Employee.read", "ProjectAssignment.read", "ProjectAssignment.create"],
+      "pages": ["assign"]
+    }
+  },
+  "pages": {
+    "assign": {
+      "realizes": "specs/design/page-set.md#assign",
+      "route": "/projects/:id/assign",
+      "kind": "wizard",
+      "entity": "ProjectAssignment",
+      "useCase": "assign-employee-to-project",
+      "roles": ["projectCoordinator"],
+      "fields": ["project", "employee", "responsibility", "startDate", "endDate", "allocationPercent"],
+      "actions": ["ProjectAssignment.create"],
+      "links": ["project"]
+    }
   }
 }
 ```
 
-- **features**: what the entity applies beyond the catalog's defaults, each with its options (`{}` for none): optional Features whose scope includes `entity` (the Features its requirements apply, realized here, and the ones the design chooses itself), and the model properties `unique`, `index`, `check`, `label`. An older design's `terms` is read the same way, its ids resolved through the aliases.
-- **operations**: for each operation, by the name the entity declares (`assign`, `assignSkill`), what it applies beyond the defaults: optional Features whose scope includes `operation`, and the verbs of the design vocabulary (`sets`, `records`, `delegates`, `locks`, `decision`, `default`, `internal`). The business rules an operation must respect are the requirements', with its entity; who may run it is the Authorization; neither is restated here. How the operation is carried out (its inputs, outputs, transaction, failure) is prose, in its entity's [Entity Design](entity-design.md); a Feature is applied to an operation only for a reusable behavior beyond what every operation does.
-- **storage**: only what differs from the catalog's naming convention: `table`, `columns` (attribute → column), and `extra` (column → Feature) for a column no attribute or Feature gives.
+### Entities
 
-A Feature the requirements apply to an entity must be realized here or by a default; one whose `appliedIn` is `[requirements]` cannot be applied here unless the requirements apply it.
+- **realizes**: the entity's requirement file.
+- **storage**: `table`, always.
+- **attributes**: one entry per attribute the requirement declares, by its name: `column`, `type` (the database type), `nullable`, and where they apply `key` (`primary`), `default`, `check`. Every attribute of the requirement is here, and no other: a column no attribute gives (a version, an audit column a Feature adds) is in `extra`.
+- **extra**: columns no attribute gives, each with its `type` and the Feature that adds it (`{ "version": { "type": "integer", "feature": "optimistic-concurrency" } }`).
+- **relationships**: one entry per to-one relationship the entity holds, by the relationship's name in the requirement: `column`, `references` (the entity), `nullable`, `onDelete` (`restrict`, `cascade`, `set-null`, as the requirement's cascade says), `index`.
+- **label**: the attributes that label a record in lists, lookups, and references, realizing the requirement's Display label.
+- **states**: `null` when the entity has no lifecycle; otherwise `{ "attribute": "status", "values": [...], "initial": "...", "transitions": [{ "from": "...", "to": "...", "operation": "..." }] }`, realizing the requirement's states and transitions.
+- **features**: the optional Features and model properties the entity applies (`unique`, `index`, `check`), each with its options, as before; the catalog's defaults are listed in the catalog, not repeated.
+- **operations**: one entry per operation the requirement declares, by its name in camelCase (`create`, `update`, `assignSkill`), as in `Entity.operation` references:
+  - `inputs`: the attributes and relationships it takes; `outputs`: `record`, `list`, or `none`;
+  - `writes`, `calls`: what it writes besides its own record, and the operations it calls;
+  - `locks`, `delegates`, and the other verbs of the design vocabulary (`sets`, `records`, `decision`, `default`, `internal`), in the vocabulary's own form: `"locks": { "entities": ["Employee"] }`;
+  - `enforces`: each business rule the operation must respect, by the rule's file, `where` it is enforced (`database`, `service`, or both), and the `refusal` the caller gets;
+  - `failures`: each other way it fails, `when` (a short phrase), with its `status` and `code` from the standard errors;
+  - `why`: one line, only where a choice needs a reason;
+  - `features`: the optional Features it applies, each with its options, as before.
 
-An entity that only takes the defaults is `{}`, or left out. Who may run an operation is not here: it is the [Authorization](authorization.md), derived from the use cases. The reason for a choice that needs one is a line in the entity's [Entity Design](entity-design.md), or, for a choice across the application, an architecture decision.
+### Use cases
+
+One entry per use case of the capability, by its file name: `realizes`, `actors` (role ids), `operations` (`Entity.operation`, the ones the use case invokes), `pages` (the pages that carry it out). The [Authorization](authorization.md) is derived from these.
+
+### Pages
+
+One entry per page of the [page set](README.md) (`specs/design/page-set.md`) that belongs to the capability, by its anchor in `page-set.md`: `realizes` (the page-set entry), `route`, `kind` (`dashboard`, `list`, `detail`, `form`, `wizard`), `entity` or `useCase`, `roles`, `fields` (attributes and relationships shown or entered, by name), `actions` (`Entity.operation`), `links` (other pages, by anchor). A page that spans capabilities (the home dashboard) is in the capability of its main entity, or in the first capability when it has none.
 
 ## Relationships
 
-- It realizes the [Entities](../requirements/entity.md) of one [Capability](../requirements/capability.md).
-- It applies Features and the design vocabulary; `mde verify` checks that each is known, applies to what it is applied to, takes only its options, and is allowed where it is applied, and that every entity, operation, and delegation is real.
-- With the catalog's naming convention, it gives each entity's storage: the [Data Model](data-model.md).
+- It realizes the [Entities](../requirements/entity.md), [Use Cases](../requirements/use-case.md), and pages of one [Capability](../requirements/capability.md).
+- With the [Design Catalog](design-catalog.md), it is the [Data Model](data-model.md): the storage is read from it, not derived again.
+- The [Authorization](authorization.md) is derived from its use cases.
+- It replaces the [Entity Design](entity-design.md) Markdown: an operation's realization, and the reason for a choice, are in its `operations`.

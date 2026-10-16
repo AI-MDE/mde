@@ -45,7 +45,7 @@ allow-list is not the defect; it is the symptom of a frontend bypassing the prox
 
 ## Verify
 
-- `base-from-config` Does the API base come from configuration, with no hard-coded `/api` path and no fixed CORS origin in source (`mde verify`, Base path row)?
+- `base-from-config` [run-app · lint] Does the API base come from configuration, with no hard-coded `/api` path and no fixed CORS origin in source (`mde verify`, Base path row)?
 
 ## Audit
 

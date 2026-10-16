@@ -68,6 +68,10 @@ A preset name records a selection, not a complete architecture. During architect
 - During ordinary work, use the resolved Specs. Later changes to the Method's architecture or stacks do not change the application's decisions; consult them again only to resolve a missing decision or a requested change.
 - Language, runtime, frameworks, database products, UI frameworks, build tools, hosting, and protocols are application decisions, recorded with the architecture or in a technology topic. `mde.json` only locates areas; it never holds these decisions.
 
+### OKF compliance  `[feature: okf-compliance]`
+
+- Each architecture Spec follows the same profile, and every relative link in it resolves.
+
 ## Verify and Audit
 
 The Checks `mde verify` proves for this target compile to `targets/verification/architecture.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.

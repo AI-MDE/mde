@@ -22,7 +22,15 @@ The "Content" rules of the architecture Target that no other Feature supplies.
 
 ## Verify
 
-- `decisions-stated` Is every architecture decision (each leaf section) stated, none left as an empty heading (`mde verify`, Architecture decisions row)?
+- `decisions-stated` [architecture · check] Is every architecture decision (each leaf section) stated, none left as an empty heading (`mde verify`, Architecture decisions row)?
+  ```check
+  Given the application has an architecture
+  Then every architecture decision must say something
+  ```
+- `decisions-audited` [architecture · check] Has a second agent audited every architecture decision, its realization in the code judged with a witness (`mde verify`, Architecture audit row)?
+  ```check
+  Then every architecture decision must be audited
+  ```
 
 ## Audit
 

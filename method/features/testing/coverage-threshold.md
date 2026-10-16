@@ -25,4 +25,12 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Verify
 
-- `coverage-real` Do reports come from the current run, with failures and not-executed scenarios visible? Is coverage instrumented for real, with its threshold explicitly adopted and unmeasured parts named?
+- `coverage-real` [testing · ask] Do reports come from the current run, with failures and not-executed scenarios visible? Is coverage instrumented for real, with its threshold explicitly adopted and unmeasured parts named?
+- `backend-exercised` [testing · check] Do the tests exercise the backend's code lines to the coverage threshold (`mde verify`, Backend exercised row)?
+  ```check
+  Then the tests must exercise the backend's code lines to the threshold
+  ```
+- `frontend-exercised` [testing · check] Do the tests exercise the frontend's code lines to the coverage threshold (`mde verify`, Frontend exercised row)?
+  ```check
+  Then the tests must exercise the frontend's code lines to the threshold
+  ```

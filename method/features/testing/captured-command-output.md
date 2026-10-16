@@ -28,4 +28,4 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Verify
 
-- `output-captured` Is every executable check's output captured as UTF-8 under `evidence/tests/logs/`, and does each suite driving the application capture its server log, showing the requests its scenarios claim?
+- `output-captured` [testing · ask] Is every executable check's output captured as UTF-8 under `evidence/tests/logs/`, and does each suite driving the application capture its server log, showing the requests its scenarios claim?

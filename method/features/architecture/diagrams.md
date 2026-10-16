@@ -23,7 +23,10 @@ The "Diagrams" rules of the architecture Target that no other Feature supplies.
 
 ## Verify
 
-- `architecture-interaction-diagrams` Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/` (`mde verify`, Architecture diagrams row)?
+- `architecture-interaction-diagrams` [architecture · check] Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/` (`mde verify`, Architecture diagrams row)?
+  ```check
+  Then every diagram the Method requires of the architecture must be delivered, and every rendered SVG current
+  ```
 
 ## Audit
 

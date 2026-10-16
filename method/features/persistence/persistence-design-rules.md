@@ -23,7 +23,15 @@ The general rules of the persistence-design Target that no other Feature supplie
 
 ## Verify
 
-- `database-matches-mapping` Does the actual database agree with the mapping (a schema dump read against the Storage Views)?
+- `database-matches-mapping` [persistence-design · check] Does the actual database agree with the mapping (a schema dump read against the Storage Views)?
+  ```check
+  Given the application has a database
+  Then every designed `entity` must agree with the database
+  ```
+- `physical-model-drawn` [persistence-design · check] Once there is a design, is the physical data model diagram delivered, and current if rendered from DOT (`mde verify`, Physical data model row)?
+  ```check
+  Then every diagram the Method requires of the physical data model must be delivered, and every rendered SVG current
+  ```
 
 ## Audit
 

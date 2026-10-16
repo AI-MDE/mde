@@ -133,23 +133,3 @@ export function generateAuthorization({ project, manifest = {}, check = false })
   if (current !== expected) { fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, expected, 'utf8'); }
   return { status: 'passed', detail: `${current === expected ? 'unchanged' : 'written'} from ${useCases.length} use cases`, file: target, findings };
 }
-
-/** The Use cases check of `mde verify`: authorization.json is current, and each use case is more than one operation. Writes its report. */
-export function checkUseCases({ project, manifest, reportFile }) {
-  const auth = generateAuthorization({ project, manifest, check: true });
-  if (auth.detail === 'no use cases') return { status: 'passed', detail: 'no use cases', report: null };
-  const rel = (file) => path.relative(path.dirname(reportFile), file).split(path.sep).join('/');
-  const byUseCase = new Map();
-  for (const f of auth.findings) byUseCase.set(f.useCase, [...(byUseCase.get(f.useCase) || []), f.problem]);
-  const status = auth.status === 'passed' && !auth.findings.length ? 'passed' : 'failed';
-  const lines = [
-    '# Use cases — operations and authorization', '',
-    'Each use case invokes more than one entity operation, each one its entity declares; and `specs/design/authorization.json` is the one the use cases derive.', '',
-    `Authorization: ${auth.status === 'passed' ? 'current' : auth.detail}.`, '',
-    ...[...byUseCase].flatMap(([uc, problems]) => [`## [${uc.title}](${rel(uc.file)})`, '', ...problems.map((p) => `- ${p}`), '']),
-  ];
-  fs.mkdirSync(path.dirname(reportFile), { recursive: true });
-  fs.writeFileSync(reportFile, lines.join('\n'), 'utf8');
-  const detail = [auth.status === 'passed' ? null : `authorization ${auth.detail}`, auth.findings.length ? `${auth.findings.length} use-case problem${auth.findings.length === 1 ? '' : 's'}` : null].filter(Boolean).join('; ') || 'use cases and authorization agree';
-  return { status, detail, report: reportFile };
-}

@@ -24,8 +24,16 @@ The "Entity" rules of the business-requirements Target that no other Feature sup
 
 ## Verify
 
-- `entity-model` Does every entity have an attributes table with types of the Method and a key, a Display label naming its attributes (not the bare id), its relationships as the table (Related, Role, Cardinality, Kind, Cascade) with valid values linking real entities, transitions only between its declared states, and an enum attribute holding those states (`mde verify`, Entity model row)?
-- `operations-used` Is every operation that changes something invoked by some use case (`mde verify`, Operations used row)?
+- `entity-model` [business-requirements · check] Does every entity have an attributes table with types of the Method and a key, a Display label naming its attributes (not the bare id), its relationships as the table (Related, Role, Cardinality, Kind, Cascade) with valid values linking real entities, transitions only between its declared states, and an enum attribute holding those states (`mde verify`, Entity model row)?
+  ```check
+  Given the application has requirements
+  Then every `entity` must have typed attributes, a key, a `display-label` naming its attributes, its relationships as the table, and its states held by an enum attribute
+  ```
+- `operations-used` [business-requirements · check] Is every operation that changes something invoked by some use case (`mde verify`, Operations used row)?
+  ```check
+  Given the application has requirements
+  Then every `operation` that changes something must be invoked by some `use-case`
+  ```
 
 ## Audit
 

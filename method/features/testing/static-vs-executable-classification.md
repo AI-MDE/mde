@@ -25,4 +25,4 @@ Classify each check by the evidence it needs: inspecting an artifact, running so
 
 ## Verify
 
-- `unexecuted-visible` Are unexecuted and blocked checks visible, never shown as passed?
+- `unexecuted-visible` [testing · ask] Are unexecuted and blocked checks visible, never shown as passed?

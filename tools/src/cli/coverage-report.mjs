@@ -271,6 +271,26 @@ function notYet(counts, rows) {
 const statusFrom = (counts) => (!counts.total ? 'missing' : counts.failing || counts.missed ? 'failed' : counts.untested || counts.deferred ? 'partial' : 'passed');
 const scopeLine = (scope) => (scope.sliceScope ? `Current slice: ${[...(scope.sliceScope.capabilities || []).map((c) => `capability **${c}**`), ...(scope.sliceScope.useCases || []).map((u) => `use case **${u}**`)].join(', ')}. ` : scope.slice ? `Current slice: **${scope.slice}**. ` : '') + (scope.deferred.length ? `Deferred by the current work (\`${scope.file}\`): ${scope.deferred.map((d) => `${d.items.join(', ')}${d.until ? `, until ${d.until}` : ''}${d.reason ? ` (${d.reason})` : d.until ? '' : ', until a later slice'}`).join('; ')}.` : 'Nothing is deferred: everything the Specs state is in scope.');
 
+/** The API's coverage, measured (no report written): { status, detail, want, built, tested, exercised }. */
+export function apiCoverage(r) {
+  const c = r.api.counts, rows = r.api.groups.flatMap((x) => x.rows);
+  const built = rows.filter((x) => x.built).length, tested = c.tested, exercised = r.api.run ? r.api.run.total.lines.pct : null;
+  return { status: statusFrom(c), detail: c.total ? `${tested} of ${c.total} requirements tested (${share(tested, c.total)})` : 'No requirements in the Specs yet', want: c.total, built, tested, exercised, threshold: r.threshold };
+}
+
+/** The pages' coverage, measured (no report written): what writePagesCoverage returns, without its report. */
+export function pagesCoverage(r) {
+  const p = r.pages, listed = p.rows.length, exercised = p.run ? p.run.total.lines.pct : null;
+  const complete = p.mapped && p.built === listed && p.entities.on === p.entities.want && p.operations.on === p.operations.want && p.useCases.on === p.useCases.want && p.tested === listed;
+  return {
+    status: !p.entities.want ? 'missing' : !p.mapped ? 'missing' : complete ? 'passed' : 'partial',
+    detail: p.mapped ? `${p.built} of ${listed} pages built on the real API` : 'The application does not report its pages yet',
+    mapped: p.mapped, listed, built: p.built, tested: p.tested,
+    entities: { want: p.entities.want, on: p.mapped ? p.entities.on : null }, operations: { want: p.operations.want, on: p.mapped ? p.operations.on : null, tested: p.operations.tested },
+    useCases: { want: p.useCases.want, on: p.mapped ? p.useCases.on : null, walked: p.useCases.walked }, exercised, threshold: r.threshold,
+  };
+}
+
 /**
  * The API: evidence/coverage/api.md. Returns { status, detail, report, want, built, tested,
  * exercised }: the requirements wanted, built and tested, and the backend's lines exercised (%).

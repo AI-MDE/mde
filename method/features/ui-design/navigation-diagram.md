@@ -20,7 +20,10 @@ How a person moves through the application, drawn with the page set, at Design: 
 
 ## Verify
 
-- `navigation-drawn` With a user interface, is the navigation diagram delivered, in `specs/design/diagrams/` (`mde verify`, Navigation diagram row)?
+- `navigation-drawn` [ui-design · check] With a user interface, is the navigation diagram delivered, in `specs/design/diagrams/` (`mde verify`, Navigation diagram row)?
+  ```check
+  Then every diagram the Method requires of the navigation must be delivered, and every rendered SVG current
+  ```
 
 ## Audit
 

@@ -28,5 +28,11 @@ Applies when the work affects a runnable application. Strategy controls acceptan
 
 ## Verify
 
-- `build-log-present` Is `build.log` present, showing `mde:build` exit 0 (`mde verify`, Build row)?
-- `test-log-present` Is `test.log` present, showing the whole `mde:test` suite ran and exited 0, not a subset and not a stale run (`mde verify`, Tests row)?
+- `build-log-present` [run-app · check] Is `build.log` present, showing `mde:build` exit 0 (`mde verify`, Build row)?
+  ```check
+  Then the last `mde:build` must have passed
+  ```
+- `test-log-present` [run-app · check] Is `test.log` present, showing the whole `mde:test` suite ran and exited 0, not a subset and not a stale run (`mde verify`, Tests row)?
+  ```check
+  Then the last `mde:test` must have passed
+  ```

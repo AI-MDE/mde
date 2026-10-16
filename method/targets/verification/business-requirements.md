@@ -13,30 +13,84 @@ title: Verification — business-requirements
 
 ### ABEs  `[feature: business-requirements-abe]`
 
-- `business-requirements-abe/entity-placement` Is every entity in an ABE folder under its home capability, with one Primary Entity per ABE (named after its folder), and is every entity name unique (`mde verify`, Entity placement row)?
+- `business-requirements-abe/entity-placement` [business-requirements · check] Is every entity in an ABE folder under its home capability, with one Primary Entity per ABE (named after its folder), and is every entity name unique (`mde verify`, Entity placement row)?
+  ```check
+  Given the application has requirements
+  Then every `entity` must be in an ABE folder under its capability, each ABE with its Primary Entity, and every entity name used once
+  ```
 
 ### Business Rule  `[feature: business-requirements-business-rule]`
 
-- `business-requirements-business-rule/rule-ids` Is every rule of its own file linked from an entity it governs, and every rule id used once (`mde verify`, Business rules row)?
+- `business-requirements-business-rule/rule-ids` [business-requirements · check] Is every rule of its own file linked from an entity it governs, and every rule id used once (`mde verify`, Business rules row)?
+  ```check
+  Given the application has requirements
+  Then every business rule file must be linked from an `entity`, and every rule id used once
+  ```
 
 ### Capability  `[feature: business-requirements-capability]`
 
-- `business-requirements-capability/overview-lists` Does each capability's overview list the ABEs it uses, its own first, and link each of its workflows (`mde verify`, Capabilities row)?
+- `business-requirements-capability/overview-lists` [business-requirements · check] Does each capability's overview list the ABEs it uses, its own first, and link each of its workflows (`mde verify`, Capabilities row)?
+  ```check
+  Given the application has requirements
+  Then every `capability` must have its overview, listing its own ABEs first and linking its workflows
+  ```
+
+### Diagrams  `[feature: business-requirements-diagrams]`
+
+- `business-requirements-diagrams/requirements-diagrams-delivered` [business-requirements · check] Are the diagrams the Method requires of the requirements (the conceptual data model, a logical data model per ABE, the use-case diagram, a behavior diagram per use case, a state diagram per entity with business states) delivered, and every SVG rendered from DOT current (`mde verify`, Requirements diagrams row)?
+  ```check
+  Then every diagram the Method requires of the requirements must be delivered, and every rendered SVG current
+  ```
 
 ### Domain  `[feature: business-requirements-domain]`
 
-- `business-requirements-domain/domain-written` Are the Domain's Purpose and Scope written, not left as "Not yet described" (`mde verify`, Domain row)?
-- `business-requirements-domain/links-resolve` Does every link inside the requirements resolve (`mde verify`, Requirement links row)?
+- `business-requirements-domain/domain-written` [business-requirements · check] Are the Domain's Purpose and Scope written, not left as "Not yet described" (`mde verify`, Domain row)?
+  ```check
+  Given the application has requirements
+  Then the `domain` must have its Purpose and its Scope written
+  ```
+- `business-requirements-domain/links-resolve` [business-requirements · check] Does every link inside the requirements resolve (`mde verify`, Requirement links row)?
+  ```check
+  Given the application has requirements
+  Then every link in the requirements must resolve
+  ```
 
 ### Entity  `[feature: business-requirements-entity]`
 
-- `business-requirements-entity/entity-model` Does every entity have an attributes table with types of the Method and a key, a Display label naming its attributes (not the bare id), its relationships as the table (Related, Role, Cardinality, Kind, Cascade) with valid values linking real entities, transitions only between its declared states, and an enum attribute holding those states (`mde verify`, Entity model row)?
-- `business-requirements-entity/operations-used` Is every operation that changes something invoked by some use case (`mde verify`, Operations used row)?
+- `business-requirements-entity/entity-model` [business-requirements · check] Does every entity have an attributes table with types of the Method and a key, a Display label naming its attributes (not the bare id), its relationships as the table (Related, Role, Cardinality, Kind, Cascade) with valid values linking real entities, transitions only between its declared states, and an enum attribute holding those states (`mde verify`, Entity model row)?
+  ```check
+  Given the application has requirements
+  Then every `entity` must have typed attributes, a key, a `display-label` naming its attributes, its relationships as the table, and its states held by an enum attribute
+  ```
+- `business-requirements-entity/operations-used` [business-requirements · check] Is every operation that changes something invoked by some use case (`mde verify`, Operations used row)?
+  ```check
+  Given the application has requirements
+  Then every `operation` that changes something must be invoked by some `use-case`
+  ```
 
 ### Role  `[feature: business-requirements-role]`
 
-- `business-requirements-role/roles` Are roles kept only at the top level (`specs/requirements/roles/`), each the actor of some use case (`mde verify`, Roles row)?
+- `business-requirements-role/roles` [business-requirements · check] Are roles kept only at the top level (`specs/requirements/roles/`), each the actor of some use case (`mde verify`, Roles row)?
+  ```check
+  Given the application has requirements
+  Then every `role` must be at the top level, and the actor of some `use-case`
+  ```
 
 ### Use Case  `[feature: business-requirements-use-case]`
 
-- `business-requirements-use-case/use-case-references` Does every use case name roles that exist as its actors, and invoke only operations its entities declare (`mde verify`, Use case references row)?
+- `business-requirements-use-case/use-case-references` [business-requirements · check] Does every use case name roles that exist as its actors, and invoke only operations its entities declare (`mde verify`, Use case references row)?
+  ```check
+  Given the application has requirements
+  Then every `use-case` must name roles as its actors, and invoke only operations its entities declare
+  ```
+- `business-requirements-use-case/use-cases-real` [business-requirements · check] Does every use case name an actor and invoke more than one operation, each one its entity declares (`mde verify`, Use cases row)?
+  ```check
+  Then every `use-case` must name an actor and invoke more than one operation, each one its entity declares
+  ```
+
+### OKF compliance  `[feature: okf-compliance]`
+
+- `okf-compliance/okf-requirements` [business-requirements · check] Is every requirement Spec as the OKF profile requires: front matter naming a concept type the Meta-model defines, the reserved files, semantic identifiers (`mde verify`, OKF compliance row)?
+  ```check
+  Then every `requirements` Spec must be as the OKF profile requires
+  ```

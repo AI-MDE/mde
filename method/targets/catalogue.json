@@ -57,7 +57,24 @@
         "feature": "api-checks",
         "text": "Is every endpoint live (persists, with a data-store path in the log) and every business rule enforced (violation rejected and not persisted)?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "api",
+        "route": "test"
+      },
+      {
+        "id": "api-checks/api-requirements-built",
+        "alias": "api-checks.2",
+        "feature": "api-checks",
+        "text": "Is every requirement the API realizes (each use case and business rule of the Specs in scope) built (`mde verify`, API built row)?",
+        "needs": [],
+        "measures": [
+          "API built"
+        ],
+        "target": "api",
+        "route": "check",
+        "steps": [
+          "Then every requirement the API realizes must be built"
+        ]
       },
       {
         "id": "business-rule-responses/rule-identified",
@@ -65,7 +82,9 @@
         "feature": "business-rule-responses",
         "text": "Do business-rule failures identify the violated rule in a structured field, with a test that asserts on that field?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "api",
+        "route": "test"
       },
       {
         "id": "capability-api-boundary/every-operation-routed",
@@ -73,7 +92,9 @@
         "feature": "capability-api-boundary",
         "text": "Does every entity operation, including lifecycle operations, have a route handler marked `// MDE: <entity>.<op>`, and the same operation set a test scenario?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "api",
+        "route": "lint"
       },
       {
         "id": "openapi-contract/openapi-generated",
@@ -81,7 +102,9 @@
         "feature": "openapi-contract",
         "text": "Is `openapi.yaml` generated from the real routes, with a pinned OpenAPI version, and is the implementation validated against it?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "api",
+        "route": "ask"
       }
     ],
     "path": "app/api.md"
@@ -145,14 +168,7 @@
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "per capability"
-      },
-      {
-        "output": "Entity design",
-        "resolves": null,
-        "path": "",
-        "perEach": "",
-        "when": "per entity whose operations need something decided"
+        "when": "per capability, with the requirements it realizes"
       },
       {
         "output": "Authorization",
@@ -190,6 +206,12 @@
         "needs": null
       },
       {
+        "id": "feature-checks",
+        "title": "Feature checks",
+        "proves": "The Checks the Features write as steps hold over the requirements, the design, and the database; each Check's result is in the report, with how many Checks are proved by test, lint, or ask, and how many are not yet proved.",
+        "needs": null
+      },
+      {
         "id": "features",
         "title": "Features",
         "proves": "Every optional Feature applied is allowed where it is applied, realized, implemented once, and its promises proven on each object that applies it.",
@@ -204,6 +226,167 @@
     ],
     "checks": [
       {
+        "id": "application-design-aspect-realization/features-known",
+        "alias": "application-design-aspect-realization.1",
+        "feature": "application-design-aspect-realization",
+        "text": "Is every optional Feature applied, in the requirements, a capability design, or a catalog default, a Feature of the Method or of the application's catalog, by its current name (`mde verify`, Features row)?",
+        "needs": [],
+        "measures": [
+          "Features"
+        ],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Then every applied Feature must be an optional Feature of the Method or one the catalog defines, by its current name"
+        ]
+      },
+      {
+        "id": "application-design-aspect-realization/features-allowed",
+        "alias": "application-design-aspect-realization.2",
+        "feature": "application-design-aspect-realization",
+        "text": "Does every applied Feature apply to the kind of object it is applied to, and is it applied where its `appliedIn` allows (`mde verify`, Features row)?",
+        "needs": [],
+        "measures": [
+          "Features"
+        ],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Then every applied Feature must apply to what it is applied to, and be applied where it may be"
+        ]
+      },
+      {
+        "id": "application-design-aspect-realization/features-realized",
+        "alias": "application-design-aspect-realization.3",
+        "feature": "application-design-aspect-realization",
+        "text": "Is every Feature the requirements apply to an entity realized by its capability design or a catalog default (`mde verify`, Features row)?",
+        "needs": [],
+        "measures": [
+          "Features"
+        ],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Then every Feature the requirements apply to an entity must be realized by its capability design or a catalog default"
+        ]
+      },
+      {
+        "id": "application-design-aspect-realization/features-current-forms",
+        "alias": "application-design-aspect-realization.4",
+        "feature": "application-design-aspect-realization",
+        "text": "Do the requirements and the tests use no retired form (the `## Aspects` section or column, `@term:` and `@check:` tags) (`mde verify`, Features row)?",
+        "needs": [],
+        "measures": [
+          "Features"
+        ],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Then the requirements and the tests must use no retired form of a Feature"
+        ]
+      },
+      {
+        "id": "application-design-aspect-realization/features-proven",
+        "alias": "application-design-aspect-realization.5",
+        "feature": "application-design-aspect-realization",
+        "text": "With a backend: is every promise of every applied Feature proven on its object by a passing scenario tagged `@feature:<id>/<promise>` that performs one of the object's operations (`mde verify`, Features row)?",
+        "needs": [
+          "backend"
+        ],
+        "measures": [
+          "Features"
+        ],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Given the application has a backend",
+          "Then every promise of every applied Feature must be proven on its object by a passing scenario"
+        ]
+      },
+      {
+        "id": "application-design-aspect-realization/features-marked",
+        "alias": "application-design-aspect-realization.6",
+        "feature": "application-design-aspect-realization",
+        "text": "When the architecture declares an invocation convention, does each entity's implementation mark a call for each Feature it applies, and none it does not?",
+        "needs": [],
+        "measures": [],
+        "target": "application-design",
+        "route": "lint"
+      },
+      {
+        "id": "complete-design-json/design-valid",
+        "alias": "complete-design-json.1",
+        "feature": "complete-design-json",
+        "text": "Is each capability's `design.json` valid against `capability-design.schema.json`?",
+        "needs": [],
+        "measures": [],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Then every `capability-design` must be valid against its schema"
+        ]
+      },
+      {
+        "id": "complete-design-json/design-complete",
+        "alias": "complete-design-json.2",
+        "feature": "complete-design-json",
+        "text": "Does each capability's design hold every entity, attribute, relationship, operation, and use case its requirements declare, and nothing they do not?",
+        "needs": [],
+        "measures": [],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Then every `entity` of the requirements must be designed, and nothing else",
+          "And every `attribute` of the requirements must be designed, and nothing else",
+          "And every `relationship` of the requirements must be designed, and nothing else",
+          "And every `operation` of the requirements must be designed, and nothing else",
+          "And every `use-case` of the requirements must be designed, and nothing else"
+        ]
+      },
+      {
+        "id": "complete-design-json/design-realizes",
+        "alias": "complete-design-json.3",
+        "feature": "complete-design-json",
+        "text": "Does every `realizes` point to an existing requirement file, or an existing page-set anchor for a page?",
+        "needs": [],
+        "measures": [],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Then every `realizes` must point to an existing requirement"
+        ]
+      },
+      {
+        "id": "complete-design-json/design-labels-states",
+        "alias": "complete-design-json.4",
+        "feature": "complete-design-json",
+        "text": "Does each entity's `label` realize the requirement's Display label, and its `states` the requirement's states and transitions?",
+        "needs": [],
+        "measures": [],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Then every `entity` must realize its `display-label` as its `label`",
+          "And every `entity` must realize its states and transitions as its `states`"
+        ]
+      },
+      {
+        "id": "complete-design-json/design-use-cases",
+        "alias": "complete-design-json.5",
+        "feature": "complete-design-json",
+        "text": "Do each use case's `actors` and `operations` match the use case's actors and invoked operations, and is the Authorization the one they derive (`mde verify`, Use cases row)?",
+        "needs": [],
+        "measures": [
+          "Use cases"
+        ],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Then every designed `use-case` must have the actors and invoked operations of its requirement",
+          "And the `authorization` must be the one the use cases derive"
+        ]
+      },
+      {
         "id": "design-in-catalog-terms/designs-use-catalog",
         "alias": "design-in-catalog-terms.1",
         "feature": "design-in-catalog-terms",
@@ -211,26 +394,42 @@
         "needs": [],
         "measures": [
           "Design"
-        ]
-      },
-      {
-        "id": "engineering-for-reuse/features-implemented-once",
-        "alias": "engineering-for-reuse.1",
-        "feature": "engineering-for-reuse",
-        "text": "Is every Feature the application applies implemented once, with no second implementation (`mde verify`, Reuse row), and is every promise proven by a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?",
-        "needs": [],
-        "measures": [
-          "Reuse",
-          "Features"
+        ],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Then the design catalog must exist when capability designs do, and use no retired form",
+          "And every Feature of the design catalog must say what it means, how it is realized, and what it applies to",
+          "And every default of the design catalog must be a Feature of the catalog that applies to its kind, and none to every operation",
+          "And every `capability-design` must name the capability of its folder",
+          "And every Feature and design word a capability design applies must exist, apply where it is applied, and take only its options",
+          "And every designed `operation` must delegate only to real operations, and every column a design names must store an attribute"
         ]
       },
       {
         "id": "engineering-for-reuse/model-declared-once",
-        "alias": "engineering-for-reuse.2",
+        "alias": "engineering-for-reuse.1",
         "feature": "engineering-for-reuse",
         "text": "Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "application-design",
+        "route": "lint"
+      },
+      {
+        "id": "okf-compliance/okf-design",
+        "alias": "okf-compliance.1",
+        "feature": "okf-compliance",
+        "text": "Is every design Spec as the OKF profile requires, its links resolving (`mde verify`, OKF compliance row)?",
+        "needs": [],
+        "measures": [
+          "OKF compliance"
+        ],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Then every `design` Spec must be as the OKF profile requires"
+        ]
       }
     ],
     "path": "design/application-design.md"
@@ -325,6 +524,27 @@
         "needs": [],
         "measures": [
           "Architecture decisions"
+        ],
+        "target": "architecture",
+        "route": "check",
+        "steps": [
+          "Given the application has an architecture",
+          "Then every architecture decision must say something"
+        ]
+      },
+      {
+        "id": "architecture-content/decisions-audited",
+        "alias": "architecture-content.2",
+        "feature": "architecture-content",
+        "text": "Has a second agent audited every architecture decision, its realization in the code judged with a witness (`mde verify`, Architecture audit row)?",
+        "needs": [],
+        "measures": [
+          "Architecture audit"
+        ],
+        "target": "architecture",
+        "route": "check",
+        "steps": [
+          "Then every architecture decision must be audited"
         ]
       },
       {
@@ -335,6 +555,11 @@
         "needs": [],
         "measures": [
           "Architecture diagrams"
+        ],
+        "target": "architecture",
+        "route": "check",
+        "steps": [
+          "Then every diagram the Method requires of the architecture must be delivered, and every rendered SVG current"
         ]
       },
       {
@@ -345,6 +570,27 @@
         "needs": [],
         "measures": [
           "Architecture overview"
+        ],
+        "target": "architecture",
+        "route": "check",
+        "steps": [
+          "Given the application has an architecture",
+          "Then the architecture overview must name a stack and Targets of the Method, and the architecture leave no placeholder"
+        ]
+      },
+      {
+        "id": "okf-compliance/okf-architecture",
+        "alias": "okf-compliance.1",
+        "feature": "okf-compliance",
+        "text": "Is every architecture Spec as the OKF profile requires, its links resolving (`mde verify`, OKF compliance row)?",
+        "needs": [],
+        "measures": [
+          "OKF compliance"
+        ],
+        "target": "architecture",
+        "route": "check",
+        "steps": [
+          "Then every `architecture` Spec must be as the OKF profile requires"
         ]
       }
     ],
@@ -539,6 +785,12 @@
         "needs": [],
         "measures": [
           "Entity placement"
+        ],
+        "target": "business-requirements",
+        "route": "check",
+        "steps": [
+          "Given the application has requirements",
+          "Then every `entity` must be in an ABE folder under its capability, each ABE with its Primary Entity, and every entity name used once"
         ]
       },
       {
@@ -549,6 +801,12 @@
         "needs": [],
         "measures": [
           "Business rules"
+        ],
+        "target": "business-requirements",
+        "route": "check",
+        "steps": [
+          "Given the application has requirements",
+          "Then every business rule file must be linked from an `entity`, and every rule id used once"
         ]
       },
       {
@@ -559,6 +817,27 @@
         "needs": [],
         "measures": [
           "Capabilities"
+        ],
+        "target": "business-requirements",
+        "route": "check",
+        "steps": [
+          "Given the application has requirements",
+          "Then every `capability` must have its overview, listing its own ABEs first and linking its workflows"
+        ]
+      },
+      {
+        "id": "business-requirements-diagrams/requirements-diagrams-delivered",
+        "alias": "business-requirements-diagrams.1",
+        "feature": "business-requirements-diagrams",
+        "text": "Are the diagrams the Method requires of the requirements (the conceptual data model, a logical data model per ABE, the use-case diagram, a behavior diagram per use case, a state diagram per entity with business states) delivered, and every SVG rendered from DOT current (`mde verify`, Requirements diagrams row)?",
+        "needs": [],
+        "measures": [
+          "Requirements diagrams"
+        ],
+        "target": "business-requirements",
+        "route": "check",
+        "steps": [
+          "Then every diagram the Method requires of the requirements must be delivered, and every rendered SVG current"
         ]
       },
       {
@@ -569,6 +848,12 @@
         "needs": [],
         "measures": [
           "Domain"
+        ],
+        "target": "business-requirements",
+        "route": "check",
+        "steps": [
+          "Given the application has requirements",
+          "Then the `domain` must have its Purpose and its Scope written"
         ]
       },
       {
@@ -579,6 +864,12 @@
         "needs": [],
         "measures": [
           "Requirement links"
+        ],
+        "target": "business-requirements",
+        "route": "check",
+        "steps": [
+          "Given the application has requirements",
+          "Then every link in the requirements must resolve"
         ]
       },
       {
@@ -589,6 +880,12 @@
         "needs": [],
         "measures": [
           "Entity model"
+        ],
+        "target": "business-requirements",
+        "route": "check",
+        "steps": [
+          "Given the application has requirements",
+          "Then every `entity` must have typed attributes, a key, a `display-label` naming its attributes, its relationships as the table, and its states held by an enum attribute"
         ]
       },
       {
@@ -599,6 +896,12 @@
         "needs": [],
         "measures": [
           "Operations used"
+        ],
+        "target": "business-requirements",
+        "route": "check",
+        "steps": [
+          "Given the application has requirements",
+          "Then every `operation` that changes something must be invoked by some `use-case`"
         ]
       },
       {
@@ -609,6 +912,12 @@
         "needs": [],
         "measures": [
           "Roles"
+        ],
+        "target": "business-requirements",
+        "route": "check",
+        "steps": [
+          "Given the application has requirements",
+          "Then every `role` must be at the top level, and the actor of some `use-case`"
         ]
       },
       {
@@ -619,6 +928,42 @@
         "needs": [],
         "measures": [
           "Use case references"
+        ],
+        "target": "business-requirements",
+        "route": "check",
+        "steps": [
+          "Given the application has requirements",
+          "Then every `use-case` must name roles as its actors, and invoke only operations its entities declare"
+        ]
+      },
+      {
+        "id": "business-requirements-use-case/use-cases-real",
+        "alias": "business-requirements-use-case.2",
+        "feature": "business-requirements-use-case",
+        "text": "Does every use case name an actor and invoke more than one operation, each one its entity declares (`mde verify`, Use cases row)?",
+        "needs": [],
+        "measures": [
+          "Use cases"
+        ],
+        "target": "business-requirements",
+        "route": "check",
+        "steps": [
+          "Then every `use-case` must name an actor and invoke more than one operation, each one its entity declares"
+        ]
+      },
+      {
+        "id": "okf-compliance/okf-requirements",
+        "alias": "okf-compliance.1",
+        "feature": "okf-compliance",
+        "text": "Is every requirement Spec as the OKF profile requires: front matter naming a concept type the Meta-model defines, the reserved files, semantic identifiers (`mde verify`, OKF compliance row)?",
+        "needs": [],
+        "measures": [
+          "OKF compliance"
+        ],
+        "target": "business-requirements",
+        "route": "check",
+        "steps": [
+          "Then every `requirements` Spec must be as the OKF profile requires"
         ]
       }
     ],
@@ -660,7 +1005,9 @@
         "feature": "production-runtime",
         "text": "Was the production-like runtime actually exercised (build, start, migrate, health, smoke, backup and restore, rollback, teardown) where its engine is available?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "deployment",
+        "route": "ask"
       }
     ],
     "path": "app/deployment.md"
@@ -742,6 +1089,11 @@
         "needs": [],
         "measures": [
           "Readiness logs"
+        ],
+        "target": "dev-setup",
+        "route": "check",
+        "steps": [
+          "Then every readiness log must be present and show success"
         ]
       },
       {
@@ -750,7 +1102,9 @@
         "feature": "dev-setup-readiness-logs",
         "text": "Once `db-connect.log` showed a live connection, did every later environment-dependent check actually run?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "dev-setup",
+        "route": "ask"
       },
       {
         "id": "env-contract/env-declares-source",
@@ -760,6 +1114,12 @@
         "needs": [],
         "measures": [
           "Server source"
+        ],
+        "target": "dev-setup",
+        "route": "check",
+        "steps": [
+          "Given the application has a user interface",
+          "Then the pages must read the application's own API when it has its own backend, as .env says"
         ]
       },
       {
@@ -770,6 +1130,40 @@
         "needs": [],
         "measures": [
           "Configuration"
+        ],
+        "target": "dev-setup",
+        "route": "check",
+        "steps": [
+          "Then every configuration key must be listed in .env.example, and .env not tracked"
+        ]
+      },
+      {
+        "id": "env-contract/no-config-in-source",
+        "alias": "env-contract.3",
+        "feature": "env-contract",
+        "text": "Is no port, password, secret, key, or token written in source, scripts, or config files, each taken from `.env` (`mde verify`, Configuration row)?",
+        "needs": [],
+        "measures": [
+          "Configuration"
+        ],
+        "target": "dev-setup",
+        "route": "lint"
+      },
+      {
+        "id": "env-contract/frontend-reads-own-api",
+        "alias": "env-contract.4",
+        "feature": "env-contract",
+        "text": "With a user interface and the application's own backend: does no frontend code call the MDE runtime, so the pages read the application's own API (`mde verify`, Server source row)?",
+        "needs": [
+          "ui"
+        ],
+        "measures": [
+          "Server source"
+        ],
+        "target": "dev-setup",
+        "route": "lint",
+        "steps": [
+          "Given the application has a user interface"
         ]
       },
       {
@@ -780,7 +1174,9 @@
         "needs": [],
         "measures": [
           "Imports declared"
-        ]
+        ],
+        "target": "dev-setup",
+        "route": "lint"
       }
     ],
     "path": "app/dev-setup.md"
@@ -835,7 +1231,23 @@
         "needs": null
       }
     ],
-    "checks": [],
+    "checks": [
+      {
+        "id": "user-guide/guides-written",
+        "alias": "user-guide.1",
+        "feature": "user-guide",
+        "text": "Is every guide the application needs written in the App area's `docs/`: the user guide with a user interface, the admin guide with roles, the operations guide when the architecture says how it is deployed (`mde verify`, Documentation row)?",
+        "needs": [],
+        "measures": [
+          "Documentation"
+        ],
+        "target": "documentation",
+        "route": "check",
+        "steps": [
+          "Then every guide the application needs must be written"
+        ]
+      }
+    ],
     "path": "app/documentation.md"
   },
   {
@@ -916,43 +1328,29 @@
         "feature": "code-coverage-matrix",
         "text": "Is code coverage instrumented for real, with the instrumented runs named, the matrix rows from the Specs, and exclusions listed?",
         "needs": [],
-        "measures": []
-      },
-      {
-        "id": "end-to-end-tests/page-operations-tested",
-        "alias": "end-to-end-tests.1",
-        "feature": "end-to-end-tests",
-        "text": "Is every page operation performed by a passing browser scenario (`mde verify`, Operations tested through pages: every operation, not some), and every page of the inventory used by one (Pages tested)?",
-        "needs": [],
-        "measures": [
-          "Operations tested through pages"
-        ]
-      },
-      {
-        "id": "end-to-end-tests/screenshots-left",
-        "alias": "end-to-end-tests.2",
-        "feature": "end-to-end-tests",
-        "text": "Did every browser scenario leave its screenshots (`mde verify`, Screenshots: one set per scenario)?",
-        "needs": [],
-        "measures": [
-          "Screenshots"
-        ]
+        "measures": [],
+        "target": "evidence",
+        "route": "ask"
       },
       {
         "id": "end-to-end-tests/use-cases-walked",
-        "alias": "end-to-end-tests.3",
+        "alias": "end-to-end-tests.1",
         "feature": "end-to-end-tests",
         "text": "Does every use case with a screen have a scenario walking its main flow in a browser, with screenshots after each step and at failure?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "evidence",
+        "route": "test"
       },
       {
         "id": "end-to-end-tests/e2e-report-generated",
-        "alias": "end-to-end-tests.4",
+        "alias": "end-to-end-tests.2",
         "feature": "end-to-end-tests",
         "text": "Is `evidence/tests/e2e.md` generated by the run, each step with its screenshot, and is the run instrumented for coverage?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "evidence",
+        "route": "ask"
       },
       {
         "id": "evidence-architecture-audit/audits-counted",
@@ -960,7 +1358,9 @@
         "feature": "evidence-architecture-audit",
         "text": "Does the Evidence Package count each Audit Report from its summary line, and the decisions the Architecture Audit covers?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "evidence",
+        "route": "ask"
       },
       {
         "id": "evidence-attachment/package-identifies-goal",
@@ -968,7 +1368,9 @@
         "feature": "evidence-attachment",
         "text": "If the Strategy requires Evidence, does `evidence/README.md` identify the Goal and assessed revision, with every selected check's status explicit and no failed, missing, or unexecuted check shown as passed?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "evidence",
+        "route": "ask"
       },
       {
         "id": "evidence-attachment/evidence-only-linked",
@@ -976,7 +1378,9 @@
         "feature": "evidence-attachment",
         "text": "Does `evidence/` hold only the page and the details it links to?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "evidence",
+        "route": "ask"
       },
       {
         "id": "evidence-test-coverage/requirements-listed",
@@ -984,7 +1388,9 @@
         "feature": "evidence-test-coverage",
         "text": "Does test coverage list every requirement in scope, with uncovered ones visible and covered ones backed by a passing scenario?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "evidence",
+        "route": "ask"
       },
       {
         "id": "use-case-execution-report/reports-current",
@@ -992,7 +1398,9 @@
         "feature": "use-case-execution-report",
         "text": "Do reports come from the current run, with failures and not-executed scenarios visible?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "evidence",
+        "route": "ask"
       },
       {
         "id": "use-case-execution-report/not-run-shown",
@@ -1000,7 +1408,9 @@
         "feature": "use-case-execution-report",
         "text": "Does every test report show not-run and skipped scenarios as such, and does every scenario name the spec ids it proves?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "evidence",
+        "route": "ask"
       }
     ],
     "path": "app/evidence.md"
@@ -1049,7 +1459,9 @@
         "feature": "contract-and-failure-tests",
         "text": "Do contract and failure-path tests exist and run, with captured output and accurately labeled evidence?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "integration",
+        "route": "test"
       }
     ],
     "path": "app/integration.md"
@@ -1089,7 +1501,9 @@
         "feature": "method-change-checks",
         "text": "Do all references resolve, and were the indexes and documentation updated with the definitions?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "method-change",
+        "route": "ask"
       },
       {
         "id": "method-internal-consistency/types-shape-only",
@@ -1097,7 +1511,9 @@
         "feature": "method-internal-consistency",
         "text": "Does every type definition stay shape only (the contract test passes), and does each rule live in exactly one layer?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "method-change",
+        "route": "ask"
       },
       {
         "id": "method-internal-consistency/version-bumped",
@@ -1105,7 +1521,9 @@
         "feature": "method-internal-consistency",
         "text": "Were the Method's version and changelog (and the tools', if changed) incremented for this change?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "method-change",
+        "route": "ask"
       },
       {
         "id": "semantic-references/references-resolve",
@@ -1113,7 +1531,9 @@
         "feature": "semantic-references",
         "text": "Do all references resolve to their owning documents?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "method-change",
+        "route": "ask"
       }
     ],
     "path": "method-change.md"
@@ -1188,31 +1608,14 @@
     ],
     "checks": [
       {
-        "id": "engineering-for-reuse/features-implemented-once",
-        "alias": "engineering-for-reuse.1",
-        "feature": "engineering-for-reuse",
-        "text": "Is every Feature the application applies implemented once, with no second implementation (`mde verify`, Reuse row), and is every promise proven by a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?",
-        "needs": [],
-        "measures": [
-          "Reuse",
-          "Features"
-        ]
-      },
-      {
-        "id": "engineering-for-reuse/model-declared-once",
-        "alias": "engineering-for-reuse.2",
-        "feature": "engineering-for-reuse",
-        "text": "Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?",
-        "needs": [],
-        "measures": []
-      },
-      {
         "id": "persistence-checks/db-report-present",
         "alias": "persistence-checks.1",
         "feature": "persistence-checks",
         "text": "Is `db-report.json` present, healthy, and listing every table the migrations declare?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "persistence",
+        "route": "ask"
       },
       {
         "id": "persistence-integration-test/schema-dump-complete",
@@ -1220,15 +1623,19 @@
         "feature": "persistence-integration-test",
         "text": "Does the schema dump show every touched entity's tables and columns, and does the down migration apply cleanly?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "persistence",
+        "route": "ask"
       },
       {
         "id": "runnable-migrate-seed/fresh-clone-starts",
         "alias": "runnable-migrate-seed.1",
         "feature": "runnable-migrate-seed",
-        "text": "From a fresh clone with no database, does `mde:start` create the database, migrate, seed, and start, with no manual step? Is the schema built by migrations rather than auto-synchronization?",
+        "text": "From a fresh clone with no database, does `mde:start` create the database, migrate, seed, and start, with no manual step? On a server the project does not own, does `db:create` create a missing login from the administrator settings, and without them name the statement to run? Is the schema built by migrations rather than auto-synchronization?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "persistence",
+        "route": "test"
       },
       {
         "id": "runnable-migrate-seed/migrations-run",
@@ -1240,6 +1647,12 @@
         ],
         "measures": [
           "Migrations"
+        ],
+        "target": "persistence",
+        "route": "check",
+        "steps": [
+          "Given the application declares a database",
+          "Then the last migration run must have passed, its log holding that run only"
         ]
       },
       {
@@ -1252,6 +1665,12 @@
         ],
         "measures": [
           "Seed data"
+        ],
+        "target": "persistence",
+        "route": "check",
+        "steps": [
+          "Given the application declares a database",
+          "Then the last seed must have loaded every entity in scope"
         ]
       }
     ],
@@ -1296,13 +1715,21 @@
     ],
     "checks": [
       {
-        "id": "design-in-catalog-terms/designs-use-catalog",
-        "alias": "design-in-catalog-terms.1",
-        "feature": "design-in-catalog-terms",
-        "text": "Does every capability design apply only known Features and design vocabulary, each to what it applies to, with only its options, and only where its `appliedIn` allows, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?",
-        "needs": [],
+        "id": "complete-design-json/design-storage",
+        "alias": "complete-design-json.1",
+        "feature": "complete-design-json",
+        "text": "With a database: does the database have exactly the tables, columns, types, nullability, keys, and foreign keys the designs state (`mde verify`, Schema row)?",
+        "needs": [
+          "database"
+        ],
         "measures": [
-          "Design"
+          "Schema"
+        ],
+        "target": "persistence-design",
+        "route": "check",
+        "steps": [
+          "Given the application has a database",
+          "Then every designed `entity` must agree with the database"
         ]
       },
       {
@@ -1311,7 +1738,28 @@
         "feature": "persistence-design-rules",
         "text": "Does the actual database agree with the mapping (a schema dump read against the Storage Views)?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "persistence-design",
+        "route": "check",
+        "steps": [
+          "Given the application has a database",
+          "Then every designed `entity` must agree with the database"
+        ]
+      },
+      {
+        "id": "persistence-design-rules/physical-model-drawn",
+        "alias": "persistence-design-rules.2",
+        "feature": "persistence-design-rules",
+        "text": "Once there is a design, is the physical data model diagram delivered, and current if rendered from DOT (`mde verify`, Physical data model row)?",
+        "needs": [],
+        "measures": [
+          "Physical data model"
+        ],
+        "target": "persistence-design",
+        "route": "check",
+        "steps": [
+          "Then every diagram the Method requires of the physical data model must be delivered, and every rendered SVG current"
+        ]
       },
       {
         "id": "schema-from-entities/migration-per-entity",
@@ -1319,7 +1767,13 @@
         "feature": "schema-from-entities",
         "text": "For each touched entity, does a migration create its Storage View table with every declared column (`create table` and its columns against the entity's Storage View)?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "persistence-design",
+        "route": "check",
+        "steps": [
+          "Given the application has a database",
+          "Then every designed `entity` must agree with the database"
+        ]
       }
     ],
     "path": "design/persistence-design.md"
@@ -1367,22 +1821,17 @@
     "evidence": [],
     "checks": [
       {
-        "id": "business-requirements-abe/entity-placement",
-        "alias": "business-requirements-abe.1",
-        "feature": "business-requirements-abe",
-        "text": "Is every entity in an ABE folder under its home capability, with one Primary Entity per ABE (named after its folder), and is every entity name unique (`mde verify`, Entity placement row)?",
-        "needs": [],
-        "measures": [
-          "Entity placement"
-        ]
-      },
-      {
         "id": "prototype/authorization-current",
         "alias": "prototype.1",
         "feature": "prototype",
         "text": "For role-based behavior: is `specs/design/authorization.json` current with the use cases (`mde authorization --check`)?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "prototype",
+        "route": "check",
+        "steps": [
+          "Then the `authorization` must be the one the use cases derive"
+        ]
       }
     ],
     "path": "app/prototype.md"
@@ -1448,6 +1897,11 @@
         "needs": [],
         "measures": [
           "Runtime scripts"
+        ],
+        "target": "run-app",
+        "route": "check",
+        "steps": [
+          "Then every runtime role must be a real script, with destructive resets kept apart"
         ]
       },
       {
@@ -1456,7 +1910,9 @@
         "feature": "app-start-contract",
         "text": "Does one invocation, from a fresh clone, bring up the application's own database and start all components, does health identify the application and its failing dependencies, does a second start stop the application's own previous run and start afresh, and is a port held by anything else reported and left alone?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "run-app",
+        "route": "test"
       },
       {
         "id": "app-start-contract/start-logged",
@@ -1466,6 +1922,11 @@
         "needs": [],
         "measures": [
           "Start and health"
+        ],
+        "target": "run-app",
+        "route": "check",
+        "steps": [
+          "Then the last start must have succeeded, and health name the application and its dependencies"
         ]
       },
       {
@@ -1476,7 +1937,9 @@
         "needs": [],
         "measures": [
           "Base path"
-        ]
+        ],
+        "target": "run-app",
+        "route": "lint"
       },
       {
         "id": "build-and-regression/build-log-present",
@@ -1486,6 +1949,11 @@
         "needs": [],
         "measures": [
           "Build"
+        ],
+        "target": "run-app",
+        "route": "check",
+        "steps": [
+          "Then the last `mde:build` must have passed"
         ]
       },
       {
@@ -1496,6 +1964,11 @@
         "needs": [],
         "measures": [
           "Tests"
+        ],
+        "target": "run-app",
+        "route": "check",
+        "steps": [
+          "Then the last `mde:test` must have passed"
         ]
       }
     ],
@@ -1597,6 +2070,12 @@
         "needs": [],
         "measures": [
           "Live slices"
+        ],
+        "target": "server",
+        "route": "check",
+        "steps": [
+          "Given the application has backend source",
+          "Then the API suite's server log must show its requests, each with a correlation id"
         ]
       },
       {
@@ -1607,26 +2086,27 @@
         "needs": [],
         "measures": [
           "Slices and layers"
+        ],
+        "target": "server",
+        "route": "lint",
+        "steps": [
+          "Given the application has backend source"
         ]
       },
       {
         "id": "engineering-for-reuse/features-implemented-once",
         "alias": "engineering-for-reuse.1",
         "feature": "engineering-for-reuse",
-        "text": "Is every Feature the application applies implemented once, with no second implementation (`mde verify`, Reuse row), and is every promise proven by a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?",
+        "text": "Is every Feature the application applies implemented once, with no second implementation, and duplicated code below the threshold (`mde verify`, Reuse row)? That each promise is proven on each object that applies it is [Optional Feature realization](../../features/application-design/aspect-realization.md)'s.",
         "needs": [],
         "measures": [
-          "Reuse",
-          "Features"
+          "Reuse"
+        ],
+        "target": "server",
+        "route": "lint",
+        "steps": [
+          "Given the application has backend source"
         ]
-      },
-      {
-        "id": "engineering-for-reuse/model-declared-once",
-        "alias": "engineering-for-reuse.2",
-        "feature": "engineering-for-reuse",
-        "text": "Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?",
-        "needs": [],
-        "measures": []
       },
       {
         "id": "logging/one-logger",
@@ -1636,6 +2116,11 @@
         "needs": [],
         "measures": [
           "Logging"
+        ],
+        "target": "server",
+        "route": "lint",
+        "steps": [
+          "Given the application has backend source"
         ]
       },
       {
@@ -1646,6 +2131,11 @@
         "needs": [],
         "measures": [
           "Operation markers"
+        ],
+        "target": "server",
+        "route": "lint",
+        "steps": [
+          "Given the application has backend source"
         ]
       },
       {
@@ -1656,6 +2146,12 @@
         "needs": [],
         "measures": [
           "Stack conformance"
+        ],
+        "target": "server",
+        "route": "check",
+        "steps": [
+          "Given the application has backend source",
+          "Then the application's dependencies must be its stack's"
         ]
       },
       {
@@ -1666,6 +2162,11 @@
         "needs": [],
         "measures": [
           "No placeholders"
+        ],
+        "target": "server",
+        "route": "lint",
+        "steps": [
+          "Given the application has backend source"
         ]
       }
     ],
@@ -1789,7 +2290,9 @@
         "feature": "captured-command-output",
         "text": "Is every executable check's output captured as UTF-8 under `evidence/tests/logs/`, and does each suite driving the application capture its server log, showing the requests its scenarios claim?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "testing",
+        "route": "ask"
       },
       {
         "id": "coverage-threshold/coverage-real",
@@ -1797,7 +2300,39 @@
         "feature": "coverage-threshold",
         "text": "Do reports come from the current run, with failures and not-executed scenarios visible? Is coverage instrumented for real, with its threshold explicitly adopted and unmeasured parts named?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "testing",
+        "route": "ask"
+      },
+      {
+        "id": "coverage-threshold/backend-exercised",
+        "alias": "coverage-threshold.2",
+        "feature": "coverage-threshold",
+        "text": "Do the tests exercise the backend's code lines to the coverage threshold (`mde verify`, Backend exercised row)?",
+        "needs": [],
+        "measures": [
+          "Backend exercised"
+        ],
+        "target": "testing",
+        "route": "check",
+        "steps": [
+          "Then the tests must exercise the backend's code lines to the threshold"
+        ]
+      },
+      {
+        "id": "coverage-threshold/frontend-exercised",
+        "alias": "coverage-threshold.3",
+        "feature": "coverage-threshold",
+        "text": "Do the tests exercise the frontend's code lines to the coverage threshold (`mde verify`, Frontend exercised row)?",
+        "needs": [],
+        "measures": [
+          "Frontend exercised"
+        ],
+        "target": "testing",
+        "route": "check",
+        "steps": [
+          "Then the tests must exercise the frontend's code lines to the threshold"
+        ]
       },
       {
         "id": "end-to-end-tests/page-operations-tested",
@@ -1807,6 +2342,11 @@
         "needs": [],
         "measures": [
           "Operations tested through pages"
+        ],
+        "target": "testing",
+        "route": "check",
+        "steps": [
+          "Then every operation must be tested through a page"
         ]
       },
       {
@@ -1817,23 +2357,28 @@
         "needs": [],
         "measures": [
           "Screenshots"
+        ],
+        "target": "testing",
+        "route": "check",
+        "steps": [
+          "Given the application has a user interface",
+          "Then every browser scenario must leave its screenshots"
         ]
       },
       {
-        "id": "end-to-end-tests/use-cases-walked",
+        "id": "end-to-end-tests/pages-tested",
         "alias": "end-to-end-tests.3",
         "feature": "end-to-end-tests",
-        "text": "Does every use case with a screen have a scenario walking its main flow in a browser, with screenshots after each step and at failure?",
+        "text": "Is every page the application reports tested in the browser by a passing end-to-end scenario (`mde verify`, Pages tested row)?",
         "needs": [],
-        "measures": []
-      },
-      {
-        "id": "end-to-end-tests/e2e-report-generated",
-        "alias": "end-to-end-tests.4",
-        "feature": "end-to-end-tests",
-        "text": "Is `evidence/tests/e2e.md` generated by the run, each step with its screenshot, and is the run instrumented for coverage?",
-        "needs": [],
-        "measures": []
+        "measures": [
+          "Pages tested"
+        ],
+        "target": "testing",
+        "route": "check",
+        "steps": [
+          "Then every page reported must be tested in the browser"
+        ]
       },
       {
         "id": "gherkin-traceability/scenarios-traced",
@@ -1841,16 +2386,23 @@
         "feature": "gherkin-traceability",
         "text": "Are behavioral scenarios readable and traced: each tagged with the spec it proves, and every entity operation with an endpoint also covered by a scenario?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "testing",
+        "route": "ask"
       },
       {
         "id": "readable-test-data/rules-proven",
         "alias": "readable-test-data.1",
         "feature": "readable-test-data",
-        "text": "Does every business rule have scenarios tagged `@rule:<id>`, where it holds and where it is refused, and every use case and entity operation a scenario (`mde verify`, Tests row)?",
+        "text": "Does every business rule have scenarios tagged `@rule:<id>`, where it holds and where it is refused, and every use case and entity operation a scenario (`mde verify`, Scenarios row)?",
         "needs": [],
         "measures": [
-          "Tests"
+          "Scenarios"
+        ],
+        "target": "testing",
+        "route": "check",
+        "steps": [
+          "Then every `use-case` and every business rule must be proven by a scenario"
         ]
       },
       {
@@ -1861,6 +2413,12 @@
         "needs": [],
         "measures": [
           "Features"
+        ],
+        "target": "testing",
+        "route": "check",
+        "steps": [
+          "Given the application has a backend",
+          "Then every promise of every applied Feature must be proven on its object by a passing scenario"
         ]
       },
       {
@@ -1873,6 +2431,12 @@
         ],
         "measures": [
           "Storage tested"
+        ],
+        "target": "testing",
+        "route": "check",
+        "steps": [
+          "Given the application declares a database",
+          "Then every `entity`'s writes must be read back from the database by a passing test"
         ]
       },
       {
@@ -1881,7 +2445,9 @@
         "feature": "required-operation-ui-coverage",
         "text": "Does every role-permitted operation a page renders have a UI scenario that performs it in a real browser and asserts an observable outcome, with a screenshot from the run?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "testing",
+        "route": "test"
       },
       {
         "id": "static-vs-executable-classification/unexecuted-visible",
@@ -1889,7 +2455,24 @@
         "feature": "static-vs-executable-classification",
         "text": "Are unexecuted and blocked checks visible, never shown as passed?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "testing",
+        "route": "ask"
+      },
+      {
+        "id": "test-scenarios/api-requirements-tested",
+        "alias": "test-scenarios.1",
+        "feature": "test-scenarios",
+        "text": "Is every requirement the API realizes proven through the API by passing scenarios, none failing, missed, or left untested (`mde verify`, API tested row)?",
+        "needs": [],
+        "measures": [
+          "API tested"
+        ],
+        "target": "testing",
+        "route": "check",
+        "steps": [
+          "Then every requirement the API realizes must be tested"
+        ]
       },
       {
         "id": "testing-running-the-tests/commands-recorded",
@@ -1897,7 +2480,9 @@
         "feature": "testing-running-the-tests",
         "text": "Are test commands recorded and `mde:test` declared, with scoped tests run for the verification activity and the full required suite before guided release?",
         "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "testing",
+        "route": "ask"
       },
       {
         "id": "ui-screenshots/screenshots-captured",
@@ -1905,23 +2490,9 @@
         "feature": "ui-screenshots",
         "text": "Does every UI scenario have a screenshot from the actual run, pass or fail, with missing captures reported?",
         "needs": [],
-        "measures": []
-      },
-      {
-        "id": "use-case-execution-report/reports-current",
-        "alias": "use-case-execution-report.1",
-        "feature": "use-case-execution-report",
-        "text": "Do reports come from the current run, with failures and not-executed scenarios visible?",
-        "needs": [],
-        "measures": []
-      },
-      {
-        "id": "use-case-execution-report/not-run-shown",
-        "alias": "use-case-execution-report.2",
-        "feature": "use-case-execution-report",
-        "text": "Does every test report show not-run and skipped scenarios as such, and does every scenario name the spec ids it proves?",
-        "needs": [],
-        "measures": []
+        "measures": [],
+        "target": "testing",
+        "route": "ask"
       }
     ],
     "path": "app/testing.md"
@@ -1940,6 +2511,13 @@
     ],
     "inputs": [],
     "outputs": [
+      {
+        "output": "The page designs",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "with the page set, before the pages are built"
+      },
       {
         "output": "The pages",
         "resolves": null,
@@ -1978,6 +2556,20 @@
     ],
     "checks": [
       {
+        "id": "complete-design-json/design-pages",
+        "alias": "complete-design-json.1",
+        "feature": "complete-design-json",
+        "text": "Is every page of the page set designed in exactly one capability, with roles, fields, and actions that exist (roles in the requirements, fields on its entity, actions as `Entity.operation`)?",
+        "needs": [],
+        "measures": [],
+        "target": "ui-design",
+        "route": "check",
+        "steps": [
+          "Then every `page` of the page set must be designed in exactly one capability",
+          "And every designed `page` must name only existing roles, fields, and actions"
+        ]
+      },
+      {
         "id": "ui-design-navigation-diagram/navigation-drawn",
         "alias": "ui-design-navigation-diagram.1",
         "feature": "ui-design-navigation-diagram",
@@ -1987,6 +2579,11 @@
         ],
         "measures": [
           "Navigation diagram"
+        ],
+        "target": "ui-design",
+        "route": "check",
+        "steps": [
+          "Then every diagram the Method requires of the navigation must be delivered, and every rendered SVG current"
         ]
       },
       {
@@ -1997,6 +2594,29 @@
         "needs": [],
         "measures": [
           "Scenarios"
+        ],
+        "target": "ui-design",
+        "route": "check",
+        "steps": [
+          "Then every `use-case` and every business rule must be proven by a scenario"
+        ]
+      },
+      {
+        "id": "ui-design-the-page-set/page-set-recorded",
+        "alias": "ui-design-the-page-set.1",
+        "feature": "ui-design-the-page-set",
+        "text": "With a user interface: is the page set recorded in `specs/design/page-set.md`, the pages the built ones are measured against (`mde verify`, Page set row)?",
+        "needs": [
+          "ui"
+        ],
+        "measures": [
+          "Page set"
+        ],
+        "target": "ui-design",
+        "route": "check",
+        "steps": [
+          "Given the application has a user interface",
+          "Then the page set must be recorded in specs/design/page-set.md"
         ]
       }
     ],
@@ -2066,40 +2686,34 @@
     ],
     "checks": [
       {
-        "id": "end-to-end-tests/page-operations-tested",
-        "alias": "end-to-end-tests.1",
-        "feature": "end-to-end-tests",
-        "text": "Is every page operation performed by a passing browser scenario (`mde verify`, Operations tested through pages: every operation, not some), and every page of the inventory used by one (Pages tested)?",
+        "id": "web-ui-checks/pages-built",
+        "alias": "web-ui-checks.1",
+        "feature": "web-ui-checks",
+        "text": "Is every page the application reports in its page inventory built, reading the real API (`mde verify`, Pages built row)?",
         "needs": [],
         "measures": [
-          "Operations tested through pages"
+          "Pages built"
+        ],
+        "target": "web-ui",
+        "route": "check",
+        "steps": [
+          "Then every page reported must be built on the real API"
         ]
       },
       {
-        "id": "end-to-end-tests/screenshots-left",
-        "alias": "end-to-end-tests.2",
-        "feature": "end-to-end-tests",
-        "text": "Did every browser scenario leave its screenshots (`mde verify`, Screenshots: one set per scenario)?",
+        "id": "web-ui-checks/specs-on-pages",
+        "alias": "web-ui-checks.2",
+        "feature": "web-ui-checks",
+        "text": "Is every entity, operation, and use case of the Specs on a page (`mde verify`, Specs on pages row)?",
         "needs": [],
         "measures": [
-          "Screenshots"
+          "Specs on pages"
+        ],
+        "target": "web-ui",
+        "route": "check",
+        "steps": [
+          "Then every entity, operation, and use case of the Specs must be on a page"
         ]
-      },
-      {
-        "id": "end-to-end-tests/use-cases-walked",
-        "alias": "end-to-end-tests.3",
-        "feature": "end-to-end-tests",
-        "text": "Does every use case with a screen have a scenario walking its main flow in a browser, with screenshots after each step and at failure?",
-        "needs": [],
-        "measures": []
-      },
-      {
-        "id": "end-to-end-tests/e2e-report-generated",
-        "alias": "end-to-end-tests.4",
-        "feature": "end-to-end-tests",
-        "text": "Is `evidence/tests/e2e.md` generated by the run, each step with its screenshot, and is the run instrumented for coverage?",
-        "needs": [],
-        "measures": []
       }
     ],
     "path": "app/web-ui.md"

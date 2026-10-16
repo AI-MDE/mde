@@ -28,7 +28,7 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Verify
 
-- `rendered-operations-performed` Does every role-permitted operation a page renders have a UI scenario that performs it in a real browser and asserts an observable outcome, with a screenshot from the run?
+- `rendered-operations-performed` [testing · test] Does every role-permitted operation a page renders have a UI scenario that performs it in a real browser and asserts an observable outcome, with a screenshot from the run?
 
 ## Detail
 

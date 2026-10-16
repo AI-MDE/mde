@@ -51,7 +51,10 @@ Everything behind the pages comes from the Specs and the JSON data: a correction
 
 ## Verify
 
-- `authorization-current` For role-based behavior: is `specs/design/authorization.json` current with the use cases (`mde authorization --check`)?
+- `authorization-current` [prototype · check] For role-based behavior: is `specs/design/authorization.json` current with the use cases (`mde authorization --check`)?
+  ```check
+  Then the `authorization` must be the one the use cases derive
+  ```
 
 ## Audit
 

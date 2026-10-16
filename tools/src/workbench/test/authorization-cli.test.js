@@ -3,8 +3,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { deriveAuthorization, generateAuthorization, checkUseCases } from "../../cli/authorization.mjs";
+import { fileURLToPath } from "node:url";
+import { deriveAuthorization, generateAuthorization } from "../../cli/authorization.mjs";
 import { entityFiles } from "../../cli/entity-files.mjs";
+import { runFeatureChecks } from "../../cli/feature-checks.mjs";
+
+// The Use cases row's rules are the Features' checks (method/features/business-requirements/use-case.md,
+// application-design/complete-design-json.md), run from their steps.
+const methodDir = fileURLToPath(new URL("../../../../method", import.meta.url));
+const checkOf = async (dir, id) => (await runFeatureChecks({ project: dir, manifest: {}, methodDir })).results.find((r) => r.id === id);
 
 // A project with one capability: an Order ABE, two roles, and use cases in its use-cases/ folder.
 function project() {
@@ -33,7 +40,7 @@ test("authorization: an actor of a use case may run what it invokes, and read th
   assert.deepEqual(findings, []);
 });
 
-test("authorization: a use case of one operation, or one invoking an undeclared operation, is reported", () => {
+test("authorization: a use case of one operation, or one invoking an undeclared operation, is reported", async () => {
   const { dir, useCase } = project();
   useCase("submit-order", ["clerk"], ["Submit"]);
   useCase("ship-order", ["clerk"], ["Ship", "Read"]);
@@ -41,9 +48,14 @@ test("authorization: a use case of one operation, or one invoking an undeclared 
   assert.equal(problems.length, 2);
   assert.match(problems.find((p) => p.startsWith("submit-order")), /is a single operation \(`Order\.submit`\)/);
   assert.match(problems.find((p) => p.startsWith("ship-order")), /invokes `Order\.ship`, which `Order` does not declare/);
+  // The same rules, as the Use cases check of mde verify.
+  const real = await checkOf(dir, "business-requirements-use-case/use-cases-real");
+  assert.equal(real.status, "failed");
+  assert.ok(real.failures.some((f) => /submit-order is a single operation \(`Order\.submit`\)/.test(f)), real.failures.join("\n"));
+  assert.ok(real.failures.some((f) => /ship-order invokes `Order\.ship`, which `Order` does not declare/.test(f)), real.failures.join("\n"));
 });
 
-test("authorization: mde authorization writes the file; --check and the verify check report it missing or stale", () => {
+test("authorization: mde authorization writes the file; --check and the verify check report it missing or stale", async () => {
   const { dir, useCase } = project();
   useCase("take-order", ["clerk"], ["Create", "Submit"]);
   assert.equal(generateAuthorization({ project: dir, check: true }).status, "failed", "missing");
@@ -53,10 +65,9 @@ test("authorization: mde authorization writes the file; --check and the verify c
   assert.equal(generateAuthorization({ project: dir, check: true }).status, "passed");
   useCase("approve-order", ["sales-admin"], ["Approve", "Read"]);
   assert.match(generateAuthorization({ project: dir, check: true }).detail, /out of date/);
-  const report = path.join(dir, "evidence", "use-cases", "report.md");
-  const check = checkUseCases({ project: dir, manifest: {}, reportFile: report });
+  const check = await checkOf(dir, "complete-design-json/design-use-cases");
   assert.equal(check.status, "failed");
-  assert.match(fs.readFileSync(report, "utf8"), /Authorization: out of date/);
+  assert.ok(check.failures.some((f) => /authorization\.json is not the one the use cases derive; run `mde authorization`/.test(f)), check.failures.join("\n"));
 });
 
 test("entity-files: a capability's workflows/ folder is not an ABE", () => {

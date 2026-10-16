@@ -25,7 +25,11 @@ A preset name records a selection, not a complete architecture. During architect
 
 ## Verify
 
-- `overview-resolved` Does the overview name a stack of the Method and Targets the Method has, with no placeholder (TBD, TODO, "not yet decided") left in the architecture (`mde verify`, Architecture overview row)?
+- `overview-resolved` [architecture · check] Does the overview name a stack of the Method and Targets the Method has, with no placeholder (TBD, TODO, "not yet decided") left in the architecture (`mde verify`, Architecture overview row)?
+  ```check
+  Given the application has an architecture
+  Then the architecture overview must name a stack and Targets of the Method, and the architecture leave no placeholder
+  ```
 
 ## Audit
 

@@ -30,9 +30,20 @@ Applies to the application's behavioral tests and test data, alongside [Gherkin 
 
 ## Verify
 
-- `rules-proven` Does every business rule have scenarios tagged `@rule:<id>`, where it holds and where it is refused, and every use case and entity operation a scenario (`mde verify`, Tests row)?
-- `terms-verified` Does every promise of every Feature the application applies have a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?
-- `storage-checked` With a database: is every entity's storage checked against the migrated database by a passing scenario (`mde verify`, Storage tested row: every entity, not some)?
+- `rules-proven` [testing · check] Does every business rule have scenarios tagged `@rule:<id>`, where it holds and where it is refused, and every use case and entity operation a scenario (`mde verify`, Scenarios row)?
+  ```check
+  Then every `use-case` and every business rule must be proven by a scenario
+  ```
+- `terms-verified` [testing · check] Does every promise of every Feature the application applies have a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?
+  ```check
+  Given the application has a backend
+  Then every promise of every applied Feature must be proven on its object by a passing scenario
+  ```
+- `storage-checked` [testing · check] With a database: is every entity's storage checked against the migrated database by a passing scenario (`mde verify`, Storage tested row: every entity, not some)?
+  ```check
+  Given the application declares a database
+  Then every `entity`'s writes must be read back from the database by a passing test
+  ```
 
 ## Audit
 

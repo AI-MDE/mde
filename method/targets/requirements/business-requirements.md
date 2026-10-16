@@ -219,6 +219,10 @@ Every categorical value (roles, statuses, enumerations, departments) is defined 
 - Record what informed the model in the Domain's `## Industry patterns` section ([Domain](../../metamodel/requirements/domain.md)): each pattern and variant used, what was taken from it, and what was deliberately left out. When no pattern matches, say so there.
 - When the catalog cannot be reached (no network, no access), say so to the user, record it in the Domain, and elicit without it.
 
+### OKF compliance  `[feature: okf-compliance]`
+
+- Each requirement Spec opens with front matter naming a concept type of the [Meta-model](../../metamodel/README.md) in lowercase kebab-case; `index.md` carries no populated front matter and `log.md` none; no file or id is a sequential identifier (`UC-001`).
+
 ### Role success factors and dashboards  `[feature: role-success-factors]`
 
 - For each role that owns outcomes (not one that only supplies information), elicit its Critical Success Factors in the role's `## Critical Success Factors` section ([Role](../../metamodel/requirements/role.md)): few (three to five), each stated as the outcome in the business's words.

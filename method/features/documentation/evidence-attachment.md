@@ -22,8 +22,8 @@ Applies to documentation and evidence relevant to the requested scope. Durable a
 
 ## Verify
 
-- `package-identifies-goal` If the Strategy requires Evidence, does `evidence/README.md` identify the Goal and assessed revision, with every selected check's status explicit and no failed, missing, or unexecuted check shown as passed?
-- `evidence-only-linked` Does `evidence/` hold only the page and the details it links to?
+- `package-identifies-goal` [evidence · ask] If the Strategy requires Evidence, does `evidence/README.md` identify the Goal and assessed revision, with every selected check's status explicit and no failed, missing, or unexecuted check shown as passed?
+- `evidence-only-linked` [evidence · ask] Does `evidence/` hold only the page and the details it links to?
 
 ## Detail
 

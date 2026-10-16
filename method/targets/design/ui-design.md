@@ -29,7 +29,8 @@ It governs: the application's pages and their navigation, and its UI conventions
 
 | Output | Where | When |
 |---|---|---|
-| The pages | the application's frontend (for example `app/frontend/`) | per ABE, use case, and role |
+| The page designs | the `pages` of each capability's `specs/design/capabilities/<capability>/design.json`: route, kind, entity or use case, roles, fields, actions, links, one per page of the page set ([Capability Design](../../metamodel/design/capability-design.md)) | with the page set, before the pages are built |
+| The pages | the application's frontend (for example `app/frontend/`), built from the page designs | per ABE, use case, and role |
 | UI conventions that differ from the Method's | the application's architecture (`specs/architecture/`) | when one differs |
 | A decision for one page | its line in the page set, `specs/design/page-set.md`, with its reason | when the conventions do not make it |
 
@@ -43,6 +44,10 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 | navigation-diagram | Navigation diagram | The navigation diagram is delivered, and current if rendered from DOT. | ui |
 
 ## Composed behavior
+
+### Complete design in JSON  `[feature: complete-design-json]`
+
+- Every page of the page set is designed in the `pages` of its capability (the capability of its main entity, or the first capability when it has none), by its page-set anchor: route, kind, entity or use case, roles, the fields it shows or takes, the actions it offers, the pages it links to. The page set says which pages there are, as the user agreed; the design says what each is made of.
 
 ### Page baseline recommendations  `[feature: page-defaulting]`
 

@@ -50,7 +50,7 @@ lets an operation be "implemented" with no test, or "tested" with no endpoint.
 
 ## Verify
 
-- `every-operation-routed` Does every entity operation, including lifecycle operations, have a route handler marked `// MDE: <entity>.<op>`, and the same operation set a test scenario?
+- `every-operation-routed` [api · lint] Does every entity operation, including lifecycle operations, have a route handler marked `// MDE: <entity>.<op>`, and the same operation set a test scenario?
 
 ## Audit
 

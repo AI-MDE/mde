@@ -140,3 +140,19 @@ export function unmatchedReportFeatures(project, manifest = {}) {
     .map((f) => ({ uri: f.uri.split('\\').join('/'), scenarios: (f.elements || []).filter((e) => e.type !== 'background').length }));
   return { report: last.file, missing };
 }
+
+// Every tag in the App area's tests: Gherkin tags, and tags written in test names.
+export function scenarioTags(appDir) {
+  const tags = new Set();
+  (function walk(dir) {
+    if (!fs.existsSync(dir)) return;
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['node_modules', '.git', 'dist', 'build'].includes(e.name)) continue;
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      // A Gherkin scenario's tags, or a tag in a test's name (`it("adds a customer @add-customer")`).
+      else if (/\.feature$|\.(test|spec)\.[cm]?[jt]sx?$/.test(e.name)) for (const m of fs.readFileSync(p, 'utf8').matchAll(/(?:^|[\s"'`(])@([a-z][a-z0-9-]*(?:[.:][a-z][a-z0-9-]*)?)/gm)) tags.add(m[1]);
+    }
+  })(appDir);
+  return tags;
+}

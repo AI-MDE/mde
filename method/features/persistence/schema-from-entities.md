@@ -26,7 +26,11 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 ## Verify
 
-- `migration-per-entity` For each touched entity, does a migration create its Storage View table with every declared column (`create table` and its columns against the entity's Storage View)?
+- `migration-per-entity` [persistence-design · check] For each touched entity, does a migration create its Storage View table with every declared column (`create table` and its columns against the entity's Storage View)?
+  ```check
+  Given the application has a database
+  Then every designed `entity` must agree with the database
+  ```
 
 ## Audit
 

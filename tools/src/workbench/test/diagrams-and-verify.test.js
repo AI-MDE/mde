@@ -61,7 +61,7 @@ test("verify runs mde:build and mde:test and writes the Test Report and Evidence
   assert.equal(result.ok, false, "a failing test suite is not a pass");
   // The checks that count (an area's summary, and all the diagrams together, are shown, not counted: their rows are).
   const byCheck = Object.fromEntries(result.checks.filter((c) => !c.summary).map((c) => [c.check, c.status]));
-  assert.deepEqual(byCheck, { "mde:build": "passed", "mde:test": "failed", design: "passed", features: "passed", reuse: "passed", schema: "passed", scenarios: "passed", "use-cases": "passed" }, "an app without entities or pages passes every conformance check");
+  assert.deepEqual(byCheck, { "mde:build": "passed", "mde:test": "failed" }, "the scripts are the checks verify runs itself; what it measures besides is the Evidence rows, from the Features' checks");
 
   const buildLog = fs.readFileSync(path.join(project, "evidence/tests/logs/build.log"));
   assert.notEqual(buildLog[0], 0xff, "no UTF-16 BOM");
@@ -289,37 +289,11 @@ test("a test report naming a feature file that doesn't exist fails Scenarios, an
   // The report still names the feature's old location.
   write(project, "evidence/tests/raw/e2e.json", JSON.stringify([{ uri: "tests/features/e2e.feature", elements: [{ type: "scenario", line: 2, steps: [{ line: 3, result: { status: "passed" } }] }, { type: "scenario", line: 5, steps: [] }] }]));
   const result = await verify({ project });
-  const scenarios = result.checks.find((c) => c.check === "scenarios");
+  // The Scenarios row, measured by its Feature's check (ui-design-operation-coverage/use-cases-proven).
+  const scenarios = JSON.parse(fs.readFileSync(path.join(project, "evidence/package.json"), "utf8")).groups.flatMap((g) => g.items).find((i) => i.id === "scenarios");
   assert.equal(scenarios.status, "failed");
   assert.match(scenarios.detail, /^e2e\.json names tests\/features\/e2e\.feature, which doesn't exist: its 2 scenarios are not counted\./);
   assert.equal(result.verdict, "Failed");
-});
-
-test("Server source: with its own backend, an application whose frontend calls the MDE runtime fails, and names the file", async () => {
-  const project = app({ "mde:build": "node -e \"0\"", "mde:test": "node -e \"0\"" });
-  write(project, "app/backend/package.json", "{}");
-  write(project, "app/frontend/src/services/api.js", "export const list = (e) => fetch(`http://localhost:3091/data/${e}`);\n");
-  write(project, "app/frontend/src/pages/List.jsx", "import { list } from '../services/api';\n");
-  await verify({ project });
-  const data = JSON.parse(fs.readFileSync(path.join(project, "evidence/package.json"), "utf8"));
-  const item = data.groups.flatMap((g) => g.items).find((i) => i.id === "server-source");
-  assert.equal(item.status, "failed");
-  assert.match(item.detail, /its frontend calls the MDE runtime: app\/frontend\/src\/services\/api\.js reads \/data\//);
-});
-
-test("Server source: SERVER_SOURCE=api with no runtime calls passes; a prototype on the runtime passes; api while calling the runtime fails", async () => {
-  const run = async (env, apiJs, backend) => {
-    const project = app({ "mde:build": "node -e \"0\"", "mde:test": "node -e \"0\"" });
-    if (backend) write(project, "app/backend/package.json", "{}");
-    write(project, ".env", env);
-    write(project, "app/frontend/src/services/api.js", apiJs);
-    await verify({ project });
-    const data = JSON.parse(fs.readFileSync(path.join(project, "evidence/package.json"), "utf8"));
-    return data.groups.flatMap((g) => g.items).find((i) => i.id === "server-source").status;
-  };
-  assert.equal(await run("SERVER_SOURCE=api\nAPI_BASE=/api\n", "export const list = (e) => fetch('/api/' + e);\n", true), "passed");
-  assert.equal(await run("SERVER_SOURCE=runtime\n", "export const list = (e) => fetch(`${base}/data/${e}`);\n", false), "passed");
-  assert.equal(await run("SERVER_SOURCE=api\n", "export const list = (e) => fetch(`${base}/data/${e}`);\n", false), "failed");
 });
 
 test("Page set: a Design Spec (specs/design/page-set.md); still in specs/architecture/ui.md it is partial, with where it belongs; absent it is missing", async () => {

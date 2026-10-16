@@ -11,14 +11,30 @@ title: Verification — persistence-design
      HERE and nowhere else. targets/design\persistence-design.md holds the
      generation behavior; targets/audit/persistence-design.md holds the audit concerns. -->
 
-### Design in Features  `[feature: design-in-catalog-terms]`
+### Complete design in JSON  `[feature: complete-design-json]`
 
-- `design-in-catalog-terms/designs-use-catalog` Does every capability design apply only known Features and design vocabulary, each to what it applies to, with only its options, and only where its `appliedIn` allows, on entities and operations the requirements declare, delegating only to real operations (`mde verify`, Design row)?
+- `complete-design-json/design-storage` [persistence-design · check] With a database: does the database have exactly the tables, columns, types, nullability, keys, and foreign keys the designs state (`mde verify`, Schema row)?
+  ```check
+  Given the application has a database
+  Then every designed `entity` must agree with the database
+  ```
 
 ### persistence-design rules  `[feature: persistence-design-rules]`
 
-- `persistence-design-rules/database-matches-mapping` Does the actual database agree with the mapping (a schema dump read against the Storage Views)?
+- `persistence-design-rules/database-matches-mapping` [persistence-design · check] Does the actual database agree with the mapping (a schema dump read against the Storage Views)?
+  ```check
+  Given the application has a database
+  Then every designed `entity` must agree with the database
+  ```
+- `persistence-design-rules/physical-model-drawn` [persistence-design · check] Once there is a design, is the physical data model diagram delivered, and current if rendered from DOT (`mde verify`, Physical data model row)?
+  ```check
+  Then every diagram the Method requires of the physical data model must be delivered, and every rendered SVG current
+  ```
 
 ### Schema from entities  `[feature: schema-from-entities]`
 
-- `schema-from-entities/migration-per-entity` For each touched entity, does a migration create its Storage View table with every declared column (`create table` and its columns against the entity's Storage View)?
+- `schema-from-entities/migration-per-entity` [persistence-design · check] For each touched entity, does a migration create its Storage View table with every declared column (`create table` and its columns against the entity's Storage View)?
+  ```check
+  Given the application has a database
+  Then every designed `entity` must agree with the database
+  ```

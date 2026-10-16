@@ -22,4 +22,4 @@ The "Test coverage" rules of the evidence Target that no other Feature supplies.
 
 ## Verify
 
-- `requirements-listed` Does test coverage list every requirement in scope, with uncovered ones visible and covered ones backed by a passing scenario?
+- `requirements-listed` [evidence · ask] Does test coverage list every requirement in scope, with uncovered ones visible and covered ones backed by a passing scenario?

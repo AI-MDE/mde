@@ -50,4 +50,4 @@ passes review, the implementation drifts from it, and nothing fails.
 
 ## Verify
 
-- `openapi-generated` Is `openapi.yaml` generated from the real routes, with a pinned OpenAPI version, and is the implementation validated against it?
+- `openapi-generated` [api · ask] Is `openapi.yaml` generated from the real routes, with a pinned OpenAPI version, and is the implementation validated against it?

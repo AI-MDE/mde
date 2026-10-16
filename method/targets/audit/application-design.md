@@ -51,9 +51,13 @@ filled" is never a genuine verdict on its own.
 
 - Do operation, API, UI, storage, and integration contracts agree?
 
+### Complete design in JSON  `[feature: complete-design-json]`
+
+- Is the design concrete rather than descriptive: no business descriptions or rule wording copied from the requirements, a `why` only where a choice needs a reason, and each operation's `failures` and `enforces` the ways it really fails?
+
 ### Design in Features  `[feature: design-in-catalog-terms]`
 
-- Is every Feature a reusable behavior (none invented to hold one operation's design, none applied to every operation for what the architecture already says), is each operation's own design a short entry in its Entity Design, and is no Feature defined twice under two ids?
+- Is every Feature a reusable behavior (none invented to hold one operation's design, none applied to every operation for what the architecture already says), is each operation's own design its entry in the Capability Design's `operations`, and is no Feature defined twice under two ids?
 
 ### Traceability to business specs  `[feature: traceability-to-business-specs]`
 

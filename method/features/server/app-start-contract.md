@@ -29,8 +29,11 @@ One documented invocation starts every component the scoped application needs, f
 
 ## Verify
 
-- `one-command-start` Does one invocation, from a fresh clone, bring up the application's own database and start all components, does health identify the application and its failing dependencies, does a second start stop the application's own previous run and start afresh, and is a port held by anything else reported and left alone?
-- `start-logged` Does `mde:start` leave its log, `evidence/tests/logs/start.log`, holding the latest start and ending with its exit, and `mde:health` its answer in `health.log`, naming the application and each dependency; did the last start succeed (`mde verify`, Start and health row)?
+- `one-command-start` [run-app · test] Does one invocation, from a fresh clone, bring up the application's own database and start all components, does health identify the application and its failing dependencies, does a second start stop the application's own previous run and start afresh, and is a port held by anything else reported and left alone?
+- `start-logged` [run-app · check] Does `mde:start` leave its log, `evidence/tests/logs/start.log`, holding the latest start and ending with its exit, and `mde:health` its answer in `health.log`, naming the application and each dependency; did the last start succeed (`mde verify`, Start and health row)?
+  ```check
+  Then the last start must have succeeded, and health name the application and its dependencies
+  ```
 
 ## Detail
 

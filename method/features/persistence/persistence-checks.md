@@ -16,4 +16,4 @@ Checks of the Persistence Target that span several of its Features, so they belo
 
 ## Verify
 
-- `db-report-present` Is `db-report.json` present, healthy, and listing every table the migrations declare?
+- `db-report-present` [persistence · ask] Is `db-report.json` present, healthy, and listing every table the migrations declare?

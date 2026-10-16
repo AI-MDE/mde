@@ -28,6 +28,31 @@ A design may apply an optional Feature the requirements did not ask for, as a te
 
 When the stack's Architecture declares an invocation convention (where an entity's implementation lives, and how a Feature call is marked), follow it; `mde verify` checks it ([Architecture](../../metamodel/architecture/README.md)).
 
+## Verify
+
+- `features-known` [application-design · check] Is every optional Feature applied, in the requirements, a capability design, or a catalog default, a Feature of the Method or of the application's catalog, by its current name (`mde verify`, Features row)?
+  ```check
+  Then every applied Feature must be an optional Feature of the Method or one the catalog defines, by its current name
+  ```
+- `features-allowed` [application-design · check] Does every applied Feature apply to the kind of object it is applied to, and is it applied where its `appliedIn` allows (`mde verify`, Features row)?
+  ```check
+  Then every applied Feature must apply to what it is applied to, and be applied where it may be
+  ```
+- `features-realized` [application-design · check] Is every Feature the requirements apply to an entity realized by its capability design or a catalog default (`mde verify`, Features row)?
+  ```check
+  Then every Feature the requirements apply to an entity must be realized by its capability design or a catalog default
+  ```
+- `features-current-forms` [application-design · check] Do the requirements and the tests use no retired form (the `## Aspects` section or column, `@term:` and `@check:` tags) (`mde verify`, Features row)?
+  ```check
+  Then the requirements and the tests must use no retired form of a Feature
+  ```
+- `features-proven` [application-design · check] With a backend: is every promise of every applied Feature proven on its object by a passing scenario tagged `@feature:<id>/<promise>` that performs one of the object's operations (`mde verify`, Features row)?
+  ```check
+  Given the application has a backend
+  Then every promise of every applied Feature must be proven on its object by a passing scenario
+  ```
+- `features-marked` [application-design · lint] When the architecture declares an invocation convention, does each entity's implementation mark a call for each Feature it applies, and none it does not?
+
 ## Audit
 
 - Does the design cover the scoped normal, alternate, and failure behavior?

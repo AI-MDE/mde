@@ -29,8 +29,20 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Verify
 
-- `env-declares-source` Does `.env` declare `SERVER_SOURCE` and `API_BASE`, and, with the application's own backend, is `SERVER_SOURCE` `api` with no frontend code calling the MDE runtime (`mde verify`, Server source row)?
-- `config-declared` Is every `.env` key listed in `.env.example`, `.env` not tracked by git, and no port or secret written in source, scripts, or tool configuration (`mde verify`, Configuration row)?
+- `env-declares-source` [dev-setup · check] Does `.env` declare `SERVER_SOURCE` and `API_BASE`, and, with the application's own backend, is `SERVER_SOURCE` `api` with no frontend code calling the MDE runtime (`mde verify`, Server source row)?
+  ```check
+  Given the application has a user interface
+  Then the pages must read the application's own API when it has its own backend, as .env says
+  ```
+- `config-declared` [dev-setup · check] Is every `.env` key listed in `.env.example`, `.env` not tracked by git, and no port or secret written in source, scripts, or tool configuration (`mde verify`, Configuration row)?
+  ```check
+  Then every configuration key must be listed in .env.example, and .env not tracked
+  ```
+- `no-config-in-source` [dev-setup · lint] Is no port, password, secret, key, or token written in source, scripts, or config files, each taken from `.env` (`mde verify`, Configuration row)?
+- `frontend-reads-own-api` [dev-setup · lint] With a user interface and the application's own backend: does no frontend code call the MDE runtime, so the pages read the application's own API (`mde verify`, Server source row)?
+  ```check
+  Given the application has a user interface
+  ```
 
 ## Audit
 

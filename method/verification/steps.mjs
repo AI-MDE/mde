@@ -1,0 +1,375 @@
+// The step vocabulary of the Features' checks (feature-verification-proposal.md). A Feature's
+// check is written in these steps, Gherkin-like:
+//
+//   ```check
+//   Given the application has a database
+//   Then every designed `entity` must agree with the database
+//   ```
+//
+// Each step is defined once, here: a phrase, with {placeholders} for what varies, and what it
+// means over the facts (tools: check-facts.mjs). A `given` step is a condition: when it does not
+// hold, the check is not applicable. Any other step returns its failures, each a plain sentence
+// naming what failed; none means it holds. A failure that is work not yet done rather than
+// something wrong is `{ short: true, text }`: a check with only those is partial, not failed. A backticked word in a phrase is a Meta-model term.
+//
+// A step is vocabulary, not a rule: the rule is the check, written once in its Feature.
+
+// The designed entities, use cases, and pages, with the capability that designs each.
+const designed = (facts, kind) => facts.design.capabilities.flatMap((d) => Object.entries(d.json?.[kind] || {}).map(([name, x]) => ({ name, x, capability: d.capability, file: d.file })));
+const list = (xs) => xs.join(', ');
+const sameSet = (a, b) => [...a].sort().join() === [...b].sort().join();
+
+// What "designed" means for each requirement concept, both ways: what the requirements declare
+// that the design lacks, and what the design holds that the requirements do not declare.
+const DESIGNED = {
+  entity: (facts) => {
+    const out = [];
+    const where = new Map(designed(facts, 'entities').map((e) => [e.name, e]));
+    for (const e of facts.requirements.entities.values()) {
+      const d = where.get(e.name);
+      if (!d) out.push(`${e.name} is not designed`);
+      else if (d.capability !== e.capability) out.push(`${e.name} is designed in ${d.capability}, not in its capability ${e.capability}`);
+    }
+    for (const d of where.values()) if (!facts.requirements.entities.has(d.name)) out.push(`${d.name} is designed in ${d.capability}, but the requirements declare no such entity`);
+    return out;
+  },
+  attribute: (facts) => designed(facts, 'entities').flatMap(({ name, x }) => {
+    const req = facts.requirements.entities.get(name);
+    if (!req) return [];
+    const got = Object.keys(x.attributes || {});
+    return [...req.attributes.filter((a) => !got.includes(a)).map((a) => `${name}.${a} is not designed`),
+      ...got.filter((a) => !req.attributes.includes(a)).map((a) => `${name}.${a} is designed, but ${name} declares no such attribute`)];
+  }),
+  relationship: (facts) => designed(facts, 'entities').flatMap(({ name, x }) => {
+    const req = facts.requirements.entities.get(name);
+    if (!req) return [];
+    const got = x.relationships || {};
+    const out = [];
+    for (const r of req.relationships) {
+      if (!got[r.name]) out.push(`${name}.${r.name} (to ${r.references}) is not designed`);
+      else if (got[r.name].references !== r.references) out.push(`${name}.${r.name} references ${got[r.name].references}, not ${r.references}`);
+    }
+    for (const n of Object.keys(got)) if (!req.relationships.some((r) => r.name === n)) out.push(`${name}.${n} is designed, but ${name} declares no such to-one relationship`);
+    return out;
+  }),
+  operation: (facts) => designed(facts, 'entities').flatMap(({ name, x }) => {
+    const req = facts.requirements.entities.get(name);
+    if (!req) return [];
+    const got = Object.keys(x.operations || {});
+    return [...req.operations.filter((o) => !got.includes(o)).map((o) => `${name}.${o} is not designed`),
+      ...got.filter((o) => !req.operations.includes(o)).map((o) => `${name}.${o} is designed, but ${name} declares no such operation`)];
+  }),
+  'use-case': (facts) => {
+    const where = new Map(designed(facts, 'useCases').map((u) => [u.name, u]));
+    const out = [];
+    for (const u of facts.requirements.useCases) {
+      const d = where.get(u.id);
+      if (!d) out.push(`the use case ${u.id} is not designed`);
+      else if (d.capability !== u.capability) out.push(`the use case ${u.id} is designed in ${d.capability}, not in its capability ${u.capability}`);
+    }
+    for (const d of where.values()) if (!facts.requirements.useCases.some((u) => u.id === d.name)) out.push(`the use case ${d.name} is designed, but the requirements have no such use case`);
+    return out;
+  },
+};
+
+import { steps as specs } from './specs-steps.mjs';
+import { steps as runs } from './run-steps.mjs';
+
+const own = [
+  {
+    given: true,
+    pattern: 'the application has a database',
+    run: (facts) => Boolean(facts.db),
+  },
+  {
+    pattern: 'every `capability-design` must be valid against its schema',
+    run: (facts) => {
+      if (!facts.design.schema) return ['the Method has no capability-design.schema.json'];
+      return facts.design.capabilities.flatMap((d) => (d.json ? facts.validateJson(d.json, facts.design.schema).map((p) => `${d.file}${p}`) : [`${d.file} is not valid JSON`]));
+    },
+  },
+  {
+    pattern: 'every `{concept}` of the requirements must be designed, and nothing else',
+    run: (facts, concept) => {
+      const check = DESIGNED[concept];
+      if (!check) throw new Error(`"${concept}" is not a concept this step knows (${list(Object.keys(DESIGNED))})`);
+      return check(facts);
+    },
+  },
+  {
+    pattern: 'every `realizes` must point to an existing requirement',
+    run: (facts) => {
+      const out = [];
+      for (const d of facts.design.capabilities) {
+        const j = d.json || {};
+        const all = [['the capability', j.realizes], ...['entities', 'useCases'].flatMap((k) => Object.entries(j[k] || {}).map(([n, x]) => [n, x.realizes]))];
+        for (const [what, r] of all) if (!r || !facts.exists(r)) out.push(`${d.file}: ${what} realizes ${r || 'nothing'}, which does not exist`);
+        for (const [id, p] of Object.entries(j.pages || {})) {
+          const anchor = String(p.realizes || '').split('#')[1];
+          if (anchor !== id || !facts.design.pageSet.includes(anchor)) out.push(`${d.file}: the page ${id} realizes ${p.realizes || 'nothing'}, not its own page-set entry`);
+        }
+        for (const [name, e] of Object.entries(j.entities || {})) for (const [op, o] of Object.entries(e.operations || {})) for (const en of o.enforces || []) if (!facts.exists(en.rule)) out.push(`${d.file}: ${name}.${op} enforces ${en.rule}, which does not exist`);
+      }
+      return out;
+    },
+  },
+  {
+    pattern: 'every `entity` must realize its `display-label` as its `label`',
+    run: (facts) => designed(facts, 'entities').flatMap(({ name, x }) => {
+      const req = facts.requirements.entities.get(name);
+      if (!req) return [];
+      if (!req.label.length) return [`${name} has no Display label in its requirement`];
+      return (x.label || []).join(' ') === req.label.join(' ') ? [] : [`${name} is labelled ${list(x.label || [])}, but its Display label is ${list(req.label)}`];
+    }),
+  },
+  {
+    pattern: 'every `entity` must realize its states and transitions as its `states`',
+    run: (facts) => designed(facts, 'entities').flatMap(({ name, x }) => {
+      const req = facts.requirements.entities.get(name);
+      if (!req) return [];
+      if (!req.states) return x.states ? [`${name} is designed with states, but its requirement declares none`] : [];
+      if (!x.states) return [`${name} declares states, but its design has none`];
+      const out = [];
+      if (!sameSet(x.states.values, req.states.values)) out.push(`${name}'s designed states (${list(x.states.values)}) are not its requirement's (${list(req.states.values)})`);
+      const key = (t) => `${t.from}→${t.to}:${t.operation}`;
+      if (!sameSet(x.states.transitions.map(key), req.states.transitions.map(key))) out.push(`${name}'s designed transitions are not its requirement's`);
+      return out;
+    }),
+  },
+  {
+    pattern: 'every designed `use-case` must have the actors and invoked operations of its requirement',
+    run: (facts) => designed(facts, 'useCases').flatMap(({ name, x }) => {
+      const req = facts.requirements.useCases.find((u) => u.id === name);
+      if (!req) return [];
+      const out = [];
+      if (!sameSet(x.actors || [], req.actors)) out.push(`${name}: actors ${list(x.actors || [])}, but the use case names ${list(req.actors)}`);
+      if (!sameSet(x.operations || [], req.operations)) out.push(`${name}: operations ${list(x.operations || [])}, but the use case invokes ${list(req.operations)}`);
+      return out;
+    }),
+  },
+  {
+    pattern: 'the `authorization` must be the one the use cases derive',
+    run: (facts) => {
+      const strip = (a) => JSON.stringify(Object.fromEntries(Object.entries(a || {}).filter(([k]) => k !== '$comment')));
+      if (!facts.requirements.useCases.length) return [];   // no use case, so nothing to derive
+      if (!facts.design.authorization) return ['there is no specs/design/authorization.json; run `mde authorization`'];
+      return strip(facts.design.authorization) === strip(facts.design.derivedAuthorization) ? [] : ['specs/design/authorization.json is not the one the use cases derive; run `mde authorization`'];
+    },
+  },
+  {
+    pattern: 'every `page` of the page set must be designed in exactly one capability',
+    run: (facts) => {
+      const where = new Map();
+      for (const p of designed(facts, 'pages')) where.set(p.name, [...(where.get(p.name) || []), p.capability]);
+      return [...facts.design.pageSet.filter((a) => !where.has(a)).map((a) => `the page ${a} is designed in no capability`),
+        ...[...where].filter(([, caps]) => caps.length > 1).map(([a, caps]) => `the page ${a} is designed in ${list(caps)}`),
+        ...[...where.keys()].filter((a) => !facts.design.pageSet.includes(a)).map((a) => `the page ${a} is designed, but the page set has no such page`)];
+    },
+  },
+  {
+    pattern: 'every designed `page` must name only existing roles, fields, and actions',
+    run: (facts) => designed(facts, 'pages').flatMap(({ name, x }) => {
+      const out = [];
+      for (const r of x.roles || []) if (!facts.requirements.roles.includes(r)) out.push(`the page ${name} names the role ${r}, which the requirements do not declare`);
+      const entity = x.entity && facts.requirements.entities.get(x.entity);
+      if (x.entity && !entity) out.push(`the page ${name} is for ${x.entity}, which is not an entity`);
+      if (entity) for (const f of x.fields || []) if (!entity.attributes.includes(f) && !entity.relationships.some((r) => r.name === f)) out.push(`the page ${name} shows ${f}, which ${x.entity} does not have`);
+      for (const a of x.actions || []) {
+        const [e, op] = a.split('.');
+        if (!facts.requirements.entities.get(e)?.operations.includes(op)) out.push(`the page ${name} offers ${a}, which is not an operation`);
+      }
+      return out;
+    }),
+  },
+  // ---- The design against its catalog (Design in Features) ----
+  {
+    pattern: 'the design catalog must exist when capability designs do, and use no retired form',
+    run: (facts) => {
+      const { catalog, applied } = facts.design;
+      if (!catalog) return applied.length ? ['capability designs exist, but no design catalog (specs/design/catalog.json) defines their Features'] : [];
+      if (catalog.$error) return [`specs/design/catalog.json is not valid JSON: ${catalog.$error}`];
+      return [...catalog.retired.map((p) => `catalog.json: ${p}; run \`mde migrate-features\``),
+        ...applied.flatMap((d) => [...(d.error ? [`${d.file} is not valid JSON: ${d.error}`] : []), ...d.retired.map((p) => `${d.file}: ${p}; run \`mde migrate-features\``)])];
+    },
+  },
+  {
+    pattern: 'every Feature of the design catalog must say what it means, how it is realized, and what it applies to',
+    run: (facts) => Object.entries(facts.design.catalog?.terms || {}).filter(([, t]) => t?.source !== 'vocabulary').flatMap(([id, t]) => {
+      const kinds = [].concat(t?.appliesTo ?? []);
+      return [
+        ...(!kinds.length || kinds.some((k) => !['app', 'entity', 'attribute', 'operation', 'relationship', 'application', 'relation'].includes(k)) ? [`catalog.json: \`${id}\` applies to \`${t?.appliesTo}\`, not to an application, entity, attribute, operation, or relationship`] : []),
+        ...(!t?.means?.trim() ? [`catalog.json: \`${id}\` does not say what it means`] : []),
+        ...(!t?.realization?.trim() ? [`catalog.json: \`${id}\` does not say how the application realizes it`] : []),
+      ];
+    }),
+  },
+  {
+    pattern: 'every default of the design catalog must be a Feature of the catalog that applies to its kind, and none to every operation',
+    run: (facts) => {
+      const c = facts.design.catalog;
+      if (!c?.terms) return [];
+      const out = (c.defaults.operation || []).length ? [`catalog.json: operation defaults (${list(c.defaults.operation.map((id) => `\`${id}\``))}) are not kept: what every operation does the same way is the architecture's, stated once`] : [];
+      for (const [kind, ids] of Object.entries(c.defaults)) for (const id of ids || []) {
+        if (!c.terms[id]) out.push(`catalog.json: the ${kind} default \`${id}\` is not a Feature of the catalog`);
+        else if (!facts.appliesTo(c.terms[id], kind)) out.push(`catalog.json: the ${kind} default \`${id}\` applies to ${c.terms[id].appliesTo}`);
+      }
+      return out;
+    },
+  },
+  {
+    pattern: 'every `capability-design` must name the capability of its folder',
+    run: (facts) => facts.design.applied.filter((d) => !d.error && d.capability !== d.folder).map((d) => `${d.file} names capability \`${d.capability}\`, but it is in \`${d.folder}\``),
+  },
+  {
+    pattern: 'every Feature and design word a capability design applies must exist, apply where it is applied, and take only its options',
+    run: (facts) => {
+      const terms = facts.design.catalog?.terms;
+      if (!terms) return [];
+      const out = [];
+      const check = (where, applied, kind) => {
+        for (const [id, options] of Object.entries(applied || {})) {
+          if (id === 'guard') { out.push(`${where}: \`guard\` is retired: a business rule is stated in the requirements, with its entity, and enforced where the operation's \`enforces\` says; remove it`); continue; }
+          const t = terms[id];
+          if (!t) { out.push(`${where}: \`${id}\` is neither a Feature of the design catalog nor a word of the design vocabulary`); continue; }
+          if (!facts.appliesTo(t, kind)) out.push(`${where}: \`${id}\` applies to ${t.appliesTo}, not ${kind}`);
+          for (const opt of Object.keys(options && typeof options === 'object' && !Array.isArray(options) ? options : {})) if (!Object.hasOwn(t.options || {}, opt)) out.push(`${where}: \`${id}\` has no option \`${opt}\``);
+        }
+      };
+      for (const d of facts.design.applied) for (const [name, e] of Object.entries(d.entities)) {
+        check(`${d.file} · ${name}`, e.features, 'entity');
+        for (const [op, a] of Object.entries(e.operations)) check(`${d.file} · ${name}.${op}`, a, 'operation');
+      }
+      return out;
+    },
+  },
+  {
+    pattern: 'every designed `operation` must delegate only to real operations, and every column a design names must store an attribute',
+    run: (facts) => facts.design.applied.flatMap((d) => Object.entries(d.entities).flatMap(([name, e]) => [
+      ...Object.entries(e.operations).flatMap(([op, a]) => {
+        const to = a?.delegates?.to;
+        if (!to) return [];
+        const [target, targetOp] = String(to).split('.');
+        const t = facts.requirements.entities.get(target);
+        return !t ? [`${d.file} · ${name}.${op}: delegates to \`${to}\`, but \`${target}\` is not an entity`] : !t.operations.includes(targetOp) ? [`${d.file} · ${name}.${op}: delegates to \`${to}\`, but \`${target}\` has no operation \`${targetOp}\``] : [];
+      }),
+      ...e.storageColumns.filter((a) => !facts.requirements.entities.get(name)?.attributes.includes(a)).map((a) => `${d.file} · ${name}: storage names a column for \`${a}\`, which is not an attribute`),
+    ])),
+  },
+
+  // ---- Use cases (Use case) ----
+  {
+    pattern: 'every `use-case` must name an actor and invoke more than one operation, each one its entity declares',
+    run: (facts) => facts.requirements.useCases.flatMap((u) => {
+      const out = u.problems.map((p) => `${u.title}: ${p}`);
+      if (!u.actors.length) out.push(`${u.title} names no actor, so it grants nothing`);
+      for (const ref of u.operations) {
+        const [e, op] = ref.split('.');
+        if (op !== 'read' && !facts.requirements.entities.get(e)?.operations.includes(op)) out.push(`${u.title} invokes \`${ref}\`, which \`${e}\` does not declare`);
+      }
+      const distinct = new Set(u.operations);
+      if (distinct.size < 2) out.push(distinct.size ? `${u.title} is a single operation (\`${[...distinct][0]}\`): make it an operation another use case invokes, or give it the steps that make it a use case` : `${u.title} invokes no entity operation`);
+      return out;
+    }),
+  },
+
+  // ---- Optional Features: applied, realized, and proven on each object (Optional Feature realization) ----
+  {
+    given: true,
+    pattern: 'the application has a backend',
+    run: (facts) => facts.app.hasBackend,
+  },
+  {
+    pattern: 'every applied Feature must be an optional Feature of the Method or one the catalog defines, by its current name',
+    run: (facts) => facts.features.uses.flatMap((a) => [
+      ...(!a.definition ? [`${a.object} · ${a.where}: \`${a.name}\` is neither an optional Feature of the Method nor a Feature the application's catalog defines`] : []),
+      ...(a.in === 'requirements' && a.name !== a.id ? [`${a.object} · ${a.where}: \`${a.name}\` is a former name of \`${a.id}\`; run \`mde migrate-features\``] : []),
+    ]),
+  },
+  {
+    pattern: 'every applied Feature must apply to what it is applied to, and be applied where it may be',
+    run: (facts) => {
+      const uses = facts.features.uses.filter((a) => a.definition);
+      const out = [];
+      for (const a of uses) {
+        const d = a.definition, where = `${a.object} · ${a.where}`;
+        if (a.in === 'requirements' && d.source === 'method' && !d.scope.includes(a.kind)) out.push(`${where}: \`${a.id}\` does not apply to ${a.kind === 'app' ? 'the application' : `a ${a.kind}`} (it applies to ${list(d.scope)})`);
+        if (a.in === 'requirements' && !d.appliedIn.includes('requirements')) out.push(`${where}: \`${a.id}\` is a design choice, not a business need: apply it in the design, not the requirements`);
+        if (a.in === 'design' && !d.appliedIn.includes('design') && !uses.some((o) => o.id === a.id && o.in === 'requirements' && (o.object === a.object || o.object === a.entity))) out.push(`${where}: \`${a.id}\` is a business need the requirements never asked for: apply it in the requirements, or leave it out`);
+      }
+      return [...new Set(out)];
+    },
+  },
+  {
+    pattern: 'every Feature the requirements apply to an entity must be realized by its capability design or a catalog default',
+    run: (facts) => facts.features.uses.filter((a) => a.definition && a.in === 'requirements' && a.kind === 'entity').flatMap((a) => {
+      const d = facts.design.applied.find((x) => Object.hasOwn(x.entities, a.entity));
+      if (!facts.design.catalog?.terms || !d) return [];
+      const realized = Object.hasOwn(d.entities[a.entity].features, a.id) || (facts.design.catalog.defaults.entity || []).includes(a.id);
+      return realized ? [] : [`${a.object} · ${a.where}: \`${a.id}\` is applied in the requirements but not realized by the capability design or a catalog default`];
+    }),
+  },
+  {
+    pattern: 'the requirements and the tests must use no retired form of a Feature',
+    run: (facts) => {
+      const out = [];
+      for (const doc of facts.requirements.documents) {
+        if (doc.headings.includes('Aspects')) out.push(`${doc.file}: the retired \`## Aspects\` section is not read: write \`## Features\`; run \`mde migrate-features\``);
+        if (doc.attributeColumns.includes('Aspects')) out.push(`${doc.file}: the retired Aspects column of the attribute table is not read: name it Features; run \`mde migrate-features\``);
+      }
+      const retired = facts.tests.scenarios.filter((x) => facts.retiredTags(x.tags).length);
+      if (retired.length) out.push(`${retired.length} scenario${retired.length === 1 ? ' carries' : 's carry'} retired tags (\`@term:\`, \`@check:\`), which prove nothing; run \`mde migrate-features\``);
+      return out;
+    },
+  },
+  {
+    pattern: 'every promise of every applied Feature must be proven on its object by a passing scenario',
+    run: (facts) => {
+      const { slug } = facts.features;
+      // One application per Feature and object.
+      const byKey = new Map();
+      for (const a of facts.features.uses.filter((x) => x.definition)) if (!byKey.has(`${a.id}@${a.object}`)) byKey.set(`${a.id}@${a.object}`, a);
+      const out = [];
+      for (const a of byKey.values()) {
+        const onObject = (x) => !a.entity || (a.kind === 'operation' ? x.operations.includes(`${slug(a.entity)}.${slug(a.operation)}`) : x.operations.some((o) => o.startsWith(`${slug(a.entity)}.`)));
+        const tagged = facts.tests.scenarios.filter((x) => facts.proves(x.tags, a.id).feature && onObject(x));
+        const promises = a.definition.promises.length ? a.definition.promises : [{ id: null, text: 'the Feature is exercised' }];
+        for (const p of promises) {
+          const proving = tagged.filter((x) => (p.id ? facts.proves(x.tags, a.id).promises.has(p.id) : true));
+          if (!proving.length) out.push({ short: true, text: `\`${a.id}\` on ${a.object}: ${p.id ? `\`${p.id}\` ` : ''}is proven by no scenario yet` });
+          else if (proving.some((x) => x.status !== 'passed' && x.status !== 'not-run')) out.push(`\`${a.id}\` on ${a.object}: ${p.id ? `\`${p.id}\` ` : ''}fails in ${list(proving.filter((x) => x.status !== 'passed').map((x) => `${x.file}:${x.line}`))}`);
+          else if (proving.some((x) => x.status === 'not-run')) out.push({ short: true, text: `\`${a.id}\` on ${a.object}: ${p.id ? `\`${p.id}\` ` : ''}was not run` });
+        }
+      }
+      return out;
+    },
+  },
+
+  {
+    pattern: 'every designed `entity` must agree with the database',
+    run: (facts) => designed(facts, 'entities').flatMap(({ name, x }) => {
+      const table = facts.db.tables.get(x.storage?.table);
+      if (!table) return [`${name}: the database has no table ${x.storage?.table}`];
+      const out = [];
+      const want = new Map();
+      for (const [a, c] of Object.entries(x.attributes || {})) want.set(c.column, { ...c, of: a });
+      for (const [r, c] of Object.entries(x.relationships || {})) want.set(c.column, { type: 'uuid', nullable: c.nullable, of: r, references: c.references });
+      for (const [col, c] of Object.entries(x.extra || {})) want.set(col, { type: c.type, nullable: true, of: col });
+      for (const [col, w] of want) {
+        const got = table.columns.get(col);
+        if (!got) { out.push(`${name}: ${x.storage.table} has no column ${col} (${w.of})`); continue; }
+        const norm = (t) => String(t).toLowerCase().replace('character varying', 'text').replace(/\s+/g, '');
+        if (w.type && norm(got.type) !== norm(w.type)) out.push(`${name}: ${x.storage.table}.${col} is ${got.type}, designed as ${w.type}`);
+        if (w.nullable !== undefined && got.nullable !== w.nullable) out.push(`${name}: ${x.storage.table}.${col} is ${got.nullable ? '' : 'not '}nullable, designed ${w.nullable ? '' : 'not '}nullable`);
+        if (w.key === 'primary' && !table.primaryKey.includes(col)) out.push(`${name}: ${x.storage.table}.${col} is not the primary key`);
+        if (w.references) {
+          const refTable = designed(facts, 'entities').find((e) => e.name === w.references)?.x.storage?.table;
+          if (!table.foreignKeys.some((k) => k.column === col && k.references === refTable)) out.push(`${name}: ${x.storage.table}.${col} has no foreign key to ${refTable}`);
+        }
+      }
+      for (const col of table.columns.keys()) if (!want.has(col)) out.push(`${name}: ${x.storage.table}.${col} is in the database, but not in the design`);
+      return out;
+    }),
+  },
+];
+
+export const steps = [...own, ...specs, ...runs];

@@ -45,7 +45,7 @@ only "returns 4xx" passes against an endpoint that rejects everything, including
 
 ## Verify
 
-- `rule-identified` Do business-rule failures identify the violated rule in a structured field, with a test that asserts on that field?
+- `rule-identified` [api · test] Do business-rule failures identify the violated rule in a structured field, with a test that asserts on that field?
 
 ## Audit
 

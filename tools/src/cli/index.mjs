@@ -12,6 +12,7 @@ import { updateApp, UPDATE_AI_PROMPT } from './update-app.mjs';
 import { methodVersion } from './method-baseline.mjs';
 import { renderDiagrams } from './render-diagrams.mjs';
 import { generateAuthorization } from './authorization.mjs';
+import { runFeatureChecks, renderChecks } from './feature-checks.mjs';
 import { migrateFeatures } from './migrate-features.mjs';
 import { verify } from './verify.mjs';
 import { methodChanges } from './changelog.mjs';
@@ -337,6 +338,30 @@ function cmdAuthorization(opts) {
   return result.status === 'passed' ? 0 : 1;
 }
 
+// `mde check`: the Features' checks, run from their steps over the facts (feature-checks.mjs), from
+// the application's own Method copy. Writes evidence/checks/feature-checks.md.
+async function cmdCheck(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  let manifest = {};
+  try { manifest = JSON.parse(fs.readFileSync(path.join(project, 'mde.json'), 'utf8')); } catch { /* defaults */ }
+  const methodDir = path.resolve(project, manifest.method || 'method');
+  const { results } = await runFeatureChecks({ project, manifest, methodDir });
+  const LABEL = { passed: 'PASS', partial: 'PART', missing: 'MISS', failed: 'FAIL', 'not-applicable': 'N/A ', error: 'ERR ' };
+  const proved = results.filter((r) => r.route);
+  for (const r of proved) {
+    log(`${LABEL[r.status] || r.status} ${r.id}  (${r.target}, ${r.route})${r.status === 'missing' || r.status === 'not-applicable' ? `: ${r.detail || r.failures[0] || ''}` : ''}`);
+    if (r.status !== 'not-applicable') for (const f of r.failures) log(`       ${f}`);
+  }
+  const count = (s) => proved.filter((r) => r.status === s).length;
+  const byRoute = ['check', 'test', 'lint', 'ask'].map((x) => `${x} ${proved.filter((r) => r.route === x).length}`).join(', ');
+  log(`\n${proved.length} checks (${byRoute}): ${count('passed')} passed, ${count('partial')} partial, ${count('missing')} missing, ${count('failed')} failed, ${count('not-applicable')} not applicable, ${count('error')} errors. Unproved (no route): ${results.length - proved.length}.`);
+  const report = path.join(project, manifest.evidence || 'evidence', 'checks', 'feature-checks.md');
+  fs.mkdirSync(path.dirname(report), { recursive: true });
+  fs.writeFileSync(report, renderChecks(results));
+  log(`Wrote ${path.relative(project, report).split(path.sep).join('/')}`);
+  return count('failed') + count('error') ? 1 : 0;
+}
+
 // `mde migrate-features`: Aspects and Design Terms to the unified Feature (migrate-features.mjs).
 function cmdMigrateFeatures(opts) {
   const project = path.resolve(opts.project || process.cwd());
@@ -433,6 +458,7 @@ Usage:
   mde changes [project] [--since <version>]
   mde render-diagrams [project] [--check]
   mde authorization [project] [--check]
+  mde check [project]
   mde migrate-features [project] [--write]
   mde workbench [project] [--port <n>] [--host <h>] [--mode <knowledge|execution>] [--site] [--config <file>]
   mde --version
@@ -464,6 +490,10 @@ installed, otherwise the bundled WASM build); --check only reports missing or st
 authorization derives specs/design/authorization.json from the use cases: a role may run an
 operation when it is an actor of a use case that invokes it. It also lists use cases that are a
 single operation. --check only reports whether the file is current.
+check runs the Features' checks written as steps (method/verification/steps.mjs) over the facts:
+the requirements, the design, the page set, the Authorization, and the database's catalog. It
+lists each check's result, counts those proved by test, lint, or ask and those not yet proved, and
+writes evidence/checks/feature-checks.md.
 migrate-features moves an application from Aspects and Design Terms to Feature ids (requirements, catalog,
 designs, storage markers, scenario tags); it reports unless --write.
 workbench launches the initiative's UI; an uninitialized folder opens the setup wizard. Its own
@@ -536,6 +566,7 @@ export async function main(argv) {
     case 'changes': return cmdChanges(opts);
     case 'render-diagrams': return await cmdRenderDiagrams(opts);
     case 'authorization': return cmdAuthorization(opts);
+    case 'check': return await cmdCheck(opts);
     case 'migrate-features': return cmdMigrateFeatures(opts);
     case 'workbench': return await cmdStartWorkbench(opts);
     default:

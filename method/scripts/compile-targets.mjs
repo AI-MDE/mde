@@ -135,9 +135,25 @@ function parseFrontmatter(text, file) {
 // does not leak into the design target (and fire on a design-only plan). A block with
 // NO `target=` goes to every target the feature impacts (backward-compatible). Prose
 // between blocks is kept as-is; only mismatched fenced check blocks are dropped.
+// A Verify item may say its Target and how it is proved, after its id: "- `id` [target · route] Question?"
+// (feature-verification-proposal.md). Such an item, with its indented lines (its `check` block),
+// goes to that Target only; an item without a Target goes to every target the feature impacts.
+export const CHECK_ROUTES = ['check', 'test', 'lint', 'ask'];
+const CHECK_TAG = /^(?:`[a-z0-9][a-z0-9-]*`\s+)?\[\s*([a-z0-9-]+)?\s*(?:·|\|)?\s*([a-z]+)?\s*\]\s+/;
 function checksForTarget(checksText, target) {
-  if (!checksText || !/```check/.test(checksText)) return checksText;
-  return checksText.replace(/```check([^\n]*)\n[\s\S]*?\n```/g, (block, header) => {
+  if (!checksText) return checksText;
+  let kept = checksText;
+  if (/^- (?:`[a-z0-9][a-z0-9-]*`\s+)?\[/m.test(checksText)) {
+    let keep = true;
+    kept = checksText.replace(/\r\n/g, '\n').split('\n').filter((line) => {
+      if (/^- /.test(line)) { const t = line.slice(2).match(CHECK_TAG)?.[1]; keep = !t || t === target; return keep; }
+      if (/^\s+\S/.test(line)) return keep;   // the item's own lines: its continuation and its check block
+      keep = true;
+      return true;
+    }).join('\n');
+  }
+  if (!/^```check/m.test(kept)) return kept.replace(/\n{3,}/g, '\n\n').trim();
+  return kept.replace(/^```check([^\n]*)\n[\s\S]*?\n```/gm, (block, header) => {
     const t = (header.match(/\btarget\s*=\s*([\w-]+)/) || [])[1];
     if (!t || t === target) return block;   // untagged → all targets; tagged → only its target
     return '';                               // tagged for a DIFFERENT target → drop here
@@ -272,7 +288,15 @@ function parseChecks(verifyText, feature) {
   if (!verifyText) return [];
   const claims = [];
   let cur = null, fence = false;
+  let block = null;   // the indented ```check block under the current item: { js, lines }
   for (const line of verifyText.replace(/\r\n/g, '\n').split('\n')) {
+    // An item's own check block, indented under it: its steps (or a JavaScript check), not its text.
+    if (cur?.bullet && !fence) {
+      const open = line.match(/^\s+```check(?:\s+(js))?\s*$/);
+      if (!block && open) { block = { js: Boolean(open[1]), lines: [] }; continue; }
+      if (block && /^\s+```\s*$/.test(line)) { cur[block.js ? 'js' : 'steps'] = block.js ? block.lines.join('\n') : block.lines.map((l) => l.trim()).filter(Boolean); block = null; continue; }
+      if (block) { block.lines.push(line.replace(/^ {2}/, '')); continue; }
+    }
     if (/^```/.test(line)) {
       if (!fence && /^```check/.test(line)) { cur = { text: '' }; claims.push(cur); }
       fence = !fence;
@@ -287,11 +311,17 @@ function parseChecks(verifyText, feature) {
     // An authored id ("- `stale-rejected` Is …") makes the Check `<feature>/<promise>`; without one it
     // falls back to its position. The position stays as an alias, for `@check:<feature>.<n>` tags.
     const authored = c.text.match(/^`([a-z0-9][a-z0-9-]*)`\s+/);
-    const text = c.text.replace(/^`[a-z0-9][a-z0-9-]*`\s+/, '').replace(/\s+/g, ' ').trim();
+    const tag = c.text.match(CHECK_TAG);
+    const text = c.text.replace(/^`[a-z0-9][a-z0-9-]*`\s+/, '').replace(/^\[[^\]]*\]\s+/, '').replace(/\s+/g, ' ').trim();
     const needs = CHECK_NEEDS.filter(([re]) => re.test(text)).map(([, n]) => n);
     const measures = [...text.matchAll(/`mde verify`,\s*([A-Z][A-Za-z ]*?)(?=\s+row\b|:|\)|,)/g)].map((m) => m[1].trim());
     const positional = `${feature}.${i + 1}`;
-    return { id: authored ? `${feature}/${authored[1]}` : positional, alias: authored ? positional : null, feature, text, needs, measures, bullet: Boolean(c.bullet) };
+    // How it is proved (check, test, lint, ask), and its steps or JavaScript when it is a check; no route: unproved.
+    const route = tag?.[2] || null;
+    if (route && !CHECK_ROUTES.includes(route)) console.warn(`  ! ${feature}: check ${authored?.[1] || positional} has an unknown route "${route}" (${CHECK_ROUTES.join(', ')})`);
+    if (route === 'check' && !c.steps && !c.js) console.warn(`  ! ${feature}: check ${authored?.[1] || positional} is routed to check but has no check block`);
+    return { id: authored ? `${feature}/${authored[1]}` : positional, alias: authored ? positional : null, feature, text, needs, measures,
+      ...(tag?.[1] ? { target: tag[1] } : {}), route, ...(c.steps ? { steps: c.steps } : {}), ...(c.js ? { js: c.js } : {}), bullet: Boolean(c.bullet) };
   });
 }
 
@@ -365,6 +395,14 @@ const summary = [];
 // here (the single place targets are discovered/compiled) so the verifier never
 // re-discovers targets by walking targets/**/*.md itself; it reads this JSON.
 const catalogue = [];
+
+// A Check tagged for a Target its feature does not impact would reach no target: say so.
+for (const c of caps) {
+  for (const line of (section(c.body, /^## Verify$/) || '').split('\n')) {
+    const t = /^- /.test(line) && line.slice(2).match(CHECK_TAG)?.[1];
+    if (t && !c.impacts.includes(t)) console.warn(`  ! ${c.id}: a Check is tagged for ${t}, which the feature does not impact (${c.impacts.join(', ')}); it reaches no target`);
+  }
+}
 
 for (const target of TARGETS) {
   const sk = skeleton(target);

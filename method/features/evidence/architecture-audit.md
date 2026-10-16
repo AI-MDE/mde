@@ -22,7 +22,7 @@ The rules of the evidence Target for the [Architecture Audit](../../metamodel/ev
 
 ## Verify
 
-- `audits-counted` Does the Evidence Package count each Audit Report from its summary line, and the decisions the Architecture Audit covers?
+- `audits-counted` [evidence · ask] Does the Evidence Package count each Audit Report from its summary line, and the decisions the Architecture Audit covers?
 
 ## Audit
 

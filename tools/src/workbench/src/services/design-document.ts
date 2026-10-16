@@ -47,12 +47,17 @@ export function renderCatalog(catalog: Catalog, raw: string, usage: Map<string, 
   </section>`;
 }
 
-/** A capability design, as its entities with the Features and design words they and their operations apply. */
+/**
+ * A capability design. The complete one (capability-design.md: entities as stored, operations as
+ * carried out, use cases, pages) is shown as its tables; an older one, as its entities with the
+ * Features and design words they and their operations apply.
+ */
 export function renderCapabilityDesign(design: any, raw: string, catalog: Catalog | null, catalogHref: string | null): string {
   const entities = Object.entries(design.entities || {}) as [string, any][];
   const defaults = catalog?.defaults || {};
   const c = (id: string, o: unknown) => chip(id, o, catalog, catalogHref);
   const chips = (applied: unknown) => Object.entries((applied && typeof applied === "object") ? applied as Record<string, unknown> : {}).map(([id, o]) => c(id, o)).join(" ");
+  if (entities.some(([, e]) => e?.attributes)) return renderCompleteDesign(design, raw, chips, defaults, c);
   return `<section class="design-document">
     <h1>${esc(design.capability || "Capability")} design</h1>
     <p class="design-intro">Every entity takes the catalog's defaults (${(defaults.entity || []).map((id) => c(id, null)).join(" ") || "none"}) and every operation ${(defaults.operation || []).map((id) => c(id, null)).join(" ") || "none"}; below is only what differs. Hover a Feature for what it gives; it links to its entry in the catalog.</p>
@@ -64,6 +69,52 @@ export function renderCapabilityDesign(design: any, raw: string, catalog: Catalo
         ${ops.length ? `<table class="design-operations"><thead><tr><th>Operation</th><th>Features</th></tr></thead><tbody>${ops.map(([op, applied]) => `<tr><td><code>${esc(op)}</code></td><td>${chips(applied)}</td></tr>`).join("")}</tbody></table>` : ""}
         ${storage ? `<p class="design-term-meta"><strong>Storage, where it differs from the convention:</strong> ${esc(storage)}</p>` : ""}`;
     }).join("")}
+    <details><summary>JSON source</summary><pre>${esc(raw)}</pre></details>
+  </section>`;
+}
+
+// A path the design gives (`specs/requirements/…`, from the project root) as a link from the design
+// file (specs/design/capabilities/<capability>/design.json), with its anchor.
+const fromDesign = (p: string) => `../../../../${String(p)}`;
+const link = (p: string | undefined, text: string) => (p ? `<a href="${esc(fromDesign(p))}">${esc(text)}</a>` : esc(text));
+const codes = (xs: unknown) => (Array.isArray(xs) && xs.length ? xs.map((x) => `<code>${esc(x)}</code>`).join(", ") : "—");
+const table = (head: string[], rows: string[][]) => (rows.length ? `<table class="design-operations"><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody></table>` : "");
+const ruleName = (p: string) => String(p).split("#")[1]?.replace(/-/g, " ") || String(p).split("/").pop()!.replace(/\.md$/, "").replace(/-/g, " ");
+const errorText = (e: any) => (e ? `${esc(e.status)} <code>${esc(e.code)}</code>` : "");
+
+/** The complete design: each entity's storage, attributes, relationships, label, states, Features, and operations; then the use cases and the pages. */
+function renderCompleteDesign(design: any, raw: string, chips: (applied: unknown) => string, defaults: Record<string, string[]>, c: (id: string, o: unknown) => string): string {
+  const entities = Object.entries(design.entities || {}) as [string, any][];
+  const useCases = Object.entries(design.useCases || {}) as [string, any][];
+  const pages = Object.entries(design.pages || {}) as [string, any][];
+  return `<section class="design-document">
+    <h1>${esc(design.capability || "Capability")} design</h1>
+    <p class="design-intro">The complete design of the capability${design.realizes ? `, realizing ${link(design.realizes, "its requirements")}` : ""}: ${entities.length} entit${entities.length === 1 ? "y" : "ies"} as stored and their operations as carried out, ${useCases.length} use case${useCases.length === 1 ? "" : "s"}, ${pages.length} page${pages.length === 1 ? "" : "s"}. Every entity also takes the catalog's defaults (${(defaults.entity || []).map((id) => c(id, null)).join(" ") || "none"}).</p>
+    ${entities.map(([name, e]) => {
+      const attrs = Object.entries(e.attributes || {}) as [string, any][];
+      const rels = Object.entries(e.relationships || {}) as [string, any][];
+      const extra = Object.entries(e.extra || {}) as [string, any][];
+      const ops = Object.entries(e.operationDesigns || e.operations || {}) as [string, any][];
+      return `<h2>${esc(name)}</h2>
+        <p class="design-term-meta">Realizes ${link(e.realizes, name)} · table <code>${esc(e.storage?.table || "")}</code> · labelled by ${codes(e.label)}</p>
+        <h3>Attributes</h3>
+        ${table(["Attribute", "Column", "Type", "Nullable", "Key", "Check"], attrs.map(([a, x]) => [`<code>${esc(a)}</code>`, `<code>${esc(x.column)}</code>`, esc(x.type), x.nullable ? "yes" : "no", esc(x.key || ""), x.check ? `<code>${esc(x.check)}</code>` : ""]))}
+        ${extra.length ? table(["Extra column", "Type", "Added by"], extra.map(([col, x]) => [`<code>${esc(col)}</code>`, esc(x?.type || ""), esc(x?.feature || x)])) : ""}
+        ${rels.length ? `<h3>Relationships</h3>${table(["Relationship", "Column", "References", "Nullable", "On delete", "Indexed"], rels.map(([r, x]) => [`<code>${esc(r)}</code>`, `<code>${esc(x.column)}</code>`, esc(x.references), x.nullable ? "yes" : "no", esc(x.onDelete || ""), x.index ? "yes" : "no"]))}` : ""}
+        ${e.states ? `<h3>States</h3><p>Held by <code>${esc(e.states.attribute)}</code>: ${codes(e.states.values)}, starting <code>${esc(e.states.initial)}</code>.</p>${table(["From", "To", "By"], (e.states.transitions || []).map((t: any) => [esc(t.from), esc(t.to), `<code>${esc(t.operation)}</code>`]))}` : ""}
+        ${e.terms && Object.keys(e.terms).length ? `<p><strong>Features:</strong> ${chips(e.terms)}</p>` : ""}
+        ${ops.length ? `<h3>Operations</h3>${table(["Operation", "Takes", "Gives", "Locks, calls, writes", "Enforces", "Fails", "Why"], ops.map(([op, o]) => [
+          `<code>${esc(op)}</code>`,
+          codes(o?.inputs),
+          esc(o?.outputs || ""),
+          [o?.locks?.entities?.length ? `locks ${codes(o.locks.entities)}` : "", o?.calls?.length ? `calls ${codes(o.calls)}` : "", o?.writes?.length ? `writes ${codes(o.writes)}` : "", o?.delegates?.to ? `delegates to <code>${esc(o.delegates.to)}</code>` : "", o?.features ? chips(o.features) : ""].filter(Boolean).join("<br>") || "—",
+          (o?.enforces || []).map((x: any) => `${link(x.rule, ruleName(x.rule))} (${esc(x.where)}) → ${errorText(x.refusal)}`).join("<br>") || "—",
+          (o?.failures || []).map((x: any) => `${esc(x.when)} → ${errorText(x)}`).join("<br>") || "—",
+          esc(o?.why || ""),
+        ]))}` : ""}`;
+    }).join("")}
+    ${useCases.length ? `<h2>Use cases</h2>${table(["Use case", "Actors", "Operations", "Pages"], useCases.map(([id, u]) => [link(u.realizes, id), codes(u.actors), codes(u.operations), codes(u.pages)]))}` : ""}
+    ${pages.length ? `<h2>Pages</h2>${table(["Page", "Route", "Kind", "For", "Roles", "Fields", "Actions", "Links to"], pages.map(([id, p]) => [link(p.realizes, id), `<code>${esc(p.route)}</code>`, esc(p.kind), esc(p.useCase || p.entity || ""), codes(p.roles), codes(p.fields), codes(p.actions), codes(p.links)]))}` : ""}
     <details><summary>JSON source</summary><pre>${esc(raw)}</pre></details>
   </section>`;
 }

@@ -44,6 +44,8 @@ Framework, rendering model, build tooling, source layout, and hosting model are 
 
 Pages are not specified one by one. They are generated from the requirements by conventions, and the generated pages are the design: they are reviewed running (the Workbench's annotations on the live application), not as documents describing them. The requirements already say what a page needs: the entities and their operations, the use cases and their actors, the roles and their success factors, and the authorization derived from the use cases.
 
+The conventions are applied in the design, and what they give is written down: each page's route, kind, entity or use case, roles, fields, actions, and links are in the `pages` of its capability's design ([Complete design in JSON](../features/application-design/complete-design-json.md)), so the code is written from it and checked against it. People still review the pages running, not the JSON.
+
 The conventions, unless the application's architecture says otherwise:
 
 - **Each ABE** has a list of its Primary Entity and a detail page for one record. The detail page shows the record, its lifecycle actions, and its ABE's other entities as panels of it; a related entity of another ABE is a reference that opens that entity's own page.

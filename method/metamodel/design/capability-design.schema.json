@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "capability-design.schema.json",
+  "title": "Capability Design",
+  "description": "The complete, concrete design of one capability (capability-design.md).",
+  "type": "object",
+  "required": ["type", "capability", "realizes", "entities", "useCases", "pages"],
+  "additionalProperties": false,
+  "properties": {
+    "type": { "const": "capability-design" },
+    "capability": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "realizes": { "$ref": "#/$defs/path" },
+    "entities": { "type": "object", "additionalProperties": { "$ref": "#/$defs/entity" } },
+    "useCases": { "type": "object", "additionalProperties": { "$ref": "#/$defs/useCase" } },
+    "pages": { "type": "object", "additionalProperties": { "$ref": "#/$defs/page" } }
+  },
+  "$defs": {
+    "path": { "type": "string", "pattern": "^specs/[^\\s]+$", "description": "A project-relative path to the requirement or page-set entry realized, with #anchor for a page." },
+    "name": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+    "ref": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*\\.[A-Za-z][A-Za-z0-9]*$", "description": "Entity.Operation" },
+    "options": { "type": "object" },
+    "entity": {
+      "type": "object",
+      "required": ["realizes", "storage", "attributes", "relationships", "label", "states", "operations"],
+      "additionalProperties": false,
+      "properties": {
+        "realizes": { "$ref": "#/$defs/path" },
+        "storage": {
+          "type": "object", "required": ["table"], "additionalProperties": false,
+          "properties": { "table": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" } }
+        },
+        "attributes": {
+          "type": "object", "minProperties": 1,
+          "additionalProperties": {
+            "type": "object", "required": ["column", "type", "nullable"], "additionalProperties": false,
+            "properties": {
+              "column": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+              "type": { "type": "string" },
+              "nullable": { "type": "boolean" },
+              "key": { "const": "primary" },
+              "default": {},
+              "check": { "type": "string" }
+            }
+          }
+        },
+        "extra": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object", "required": ["type", "feature"], "additionalProperties": false,
+            "properties": { "type": { "type": "string" }, "feature": { "type": "string" } }
+          }
+        },
+        "relationships": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object", "required": ["column", "references", "nullable", "onDelete"], "additionalProperties": false,
+            "properties": {
+              "column": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+              "references": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+              "nullable": { "type": "boolean" },
+              "onDelete": { "enum": ["restrict", "cascade", "set-null"] },
+              "index": { "type": "boolean" }
+            }
+          }
+        },
+        "label": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/name" } },
+        "states": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object", "required": ["attribute", "values", "initial", "transitions"], "additionalProperties": false,
+              "properties": {
+                "attribute": { "$ref": "#/$defs/name" },
+                "values": { "type": "array", "minItems": 2, "items": { "type": "string" } },
+                "initial": { "type": "string" },
+                "transitions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object", "required": ["from", "to", "operation"], "additionalProperties": false,
+                    "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "operation": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "features": { "type": "object", "additionalProperties": { "$ref": "#/$defs/options" } },
+        "operations": {
+          "type": "object", "minProperties": 1,
+          "additionalProperties": {
+            "type": "object", "required": ["inputs", "outputs"],
+            "properties": {
+              "inputs": { "type": "array", "items": { "$ref": "#/$defs/name" } },
+              "outputs": { "enum": ["record", "list", "none"] },
+              "writes": { "type": "array", "items": { "type": "string" } },
+              "calls": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
+              "locks": { "type": "object", "required": ["entities"], "properties": { "entities": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" } } } },
+              "delegates": { "type": "object", "required": ["to"], "properties": { "to": { "$ref": "#/$defs/ref" } } },
+              "enforces": {
+                "type": "array",
+                "items": {
+                  "type": "object", "required": ["rule", "where", "refusal"], "additionalProperties": false,
+                  "properties": {
+                    "rule": { "$ref": "#/$defs/path" },
+                    "where": { "enum": ["database", "service", "both"] },
+                    "refusal": { "$ref": "#/$defs/error" }
+                  }
+                }
+              },
+              "failures": {
+                "type": "array",
+                "items": {
+                  "allOf": [{ "$ref": "#/$defs/error" }],
+                  "required": ["when", "status", "code"],
+                  "properties": { "when": { "type": "string" } }
+                }
+              },
+              "why": { "type": "string" },
+              "features": { "type": "object", "additionalProperties": { "$ref": "#/$defs/options" } }
+            },
+            "description": "Besides these, the design vocabulary's other operation verbs (sets, records, decision, default, internal) are allowed, in the vocabulary's form."
+          }
+        }
+      }
+    },
+    "error": {
+      "type": "object", "required": ["status", "code"],
+      "properties": { "status": { "type": "integer", "minimum": 400, "maximum": 599 }, "code": { "type": "string" } }
+    },
+    "useCase": {
+      "type": "object", "required": ["realizes", "actors", "operations", "pages"], "additionalProperties": false,
+      "properties": {
+        "realizes": { "$ref": "#/$defs/path" },
+        "actors": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/name" } },
+        "operations": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ref" } },
+        "pages": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "page": {
+      "type": "object", "required": ["realizes", "route", "kind", "roles", "fields", "actions", "links"], "additionalProperties": false,
+      "properties": {
+        "realizes": { "$ref": "#/$defs/path" },
+        "route": { "type": "string", "pattern": "^/" },
+        "kind": { "enum": ["dashboard", "list", "detail", "form", "wizard"] },
+        "entity": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+        "useCase": { "type": "string" },
+        "roles": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/name" } },
+        "fields": { "type": "array", "items": { "$ref": "#/$defs/name" } },
+        "actions": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
+        "links": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

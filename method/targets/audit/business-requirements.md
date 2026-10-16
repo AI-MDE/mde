@@ -143,6 +143,10 @@ filled" is never a genuine verdict on its own.
 - Is every concept taken from the catalog one the business needs, named in the business's own words, and is what the business needs beyond the common model added in the application's Specs rather than missing?
 - Are the pattern's modeling questions that the requirements do not answer open Questions, each with a default?
 
+### OKF compliance  `[feature: okf-compliance]`
+
+- Is each Spec the concept type it says it is, with no concept written twice under two types?
+
 ### Role success factors and dashboards  `[feature: role-success-factors]`
 
 - Does each role that owns outcomes state its Critical Success Factors, each with a measure defined from the model, a target, an at-risk threshold, and an action through a use case?

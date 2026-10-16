@@ -21,7 +21,7 @@ Applies to documentation and evidence relevant to the requested scope. Durable a
 
 ## Verify
 
-- `coverage-instrumented` Is code coverage instrumented for real, with the instrumented runs named, the matrix rows from the Specs, and exclusions listed?
+- `coverage-instrumented` [evidence · ask] Is code coverage instrumented for real, with the instrumented runs named, the matrix rows from the Specs, and exclusions listed?
 
 ## Detail
 

@@ -14,6 +14,17 @@ impacts:
 
 Checks of the Web UI Target that span several of its Features, so they belong to none of them alone.
 
+## Verify
+
+- `pages-built` [web-ui · check] Is every page the application reports in its page inventory built, reading the real API (`mde verify`, Pages built row)?
+  ```check
+  Then every page reported must be built on the real API
+  ```
+- `specs-on-pages` [web-ui · check] Is every entity, operation, and use case of the Specs on a page (`mde verify`, Specs on pages row)?
+  ```check
+  Then every entity, operation, and use case of the Specs must be on a page
+  ```
+
 ## Audit
 
 - Are empty, loading, error, success, and access-denied states represented, styling composed from the design system and the stack's UI profile, and important elements given stable selectors?

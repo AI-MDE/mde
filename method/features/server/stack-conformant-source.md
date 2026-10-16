@@ -26,8 +26,15 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Verify
 
-- `stack-dependencies` Are the declared stack's choices (backend, database, frontend, UI, build) among the application's dependencies (`mde verify`, Stack conformance row)?
-- `no-placeholders` Is no `TODO`, `FIXME`, or "not implemented" left in shipped source (`mde verify`, No placeholders row)?
+- `stack-dependencies` [server · check] Are the declared stack's choices (backend, database, frontend, UI, build) among the application's dependencies (`mde verify`, Stack conformance row)?
+  ```check
+  Given the application has backend source
+  Then the application's dependencies must be its stack's
+  ```
+- `no-placeholders` [server · lint] Is no `TODO`, `FIXME`, or "not implemented" left in shipped source (`mde verify`, No placeholders row)?
+  ```check
+  Given the application has backend source
+  ```
 
 ## Audit
 

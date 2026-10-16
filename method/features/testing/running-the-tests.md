@@ -23,4 +23,4 @@ The "Running the tests" rules of the testing Target that no other Feature suppli
 
 ## Verify
 
-- `commands-recorded` Are test commands recorded and `mde:test` declared, with scoped tests run for the verification activity and the full required suite before guided release?
+- `commands-recorded` [testing · ask] Are test commands recorded and `mde:test` declared, with scoped tests run for the verification activity and the full required suite before guided release?

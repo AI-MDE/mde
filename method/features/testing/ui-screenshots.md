@@ -25,7 +25,7 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Verify
 
-- `screenshots-captured` Does every UI scenario have a screenshot from the actual run, pass or fail, with missing captures reported?
+- `screenshots-captured` [testing · ask] Does every UI scenario have a screenshot from the actual run, pass or fail, with missing captures reported?
 
 ## Detail
 

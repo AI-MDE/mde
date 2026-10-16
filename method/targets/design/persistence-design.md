@@ -44,9 +44,14 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 - **Audit history** is opt-in per entity, driven by a business rule or use case that asks for it. The design names which entities are audited and to what depth: audit fields only (`created_at`, `created_by`, `updated_at`, `updated_by` at least), or full change history (an `<entity>_history` table or an append-only change log), recorded in the Storage View.
 
+### Complete design in JSON  `[feature: complete-design-json]`
+
+- Each entity's storage is stated in full: `storage.table`; every attribute's `column`, `type`, `nullable`, and `key`; every to-one relationship's foreign-key `column`, `references`, `nullable`, `onDelete` (the requirement's cascade), and `index`; the `extra` columns its Features add. Uniqueness, indexes, and checks beyond a single column are the entity's `features`. The migrations create exactly this.
+- Each entity with states has its `states`: the attribute that holds them, the values, the initial one, and each transition with the operation that makes it, as the requirement declares them.
+
 ### Design in Features  `[feature: design-in-catalog-terms]`
 
-- An entity's storage follows from the catalog: its naming convention (`storage-naming`: a column per attribute, and a `<referenced entity>_id` per to-one relationship), the columns its applied Features add, and the capability design's `storage` only where a name differs.
+- An entity's storage is stated in full in its capability design (table, each attribute's column and type, relationships with their foreign-key columns, the `extra` columns its Features add), named by the catalog's naming convention (`storage-naming`: a column per attribute, and a `<referenced entity>_id` per to-one relationship).
 
 ### Optimistic locking  `[feature: optimistic-locking]`
 

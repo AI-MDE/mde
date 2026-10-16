@@ -20,7 +20,11 @@ Each role states its business responsibility, the goals and outcomes it owns, th
 
 ## Verify
 
-- `roles` Are roles kept only at the top level (`specs/requirements/roles/`), each the actor of some use case (`mde verify`, Roles row)?
+- `roles` [business-requirements · check] Are roles kept only at the top level (`specs/requirements/roles/`), each the actor of some use case (`mde verify`, Roles row)?
+  ```check
+  Given the application has requirements
+  Then every `role` must be at the top level, and the actor of some `use-case`
+  ```
 
 ## Audit
 

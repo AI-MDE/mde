@@ -29,19 +29,18 @@ test("browsing never loads malformed runtime artifacts; initialization can retry
   } finally { await server.close(); app.cleanup(); }
 });
 
-test("the runtime reloads its model after the Specs change: an ABE folder added after it loaded is found", async () => {
-  const app = makeTestApp();
-  app.write("specs/requirements/capabilities/hr/employee/employee.json", JSON.stringify({ type: "entity", name: "Employee", key: "id", attributes: { id: { type: "uuid" } } }));
+test("the runtime reloads its model after the Specs change: an entity added after it loaded is found", async () => {
+  const app = makeTestApp(); // its workbench.json reads specs/requirements/entities/, which holds Widget
   const server = await startTestServer(app.appDir);
   try {
     const first = await server.bundle.runtime.ensure();
-    assert.deepEqual([...first.ctx.entities.keys()], ["Employee"]);
-    app.write("specs/requirements/capabilities/hr/client/client.json", JSON.stringify({ type: "entity", name: "Client", key: "id", attributes: { id: { type: "uuid" } } }));
+    assert.deepEqual([...first.ctx.entities.keys()], ["Widget"]);
+    app.write("specs/requirements/entities/client.json", JSON.stringify({ type: "entity", name: "Client", key: "id", attributes: { id: { type: "uuid" } } }));
     server.bundle.runtime.reload();
     assert.equal(server.bundle.runtime.status, "unloaded");
     const second = await server.bundle.runtime.ensure();
     assert.notEqual(first, second);
-    assert.deepEqual([...second.ctx.entities.keys()].sort(), ["Client", "Employee"]);
+    assert.deepEqual([...second.ctx.entities.keys()].sort(), ["Client", "Widget"]);
   } finally { await server.close(); app.cleanup(); }
 });
 

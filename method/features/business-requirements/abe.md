@@ -29,7 +29,11 @@ Model the entities in [ABEs](../../metamodel/requirements/abe.md): cohesive grou
 
 ## Verify
 
-- `entity-placement` Is every entity in an ABE folder under its home capability, with one Primary Entity per ABE (named after its folder), and is every entity name unique (`mde verify`, Entity placement row)?
+- `entity-placement` [business-requirements · check] Is every entity in an ABE folder under its home capability, with one Primary Entity per ABE (named after its folder), and is every entity name unique (`mde verify`, Entity placement row)?
+  ```check
+  Given the application has requirements
+  Then every `entity` must be in an ABE folder under its capability, each ABE with its Primary Entity, and every entity name used once
+  ```
 
 ## Audit
 

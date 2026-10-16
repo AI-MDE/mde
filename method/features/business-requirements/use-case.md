@@ -26,7 +26,15 @@ The "Use Case" rules of the business-requirements Target that no other Feature s
 
 ## Verify
 
-- `use-case-references` Does every use case name roles that exist as its actors, and invoke only operations its entities declare (`mde verify`, Use case references row)?
+- `use-case-references` [business-requirements · check] Does every use case name roles that exist as its actors, and invoke only operations its entities declare (`mde verify`, Use case references row)?
+  ```check
+  Given the application has requirements
+  Then every `use-case` must name roles as its actors, and invoke only operations its entities declare
+  ```
+- `use-cases-real` [business-requirements · check] Does every use case name an actor and invoke more than one operation, each one its entity declares (`mde verify`, Use cases row)?
+  ```check
+  Then every `use-case` must name an actor and invoke more than one operation, each one its entity declares
+  ```
 
 ## Audit
 

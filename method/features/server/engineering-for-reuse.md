@@ -40,5 +40,8 @@ Applies to the application's server and persistence code, whatever the stack.
 
 ## Verify
 
-- `features-implemented-once` Is every Feature the application applies implemented once, with no second implementation (`mde verify`, Reuse row), and is every promise proven by a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?
-- `model-declared-once` Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?
+- `features-implemented-once` [server · lint] Is every Feature the application applies implemented once, with no second implementation, and duplicated code below the threshold (`mde verify`, Reuse row)? That each promise is proven on each object that applies it is [Optional Feature realization](../application-design/aspect-realization.md)'s.
+  ```check
+  Given the application has backend source
+  ```
+- `model-declared-once` [application-design · lint] Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?

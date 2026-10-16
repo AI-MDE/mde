@@ -22,7 +22,11 @@ The "Capability" rules of the business-requirements Target that no other Feature
 
 ## Verify
 
-- `overview-lists` Does each capability's overview list the ABEs it uses, its own first, and link each of its workflows (`mde verify`, Capabilities row)?
+- `overview-lists` [business-requirements · check] Does each capability's overview list the ABEs it uses, its own first, and link each of its workflows (`mde verify`, Capabilities row)?
+  ```check
+  Given the application has requirements
+  Then every `capability` must have its overview, listing its own ABEs first and linking its workflows
+  ```
 
 ## Audit
 

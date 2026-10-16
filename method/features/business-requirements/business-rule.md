@@ -24,7 +24,11 @@ The "Business Rule" rules of the business-requirements Target that no other Feat
 
 ## Verify
 
-- `rule-ids` Is every rule of its own file linked from an entity it governs, and every rule id used once (`mde verify`, Business rules row)?
+- `rule-ids` [business-requirements · check] Is every rule of its own file linked from an entity it governs, and every rule id used once (`mde verify`, Business rules row)?
+  ```check
+  Given the application has requirements
+  Then every business rule file must be linked from an `entity`, and every rule id used once
+  ```
 
 ## Audit
 

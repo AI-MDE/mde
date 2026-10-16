@@ -11,21 +11,24 @@ title: Verification — persistence
      HERE and nowhere else. targets/app\persistence.md holds the
      generation behavior; targets/audit/persistence.md holds the audit concerns. -->
 
-### Engineering for reuse  `[feature: engineering-for-reuse]`
-
-- `engineering-for-reuse/features-implemented-once` Is every Feature the application applies implemented once, with no second implementation (`mde verify`, Reuse row), and is every promise proven by a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?
-- `engineering-for-reuse/model-declared-once` Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?
-
 ### Persistence checks across Features  `[feature: persistence-checks]`
 
-- `persistence-checks/db-report-present` Is `db-report.json` present, healthy, and listing every table the migrations declare?
+- `persistence-checks/db-report-present` [persistence · ask] Is `db-report.json` present, healthy, and listing every table the migrations declare?
 
 ### Persistence integration test (real schema, no mocked DB)  `[feature: persistence-integration-test]`
 
-- `persistence-integration-test/schema-dump-complete` Does the schema dump show every touched entity's tables and columns, and does the down migration apply cleanly?
+- `persistence-integration-test/schema-dump-complete` [persistence · ask] Does the schema dump show every touched entity's tables and columns, and does the down migration apply cleanly?
 
 ### Runnable migrate/seed (no orphaned SQL)  `[feature: runnable-migrate-seed]`
 
-- `runnable-migrate-seed/fresh-clone-starts` From a fresh clone with no database, does `mde:start` create the database, migrate, seed, and start, with no manual step? Is the schema built by migrations rather than auto-synchronization?
-- `runnable-migrate-seed/migrations-run` With a database: did the last migration run succeed, its log holding that run only (`mde verify`, Migrations)?
-- `runnable-migrate-seed/seed-covers-entities` With a database: did the last seed load rows for every entity of the Specs in the Goal's scope, as `evidence/built/seed.json` reports (`mde verify`, Seed data: every entity, not some)?
+- `runnable-migrate-seed/fresh-clone-starts` [persistence · test] From a fresh clone with no database, does `mde:start` create the database, migrate, seed, and start, with no manual step? On a server the project does not own, does `db:create` create a missing login from the administrator settings, and without them name the statement to run? Is the schema built by migrations rather than auto-synchronization?
+- `runnable-migrate-seed/migrations-run` [persistence · check] With a database: did the last migration run succeed, its log holding that run only (`mde verify`, Migrations)?
+  ```check
+  Given the application declares a database
+  Then the last migration run must have passed, its log holding that run only
+  ```
+- `runnable-migrate-seed/seed-covers-entities` [persistence · check] With a database: did the last seed load rows for every entity of the Specs in the Goal's scope, as `evidence/built/seed.json` reports (`mde verify`, Seed data: every entity, not some)?
+  ```check
+  Given the application declares a database
+  Then the last seed must have loaded every entity in scope
+  ```

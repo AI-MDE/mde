@@ -20,8 +20,16 @@ The Domain overview identifies the business problem or opportunity, the business
 
 ## Verify
 
-- `domain-written` Are the Domain's Purpose and Scope written, not left as "Not yet described" (`mde verify`, Domain row)?
-- `links-resolve` Does every link inside the requirements resolve (`mde verify`, Requirement links row)?
+- `domain-written` [business-requirements · check] Are the Domain's Purpose and Scope written, not left as "Not yet described" (`mde verify`, Domain row)?
+  ```check
+  Given the application has requirements
+  Then the `domain` must have its Purpose and its Scope written
+  ```
+- `links-resolve` [business-requirements · check] Does every link inside the requirements resolve (`mde verify`, Requirement links row)?
+  ```check
+  Given the application has requirements
+  Then every link in the requirements must resolve
+  ```
 
 ## Audit
 

@@ -72,4 +72,4 @@ the install or deployment steps for the in-scope deployment target is incomplete
 
 ## Verify and Audit
 
-No Feature gives this target a Check `mde verify` proves; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.
+The Checks `mde verify` proves for this target compile to `targets/verification/documentation.md`; what a second agent judges compiles to `targets/audit/`, under each Feature's first Target.
