@@ -2,6 +2,14 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-17 — 0.3.211 — The runtime is its own package, `@ai-mde/runtime`.
+
+- **The MDE runtime moved out of the tools** into its own repository, `mdex` (a sibling of `mde`), as the package `@ai-mde/runtime`, with its history (`git subtree split`). It ships compiled JS and types, exported by boundary: `/meta`, `/engine`, `/store`, `/api`, `/server`, `/json-schema`, `/model-types`.
+- **The tools depend on it** (`file:../../mdex` while local) and import it only by those names: the Workbench, the CLI (`mde runtime`, the checks' JSON Schema validator), and the scripts. `src/runtime/` is gone.
+- **The runtime no longer reaches into the tools.** The Method folder is an option (`methodDir`), which the tools pass (the Method they ship), after the application's own Method copy.
+- **The runtime's contract scenarios** run the Workbench, so they stay with the tools (`src/workbench/test/runtime-contract/`), now checking the Workbench and the package together. The runtime's own tests moved with it.
+- After changing the runtime, build it in `mdex` (`npm run build`, or `npm run watch`).
+
 2026-10-17 — 0.3.210 — The runtime loads the application's module, `app/backend/app.ts`.
 
 - `loadApplication` imports `app/backend/app.ts` (or `.js`, `.mjs`) when there is one, and takes each entity's Entity Class from its `entityClasses`. A name the design does not have is a problem in the model. The per-file `app/classes/<Entity>.ts` still loads, for an entity the module does not give (`appModuleFile` is exported).

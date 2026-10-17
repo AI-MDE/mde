@@ -15,8 +15,7 @@
     "erasableSyntaxOnly": true
   },
   "include": [
-    "src/workbench/src/**/*.ts",
-    "src/runtime/*.ts"
+    "src/workbench/src/**/*.ts"
   ],
   "exclude": [
     "**/test/**",

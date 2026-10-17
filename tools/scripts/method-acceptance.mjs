@@ -90,7 +90,7 @@ async function score(project, expect, bin) {
   check("entity specs declare type: entity", entityFiles.length && !nonEntity.length, nonEntity.join(", "));
   let entities = null;
   try {
-    const { loadEntities } = await import(new URL("../src/runtime/src/meta/requirements/entity.ts", import.meta.url));
+    const { loadEntities } = await import("@ai-mde/runtime/meta");
     entities = await loadEntities(entityDir);
     check("the runtime reads every entity spec", true, `${entities.size} entities`);
   } catch (error) { check("the runtime reads every entity spec", false, error.message); }
@@ -120,11 +120,11 @@ async function score(project, expect, bin) {
       const warnings = [];
       const warn = console.warn; console.warn = (m) => warnings.push(String(m));
       try {
-        const { MemoryStore } = await import(new URL("../src/runtime/src/repository/memory-repository.js", import.meta.url));
-        const { loadSeed } = await import(new URL("../src/runtime/src/repository/seed.js", import.meta.url));
-        const store = new MemoryStore(entities);
-        loadSeed(store, seedFile);
-        const counts = [...entities.keys()].map((n) => `${n} ${store.list(n).length}`);
+        const { JsonStore } = await import("@ai-mde/runtime/store");
+        const { createEngine, loadSeed } = await import("@ai-mde/runtime/engine");
+        const store = new JsonStore({ entities });
+        await loadSeed(createEngine({ entities, store }), seedFile);
+        const counts = await Promise.all([...entities.keys()].map(async (n) => `${n} ${(await store.all(n)).length}`));
         check("the seed loads, every record", !warnings.length, warnings.length ? warnings.join(" | ").slice(0, 400) : counts.join(", "));
       } catch (error) { check("the seed loads, every record", false, error.message); }
       finally { console.warn = warn; }

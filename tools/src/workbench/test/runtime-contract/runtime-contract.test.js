@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeTestApp, startTestServer } from "../../../workbench/test/support/test-server.js";
+import { makeTestApp, startTestServer } from "../support/test-server.js";
 import { writeContractModel } from "./model.js";
 
 const BYPASS = { "x-mde-bypass-authorization": "1" };

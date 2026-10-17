@@ -26,7 +26,7 @@ const run = (label, command, args, env) => {
 const failures = [];
 if (which === "all" || which === "node") {
   // Node writes its V8 coverage of every process (the test runner and each test file's) here.
-  const status = run("Node tests", process.execPath, ["--test", "src/workbench/test/*.test.js", "src/runtime/test/*.test.js"], { NODE_V8_COVERAGE: path.join(raw, "node") });
+  const status = run("Node tests", process.execPath, ["--test", "src/workbench/test/*.test.js", "src/workbench/test/runtime-contract/*.test.js"], { NODE_V8_COVERAGE: path.join(raw, "node") });
   if (status) failures.push("Node tests");
 }
 if (which === "all" || which === "browser") {

@@ -17,11 +17,10 @@ import { migrateFeatures } from './migrate-features.mjs';
 import { verify } from './verify.mjs';
 import { methodChanges } from './changelog.mjs';
 
-import { packageRoot, workbenchRoot, resolveMdeDirectory } from '../paths.mjs';
+import { packageRoot, workbenchRoot, resolveMdeDirectory, knowledgeRoot } from '../paths.mjs';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const FRAMEWORK_DIR = packageRoot;          // framework/
 const WORKBENCH_MAIN = path.join(workbenchRoot, 'src', 'server', fs.existsSync(path.join(workbenchRoot, 'src', 'server', 'main.js')) ? 'main.js' : 'main.ts');
-const RUNTIME_SERVER = path.join(SCRIPT_DIR, '..', 'runtime', fs.existsSync(path.join(SCRIPT_DIR, '..', 'runtime', 'server.js')) ? 'server.js' : 'server.ts');
 
 function log(m) { console.log(m); }
 function isFile(p) { try { return fs.statSync(p).isFile(); } catch { return false; } }
@@ -447,7 +446,7 @@ async function cmdStartWorkbench(opts) {
 }
 
 // `mde runtime [project] [--port <n>] [--host <h>]`: the MDE runtime on its own port, for one
-// application, with no Workbench (runtime/server.ts). The port: --port, else MDE_RUNTIME_PORT (.env),
+// application, with no Workbench (@ai-mde/runtime/server). The port: --port, else MDE_RUNTIME_PORT (.env),
 // else 3092; the store: MDE_PERSISTENCE (.env), json or postgres.
 async function cmdStartRuntime(opts) {
   const project = path.resolve(opts.project || process.cwd());
@@ -456,8 +455,9 @@ async function cmdStartRuntime(opts) {
   const port = Number(opts.port || process.env.MDE_RUNTIME_PORT || 3092);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be an integer from 1 to 65535');
   const host = opts.host || '127.0.0.1';
-  const { startRuntime } = await import(pathToFileURL(RUNTIME_SERVER).href);
-  const { server } = await startRuntime({ project, port, host });
+  const { startRuntime } = await import('@ai-mde/runtime/server');
+  // The Method these tools ship, for an application with no Method copy of its own.
+  const { server } = await startRuntime({ project, port, host, methodDir: path.join(knowledgeRoot, 'method') });
   // The runtime serves until it is stopped (Ctrl+C, or its process ended).
   await new Promise((resolve) => server.once('close', resolve));
   return 0;

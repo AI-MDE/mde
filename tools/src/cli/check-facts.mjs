@@ -19,7 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { ruleId } from './business-rules.mjs';
 import { renderDiagrams } from './render-diagrams.mjs';
 import { knowledgeRoot } from '../paths.mjs';
-import { validateJson } from '../runtime/json-schema.js';
+import { validateJson } from '@ai-mde/runtime/json-schema';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
@@ -99,7 +99,7 @@ function attributeTypes(table) {
 }
 
 // The JSON Schema validator is the runtime's, so the checks and the model loader judge a design alike.
-export { validateJson } from '../runtime/json-schema.js';
+export { validateJson } from '@ai-mde/runtime/json-schema';
 
 /** Every fact a check may read, for one project. */
 export async function loadFacts({ project, manifest = {}, methodDir }) {

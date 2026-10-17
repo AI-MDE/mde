@@ -6,7 +6,7 @@
 // node shape app.js's loadTree() expects, and resolves the dynamic "kind:name" pseudo-paths
 // (entity:Employee, use-case:X, page:<id>, roles:<name>) that have no file on disk.
 import fs from "node:fs";
-import { CAPABILITY_RESERVED_FOLDERS } from "../../../runtime/meta.ts";
+import { CAPABILITY_RESERVED_FOLDERS } from "@ai-mde/runtime/meta";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { isArtifactJson } from "../../public/workbench/markdown.js";

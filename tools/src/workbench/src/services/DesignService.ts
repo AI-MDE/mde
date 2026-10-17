@@ -6,7 +6,7 @@
 // schema DESIGNER being reachable at all (not the entity DATA editor, which is a separate,
 // ungated concern).
 import fs from "node:fs";
-import { validateArchitecture } from "../../../runtime/meta.ts";
+import { validateArchitecture } from "@ai-mde/runtime/meta";
 
 interface UseCase { name: string; goal: string; steps: unknown[]; type: string; [key: string]: unknown; }
 interface UseCaseMap extends Map<string, UseCase> { sourceFiles: Map<string, string>; }
@@ -16,7 +16,7 @@ export interface DesignServiceContext {
   uiModes?: { designEditorMode?: boolean };
   entityDesign: EntityDesignServiceLike;
   useCases: UseCaseMap;
-  entities: Map<string, import("../../../runtime/model-types.ts").EntityDefinition>;
+  entities: Map<string, import("@ai-mde/runtime/model-types").EntityDefinition>;
   architecture: unknown;
   architectureFindings: unknown[];
 }

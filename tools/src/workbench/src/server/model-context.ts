@@ -1,13 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { CoreCtx } from "./context.ts";
+import { knowledgeRoot } from "../../../paths.mjs";
 
 // Knowledge mode reads declared concepts without loading application classes or
 // constructing runtime stores, schema editors, or executable page stores.
 export async function buildModelContext(core: CoreCtx) {
   const {
     loadArchitecture, loadRoles, validateArchitecture, loadFeatureCatalog, featuresFor, loadCapabilities, loadApplication,
-  } = await import("../../../runtime/meta.ts");
+  } = await import("@ai-mde/runtime/meta");
   // The Workbench's own design data: notes, the ERD layout, page layouts and definitions.
   const { loadNotes, saveNotes: saveNotesFile } = await import("../design-data/notes.ts");
   const { loadDiagram, saveDiagram: saveDiagramFile } = await import("../design-data/diagram.ts");
@@ -18,7 +19,7 @@ export async function buildModelContext(core: CoreCtx) {
   const executionEnabled = true;
   // The application's model, from the runtime's meta component: its design, or, for an application
   // not yet designed, its requirements. Where it is kept is the meta component's to know.
-  const model = await loadApplication(path.dirname(core.requirementsDir), { entityDirs: core.entityDirs ?? undefined, useCaseDirs: core.useCaseDirs ?? undefined });
+  const model = await loadApplication(path.dirname(core.requirementsDir), { entityDirs: core.entityDirs ?? undefined, useCaseDirs: core.useCaseDirs ?? undefined, methodDir: path.join(knowledgeRoot, "method") });
   const { entities, useCases } = model;
   console.log(`Model: ${model.source === "design" ? `the design (${model.capabilities.length} capabilities)` : "the requirements (no design yet)"}`);
   let architecture = loadArchitecture(core.architectureFile);
@@ -29,8 +30,8 @@ export async function buildModelContext(core: CoreCtx) {
 
   // The application's data, in the store the project's .env asks for (MDE_PERSISTENCE): the JSON
   // store (app/data/data.json), or the application's PostgreSQL database.
-  const { createStore, persistenceMode } = await import("../../../runtime/store.ts");
-  const { createEngine } = await import("../../../runtime/engine.ts");
+  const { createStore, persistenceMode } = await import("@ai-mde/runtime/store");
+  const { createEngine } = await import("@ai-mde/runtime/engine");
   const persistence = persistenceMode(core.runtimeEnvironment);
   const store = createStore({ entities }, core.runtimeEnvironment, core.dataFile);
   const engine = createEngine({ entities, useCases, store });

@@ -3,7 +3,7 @@
 // write and rejecting a change that would fail. Extracted from routes.js's inline
 // /architecture GET/PATCH.
 import fs from "node:fs";
-import { validateArchitecture } from "../../../runtime/meta.ts";
+import { validateArchitecture } from "@ai-mde/runtime/meta";
 
 interface Architecture { title?: string; principles?: string[]; constraints?: Record<string, unknown>; }
 
@@ -11,7 +11,7 @@ export interface ArchitectureServiceContext {
   architectureFile: string;
   architecture: Architecture;
   architectureFindings: unknown[];
-  entities: Map<string, import("../../../runtime/model-types.ts").EntityDefinition>;
+  entities: Map<string, import("@ai-mde/runtime/model-types").EntityDefinition>;
   useCases: Map<string, Record<string, any>>;
 }
 

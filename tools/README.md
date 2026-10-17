@@ -144,12 +144,12 @@ The build strips TypeScript types and copies static assets. It also copies Metho
 `mde/tools/method` and `mde/tools/docs` (siblings of `bin/`/`dist/`, not nested inside `dist/`) —
 this only matters for a *packaged* install (below); running from a git clone, `mde/method` and
 `mde/docs` are already real, visible siblings one level up, and that's what the CLI actually
-reads from (see `src/paths.mjs`'s `knowledgeRoot`). This package is self-contained: runtime
-source lives at `src/runtime/`, not in a separate checkout, so a fresh clone of just `mde/tools`
-is enough to build and test. `src/runtime/`'s own top-level files (`api.ts`, `meta-model.ts`,
-`repository.ts`) are its only import boundary — nothing outside `src/runtime/` imports a
-`src/runtime/src/*` path directly, so runtime's internal layout can still change without every
-call site needing to know it.
+reads from (see `src/paths.mjs`'s `knowledgeRoot`). The MDE runtime is its own package,
+`@ai-mde/runtime` (the `mdex` repository, a sibling of `mde` in the workspace), a dependency of
+these tools (`file:../../mdex` while local). The tools import it only by its package name and its
+boundaries (`@ai-mde/runtime/meta`, `/engine`, `/store`, `/api`, `/server`, `/json-schema`,
+`/model-types`), which are compiled: after changing the runtime, run `npm run build` in `mdex`
+(or `npm run watch` there while working on it).
 
 ## Current packaged-install test (alternative)
 
