@@ -2,6 +2,11 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-17 — 0.3.210 — The runtime loads the application's module, `app/backend/app.ts`.
+
+- `loadApplication` imports `app/backend/app.ts` (or `.js`, `.mjs`) when there is one, and takes each entity's Entity Class from its `entityClasses`. A name the design does not have is a problem in the model. The per-file `app/classes/<Entity>.ts` still loads, for an entity the module does not give (`appModuleFile` is exported).
+- A module is imported as it is now: its URL names its modification time, so the Workbench, which reloads the model when files change, picks up an edited `app.ts`.
+
 2026-10-17 — 0.3.209 — Optimistic concurrency, enforced by the write; JSON transactions one at a time.
 
 - **The write itself checks the version** (`optimistic-concurrency`). The Feature tells the store which version the write expects: the one the client sent, else the one the engine read.

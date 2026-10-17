@@ -9,7 +9,7 @@ api: mde-runtime       # GET /model; /api/<entity>[/<id>] to read and change; PO
 database: json         # app/data/seed.json, loaded into app/data/data.json; or postgres (MDE_PERSISTENCE)
 log: app/logs/runtime.log  # MDE_LOG_LEVEL: error, warn (refusals, with code and rule), info (every request; default), debug (what the engine did)
 frontend: react        # step 4 only, optional; plain pages when none is wanted
-entity-classes: app/classes  # the functions the design's `code` rules name (metamodel/design/entity-class.md)
+app-code: app/backend/app.ts  # the application's code for the runtime: its Entity Classes (metamodel/design/entity-class.md)
 build: vite
 
 # The Targets in scope for a prototype on this stack (method/targets/).

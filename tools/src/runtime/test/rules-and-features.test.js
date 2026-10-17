@@ -180,3 +180,19 @@ test("stores: a write that expects a version is refused when the stored one move
   store.put("Person", "p1", { id: "p1", version: 3 }, { expect: { attribute: "version", value: 2 } });
   assert.equal(store.get("Person", "p1").version, 3);
 });
+
+test("entity classes: the application's module, app/backend/app.mjs, gives them by entity in its entityClasses", async () => {
+  const specs = app(design(), { appClass: null });
+  const backend = path.join(path.dirname(specs), "app", "backend");
+  fs.mkdirSync(backend, { recursive: true });
+  fs.writeFileSync(path.join(backend, "capacity.mjs"), APP_CLASS);
+  fs.writeFileSync(path.join(backend, "app.mjs"), 'import * as Assignment from "./capacity.mjs";\nexport const entityClasses = { Assignment };\n');
+  const { engine, model } = await engineFor(specs);
+  assert.ok(model.files.some((f) => f.endsWith("app.mjs")));
+  const person = await engine.run("Person", "create", { data: ada });
+  await engine.run("Assignment", "create", { data: { assigns: person.id, share: 80 } });
+  await refused(engine.run("Assignment", "create", { data: { assigns: person.id, share: 30 } }), 422, "business-rule", "within-capacity", /110%/);
+  // An entity it names that the design does not have is a problem in the model.
+  fs.writeFileSync(path.join(backend, "app.mjs"), 'import * as Assignment from "./capacity.mjs";\nexport const entityClasses = { Assignment, Nobody: {} };\n');
+  await assert.rejects(loadApplication(specs), /entityClasses names Nobody, which is not a designed entity/);
+});

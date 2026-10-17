@@ -2,6 +2,11 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-17 — 0.3.137 — The application's code for the runtime is one module: `app/backend/app.ts`.
+
+- [Entity Class](metamodel/design/entity-class.md): an application gives its Entity Classes to the runtime in one module, `app/backend/app.ts`, whose `entityClasses` export names each entity's class; each Entity Class is in its own file beside it. An `entityClasses` entry for an entity the design does not have is a problem in the model. The per-file `app/classes/<Entity>.ts` of earlier applications still loads.
+- [mde-runtime stack](stacks/mde-runtime.yaml): `app-code: app/backend/app.ts`.
+
 2026-10-17 — 0.3.136 — A use case's changes must be offered by its pages.
 
 - [Complete design in JSON](features/application-design/complete-design-json.md), `design-pages`: every operation a designed use case changes data with (create, update, a transition, its own operations) must be an action of one of the use case's pages. Before, an operation could be granted to the actors and invoked by the use case while no page offered it, so nobody could carry it out. That is how HR-prototype's client contacts could not be added. The new step: "every operation a designed `use-case` changes data with must be an action of one of its pages".

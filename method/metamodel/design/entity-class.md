@@ -13,14 +13,22 @@ An Entity Class is code, so it is kept small: one function per rule, deciding an
 
 ## Location
 
-`app/classes/<Entity>.ts` (or `.js`), by the entity's name as designed (`app/classes/ProjectAssignment.ts`). The runtime loads it with the model. A rule naming a function its entity's Entity Class does not export is a problem in the model, and the model does not load.
+The application's own code for the runtime is one module, `app/backend/app.ts` (or `.js`). The runtime loads it with the model and takes each entity's Entity Class from its `entityClasses` export, by the entity's name as designed. Each Entity Class is kept in its own file beside it, `app/backend/<Entity>.ts`. A rule naming a function its entity's Entity Class does not export, or an `entityClasses` entry for an entity the design does not have, is a problem in the model, and the model does not load.
+
+```ts
+// app/backend/app.ts: the application's code for the MDE runtime
+import * as ProjectAssignment from "./ProjectAssignment.ts";
+export const entityClasses = { ProjectAssignment };
+```
+
+An application from before `app/backend/app.ts` may keep an Entity Class per file, `app/classes/<Entity>.ts`, which the runtime still loads.
 
 ## Structure
 
 Each function the design names is exported by that name:
 
 ```ts
-// app/classes/ProjectAssignment.ts
+// app/backend/ProjectAssignment.ts
 export async function withinCapacity(record, input, context) {
   const others = (await context.records("ProjectAssignment")).filter((a) => a.assigns === record.assigns && a.id !== record.id);
   // ... decide
