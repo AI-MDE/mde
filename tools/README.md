@@ -145,11 +145,11 @@ The build strips TypeScript types and copies static assets. It also copies Metho
 this only matters for a *packaged* install (below); running from a git clone, `mde/method` and
 `mde/docs` are already real, visible siblings one level up, and that's what the CLI actually
 reads from (see `src/paths.mjs`'s `knowledgeRoot`). The MDE runtime is its own package,
-`@ai-mde/runtime` (the `mdex` repository, a sibling of `mde` in the workspace), a dependency of
-these tools (`file:../../mdex` while local). The tools import it only by its package name and its
+`@ai-mde/runtime` (`packages/runtime` in the `mdex` monorepo, a sibling of `mde` in the
+workspace), a dependency of these tools (`file:../../mdex/packages/runtime` while local). The tools import it only by its package name and its
 boundaries (`@ai-mde/runtime/meta`, `/engine`, `/store`, `/api`, `/server`, `/json-schema`,
 `/model-types`), which are compiled: after changing the runtime, run `npm run build` in `mdex`
-(or `npm run watch` there while working on it).
+(or `npm run watch` in `mdex/packages/runtime` while working on it).
 
 ## Current packaged-install test (alternative)
 

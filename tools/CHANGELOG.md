@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-17 — 0.3.212 — The runtime lives in the mdex monorepo.
+
+- `mdex` is now a monorepo: the runtime is `packages/runtime` (`@ai-mde/runtime`, the only package published), beside the applications that run on it (`apps/hr-prototypex`). The tools depend on `file:../../mdex/packages/runtime`.
+
 2026-10-17 — 0.3.211 — The runtime is its own package, `@ai-mde/runtime`.
 
 - **The MDE runtime moved out of the tools** into its own repository, `mdex` (a sibling of `mde`), as the package `@ai-mde/runtime`, with its history (`git subtree split`). It ships compiled JS and types, exported by boundary: `/meta`, `/engine`, `/store`, `/api`, `/server`, `/json-schema`, `/model-types`.
