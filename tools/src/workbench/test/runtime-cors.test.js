@@ -23,10 +23,10 @@ test("the Workbench opens the runtime's API to a local frontend, and never its o
     assert.equal(model.status, 200);
     assert.equal(model.headers.get("access-control-allow-origin"), origin);
 
-    const preflight = await fetch(`${server.baseUrl}/data/Widget`, { method: "OPTIONS", headers: { origin, "access-control-request-method": "POST" } });
+    const preflight = await fetch(`${server.baseUrl}/api/Widget`, { method: "OPTIONS", headers: { origin, "access-control-request-method": "POST" } });
     assert.equal(preflight.status, 204);
     assert.match(preflight.headers.get("access-control-allow-headers"), /x-role/);
-    const created = await fetch(`${server.baseUrl}/data/Widget`, { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ name: "Sprocket" }) });
+    const created = await fetch(`${server.baseUrl}/api/Widget`, { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ name: "Sprocket" }) });
     assert.equal(created.status, 201);
     assert.equal(created.headers.get("access-control-allow-origin"), origin);
 
@@ -45,9 +45,9 @@ test("the Workbench's bypass skips the runtime's role checks; a cross-origin fro
   fs.writeFileSync(file, JSON.stringify(widget));
   const server = await startTestServer(app.appDir);
   try {
-    assert.equal((await fetch(`${server.baseUrl}/data/Widget`, { headers: { "x-role": "Guest" } })).status, 403);
-    assert.equal((await fetch(`${server.baseUrl}/data/Widget`, { headers: { "x-role": "Guest", "x-mde-bypass-authorization": "1" } })).status, 200);
-    const preflight = await fetch(`${server.baseUrl}/data/Widget`, { method: "OPTIONS", headers: { origin: "http://localhost:5173", "access-control-request-method": "GET" } });
+    assert.equal((await fetch(`${server.baseUrl}/api/Widget`, { headers: { "x-role": "Guest" } })).status, 403);
+    assert.equal((await fetch(`${server.baseUrl}/api/Widget`, { headers: { "x-role": "Guest", "x-mde-bypass-authorization": "1" } })).status, 200);
+    const preflight = await fetch(`${server.baseUrl}/api/Widget`, { method: "OPTIONS", headers: { origin: "http://localhost:5173", "access-control-request-method": "GET" } });
     assert.doesNotMatch(preflight.headers.get("access-control-allow-headers"), /bypass/);
   } finally { await server.close(); app.cleanup(); }
 });
@@ -56,10 +56,10 @@ test("a data list filters on the entity's attributes only; the page's ?folder= i
   const app = makeTestApp();
   const server = await startTestServer(app.appDir);
   try {
-    for (const name of ["Sprocket", "Gear"]) await fetch(`${server.baseUrl}/data/Widget`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
-    const all = await (await fetch(`${server.baseUrl}/data/Widget?folder=${encodeURIComponent(app.appDir)}`)).json();
+    for (const name of ["Sprocket", "Gear"]) await fetch(`${server.baseUrl}/api/Widget`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
+    const all = await (await fetch(`${server.baseUrl}/api/Widget?folder=${encodeURIComponent(app.appDir)}`)).json();
     assert.deepEqual(all.map((w) => w.name).sort(), ["Gear", "Sprocket"]);
-    const one = await (await fetch(`${server.baseUrl}/data/Widget?name=Gear&folder=x`)).json();
+    const one = await (await fetch(`${server.baseUrl}/api/Widget?name=Gear&folder=x`)).json();
     assert.deepEqual(one.map((w) => w.name), ["Gear"]);
   } finally { await server.close(); app.cleanup(); }
 });

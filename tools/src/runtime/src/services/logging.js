@@ -25,9 +25,13 @@ const requestContext = new AsyncLocalStorage();
 let defaultLogFile = null;
 export function configureLogFile(file) { defaultLogFile = file; }
 
-function write(file, line) {
-  if (!file) { console.log(line); return; }
-  try { fs.appendFileSync(file, line + "\n"); } catch (error) { console.error("Failed to write log:", error.message); }
+// One log file, or several (the runtime's own log and the Workbench's access log); none: the console.
+function write(files, line) {
+  const targets = [].concat(files || []).filter(Boolean);
+  if (!targets.length) { console.log(line); return; }
+  for (const file of targets) {
+    try { fs.appendFileSync(file, line + "\n"); } catch (error) { console.error("Failed to write log:", error.message); }
+  }
 }
 
 /**
@@ -41,10 +45,26 @@ export function withCorrelationId(fn, logFile) {
 
 export function currentCorrelationId() { return requestContext.getStore()?.correlationId; }
 
-/** Logs one line, prefixed with the active correlation ID (or "-" when logged outside a request). */
-export function logLine(layer, message) {
+// How much is logged (MDE_LOG_LEVEL in the application's .env): error (faults only), warn (and
+// refusals), info (and every request and its answer; the default), debug (and what the engine did:
+// each operation, each record written, each rule checked).
+const LEVELS = { error: 0, warn: 1, info: 2, debug: 3 };
+let threshold = LEVELS.info;
+/** Sets the level from its name; an unknown name is an error, so a typo in .env is not silently ignored. */
+export function setLogLevel(name) {
+  if (name == null || name === "") { threshold = LEVELS.info; return "info"; }
+  const level = String(name).trim().toLowerCase();
+  if (!(level in LEVELS)) throw new Error(`MDE_LOG_LEVEL must be error, warn, info, or debug (not "${name}")`);
+  threshold = LEVELS[level];
+  return level;
+}
+export const logs = (level) => LEVELS[level] <= threshold;
+
+/** Logs one line at `level`, prefixed with the time, the active correlation ID (or "-" outside a request), and the level. */
+export function logLine(layer, message, level = "info") {
+  if (!logs(level)) return;
   const store = requestContext.getStore();
   const correlationId = store?.correlationId || "-";
   const file = store?.logFile ?? defaultLogFile;
-  write(file, `${new Date().toISOString()} [${correlationId}] ${layer} ${message}`);
+  write(file, `${new Date().toISOString()} [${correlationId}] ${level.toUpperCase()} ${layer} ${message}`);
 }

@@ -53,11 +53,14 @@ test("lint: a Check is proved by the lint rules tagged for it: no finding passes
   assert.doesNotMatch(problems(found.logging), /b\.ts/, "a suppressed finding is said, not failed");
 });
 
-test("server source: .env says where the pages read; the application's linter says the frontend calls no runtime", async () => {
+test("server source: .env says where the pages read, api or runtime; the application's linter says only the data-access module calls a source", async () => {
   const base = { "package.json": { name: "shop" }, "app/backend/package.json": "{}", "app/frontend/src/main.js": "export {};\n" };
-  const wrongSource = Object.fromEntries(await rowsOf(project({ ...base, ".env": "SERVER_SOURCE=runtime\n" })));
+  const wrongSource = Object.fromEntries(await rowsOf(project({ ...base, ".env": "SERVER_SOURCE=mock\n" })));
   assert.equal(wrongSource["server-source"].status, "failed");
-  assert.match(problems(wrongSource["server-source"]), /SERVER_SOURCE=runtime in \.env, but the application has its own backend: it must be api/);
+  assert.match(problems(wrongSource["server-source"]), /SERVER_SOURCE=mock in \.env: it must be api .* or runtime/);
+  // With its own backend, the application may still read from the runtime: .env alone chooses.
+  const onRuntime = Object.fromEntries(await rowsOf(project({ ...base, ".env": "SERVER_SOURCE=runtime\n", "evidence/tests/lint.sarif": sarif({ "no-restricted-syntax": "frontend-reads-own-api" }) })));
+  assert.equal(onRuntime["server-source"].status, "passed");
   const calls = sarif({ "no-restricted-syntax": "frontend-reads-own-api" }, [["no-restricted-syntax", "app/frontend/src/services/api.js", 1]]);
   const callsRuntime = Object.fromEntries(await rowsOf(project({ ...base, ".env": "SERVER_SOURCE=api\n", "evidence/tests/lint.sarif": calls })));
   assert.equal(callsRuntime["server-source"].status, "failed");

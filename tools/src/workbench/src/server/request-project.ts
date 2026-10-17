@@ -29,7 +29,7 @@ function parseCookies(req: IncomingMessage): Record<string, string> {
 // IMPORTANT: also strips "folder" from both `url` (the URL object the caller goes on to pass to
 // downstream routes) AND `req.url` (which the generic Dynamic API re-parses itself, via its own
 // `new URL(req.url, ...)`, rather than reusing this one) — a real bug caught by
-// multi-project.test.js: GET /data/:entity forwards every query-string param straight into the
+// multi-project.test.js: GET /api/:entity forwards every query-string param straight into the
 // store's list() as a field filter, so a bare "?folder=my-app" silently filtered every entity's
 // list down to "records where folder = my-app" (i.e. none), the multi-project resolution
 // mechanism breaking the very data it was routing to. "folder" is reserved at this layer, the

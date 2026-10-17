@@ -3,13 +3,13 @@
 // with its result or its refusal's status. Every rule lives in the engine; nothing here decides.
 //
 //   GET    /model, /use-cases, /capabilities         the model
-//   GET    /data/<Entity>[?attr=value]               records, each with _labels for its references
-//   GET    /data/<Entity>/<id>                       one record, with _labels
-//   POST   /data/<Entity>                            create
-//   PATCH  /data/<Entity>/<id>                       update
-//   DELETE /data/<Entity>/<id>                       delete
-//   /api/<Entity>[/<id>]                             the same, without _labels
+//   GET    /api/<Entity>[?attr=value]                records, each with _labels for its references
+//   GET    /api/<Entity>/<id>                        one record, with _labels
+//   POST   /api/<Entity>                             create
+//   PATCH  /api/<Entity>/<id>                        update
+//   DELETE /api/<Entity>/<id>                        delete
 //   POST   /api/<Entity>/<operation>  { id, ... }    run an operation (a transition, a custom one)
+// One API for every client: an application's pages and the Workbench alike.
 //   GET    /history/<Entity>/<id>                    a record's changes
 //   POST   /use-cases/<name>/run                     run a use case's steps, as one transaction
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -26,6 +26,8 @@ type Ctx = {
   modelObject(): unknown;
   capabilities?: () => unknown;
   accessLogFile?: string;
+  /** The runtime's own log, written whether or not the Workbench's access log is on; its lines go there alone. */
+  runtimeLogFile?: string;
 };
 type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<boolean | void>;
 
@@ -95,8 +97,9 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
   };
   const withLabels = async (name: string, record: Body) => ({ ...record, _labels: await engine.labels(name, record) });
 
-  // The CRUD routes of /data and /api, one implementation; /data adds each record's labels.
-  async function crud(req: IncomingMessage, res: ServerResponse, url: URL, segments: string[], labelled: boolean) {
+  // The records' routes: create, read, update, delete, and operations. A read gives each record its
+  // references' display labels (`_labels`), for a client that shows them; one that does not ignores them.
+  async function crud(req: IncomingMessage, res: ServerResponse, url: URL, segments: string[]) {
     const [, entitySegment, idSegment, extra] = segments;
     if (extra !== undefined) return send(res, 404, { error: "Not found" });
     const name = entityOr404(entitySegment), id = decode(idSegment), caller = callerOf(req);
@@ -104,15 +107,14 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
       case "GET": {
         if (id === undefined) {
           const rows = await engine.list(name, filtersFor(name, url), caller);
-          return send(res, 200, labelled ? await Promise.all(rows.map((r) => withLabels(name, r))) : rows);
+          return send(res, 200, await Promise.all(rows.map((r) => withLabels(name, r))));
         }
         const record = await engine.get(name, id, caller);
-        return send(res, 200, labelled ? await withLabels(name, record) : record);
+        return send(res, 200, await withLabels(name, record));
       }
       case "POST":
         if (id !== undefined) {
           // POST /api/<Entity>/<operation>: run an operation, its record named by the body's id.
-          if (labelled) return send(res, 405, { error: "Method not allowed" });
           const args = await readBody(req);
           return send(res, 200, await engine.run(name, id, args, caller));
         }
@@ -142,8 +144,7 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
     if (get && segments[0] === "history" && segments.length === 3) {
       return send(res, 200, await engine.history(entityOr404(segments[1]), decodeURIComponent(segments[2]), callerOf(req)));
     }
-    if (segments[0] === "data") return crud(req, res, url, segments, true);
-    if (segments[0] === "api") return crud(req, res, url, segments, false);
+    if (segments[0] === "api") return crud(req, res, url, segments);
     return send(res, 404, { error: "Not found" });
   }
 
@@ -152,9 +153,12 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
   async function handleRequest(req: IncomingMessage, res: ServerResponse) {
     try { await route(req, res); }
     catch (error) {
-      if (error instanceof RuntimeError) return send(res, error.status, { error: error.message, violations: error.violations });
-      logLine("error", `${req.method} ${req.url}: ${(error as Error)?.stack || error}`);
-      return send(res, 500, { error: "The runtime could not complete this request; the details are in the Workbench log.", violations: [] });
+      if (error instanceof RuntimeError) {
+        logLine("http", `refused ${error.status} ${error.code}${error.rule ? ` rule=${error.rule}` : ""}: ${error.message}`, "warn");
+        return send(res, error.status, { code: error.code, message: error.message, ...(error.rule ? { rule: error.rule } : {}), error: error.message, violations: error.violations });
+      }
+      logLine("http", `${req.method} ${req.url}: ${(error as Error)?.stack || error}`, "error");
+      return send(res, 500, { code: "unexpected", message: "The runtime could not complete this request; the details are in the Workbench log.", error: "The runtime could not complete this request; the details are in the Workbench log.", violations: [] });
     }
   }
 
@@ -166,6 +170,6 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
       logLine("http", `→ ${req.method} ${requestPath}${role ? ` role=${role}` : ""}`);
       res.on("finish", () => logLine("http", `← ${req.method} ${requestPath} ${res.statusCode} ${(Number(process.hrtime.bigint() - start) / 1e6).toFixed(1)}ms`));
       return handleRequest(req, res);
-    }, ctx.accessLogFile);
+    }, ctx.runtimeLogFile || ctx.accessLogFile);
   };
 }

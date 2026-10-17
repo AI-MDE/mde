@@ -54,7 +54,7 @@ export async function loadSystemInfo() {
     const model = await getJson("/model");
     const e = model?.[entityName];
     let record, history = [];
-    try { record = await getJson(`/data/${encodeURIComponent(entityName)}/${encodeURIComponent(id)}`); }
+    try { record = await getJson(`/api/${encodeURIComponent(entityName)}/${encodeURIComponent(id)}`); }
     catch { panel.innerHTML = `<p class="muted">Record not found.</p>`; return; }
     const historyMode = e?.features?.["audit-trail"]?.enabled !== false ? e?.features?.["audit-trail"]?.history : undefined;
     if (historyMode && historyMode !== "none") { try { history = await getJson(`/history/${encodeURIComponent(entityName)}/${encodeURIComponent(id)}`); } catch { history = []; } }

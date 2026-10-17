@@ -1,6 +1,6 @@
 # Runtime contract scenarios
 
-What the runtime must do, stated at its HTTP interface: the contract the Workbench's Entity Data window, generated prototype pages, and the Method's Prototype step 4 rely on. The rewrite of the runtime's execution (the operation engine, the storage, the HTTP layer) is done when every scenario here passes against the JSON store (in memory, persisted to `app/data/data.json`). An SQL store (PostgreSQL or SQLite) comes later, behind the same storage interface, and then runs the same scenarios.
+What the runtime must do, stated at its HTTP interface: the contract the Workbench's Entity Data window, generated prototype pages, and the Method's Prototype step 4 rely on. The rewrite of the runtime's execution (the operation engine, the storage, the HTTP layer) is done when every scenario here passes against the JSON store (in memory, persisted to `app/api/data.json`). An SQL store (PostgreSQL or SQLite) comes later, behind the same storage interface, and then runs the same scenarios.
 
 - **C** (contract): behavior callers rely on; it held before the rewrite and holds after it.
 - **B** (bug): a defect the code review found and the rewrite fixed; its test keeps it fixed.
@@ -15,16 +15,16 @@ The test model: a `Customer` (name, tier enum, active boolean, credit number), a
 
 ## Reading
 
-- C4 `GET /data/<Entity>` lists records, each with `_labels` naming its references by their display label.
-- C5 `GET /data/<Entity>/<id>` returns one record with `_labels`; an unknown id is `404 { error }`.
-- C6 `GET /data/<Entity>?<attribute>=<value>` filters by a declared attribute; any other parameter (`folder`) is ignored.
+- C4 `GET /api/<Entity>` lists records, each with `_labels` naming its references by their display label.
+- C5 `GET /api/<Entity>/<id>` returns one record with `_labels`; an unknown id is `404 { error }`.
+- C6 `GET /api/<Entity>?<attribute>=<value>` filters by a declared attribute; any other parameter (`folder`) is ignored.
 - B1 A list filter matches a number or boolean attribute (`?credit=500`, `?active=true`).
 - C7 An unknown entity is `404 { error }` on every route.
 - C8 `GET /history/<Entity>/<id>` returns the record's changes (create, update, transition), oldest first, when the entity keeps history.
 
 ## Creating
 
-- C9 `POST /data/<Entity>` creates a record and returns it, `201`; a generated key is filled in when absent.
+- C9 `POST /api/<Entity>` creates a record and returns it, `201`; a generated key is filled in when absent.
 - C10 A missing required attribute is refused, `400 { error }` naming it; nothing is stored.
 - C11 A reference to a record that does not exist is refused, `400`; nothing is stored.
 - B2 Creating with the id of an existing record is refused, `409`; the existing record is unchanged.
@@ -32,14 +32,14 @@ The test model: a `Customer` (name, tier enum, active boolean, credit number), a
 
 ## Updating
 
-- C13 `PATCH /data/<Entity>/<id>` changes the given attributes and returns the record, `200`; an unknown id is `404`.
+- C13 `PATCH /api/<Entity>/<id>` changes the given attributes and returns the record, `200`; an unknown id is `404`.
 - C14 An unknown attribute, or a read-only one, is refused, `400`.
 - B3 A refused update leaves the record exactly as it was (no attribute of the patch applied, in memory or stored).
 - B4 Clearing a required attribute (`null` or `""`) is refused, `400`.
 
 ## Deleting
 
-- C15 `DELETE /data/<Entity>/<id>` removes it, `204`; an unknown id is `404`.
+- C15 `DELETE /api/<Entity>/<id>` removes it, `204`; an unknown id is `404`.
 - B5 Deleting a record others still reference is refused, `409`, naming what references it (unless the relationship's Cascade says otherwise: not yet applied by the runtime, see Not in scope).
 
 ## Operations and transitions
@@ -52,8 +52,7 @@ The test model: a `Customer` (name, tier enum, active boolean, credit number), a
 
 ## The second API
 
-- C20 `/api/<Entity>` and `/api/<Entity>/<id>` (GET, POST, PATCH, DELETE) behave as `/data/...`, labels aside.
-- B7 An id with characters that need encoding (`a b`, `x/y`) works the same on both APIs.
+- B7 An id with characters that need encoding (`a b`, `x/y`) works.
 
 ## Use cases
 
@@ -91,4 +90,4 @@ The test model: a `Customer` (name, tier enum, active boolean, credit number), a
 ## Not in scope
 
 - Applying a relationship's Cascade (`delete: cascade`): recorded in the model, not applied by the runtime; B5 refuses instead.
-- App Classes (custom operation methods in application code): the loader is moved out with the rest of model loading; their lookup path is fixed there.
+- Entity Classes (custom operation methods in application code): the loader is moved out with the rest of model loading; their lookup path is fixed there.

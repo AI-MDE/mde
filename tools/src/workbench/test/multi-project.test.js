@@ -77,17 +77,17 @@ test("two different projects served by the same process/port stay fully isolated
     assert.notEqual(projectA.id, projectB.id);
 
     // Create a Widget in A only, via "?folder=" — no cookie involved yet.
-    const createRes = await fetch(`${server.baseUrl}/data/Widget?folder=${projectA.id}`, {
+    const createRes = await fetch(`${server.baseUrl}/api/Widget?folder=${projectA.id}`, {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "OnlyInA" }),
     });
     assert.equal(createRes.status, 201);
 
-    const listA = await fetch(`${server.baseUrl}/data/Widget?folder=${projectA.id}`).then((r) => r.json());
+    const listA = await fetch(`${server.baseUrl}/api/Widget?folder=${projectA.id}`).then((r) => r.json());
     assert.equal(listA.length, 1);
     assert.equal(listA[0].name, "OnlyInA");
 
     // B's own store must still be empty — a shared/leaking store would show A's record here too.
-    const listB = await fetch(`${server.baseUrl}/data/Widget?folder=${projectB.id}`).then((r) => r.json());
+    const listB = await fetch(`${server.baseUrl}/api/Widget?folder=${projectB.id}`).then((r) => r.json());
     assert.equal(listB.length, 0);
 
     // /api/version reports each project's OWN appConfigPath, not whichever loaded first/last.

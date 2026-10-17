@@ -612,7 +612,7 @@
       "minLength": 1
     },
     "condition": {
-      "description": "A value the attribute must equal, or a named condition (runtime conditions.ts).",
+      "description": "A value the attribute must equal, or a named condition (the runtime's conditions.ts). A comparison takes a `value` or another attribute of the record (`field`).",
       "anyOf": [
         {
           "type": [
@@ -636,10 +636,23 @@
                 "equals",
                 "notEquals",
                 "in",
-                "notIn"
+                "notIn",
+                "less",
+                "atMost",
+                "greater",
+                "atLeast"
               ]
             },
-            "value": {}
+            "value": {},
+            "field": {
+              "$ref": "#/$defs/name"
+            }
+          },
+          "not": {
+            "required": [
+              "value",
+              "field"
+            ]
           }
         }
       ]
@@ -680,6 +693,7 @@
           "enum": [
             "precondition",
             "constraint",
+            "unique",
             "code"
           ]
         },
@@ -691,6 +705,18 @@
         },
         "message": {
           "$ref": "#/$defs/text"
+        },
+        "attributes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "description": "unique: the attributes whose values no two records share."
+        },
+        "method": {
+          "$ref": "#/$defs/name",
+          "description": "code: the Entity Class function that decides (app/classes/<entity>.ts)."
         }
       },
       "allOf": [
@@ -706,11 +732,29 @@
             "required": [
               "when"
             ],
-            "not": {
-              "required": [
-                "forbid"
-              ]
-            }
+            "allOf": [
+              {
+                "not": {
+                  "required": [
+                    "forbid"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "required": [
+                    "attributes"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "required": [
+                    "method"
+                  ]
+                }
+              }
+            ]
           }
         },
         {
@@ -723,8 +767,60 @@
           },
           "then": {
             "required": [
-              "when",
               "forbid"
+            ],
+            "allOf": [
+              {
+                "not": {
+                  "required": [
+                    "attributes"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "required": [
+                    "method"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "unique"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "attributes"
+            ],
+            "allOf": [
+              {
+                "not": {
+                  "required": [
+                    "when"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "required": [
+                    "forbid"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "required": [
+                    "method"
+                  ]
+                }
+              }
             ]
           }
         },
@@ -749,6 +845,13 @@
                 "not": {
                   "required": [
                     "forbid"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "required": [
+                    "attributes"
                   ]
                 }
               }

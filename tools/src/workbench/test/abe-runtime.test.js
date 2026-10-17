@@ -42,7 +42,7 @@ test("a relationship across ABEs resolves, and the table's role, kind, and casca
 test("the seed loads across ABEs, references included", async () => {
   const wb = await boot();
   try {
-    const { body: resources } = await wb.get("/data/Resource");
+    const { body: resources } = await wb.get("/api/Resource");
     assert.equal(resources.length, 1);
     assert.equal(resources[0].location, "loc-1");
   } finally { await wb.close(); }

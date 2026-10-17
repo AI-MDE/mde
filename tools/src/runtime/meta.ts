@@ -2,10 +2,10 @@
 // `loadApplication(specsDir)` from the design (src/meta/model.ts), or, for an application not yet
 // designed, from its requirements (src/meta/requirements/). Where the model is kept and how it is
 // put together are its to know. It depends on nothing in the engine, the store, or the HTTP layer.
-export { loadApplication } from "./src/meta/load.ts";
+export { loadApplication, entityClassFolder } from "./src/meta/load.ts";
 export type { LoadedApplication } from "./src/meta/load.ts";
 export { loadModel, hasModel, modelFolder, ModelError } from "./src/meta/model.ts";
-export type { ApplicationModel, RuleDefinition, RoleDefinition, PageDesign } from "./src/meta/model.ts";
+export type { ApplicationModel, RuleDefinition, RoleDefinition, PageDesign, Realization } from "./src/meta/model.ts";
 export { applyAuthorizationFile } from "./src/meta/authorization-file.ts";
 export { RULE_CONDITIONS, conditionHolds, whenHolds } from "./src/meta/conditions.ts";
 export { deriveRelationships } from "./src/meta/relationships.ts";

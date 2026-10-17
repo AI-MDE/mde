@@ -25,10 +25,10 @@ test("server boots and serves the generic Dynamic API against the fixture's own 
   const app = makeTestApp();
   const server = await startTestServer(app.appDir);
   try {
-    const created = await postJson(server.baseUrl, "/data/Widget", { name: "Sprocket" });
+    const created = await postJson(server.baseUrl, "/api/Widget", { name: "Sprocket" });
     assert.equal(created.status, 201);
     assert.equal(created.body.name, "Sprocket");
-    const listed = await getJson(server.baseUrl, "/data/Widget");
+    const listed = await getJson(server.baseUrl, "/api/Widget");
     assert.equal(listed.status, 200);
     assert.equal(listed.body.length, 1);
   } finally { await server.close(); app.cleanup(); }

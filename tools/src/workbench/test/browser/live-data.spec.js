@@ -121,7 +121,7 @@ test.describe.fixme("live data", () => {
     // delete it
     await page.locator("#entityShowDeleteBtn").click();
     await expect(listRows(page)).toHaveCount(2, { timeout: 10_000 });
-    const clients = await (await page.request.get(`${wb.baseUrl}/data/Client`)).json();
+    const clients = await (await page.request.get(`${wb.baseUrl}/api/Client`)).json();
     expect(clients.map((c) => c.name).sort()).toEqual(["Acme", "Globex"]);
     expect(errors, errors.join("\n")).toEqual([]);
   });
@@ -147,7 +147,7 @@ test.describe.fixme("live data", () => {
     await detail(page).locator('.entity-op-btn[data-op="start"]').click();
     await expect(page.locator(".types-view h1").first()).toBeVisible();
     await expect(page.locator(".field", { hasText: "Status" }).locator("span").first()).toHaveText("Active", { timeout: 10_000 });
-    const p1 = await (await page.request.get(`${wb.baseUrl}/data/Project/p1`, { headers: { "x-role": "Manager" } })).json();
+    const p1 = await (await page.request.get(`${wb.baseUrl}/api/Project/p1`, { headers: { "x-role": "Manager" } })).json();
     expect(p1.status).toBe("Active");
     expect(errors, errors.join("\n")).toEqual([]);
   });

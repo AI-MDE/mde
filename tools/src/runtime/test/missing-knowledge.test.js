@@ -16,7 +16,7 @@ test("loadEntities: a missing folder is an empty model", async () => {
   const entities = await loadEntities(path.join(dir, "specs", "requirements", "entities"));
   assert.equal(entities.size, 0);
   assert.equal(entities.sourceFiles.size, 0);
-  assert.equal(entities.appClasses.size, 0);
+  assert.equal(entities.entityClasses.size, 0);
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

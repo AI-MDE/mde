@@ -151,15 +151,21 @@ One entry per [Business Rule](../requirements/business-rule.md) of the capabilit
 - **realizes**: the rule's file, or the entity file whose `## Rules` holds it.
 - **title**, **text**: the rule's name and its statement, compiled from the requirement.
 - **entity**: the entity whose records it is evaluated on.
-- **kind** and the condition, as the runtime evaluates it:
-  - `precondition`: `when`, which must hold for the operation to go ahead;
-  - `constraint`: `when` and `forbid`: on every change, when `when` holds, no condition of `forbid` may;
-  - `code`: a rule no condition can say (a total across records, a call to another system), carried out by the application's code; `text` and `message` are still here.
+- **kind** and what it takes, as the runtime evaluates it:
+  - `precondition`: `when`, which must hold for an operation that enforces it to go ahead;
+  - `constraint`: `forbid`, and optionally `when`. On every change, when `when` holds (always, without one), no condition of `forbid` may;
+  - `unique`: `attributes`. On every change, no two records have the same values of them (a set with a blank value is not compared);
+  - `code`: a rule no condition can say (a total across records, a call to another system). Its `method` names the [Entity Class](entity-class.md) function that decides, for the operations that enforce it. Without a `method`, it is carried out by the application's own code and not by the runtime; `text` and `message` are still here.
 
-  A condition maps attributes to either a value the attribute must equal, or one of the named conditions `present`, `absent`, `equals`, `notEquals`, `in`, `notIn` (`{ "condition": "in", "value": ["Active", "Planned"] }`; `present` and `absent` may be written alone).
+  A condition maps attributes to either a value the attribute must equal, or a named condition:
+  - `present` and `absent` may be written alone;
+  - `equals`, `notEquals`, `in`, `notIn` take a `value` (`{ "condition": "in", "value": ["Active", "Planned"] }`);
+  - `less`, `atMost`, `greater`, `atLeast` compare with a `value`, or with another attribute of the record (`field`). The rule that an optional end date may not precede the start date is `"forbid": { "endDate": { "condition": "less", "field": "startDate" } }`. A comparison holds only when both sides are present, and numbers compare as numbers, dates and text as text.
+
+  Write the condition when one can say the rule; `code` is for what none can.
 - **message**: what the user is told when the rule refuses.
 
-The operations that must respect a rule name it in their `enforces`.
+The operations that must respect a rule name it in their `enforces`, with the refusal: a broken rule is refused with that status and code, naming the rule (`rule`). A constraint or uniqueness rule holds on every change; an operation that names it gives the refusal for its own changes, and any other change is refused 422 `business-rule` (409 `duplicate` for uniqueness). An operation may enforce a rule evaluated on another entity: a `code` rule's function is told which entity's operation is running.
 
 ### Use cases
 

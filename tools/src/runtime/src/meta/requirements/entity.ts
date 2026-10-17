@@ -26,13 +26,13 @@ export function entityNamesIn(directories: string[]): Map<string, string> {
 }
 
 // `knownNames`: the entity names of the other folders read with this one (entityNamesIn), so its
-// specs' links and reference types resolve across folders. `appClassDir`: where the application
-// keeps its App Classes (`<Entity>.ts` or `.js`, the functions its `method` operations and rules
+// specs' links and reference types resolve across folders. `entityClassDir`: where the application
+// keeps its Entity Classes (`<Entity>.ts` or `.js`, the functions its `method` operations and rules
 // call); none, and the application has none.
-export async function loadEntities(directory, knownNames?: Map<string, string>, { appClassDir }: { appClassDir?: string } = {}) {
+export async function loadEntities(directory, knownNames?: Map<string, string>, { entityClassDir }: { entityClassDir?: string } = {}) {
   const entities = new Map() as EntityMap;
   entities.sourceFiles = new Map();
-  entities.appClasses = new Map();
+  entities.entityClasses = new Map();
   // A new app may not have created its entities folder yet: that is an empty model, not an error.
   if (!fs.existsSync(directory)) return entities;
   // Entity specs written the Method's way (Markdown, `type: entity`) are read as written; a JSON
@@ -65,10 +65,10 @@ export async function loadEntities(directory, knownNames?: Map<string, string>, 
     entities.set(artifact.name, artifact);
     entities.sourceFiles.set(artifact.name, path.join(directory, file));
   }
-  if (appClassDir) {
+  if (entityClassDir) {
     for (const name of entities.keys()) {
-      const file = [".ts", ".js"].map((ext) => path.join(appClassDir, name + ext)).find((f) => fs.existsSync(f));
-      if (file) entities.appClasses.set(name, await import(pathToFileURL(file).href));
+      const file = [".ts", ".js"].map((ext) => path.join(entityClassDir, name + ext)).find((f) => fs.existsSync(f));
+      if (file) entities.entityClasses.set(name, await import(pathToFileURL(file).href));
     }
   }
   return entities;

@@ -1125,7 +1125,7 @@
         "id": "env-contract/env-declares-source",
         "alias": "env-contract.1",
         "feature": "env-contract",
-        "text": "Does `.env` declare `SERVER_SOURCE` and `API_BASE`, and, with the application's own backend, is `SERVER_SOURCE` `api` with no frontend code calling the MDE runtime (`mde verify`, Server source row)?",
+        "text": "Does `.env` declare `SERVER_SOURCE` as `api` or `runtime` (`mde verify`, Server source row)?",
         "needs": [],
         "measures": [
           "Server source"
@@ -1134,7 +1134,7 @@
         "route": "check",
         "steps": [
           "Given the application has a user interface",
-          "Then the pages must read the application's own API when it has its own backend, as .env says"
+          "Then the pages must read from the source .env names"
         ]
       },
       {
@@ -1168,7 +1168,7 @@
         "id": "env-contract/frontend-reads-own-api",
         "alias": "env-contract.4",
         "feature": "env-contract",
-        "text": "With a user interface and the application's own backend: does no frontend code call the MDE runtime, so the pages read the application's own API (`mde verify`, Server source row)?",
+        "text": "With a user interface: does no frontend code but the one data-access module call the MDE runtime or the backend, so `.env` alone chooses the source (`mde verify`, Server source row)?",
         "needs": [
           "ui"
         ],

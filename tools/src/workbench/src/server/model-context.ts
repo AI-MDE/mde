@@ -27,15 +27,17 @@ export async function buildModelContext(core: CoreCtx) {
   const architectureFailures = architectureFindings.filter((x) => x.status === "Fail");
   if (architectureFailures.length) throw new Error("Architecture validation failed: " + architectureFailures.map((x) => x.subject + ": " + x.message).join("; "));
 
-  // The application's data: the JSON store (app/data/data.json), run by the engine. On a first
-  // start (no data file) the seed loads, as one transaction, so the data file is written once.
-  const { JsonStore, persistenceMode } = await import("../../../runtime/store.ts");
-  const { createEngine, loadSeed } = await import("../../../runtime/engine.ts");
-  persistenceMode(core.runtimeEnvironment);
-  const store = new JsonStore({ entities }, core.dataFile);
+  // The application's data, in the store the project's .env asks for (MDE_PERSISTENCE): the JSON
+  // store (app/data/data.json), or the application's PostgreSQL database.
+  const { createStore, persistenceMode } = await import("../../../runtime/store.ts");
+  const { createEngine } = await import("../../../runtime/engine.ts");
+  const persistence = persistenceMode(core.runtimeEnvironment);
+  const store = createStore({ entities }, core.runtimeEnvironment, core.dataFile);
   const engine = createEngine({ entities, useCases, store });
-  if (!store.load() && fs.existsSync(core.seedFile)) await store.transaction(() => loadSeed(engine, core.seedFile));
-  console.log(`Persistence: json (${core.dataFile})`);
+  // The records are the application's runtime's (app-runtime.ts): the Workbench reads the data here,
+  // never seeds or writes it, so the runtime keeps the one copy.
+  store.load();
+  console.log(`Persistence: ${persistence === "postgres" ? `postgres (${core.runtimeEnvironment.DATABASE_URL ? "DATABASE_URL" : core.runtimeEnvironment.DB_NAME})` : `json (${core.dataFile})`}`);
   {
 
     let notes = loadNotes(core.notesFile);
@@ -67,7 +69,7 @@ export async function buildModelContext(core: CoreCtx) {
       model, entities, useCases, entityDesign, pages, store, engine, entityFeatures, featureCatalog,
       executionEnabled,
       entityFromPath, modelObject, capabilities,
-      dispose: async () => {},
+      dispose: async () => { await (store as { close?: () => Promise<void> }).close?.(); },
       architecture, roles, architectureFindings,
       notes, saveNotes, diagram, saveDiagram, applicationLayout, saveLayout, entityViews, saveEntityViews,
     };

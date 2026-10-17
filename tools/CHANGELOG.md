@@ -2,6 +2,70 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-17 — 0.3.208 — Log levels: `MDE_LOG_LEVEL`.
+
+- **The runtime's log has levels**, set by `MDE_LOG_LEVEL` in the application's `.env`: `error`, `warn`, `info` (the default), or `debug`. An unknown level is an error, not ignored. Each line names its level (`… [id] INFO http → GET /api/Employee`).
+  - `error`: faults.
+  - `warn`: refusals, with code and rule.
+  - `info`: requests and answers.
+  - `debug`: the engine. That means each operation run, each record written or removed (with who, and the role), and each rule checked and whether it held (`rule employment-interval (constraint) on Employee.update: holds`).
+- `mde runtime` reads the level at start and prints it with its address.
+
+2026-10-17 — 0.3.207 — The Workbench is a client of the application's runtime.
+
+- **One runtime per application, and the Workbench uses it** ([app-runtime.ts](src/workbench/src/server/app-runtime.ts)). Every request about records goes to the application's runtime (`mde runtime`): an entity's records and operations, a record's history, running a use case. That covers the live data view, the System tab, and the use case walkthrough. The Workbench no longer seeds or writes records itself, so it and the application's pages see the same data, and the runtime keeps the one log (`app/logs/runtime.log`). The model and design data are still read in the Workbench.
+- **The Workbench starts the application's runtime when nothing answers.** A project whose `.env` names `MDE_RUNTIME_URL` or `MDE_RUNTIME_PORT` gets its runtime there, where its pages find it too, and one already running (from `npm run mde:start`) is used as it is. A project that names none gets a free port. The runtime gets the Workbench's configured data, seed, log and spec folders (`MDE_RUNTIME_PATHS`), and is stopped when the Workbench closes the project. Its output goes to `runtime-server.log`, beside its log.
+- `mde runtime` serves until stopped; `/health` names the project it serves.
+
+2026-10-17 — 0.3.206 — `mde runtime`: the runtime on its own port; a PostgreSQL store.
+
+- **`mde runtime [project] [--port <n>] [--host <h>]`** ([runtime/server.ts](src/runtime/server.ts)) runs one application's runtime on its own port, with no Workbench. The port is `--port`, else `MDE_RUNTIME_PORT`, else 3092.
+  - The model comes from `loadApplication`, and the records from the store `.env` names.
+  - It serves the same API: `/api/<entity>`, `/model`, `/use-cases`, `/capabilities`, `/history`.
+  - `GET /health` reports the model source, the persistence, and the number of entities.
+  - Local origins may call it from a browser (`MDE_RUNTIME_ORIGINS` overrides), and its log is `app/logs/runtime.log`.
+- **The PostgreSQL store** ([postgres-store.ts](src/runtime/src/store/postgres-store.ts)), with `MDE_PERSISTENCE=postgres` in the project's `.env`. It connects with `DATABASE_URL`, or the `DB_*` settings.
+  - The records live in the application's own tables and columns, as its design names them.
+  - It writes only the columns a table has.
+  - Dates come out as `YYYY-MM-DD` and numbers as numbers.
+  - One database transaction per change, with nested ones as savepoints.
+  - History goes to `mde_history`, created the first time it is needed.
+  - It never creates or seeds the application's tables: migrations and seeds are the application's.
+  - `MDE_PERSISTENCE` used to accept only `json`.
+- **Each project's `.env` chooses its runtime settings** (`runtimeEnvironmentOf`), in the Workbench too. Before, the Workbench used only its own process environment for `MDE_PERSISTENCE` and `DATABASE_URL`.
+- The Server source check accepts `SERVER_SOURCE=runtime` for an application with its own backend (Method 0.3.134).
+
+2026-10-17 — 0.3.205 — One runtime API, `/api`, for every client.
+
+- **`/data/<Entity>` is removed.** `/api/<Entity>[/<id>]` reads (each record with its `_labels`), creates, updates and deletes, and `/api/<Entity>/<operation>` runs an operation. An application's pages and the Workbench use the same API: the Workbench's live data view, its System tab and its use case walkthrough now call `/api`.
+- Contract scenarios: C20 ("`/api` behaves as `/data`") is gone; the rest call `/api`.
+
+2026-10-17 — 0.3.204 — The runtime's lines go to its own log alone.
+
+- The runtime's requests, operations and refusals are written to `app/logs/runtime.log` only. Before, when the Workbench's logs were on, they also went to the Workbench's access log (`logs/workbench.log`), mixed with the Workbench's own lines.
+
+2026-10-17 — 0.3.203 — The runtime always keeps its log.
+
+- **`app/logs/runtime.log`** (beside the application's data) receives every runtime request, operation, and refusal, whether or not the Workbench's logs are on. Before, with logs off, the runtime's lines went only to the console. When the Workbench's access log is on, the lines go to both.
+- **Each refusal is logged** with its status, code, and rule (`refused 422 business-rule rule=assignment-commitment: …`).
+
+2026-10-17 — 0.3.202 — Entity Classes, by their Method name.
+
+- The runtime calls App Classes Entity Classes, as the Method now does (0.3.131). The renames are `entityClasses` on the entity map, `loadApplication`'s `entityClassDir` option, `entityClassFolder`, and the messages; the folder is still `app/classes/<Entity>.ts`.
+
+2026-10-17 — 0.3.201 — The runtime enforces the design's rules, runs App Classes, and realizes Features.
+
+- **Rules** (engine): one evaluation for every kind. `precondition` and `code` rules run for the operations that enforce them; `constraint` and `unique` rules hold on every change. A `code` rule with a `method` is decided by its App Class function, which may refuse with its own message. An operation may enforce a rule evaluated on another entity. A broken rule is refused with the operation's designed refusal (status and code), naming the rule.
+- **Conditions** compare: `less`, `atMost`, `greater`, `atLeast`, with a `value` or another attribute (`field`).
+- **Standard errors:** every refusal has its code (`invalid-input`, `forbidden`, `not-found`, `conflict`, `duplicate`, `business-rule`, `immutable`) and, for a rule, the rule. The HTTP body is `{ code, message, rule, error, violations }`, so `error` is kept for older clients. A broken rule was 400; it is now 422 `business-rule`, or the design's refusal.
+- **App Classes:** `loadApplication` loads `app/classes/<Entity>.ts|.js|.mjs`. A rule naming a function its App Class does not export does not load.
+- **Features:** an entity's Features are the catalog's entity defaults plus its design's, by canonical id (aliases resolved through the Method's Feature catalog). Each entity, and the model for the application's defaults, says in `realization` which the runtime realizes and which it does not.
+  - Hooks are async, read the store, and may refuse.
+  - New realizations: optimistic concurrency (version, stale writes refused), soft delete (kept and deactivated, out of lists), immutable record, and the design word `unique`.
+  - The engine itself realizes the state machine, aggregate transactions, role-based access, standard errors, partial update, restricted delete, last-write-wins, and the storage Features.
+- The Workbench's design view names how each rule is evaluated: the conditions, `unique` and its attributes, or the App Class function.
+- HR-prototype: all seven of its rules now run on the runtime, six as conditions and the assignment commitment as an App Class.
+
 2026-10-17 — 0.3.200 — The runtime's meta component, and the Workbench runs on it.
 
 - **The meta component has its own folder and boundary**: `runtime/src/meta/` and `runtime/meta.ts`, which replaces `runtime/meta-model.ts`.

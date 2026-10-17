@@ -10,7 +10,7 @@ import type { EntityDefinition, EntityMap, ModelField } from "../../model-types.
 import { whenHolds, conditionHolds } from "../meta/conditions.ts";
 import { featureRegistry as defaultFeatures } from "../features/FeatureRegistry.ts";
 import { assertAuthorized } from "./authorization.ts";
-import { invalid, notFound, conflict } from "./errors.ts";
+import { invalid, notFound, conflict, ruleBroken } from "./errors.ts";
 import type { Store, StoredRecord } from "../store/json-store.ts";
 import { logLine } from "../services/logging.js";
 
@@ -21,7 +21,7 @@ export const SYSTEM: Caller = { actor: "System", bypass: true };
 
 type Rec = StoredRecord;
 type UseCase = { name: string; steps?: { title?: string; invoke?: { entity: string; operation: string; arguments?: Record<string, unknown> } }[]; inputs?: Record<string, { entity?: string }>; outcome?: string };
-type Features = { run(entity: EntityDefinition, event: string, context: Record<string, unknown>): void };
+type Features = { run(entity: EntityDefinition, event: string, context: Record<string, unknown>): Promise<{ keep?: Rec } | void> | { keep?: Rec } | void; visible?(entity: EntityDefinition, record: Rec): boolean };
 
 // How far a label may follow references (an Assignment shows its Employee, which shows its name).
 const MAX_LABEL_DEPTH = 3;
@@ -49,33 +49,78 @@ export function createEngine({ entities, useCases = new Map(), store, features =
     if (!(await store.get(spec.entity, String(value)))) throw invalid(`Reference not found: ${spec.entity} ${value}`);
   }
 
-  // Preconditions named by an operation or transition, and method rules (App Class functions).
-  async function checkRules(e: EntityDefinition, record: Rec, names: string[] = [], args: Rec = {}) {
-    for (const name of names) {
-      const rule = e.rules?.[name];
-      if (!rule) throw new Error(`Unknown rule: ${where(e, name)}`);
-      const kind = rule.kind ?? (rule.forbid ? "constraint" : "precondition");
-      if (kind === "method") {
-        const outcome = invokeMethod(e, rule.method, record, { ...args, ...(await resolveNeeds(e, rule.needs, record)) });
-        const passed = typeof outcome === "boolean" ? outcome : outcome?.passed;
-        if (!passed) throw invalid(outcome?.message || rule.message || rule.description || name);
-        continue;
+  // ---- rules ----
+  //
+  // A rule is designed once in the application, on the entity it is evaluated on; an operation of
+  // another entity may enforce it too (an employee's new dates must not strand their assignments).
+  // Its kind says how it is evaluated:
+  //   precondition  its `when` must hold, for the operations that enforce it
+  //   constraint    on every change: when its `when` holds (always, without one), none of its `forbid` may
+  //   unique        on every change: no other record has the same values of its `attributes`
+  //   code          an Entity Class function (`method`) decides, for the operations that enforce it;
+  //                 a `code` rule with no method is the application's own code, not evaluated here
+  // A broken rule refuses with what the operation's design gives for it (`refusals`), naming the rule.
+  type Found = { owner: EntityDefinition; rule: ModelField };
+  let ruleIndex: Map<string, Found> | undefined;
+  const rulesById = () => ruleIndex ??= new Map([...entities.values()].flatMap((owner) => Object.entries(owner.rules ?? {}).map(([id, rule]) => [id, { owner, rule }] as [string, Found])));
+  const kindOf = (rule: ModelField) => rule.kind ?? (rule.forbid ? "constraint" : "precondition");
+  const refusalFor = (e: EntityDefinition, operation: string | undefined, id: string, rule: ModelField) =>
+    (operation && e.operations?.[operation]?.refusals?.[id]) ?? (kindOf(rule) === "unique" ? { status: 409, code: "duplicate" } : { status: 422, code: "business-rule" });
+  type RuleContext = { operation?: string; input?: Rec; current?: Rec };
+
+  /** The reason a rule refuses the record, or null when it holds. */
+  async function broken(id: string, owner: EntityDefinition, rule: ModelField, record: Rec, e: EntityDefinition, context: RuleContext): Promise<string | null> {
+    const message = rule.message || rule.description || id;
+    switch (kindOf(rule)) {
+      case "precondition": return rule.when && !whenHolds(rule.when, record, where(owner, id)) ? message : null;
+      case "constraint": {
+        if (rule.when && !whenHolds(rule.when, record, where(owner, id))) return null;
+        for (const [field, condition] of Object.entries(rule.forbid ?? {})) {
+          const outcome = conditionHolds(record, field, condition as never);
+          if (!outcome.supported) throw new Error(`Unsupported rule condition: ${where(owner, id)}.${field} ${outcome.name}`);
+          if (outcome.holds) return message;
+        }
+        return null;
       }
-      if (kind !== "precondition") throw new Error(`Rule ${where(e, name)} is not a precondition`);
-      if (rule.when && !whenHolds(rule.when, record, where(e, name))) throw invalid(rule.message || rule.description || name);
+      case "unique": {
+        const attributes: string[] = rule.attributes ?? [];
+        if (e !== owner || attributes.some((a) => blank(record[a]))) return null;
+        const others = (await store.all(owner.name)).filter((r) => String(r[keyOf(owner)]) !== String(record[keyOf(owner)]));
+        return others.some((r) => attributes.every((a) => String(r[a]) === String(record[a]))) ? message : null;
+      }
+      case "code":
+      case "method": {
+        if (!rule.method) return null;
+        const args = { ...(context.input ?? {}), ...(await resolveNeeds(e, rule.needs, record)) };
+        const outcome = await invokeMethod(owner, rule.method, record, args, {
+          entity: e.name, operation: context.operation, input: context.input ?? {}, current: context.current,
+          records: (name: string) => store.all(name), get: (name: string, recordId: string) => store.get(name, recordId),
+        });
+        const passed = typeof outcome === "boolean" ? outcome : (outcome as { passed?: boolean })?.passed;
+        return passed ? null : ((outcome as { message?: string })?.message || message);
+      }
+      default: throw new Error(`Rule ${where(owner, id)} has an unknown kind: ${rule.kind}`);
     }
   }
 
-  // Constraints hold on every change: a constraint whose `when` holds forbids its conditions.
-  function checkConstraints(e: EntityDefinition, record: Rec) {
-    for (const [name, rule] of Object.entries(e.rules ?? {})) {
-      const kind = rule.kind ?? (rule.forbid ? "constraint" : "precondition");
-      if (kind !== "constraint" || !rule.when || !whenHolds(rule.when, record, where(e, name))) continue;
-      for (const [field, condition] of Object.entries(rule.forbid ?? {})) {
-        const outcome = conditionHolds(record, field, condition as never);
-        if (!outcome.supported) throw new Error(`Unsupported rule condition: ${where(e, name)}.${field} ${outcome.name}`);
-        if (outcome.holds) throw invalid(rule.message || rule.description || `Constraint ${where(e, name)} failed`);
-      }
+  // The rules an operation (or transition) enforces, by id.
+  async function checkRules(e: EntityDefinition, record: Rec, names: string[] = [], context: RuleContext = {}) {
+    for (const id of names) {
+      const found = rulesById().get(id);
+      if (!found) throw new Error(`Unknown rule: ${where(e, id)}`);
+      const reason = await broken(id, found.owner, found.rule, record, e, context);
+      logLine("engine", `rule ${id} (${kindOf(found.rule)}) on ${e.name}${context.operation ? `.${context.operation}` : ""}: ${reason ? "broken" : "holds"}`, "debug");
+      if (reason) throw ruleBroken(id, reason, refusalFor(e, context.operation, id, found.rule));
+    }
+  }
+
+  // Constraints and uniqueness hold on every change of the entity's records.
+  async function checkConstraints(e: EntityDefinition, record: Rec, operation?: string) {
+    for (const [id, rule] of Object.entries(e.rules ?? {})) {
+      if (!["constraint", "unique"].includes(kindOf(rule))) continue;
+      const reason = await broken(id, e, rule, record, e, { operation });
+      logLine("engine", `rule ${id} (${kindOf(rule)}) on ${e.name}${operation ? `.${operation}` : ""}: ${reason ? "broken" : "holds"}`, "debug");
+      if (reason) throw ruleBroken(id, reason, refusalFor(e, operation, id, rule));
     }
   }
 
@@ -89,14 +134,17 @@ export function createEngine({ entities, useCases = new Map(), store, features =
     return resolved;
   }
 
-  function invokeMethod(e: EntityDefinition, methodName: string, record: Rec, args: Rec) {
-    const fn = (entities as EntityMap & { appClasses?: Map<string, Record<string, unknown>> }).appClasses?.get(e.name)?.[methodName];
-    if (typeof fn !== "function") throw new Error(`Unknown App Class method: ${where(e, methodName)}`);
-    return fn(record, args);
+  // An Entity Class function: `(record, args, context)`, where the context reads the records
+  // (`records(entity)`, `get(entity, id)`) and says which entity's operation is running.
+  function invokeMethod(e: EntityDefinition, methodName: string, record: Rec, args: Rec, context: Rec = {}) {
+    const fn = (entities as EntityMap & { entityClasses?: Map<string, Record<string, unknown>> }).entityClasses?.get(e.name)?.[methodName];
+    if (typeof fn !== "function") throw new Error(`Unknown Entity Class method: ${where(e, methodName)}`);
+    return fn(record, args, context);
   }
 
   async function write(e: EntityDefinition, action: string, record: Rec, caller: Caller) {
     const id = String(record[keyOf(e)]);
+    logLine("engine", `${action} ${e.name} ${id} by ${actorOf(caller)}${caller.role ? ` (${caller.role})` : ""}`, "debug");
     await store.put(e.name, id, record);
     await recordHistory(e, id, action, record, caller);
   }
@@ -123,9 +171,9 @@ export function createEngine({ entities, useCases = new Map(), store, features =
     const id = record[keyOf(e)];
     if (blank(id)) throw invalid(`Missing key ${keyOf(e)}`);
     if (await store.get(e.name, String(id))) throw conflict(`${e.name} ${id} already exists`);
-    await checkRules(e, record, e.operations?.create?.rules);
-    checkConstraints(e, record);
-    features.run(e, "beforeCreate", { record, input, actor: actorOf(caller) });
+    await checkRules(e, record, e.operations?.create?.rules, { operation: "create", input });
+    await checkConstraints(e, record, "create");
+    await features.run(e, "beforeCreate", { record, input, actor: actorOf(caller), store });
     await write(e, "create", record, caller);
     return record;
   }
@@ -141,9 +189,9 @@ export function createEngine({ entities, useCases = new Map(), store, features =
       if (spec.type === "reference") await assertReference(spec, value);
       next[name] = value;
     }
-    if (action === "update") await checkRules(e, next, e.operations?.update?.rules);
-    checkConstraints(e, next);
-    features.run(e, "beforeUpdate", { record: next, patch, actor: actorOf(caller) });
+    if (action === "update") await checkRules(e, next, e.operations?.update?.rules, { operation: "update", input: patch, current });
+    await checkConstraints(e, next, action === "update" ? "update" : undefined);
+    await features.run(e, "beforeUpdate", { record: next, current, patch, actor: actorOf(caller), store });
     await write(e, action, next, caller);
     return next;
   }
@@ -162,9 +210,12 @@ export function createEngine({ entities, useCases = new Map(), store, features =
 
   async function doDelete(e: EntityDefinition, current: Rec, caller: Caller) {
     const id = String(current[keyOf(e)]);
+    const outcome = await features.run(e, "beforeDelete", { record: current, current, actor: actorOf(caller), store });
+    // A Feature may keep the record instead (soft delete): it is changed, not removed, so what refers to it still sees it.
+    if (outcome && outcome.keep) { await write(e, "delete", { ...current, ...outcome.keep }, caller); return true; }
     await assertUnreferenced(e, id);
-    features.run(e, "beforeDelete", { record: current, actor: actorOf(caller) });
     await recordHistory(e, id, "delete", current, caller);
+    logLine("engine", `remove ${e.name} ${id} by ${actorOf(caller)}${caller.role ? ` (${caller.role})` : ""}`, "debug");
     await store.remove(e.name, id);
     return true;
   }
@@ -174,17 +225,17 @@ export function createEngine({ entities, useCases = new Map(), store, features =
     if (!transition) throw new Error(`Unknown transition: ${where(e, transitionName)}`);
     const state = e.stateAttribute as string;
     if (!transition.from.includes(current[state])) throw invalid(`${transitionName} is not allowed from ${current[state]}`);
-    await checkRules(e, current, transition.rules);
     const next: Rec = { ...current, [state]: transition.to };
-    checkConstraints(e, next);
-    features.run(e, "beforeTransition", { record: next, transition, actor: actorOf(caller) });
+    await checkRules(e, current, transition.rules, { operation: transitionName, current });
+    await checkConstraints(e, next, transitionName);
+    await features.run(e, "beforeTransition", { record: next, current, transition, actor: actorOf(caller), store });
     await write(e, "transition", next, caller);
     return next;
   }
 
   async function doCustom(e: EntityDefinition, operationName: string, current: Rec, args: Rec, caller: Caller) {
     const operation = e.operations[operationName];
-    await checkRules(e, current, operation.rules, args);
+    await checkRules(e, current, operation.rules, { operation: operationName, input: args, current });
     const fill = (value: unknown) => value === "$self" ? current[keyOf(e)] : typeof value === "string" && value.startsWith("$") ? args[value.slice(1)] : value;
     const patch = Object.fromEntries(Object.entries(operation.set ?? {}).map(([name, value]) => [name, fill(value)]));
     let result = Object.keys(patch).length ? await doUpdate(e, current, patch, caller) : current;
@@ -207,7 +258,7 @@ export function createEngine({ entities, useCases = new Map(), store, features =
   async function list(name: string, filters: Rec | undefined, caller: Caller) {
     const e = entity(name);
     authorize(e, "list", caller);
-    const rows = await store.all(name);
+    const rows = (await store.all(name)).filter((r) => features.visible?.(e, r) ?? true);
     if (!filters) return rows;
     return rows.filter((r) => Object.entries(filters).every(([attr, value]) => String(r[attr] ?? "") === String(value)));
   }
@@ -245,17 +296,17 @@ export function createEngine({ entities, useCases = new Map(), store, features =
   }
 
   /** Runs an entity operation by name: create, get, list, update, delete, a transition, a custom
-   *  operation, or an App Class method. `args`: `{ id, data, ...values }`. */
+   *  operation, or an Entity Class method. `args`: `{ id, data, ...values }`. */
   async function run(name: string, operationName: string, args: Rec = {}, caller: Caller = SYSTEM) {
     const e = entity(name);
     const operation = e.operations?.[operationName];
     if (!operation) throw invalid(`Unknown operation: ${where(e, operationName)}`);
     const data = (args.data as Rec) ?? args;
-    logLine("engine", `run ${where(e, operationName)}${args.id ? ` id=${args.id}` : ""}`);
+    logLine("engine", `run ${where(e, operationName)}${args.id ? ` id=${args.id}` : ""}`, "debug");
     return store.transaction(async () => {
       switch (operation.action) {
         case "create": authorize(e, operationName, caller, data); return doCreate(e, data, caller);
-        case "list": authorize(e, operationName, caller); return store.all(name);
+        case "list": authorize(e, operationName, caller); return (await store.all(name)).filter((r) => features.visible?.(e, r) ?? true);
         case "get": { const record = await existing(e, args.id); authorize(e, operationName, caller, record); return record; }
         case "update": { const current = await existing(e, args.id); authorize(e, operationName, caller, { ...current, ...data }); return doUpdate(e, current, data, caller); }
         case "delete": { const current = await existing(e, args.id); authorize(e, operationName, caller, current); return doDelete(e, current, caller); }
@@ -264,7 +315,7 @@ export function createEngine({ entities, useCases = new Map(), store, features =
         case "method": {
           const current = await existing(e, args.id);
           authorize(e, operationName, caller, current);
-          return invokeMethod(e, operation.method, current, { ...data, ...(await resolveNeeds(e, operation.needs, current)) });
+          return invokeMethod(e, operation.method, current, { ...data, ...(await resolveNeeds(e, operation.needs, current)) }, { entity: e.name, operation: operationName, records: (n: string) => store.all(n), get: (n: string, i: string) => store.get(n, i) });
         }
         default: throw new Error(`Unsupported operation action: ${operation.action}`);
       }

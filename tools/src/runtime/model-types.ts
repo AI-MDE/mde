@@ -17,7 +17,7 @@ export interface EntityDefinition {
   [key: string]: any;
 }
 export type SourceMap<T> = Map<string, T> & { sourceFiles: Map<string, string> };
-export type EntityMap = SourceMap<EntityDefinition> & { appClasses: Map<string, unknown> };
+export type EntityMap = SourceMap<EntityDefinition> & { entityClasses: Map<string, unknown> };
 export interface PageDefinition {
   type: string; id: string; name: string; entity: string; view: string; route: string; slug: string;
   [key: string]: any;

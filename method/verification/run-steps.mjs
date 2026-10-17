@@ -260,11 +260,12 @@ export const steps = [
     },
   },
   {
-    pattern: 'the pages must read the application\'s own API when it has its own backend, as .env says',
+    pattern: 'the pages must read from the source .env names',
     run: (facts) => {
+      // One data-access module serves both sources; .env alone chooses (data-source-switch).
       const source = (facts.config.env.SERVER_SOURCE || '').toLowerCase() || null;
-      if (facts.app.ownBackend && source !== 'api') return [source ? `SERVER_SOURCE=${source} in .env, but the application has its own backend: it must be api` : "SERVER_SOURCE is not declared in .env (api, with the application's own backend)"];
-      if (!source) return [{ short: true, text: 'SERVER_SOURCE is not declared in .env (api, or runtime for a prototype)' }];
+      if (source && !['api', 'runtime'].includes(source)) return [`SERVER_SOURCE=${source} in .env: it must be api (the application's own backend) or runtime (the MDE runtime)`];
+      if (!source) return [{ short: true, text: `SERVER_SOURCE is not declared in .env (${facts.app.ownBackend ? "api, the application's own backend, " : ''}or runtime)` }];
       return { detail: `SERVER_SOURCE=${source}${facts.config.env.API_BASE ? `, API_BASE=${facts.config.env.API_BASE}` : ''}` };
     },
   },

@@ -45,7 +45,8 @@ The MDE Meta-Model is an OKF knowledge bundle, organized in folders by area. A t
 - [🔗 Integration](design/integration.md) — A design concept defining interaction with an external system.
 - [📖 Design Catalog](design/design-catalog.md) — The application's design vocabulary: every term its design uses, defined once with what it means and how the application realizes it.
 - [🛠️ Entity Design](design/entity-design.md) — How one entity's operations are realized, in short prose: what each takes and gives, what it records, what it calls, and how it fails.
-- [🛠️ Capability Design](design/capability-design.md) — How one capability's entities and operations are realized, stated as the design catalog's terms.
+- [🛠️ Capability Design](design/capability-design.md) — The complete, concrete design of one capability, in JSON, carrying the meaning compiled from its requirements: the application's model.
+- [🧩 Entity Class](design/entity-class.md) — Code the application writes for a business rule too complex for a condition in the design: the design names the function, and the runtime calls it to decide whether a change is allowed.
 - [🔐 Authorization](design/authorization.md) — Which roles may run each entity operation, derived from the use cases.
 - [🗄️ Data Model](design/data-model.md) — The physical realization of business entities and relationships in the selected persistence technology.
 - [🗄️ Physical Data Model Diagram](design/physical-data-model-diagram.md) — The persisted representation of the business entities in the selected persistence technology.

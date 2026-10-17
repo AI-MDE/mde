@@ -21,6 +21,7 @@ import { packageRoot, workbenchRoot, resolveMdeDirectory } from '../paths.mjs';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const FRAMEWORK_DIR = packageRoot;          // framework/
 const WORKBENCH_MAIN = path.join(workbenchRoot, 'src', 'server', fs.existsSync(path.join(workbenchRoot, 'src', 'server', 'main.js')) ? 'main.js' : 'main.ts');
+const RUNTIME_SERVER = path.join(SCRIPT_DIR, '..', 'runtime', fs.existsSync(path.join(SCRIPT_DIR, '..', 'runtime', 'server.js')) ? 'server.js' : 'server.ts');
 
 function log(m) { console.log(m); }
 function isFile(p) { try { return fs.statSync(p).isFile(); } catch { return false; } }
@@ -445,6 +446,23 @@ async function cmdStartWorkbench(opts) {
   return 0;
 }
 
+// `mde runtime [project] [--port <n>] [--host <h>]`: the MDE runtime on its own port, for one
+// application, with no Workbench (runtime/server.ts). The port: --port, else MDE_RUNTIME_PORT (.env),
+// else 3092; the store: MDE_PERSISTENCE (.env), json or postgres.
+async function cmdStartRuntime(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  const envFile = path.join(project, '.env');
+  if (isFile(envFile)) process.loadEnvFile(envFile);
+  const port = Number(opts.port || process.env.MDE_RUNTIME_PORT || 3092);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be an integer from 1 to 65535');
+  const host = opts.host || '127.0.0.1';
+  const { startRuntime } = await import(pathToFileURL(RUNTIME_SERVER).href);
+  const { server } = await startRuntime({ project, port, host });
+  // The runtime serves until it is stopped (Ctrl+C, or its process ended).
+  await new Promise((resolve) => server.once('close', resolve));
+  return 0;
+}
+
 // --- arg parsing + entry -------------------------------------------------------------------
 
 function helpText() {
@@ -463,6 +481,7 @@ Usage:
   mde check [project]
   mde migrate-features [project] [--write]
   mde workbench [project] [--port <n>] [--host <h>] [--mode <knowledge|execution>] [--site] [--config <file>]
+  mde runtime [project] [--port <n>] [--host <h>]
   mde --version
 
 init creates mde.json, initial Specs, a Work Goal, the application's own copy of the Method, and
@@ -498,12 +517,18 @@ lists each check's result, counts those proved by test, lint, or ask and those n
 writes evidence/checks/feature-checks.md.
 migrate-features moves an application from Aspects and Design Terms to Feature ids (requirements, catalog,
 designs, storage markers, scenario tags); it reports unless --write.
+runtime runs one application's MDE runtime on its own port (default 3092, or MDE_RUNTIME_PORT in its
+.env), with no Workbench: its model from the design (or the requirements before there is one), its
+records in the store MDE_PERSISTENCE names (json: app/data/data.json; postgres: the application's
+database, DATABASE_URL or the DB_* settings), its API at /api/<entity>, /model, /use-cases, and its
+log in app/logs/runtime.log. GET /health says what it runs.
+
 workbench launches the initiative's UI; an uninitialized folder opens the setup wizard. Its own
 configuration, workbench.config.json in the project folder (or --config <file>), sets its port and
 host, switches its plugins (changedFiles, edit, aiAssist, logs), and restricts which project folders
 it serves (accessRoot, folders). --port wins over the file's port, which wins over MDE_WORKBENCH_PORT. --site serves every project read-only: no file watching, no edits, no log files, and AI
 Assist in demo mode.
-In execution mode the Workbench also serves the MDE runtime's API for the application (/model, /data/<entity>, /api/<entity> and its operations, /use-cases/<name>/run). A frontend on a local development server may call it directly; MDE_RUNTIME_ORIGINS (comma-separated, or *) replaces the allowed local origins.
+In execution mode the Workbench also serves the MDE runtime's API for the application (/model, /api/<entity> and its operations, /use-cases/<name>/run). A frontend on a local development server may call it directly; MDE_RUNTIME_ORIGINS (comma-separated, or *) replaces the allowed local origins.
 --mode knowledge opens Specs and Workbench editing without application persistence or CRUD execution. The default is execution, which loads its runtime plugin only when requested.
 
 --stack selects one of:
@@ -571,6 +596,7 @@ export async function main(argv) {
     case 'check': return await cmdCheck(opts);
     case 'migrate-features': return cmdMigrateFeatures(opts);
     case 'workbench': return await cmdStartWorkbench(opts);
+    case 'runtime': return await cmdStartRuntime(opts);
     default:
       process.stderr.write(`ERROR: unknown command: ${opts.command}\n${helpText()}`);
       return 2;

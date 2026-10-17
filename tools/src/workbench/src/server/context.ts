@@ -2,6 +2,7 @@ import { packageRoot, knowledgeRoot, repositoryRoot, workbenchRoot } from '../..
 // Startup resolves project configuration and filesystem locations only. Executable
 // models, authored runtime catalogs and persistence belong to the lazy runtime plugin.
 import fs from "node:fs";
+import { runtimeEnvironmentOf } from "../../../runtime/src/services/environment.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isWithin } from "../security/safe-path.ts";
@@ -258,6 +259,12 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
 
   // The access log is appended on every request, so its folder must exist.
   if (accessLogFile) fs.mkdirSync(path.dirname(accessLogFile), { recursive: true });
+  // The runtime always keeps a log of its own, beside the application's data (app/logs/runtime.log),
+  // whether or not the Workbench's logs are on: every request, operation, and refusal an application
+  // makes of the runtime, for the application's evidence and for whoever runs it. Its lines go there
+  // alone; the Workbench's access log keeps the Workbench's own.
+  const runtimeLogFile = path.join(path.dirname(dataFile), "..", "logs", "runtime.log");
+  fs.mkdirSync(path.dirname(runtimeLogFile), { recursive: true });
   // Configured paths that don't exist are reported (a folder not created yet, or a typo) — the
   // Workbench still starts and simply shows nothing there.
   const configuredPaths: [string, string][] = [];
@@ -290,9 +297,10 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
 
   return {
     root, appConfigDir, appConfigPath, packageInfo, instanceId, startupNumber, workbenchMode,
-    runtimeEnvironment: { MDE_PERSISTENCE: process.env.MDE_PERSISTENCE, DATABASE_URL: process.env.DATABASE_URL },
+    // The runtime's settings for this project: its own .env over the Workbench's environment.
+    runtimeEnvironment: runtimeEnvironmentOf(appConfigDir),
     aiAgentConfig, uiModes, hasManifest,
-    notesFile, entityViewsFile, pageAnnotationsFile, architectureFile, rolesFile, diagramFile, layoutFile, accessLogFile, dataFile, seedFile,
+    notesFile, entityViewsFile, pageAnnotationsFile, architectureFile, rolesFile, diagramFile, layoutFile, accessLogFile, runtimeLogFile, dataFile, seedFile,
     pageAnnotations, savePageAnnotations, annotationScreenshotsDir,
     navigation: appConfig.navigation || {},
     // Folder names the navigation tree and search never descend into, in addition to what the

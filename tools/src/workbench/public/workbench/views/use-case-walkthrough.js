@@ -45,7 +45,7 @@ async function renderExecutable(doc, name, uc, model) {
   const field = async (fieldName, spec) => {
     const required = spec.required ? " required" : "";
     if (spec.entity) {
-      const rows = await getJson(`/data/${encodeURIComponent(spec.entity)}`).catch(() => []);
+      const rows = await getJson(`/api/${encodeURIComponent(spec.entity)}`).catch(() => []);
       const e = model[spec.entity] || {};
       const options = rows.map((r) => `<option value="${escapeHtml(r[e.key])}">${escapeHtml(recordLabel(e, r))}</option>`).join("");
       return `<label class="notes-field-label">${escapeHtml(fieldName)}<select name="${escapeHtml(fieldName)}" class="notes-select"${required}><option value="">Select…</option>${options}</select></label>`;
@@ -249,7 +249,7 @@ async function renderWizard(doc, panel, name, uc, model) {
     let entity, id;
     try { const u = new URL(frameEl?.contentWindow?.location.href || ""); entity = u.searchParams.get("entity"); id = u.searchParams.get("id"); } catch { return; }
     if (!entity || !id || !model[entity] || chosen[entity]?.id === id) return;
-    const row = await getJson(`/data/${encodeURIComponent(entity)}/${encodeURIComponent(id)}`).catch(() => null);
+    const row = await getJson(`/api/${encodeURIComponent(entity)}/${encodeURIComponent(id)}`).catch(() => null);
     chosen[entity] = { id, label: row ? recordLabel(model[entity], row) : id };
   }
 
@@ -303,7 +303,7 @@ async function renderWizard(doc, panel, name, uc, model) {
     if (t.action === "update" && pick) return frame(t.entityName, { id: pick.id, mode: "edit" });
     if (t.action === "list" || t.action === "get") return `${/\b(select|choos|pick|find)\w*/i.test(step.text) ? `<p class="muted">Choose the ${escapeHtml(model[t.entityName]?.label || t.entityName)} here: open its record.</p>` : ""}${frame(t.entityName, pick ? { id: pick.id, mode: "show" } : {})}`;
     const transition = t.action === "transition" ? t.entity.transitions?.[t.spec?.transition || t.operation] : null;
-    const rows = (await getJson(`/data/${encodeURIComponent(t.entityName)}`).catch(() => []))
+    const rows = (await getJson(`/api/${encodeURIComponent(t.entityName)}`).catch(() => []))
       .filter((row) => !transition || !t.entity.stateAttribute || (transition.from || []).includes(row[t.entity.stateAttribute]));
     const label = t.action === "update" ? "Edit" : t.action === "delete" ? "Delete" : (t.spec?.label || t.operation);
     const options = rows.map((row) => `<option value="${escapeHtml(row[t.entity.key])}"${pick?.id === String(row[t.entity.key]) ? " selected" : ""}>${escapeHtml(recordLabel(t.entity, row))}${t.entity.stateAttribute ? ` · ${escapeHtml(row[t.entity.stateAttribute])}` : ""}</option>`).join("");
@@ -346,12 +346,12 @@ async function renderWizard(doc, panel, name, uc, model) {
       try {
         if (action === "delete") {
           if (!confirm(`Delete this ${t.entityName}?`)) return;
-          const res = await fetch(projectApiUrl(`/data/${encodeURIComponent(t.entityName)}/${encodeURIComponent(id)}`), { method: "DELETE", headers: currentUserRequestHeaders() });
+          const res = await fetch(projectApiUrl(`/api/${encodeURIComponent(t.entityName)}/${encodeURIComponent(id)}`), { method: "DELETE", headers: currentUserRequestHeaders() });
           if (!res.ok) throw new Error(await res.text());
           delete chosen[t.entityName];
         } else {
           await postJson(`/api/${encodeURIComponent(t.entityName)}/${encodeURIComponent(t.operation)}`, { id, data: {} });
-          const row = await getJson(`/data/${encodeURIComponent(t.entityName)}/${encodeURIComponent(id)}`).catch(() => null);
+          const row = await getJson(`/api/${encodeURIComponent(t.entityName)}/${encodeURIComponent(id)}`).catch(() => null);
           chosen[t.entityName] = { id, label: row ? recordLabel(t.entity, row) : id };
         }
         await show(current, `<p>✓ ${escapeHtml(t.operation)} done.</p>`);

@@ -333,10 +333,10 @@ function entityGridColumns(name, attrs) {
   return [...known, ...extra];
 }
 async function entityRenderGrid(doc, name, q, selectedId) {
-  let rows = await entityApi(`/data/${encodeURIComponent(name)}`);
+  let rows = await entityApi(`/api/${encodeURIComponent(name)}`);
   if (q) { const query = q.toLowerCase(); rows = rows.filter((r) => Object.values(r).some((v) => String(v).toLowerCase().includes(query))); }
   const e = entityViewState.model[name], attrs = entityGridColumns(name, entityDisplayAttributes(e, "grid")), refs = {};
-  for (const a of attrs) if (e.attributes[a].type === "reference") refs[a] = await entityApi(`/data/${encodeURIComponent(e.attributes[a].entity)}`);
+  for (const a of attrs) if (e.attributes[a].type === "reference") refs[a] = await entityApi(`/api/${encodeURIComponent(e.attributes[a].entity)}`);
   selectedId = selectedId && rows.some((r) => String(r[e.key]) === String(selectedId)) ? selectedId : undefined;
   const widths = entityGridColumnWidths[name] || {};
   const cols = `<colgroup>${attrs.map((a) => `<col${widths[a] ? ` style="width:${widths[a]}px"` : ""}>`).join("")}<col style="width:64px"></colgroup>`;
@@ -360,7 +360,7 @@ async function entityRenderGrid(doc, name, q, selectedId) {
   doc.querySelectorAll(".entity-grid-delete-btn").forEach((btn) => btn.addEventListener("click", async (ev) => {
     ev.stopPropagation();
     if (!confirm(`Delete this ${name}?`)) return;
-    try { await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(btn.dataset.id)}`, { method: "DELETE" }); renderEntityData(); }
+    try { await entityApi(`/api/${encodeURIComponent(name)}/${encodeURIComponent(btn.dataset.id)}`, { method: "DELETE" }); renderEntityData(); }
     catch (err) { alert(String(err)); }
   }));
 }
@@ -408,7 +408,7 @@ function entityWireGridRows(doc, name, e, attrs, refs, rows, q) {
       if (value === "" && s.type !== "boolean") value = null;
       data[a] = value;
     });
-    try { await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`, { method: "PATCH", body: data }); entityGridEditingRow = null; renderEntityData(); }
+    try { await entityApi(`/api/${encodeURIComponent(name)}/${encodeURIComponent(id)}`, { method: "PATCH", body: data }); entityGridEditingRow = null; renderEntityData(); }
     catch (err) { alert(String(err)); }
   }));
 }
@@ -470,7 +470,7 @@ function entityWireDetailHeader(doc, name, id) {
   doc.querySelector("#entityShowEditBtn")?.addEventListener("click", () => entityNavigate({ entity: name, id, mode: "edit" }));
   doc.querySelector("#entityShowDeleteBtn")?.addEventListener("click", async () => {
     if (!confirm(`Delete this ${name}?`)) return;
-    try { await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`, { method: "DELETE" }); entityNavigate({ entity: name, id: null }); }
+    try { await entityApi(`/api/${encodeURIComponent(name)}/${encodeURIComponent(id)}`, { method: "DELETE" }); entityNavigate({ entity: name, id: null }); }
     catch (err) { alert(String(err)); }
   });
   doc.querySelectorAll(".entity-op-btn").forEach((btn) => btn.addEventListener("click", () => entityOperate(name, id, btn.dataset.op)));
@@ -482,7 +482,7 @@ function entityWireDetailHeader(doc, name, id) {
 // <details>, loaded independently), matching Profile's entityProfileSectionHtml pattern below
 // rather than introducing a third, different multi-panel convention.
 async function entityRenderShow(doc, name, id) {
-  const r = await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`), e = entityViewState.model[name];
+  const r = await entityApi(`/api/${encodeURIComponent(name)}/${encodeURIComponent(id)}`), e = entityViewState.model[name];
   const relationships = entityRelationshipPanels(name);
   const sections = relationships.map((child) => entityProfileSectionHtml(child.label, `<div id="entityChildContent-${entityEsc(child.relationship)}" class="muted">Loading…</div>`)).join("");
   doc.innerHTML = `<div class="${entityRootClass()}">
@@ -508,7 +508,7 @@ async function entityRunPageAction(doc, actionName, context = {}) {
   for (const [inputName, spec] of Object.entries(uc.inputs || {})) {
     if (spec.entity && context.id && spec.entity === context.entity) { input[inputName] = context.id; continue; }
     if (spec.entity) {
-      const rows = await entityApi(`/data/${encodeURIComponent(spec.entity)}`), key = entityViewState.model[spec.entity]?.key;
+      const rows = await entityApi(`/api/${encodeURIComponent(spec.entity)}`), key = entityViewState.model[spec.entity]?.key;
       const answer = prompt((uc.title || uc.name) + " — " + inputName + "\n" + rows.map((row, index) => (index + 1) + ". " + entityBusinessLabel(spec.entity, row)).join("\n"));
       if (answer === null) return;
       const selected = rows[Number(answer) - 1];
@@ -534,7 +534,7 @@ function entityProfileSectionHtml(label, bodyHtml) {
   return `<details class="profile-section" open><summary>${entityEsc(label)}</summary><div>${bodyHtml}</div></details>`;
 }
 async function entityRenderProfile(doc, name, q, selectedId) {
-  let rows = await entityApi(`/data/${encodeURIComponent(name)}`);
+  let rows = await entityApi(`/api/${encodeURIComponent(name)}`);
   if (q) { const query = q.toLowerCase(); rows = rows.filter((r) => Object.values(r).some((v) => String(v).toLowerCase().includes(query))); }
   const e = entityViewState.model[name], attrs = entityDisplayAttributes(e, "list");
   const [masterSize, detailSize] = entitySplitPanelSizes(), resizable = Boolean(entitySavedPage());
@@ -565,7 +565,7 @@ async function entityRenderProfile(doc, name, q, selectedId) {
 async function entityRenderProfileDetail(doc, name, id) {
   const panel = doc.querySelector("#entityProfileDetail"), childrenPanel = doc.querySelector("#entityProfileChildren");
   if (!panel) return;
-  const r = await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`), e = entityViewState.model[name], relationships = entityRelationshipPanels(name);
+  const r = await entityApi(`/api/${encodeURIComponent(name)}/${encodeURIComponent(id)}`), e = entityViewState.model[name], relationships = entityRelationshipPanels(name);
   const sections = relationships.map((child) => entityProfileSectionHtml(child.label, `<div id="entityChildContent-${entityEsc(child.relationship)}" class="muted">Loading…</div>`)).join("");
   panel.innerHTML = entityDetailHeaderHtml(name, id, r, e, { back: false });
   if (childrenPanel) childrenPanel.innerHTML = sections; else panel.insertAdjacentHTML("beforeend", sections);
@@ -576,7 +576,7 @@ async function entityOperate(name, id, opName) {
   const op = entityViewState.model[name].operations[opName], data = {};
   for (const [p, s] of Object.entries(op.parameters || {})) {
     if (s.type === "reference") {
-      const rows = await entityApi(`/data/${encodeURIComponent(s.entity)}`), key = entityViewState.model[s.entity].key;
+      const rows = await entityApi(`/api/${encodeURIComponent(s.entity)}`), key = entityViewState.model[s.entity].key;
       const labels = rows.map((x) => entityBusinessLabel(s.entity, x));
       const answer = prompt((op.label || opName) + " — " + p + "\n" + labels.map((value, index) => (index + 1) + ". " + value).join("\n"));
       if (answer === null) return;
@@ -597,7 +597,7 @@ async function entityOperate(name, id, opName) {
 async function entityRenderChildTab(doc, parent, id, key, context = "show", contentId) {
   contentId ||= "entityChildContent";
   const p = entityViewState.model[parent], child = p.relationships[key], ce = entityViewState.model[child.entity];
-  const rows = await entityApi(`/data/${encodeURIComponent(child.entity)}?${encodeURIComponent(child.foreignKey)}=${encodeURIComponent(id)}`);
+  const rows = await entityApi(`/api/${encodeURIComponent(child.entity)}?${encodeURIComponent(child.foreignKey)}=${encodeURIComponent(id)}`);
   const attrs = entityDisplayAttributes(ce, "relation:" + key).filter((a) => a !== child.foreignKey);
   let body = "";
   for (const r of rows) {
@@ -622,14 +622,14 @@ async function entityRenderChildTab(doc, parent, id, key, context = "show", cont
   contentEl.querySelectorAll(".entity-child-edit-btn").forEach((btn) => btn.addEventListener("click", async () => { const record = rows.find((r) => String(r[ce.key]) === btn.dataset.id); entityRenderChildForm(doc, parent, id, key, record, context, contentId); }));
   contentEl.querySelectorAll(".entity-child-remove-btn").forEach((btn) => btn.addEventListener("click", async () => {
     if (!confirm("Remove this related record?")) return;
-    await entityApi(`/data/${encodeURIComponent(child.entity)}/${encodeURIComponent(btn.dataset.id)}`, { method: "DELETE" });
+    await entityApi(`/api/${encodeURIComponent(child.entity)}/${encodeURIComponent(btn.dataset.id)}`, { method: "DELETE" });
     if (context === "profile") await entityRenderChildTab(doc, parent, id, key, context, contentId);
     else await entityRenderShow(doc, parent, id);
   }));
 }
 async function entityRenderChildForm(doc, parent, parentId, key, record, context, contentId) {
   const child = entityViewState.model[parent].relationships[key], name = child.entity, e = entityViewState.model[name], refs = {};
-  for (const [a, s] of Object.entries(e.attributes)) if (s.type === "reference" && a !== child.foreignKey) refs[a] = await entityApi(`/data/${encodeURIComponent(s.entity)}`);
+  for (const [a, s] of Object.entries(e.attributes)) if (s.type === "reference" && a !== child.foreignKey) refs[a] = await entityApi(`/api/${encodeURIComponent(s.entity)}`);
   const attrs = entityEditableAttributes(e).filter((a) => a !== child.foreignKey);
   const fields = await Promise.all(attrs.map((a) => entityFieldHtml(e, a, record || {}, refs)));
   contentId ||= "entityChildContent";
@@ -642,8 +642,8 @@ async function entityRenderChildForm(doc, parent, parentId, key, record, context
     const data = Object.fromEntries(new FormData(event.currentTarget));
     Object.keys(data).forEach((k) => { if (data[k] === "") delete data[k]; else if (e.attributes[k]?.type === "datetime") data[k] = entityDateFieldToStore("datetime", data[k]); });
     try {
-      if (record) await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(record[e.key])}`, { method: "PATCH", body: data });
-      else { data[child.foreignKey] = parentId; await entityApi(`/data/${encodeURIComponent(name)}`, { method: "POST", body: data }); }
+      if (record) await entityApi(`/api/${encodeURIComponent(name)}/${encodeURIComponent(record[e.key])}`, { method: "PATCH", body: data });
+      else { data[child.foreignKey] = parentId; await entityApi(`/api/${encodeURIComponent(name)}`, { method: "POST", body: data }); }
       await entityRenderChildTab(doc, parent, parentId, key, context, contentId);
     } catch (err) { alert(String(err)); }
   });
@@ -665,8 +665,8 @@ async function entityRenderEdit(doc, name, id) {
   // A new record may start from values the URL gives (set.<attribute>=…): a use case's wizard
   // carries the records chosen in its earlier steps into the form.
   const given = Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => k.startsWith("set.")).map(([k, v]) => [k.slice(4), v]));
-  const e = entityViewState.model[name], r = id ? await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`) : given, refs = {};
-  for (const [a, s] of Object.entries(e.attributes)) if (s.type === "reference") refs[a] = await entityApi(`/data/${encodeURIComponent(s.entity)}`);
+  const e = entityViewState.model[name], r = id ? await entityApi(`/api/${encodeURIComponent(name)}/${encodeURIComponent(id)}`) : given, refs = {};
+  for (const [a, s] of Object.entries(e.attributes)) if (s.type === "reference") refs[a] = await entityApi(`/api/${encodeURIComponent(s.entity)}`);
   const fields = await Promise.all(entityEditableAttributes(e).map((a) => entityFieldHtml(e, a, r, refs)));
   doc.innerHTML = `<div class="${entityRootClass(true)}"><p><a href="#" class="entity-edit-cancel">← Cancel</a></p><h1>${id ? "Edit" : "Create"} ${entityEsc(name)}</h1><form id="entityForm" class="notes-card">${fields.join("")}<button type="submit" class="command-run-btn entity-edit-control">Save</button></form></div>`;
   doc.querySelector(".entity-edit-cancel").addEventListener("click", (e2) => { e2.preventDefault(); entityNavigate(id ? { entity: name, id, mode: "show" } : { entity: name, id: null }); });
@@ -675,7 +675,7 @@ async function entityRenderEdit(doc, name, id) {
     const data = Object.fromEntries(new FormData(event.currentTarget));
     Object.keys(data).forEach((k) => { if (data[k] === "") delete data[k]; else if (e.attributes[k]?.type === "datetime") data[k] = entityDateFieldToStore("datetime", data[k]); });
     try {
-      const saved = id ? await entityApi(`/data/${encodeURIComponent(name)}/${encodeURIComponent(id)}`, { method: "PATCH", body: data }) : await entityApi(`/data/${encodeURIComponent(name)}`, { method: "POST", body: data });
+      const saved = id ? await entityApi(`/api/${encodeURIComponent(name)}/${encodeURIComponent(id)}`, { method: "PATCH", body: data }) : await entityApi(`/api/${encodeURIComponent(name)}`, { method: "POST", body: data });
       entityNavigate({ entity: name, id: saved[e.key], mode: "show" });
     } catch (err) { alert(String(err)); }
   });
