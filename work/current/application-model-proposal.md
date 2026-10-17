@@ -190,6 +190,7 @@ Taken:
 14. **Three layers, one owner each:** designed (`specs/model/`), configured (the application's store), generated (`app/`); none writes another's (§9).
 15. **Whatever is configurable is model-driven at run time, never generated**, and the Model declares its extension points and bounds.
 16. **Configurable from the start:** custom attributes, authorization, and state machines (states and transitions); the baseline is designed, the changes are configured.
+17. **The design is the source of truth, and the only source the runtime reads** (decided 2026-10-16). Everything the running application and `/meta` need is compiled into `specs/design/` (to become `specs/model/`): labels, descriptions, business types and values, rule wording and its executable condition, use case steps, role names, dashboard measures. The duplication with the Requirements is accepted for now; removing it (the Model linking instead of carrying) is a later step. Until then the checks prove the two agree.
 
 ## 12. Open issues
 

@@ -42,15 +42,21 @@ title: Verification — application-design
   ```check
   Then every `capability-design` must be valid against its schema
   ```
-- `complete-design-json/design-complete` [application-design · check] Does each capability's design hold every entity, attribute, relationship, operation, and use case its requirements declare, and nothing they do not?
+- `complete-design-json/design-complete` [application-design · check] Does each capability's design hold every entity, attribute, relationship, operation, business rule, and use case its requirements declare, and nothing they do not?
   ```check
   Then every `entity` of the requirements must be designed, and nothing else
   And every `attribute` of the requirements must be designed, and nothing else
   And every `relationship` of the requirements must be designed, and nothing else
   And every `operation` of the requirements must be designed, and nothing else
+  And every `rule` of the requirements must be designed, and nothing else
   And every `use-case` of the requirements must be designed, and nothing else
   ```
-- `complete-design-json/design-realizes` [application-design · check] Does every `realizes` point to an existing requirement file, or an existing page-set anchor for a page?
+- `complete-design-json/design-meaning` [application-design · check] Does the design carry the requirements' meaning: each attribute's business type and values, each rule's name, evaluated on a designed entity?
+  ```check
+  Then every designed `attribute` must carry its requirement's business type and values
+  And every designed `rule` must carry its requirement's name, and be evaluated on a designed entity
+  ```
+- `complete-design-json/design-realizes` [application-design · check] Does every `realizes` point to an existing requirement file, or an existing page-set anchor for a page, and every rule an operation `enforces` to a designed rule?
   ```check
   Then every `realizes` must point to an existing requirement
   ```

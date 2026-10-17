@@ -4,119 +4,448 @@
   "title": "Capability Design",
   "description": "The complete, concrete design of one capability (capability-design.md).",
   "type": "object",
-  "required": ["type", "capability", "realizes", "entities", "useCases", "pages"],
+  "required": [
+    "type",
+    "capability",
+    "realizes",
+    "entities",
+    "rules",
+    "useCases",
+    "pages"
+  ],
   "additionalProperties": false,
   "properties": {
-    "type": { "const": "capability-design" },
-    "capability": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-    "realizes": { "$ref": "#/$defs/path" },
-    "entities": { "type": "object", "additionalProperties": { "$ref": "#/$defs/entity" } },
-    "useCases": { "type": "object", "additionalProperties": { "$ref": "#/$defs/useCase" } },
-    "pages": { "type": "object", "additionalProperties": { "$ref": "#/$defs/page" } }
+    "type": {
+      "const": "capability-design"
+    },
+    "capability": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "realizes": {
+      "$ref": "#/$defs/path"
+    },
+    "entities": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/entity"
+      }
+    },
+    "rules": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/ruleId"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/rule"
+      }
+    },
+    "useCases": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/useCase"
+      }
+    },
+    "pages": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/page"
+      }
+    }
   },
   "$defs": {
-    "path": { "type": "string", "pattern": "^specs/[^\\s]+$", "description": "A project-relative path to the requirement or page-set entry realized, with #anchor for a page." },
-    "name": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
-    "ref": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*\\.[A-Za-z][A-Za-z0-9]*$", "description": "Entity.Operation" },
-    "options": { "type": "object" },
+    "path": {
+      "type": "string",
+      "pattern": "^specs/[^\\s]+$",
+      "description": "A project-relative path to the requirement or page-set entry realized, with #anchor for a page."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]*$"
+    },
+    "ref": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9]*\\.[A-Za-z][A-Za-z0-9]*$",
+      "description": "Entity.Operation"
+    },
+    "options": {
+      "type": "object"
+    },
     "entity": {
       "type": "object",
-      "required": ["realizes", "storage", "attributes", "relationships", "label", "states", "operations"],
+      "required": [
+        "realizes",
+        "title",
+        "description",
+        "storage",
+        "attributes",
+        "relationships",
+        "label",
+        "states",
+        "operations"
+      ],
       "additionalProperties": false,
       "properties": {
-        "realizes": { "$ref": "#/$defs/path" },
+        "realizes": {
+          "$ref": "#/$defs/path"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "plural": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
         "storage": {
-          "type": "object", "required": ["table"], "additionalProperties": false,
-          "properties": { "table": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" } }
+          "type": "object",
+          "required": [
+            "table"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "table": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            }
+          }
         },
         "attributes": {
-          "type": "object", "minProperties": 1,
+          "type": "object",
+          "minProperties": 1,
           "additionalProperties": {
-            "type": "object", "required": ["column", "type", "nullable"], "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "title",
+              "businessType",
+              "column",
+              "type",
+              "nullable"
+            ],
+            "additionalProperties": false,
             "properties": {
-              "column": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-              "type": { "type": "string" },
-              "nullable": { "type": "boolean" },
-              "key": { "const": "primary" },
+              "title": {
+                "$ref": "#/$defs/text"
+              },
+              "description": {
+                "$ref": "#/$defs/text"
+              },
+              "businessType": {
+                "enum": [
+                  "uuid",
+                  "string",
+                  "text",
+                  "number",
+                  "integer",
+                  "decimal",
+                  "boolean",
+                  "date",
+                  "datetime",
+                  "enum"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "column": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "type": {
+                "type": "string"
+              },
+              "nullable": {
+                "type": "boolean"
+              },
+              "key": {
+                "const": "primary"
+              },
               "default": {},
-              "check": { "type": "string" }
+              "check": {
+                "type": "string"
+              }
+            },
+            "if": {
+              "properties": {
+                "businessType": {
+                  "const": "enum"
+                }
+              },
+              "required": [
+                "businessType"
+              ]
+            },
+            "then": {
+              "required": [
+                "values"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "values"
+                ]
+              }
             }
           }
         },
         "extra": {
           "type": "object",
           "additionalProperties": {
-            "type": "object", "required": ["type", "feature"], "additionalProperties": false,
-            "properties": { "type": { "type": "string" }, "feature": { "type": "string" } }
+            "type": "object",
+            "required": [
+              "type",
+              "feature"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "feature": {
+                "type": "string"
+              }
+            }
           }
         },
         "relationships": {
           "type": "object",
           "additionalProperties": {
-            "type": "object", "required": ["column", "references", "nullable", "onDelete"], "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "column",
+              "references",
+              "nullable",
+              "onDelete"
+            ],
+            "additionalProperties": false,
             "properties": {
-              "column": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-              "references": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
-              "nullable": { "type": "boolean" },
-              "onDelete": { "enum": ["restrict", "cascade", "set-null"] },
-              "index": { "type": "boolean" }
+              "title": {
+                "$ref": "#/$defs/text"
+              },
+              "description": {
+                "$ref": "#/$defs/text"
+              },
+              "column": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "references": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Za-z0-9]*$"
+              },
+              "nullable": {
+                "type": "boolean"
+              },
+              "onDelete": {
+                "enum": [
+                  "restrict",
+                  "cascade",
+                  "set-null"
+                ]
+              },
+              "index": {
+                "type": "boolean"
+              }
             }
           }
         },
-        "label": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/name" } },
+        "label": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/name"
+          }
+        },
         "states": {
           "oneOf": [
-            { "type": "null" },
             {
-              "type": "object", "required": ["attribute", "values", "initial", "transitions"], "additionalProperties": false,
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "attribute",
+                "values",
+                "initial",
+                "transitions"
+              ],
+              "additionalProperties": false,
               "properties": {
-                "attribute": { "$ref": "#/$defs/name" },
-                "values": { "type": "array", "minItems": 2, "items": { "type": "string" } },
-                "initial": { "type": "string" },
+                "attribute": {
+                  "$ref": "#/$defs/name"
+                },
+                "values": {
+                  "type": "array",
+                  "minItems": 2,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "initial": {
+                  "type": "string"
+                },
                 "transitions": {
                   "type": "array",
                   "items": {
-                    "type": "object", "required": ["from", "to", "operation"], "additionalProperties": false,
-                    "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "operation": { "type": "string" } }
+                    "type": "object",
+                    "required": [
+                      "from",
+                      "to",
+                      "operation"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "from": {
+                        "type": "string"
+                      },
+                      "to": {
+                        "type": "string"
+                      },
+                      "operation": {
+                        "type": "string"
+                      }
+                    }
                   }
                 }
               }
             }
           ]
         },
-        "features": { "type": "object", "additionalProperties": { "$ref": "#/$defs/options" } },
-        "operations": {
-          "type": "object", "minProperties": 1,
+        "features": {
+          "type": "object",
           "additionalProperties": {
-            "type": "object", "required": ["inputs", "outputs"],
+            "$ref": "#/$defs/options"
+          }
+        },
+        "operations": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "inputs",
+              "outputs"
+            ],
             "properties": {
-              "inputs": { "type": "array", "items": { "$ref": "#/$defs/name" } },
-              "outputs": { "enum": ["record", "list", "none"] },
-              "writes": { "type": "array", "items": { "type": "string" } },
-              "calls": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
-              "locks": { "type": "object", "required": ["entities"], "properties": { "entities": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" } } } },
-              "delegates": { "type": "object", "required": ["to"], "properties": { "to": { "$ref": "#/$defs/ref" } } },
+              "title": {
+                "$ref": "#/$defs/text"
+              },
+              "description": {
+                "$ref": "#/$defs/text"
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/name"
+                }
+              },
+              "outputs": {
+                "enum": [
+                  "record",
+                  "list",
+                  "none"
+                ]
+              },
+              "writes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "calls": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ref"
+                }
+              },
+              "locks": {
+                "type": "object",
+                "required": [
+                  "entities"
+                ],
+                "properties": {
+                  "entities": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Za-z0-9]*$"
+                    }
+                  }
+                }
+              },
+              "delegates": {
+                "type": "object",
+                "required": [
+                  "to"
+                ],
+                "properties": {
+                  "to": {
+                    "$ref": "#/$defs/ref"
+                  }
+                }
+              },
               "enforces": {
                 "type": "array",
                 "items": {
-                  "type": "object", "required": ["rule", "where", "refusal"], "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "rule",
+                    "where",
+                    "refusal"
+                  ],
+                  "additionalProperties": false,
                   "properties": {
-                    "rule": { "$ref": "#/$defs/path" },
-                    "where": { "enum": ["database", "service", "both"] },
-                    "refusal": { "$ref": "#/$defs/error" }
+                    "rule": {
+                      "$ref": "#/$defs/ruleId"
+                    },
+                    "where": {
+                      "enum": [
+                        "database",
+                        "service",
+                        "both"
+                      ]
+                    },
+                    "refusal": {
+                      "$ref": "#/$defs/error"
+                    }
                   }
                 }
               },
               "failures": {
                 "type": "array",
                 "items": {
-                  "allOf": [{ "$ref": "#/$defs/error" }],
-                  "required": ["when", "status", "code"],
-                  "properties": { "when": { "type": "string" } }
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/error"
+                    }
+                  ],
+                  "required": [
+                    "when",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "when": {
+                      "type": "string"
+                    }
+                  }
                 }
               },
-              "why": { "type": "string" },
-              "features": { "type": "object", "additionalProperties": { "$ref": "#/$defs/options" } }
+              "why": {
+                "type": "string"
+              },
+              "features": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/options"
+                }
+              }
             },
             "description": "Besides these, the design vocabulary's other operation verbs (sets, records, decision, default, internal) are allowed, in the vocabulary's form."
           }
@@ -124,30 +453,361 @@
       }
     },
     "error": {
-      "type": "object", "required": ["status", "code"],
-      "properties": { "status": { "type": "integer", "minimum": 400, "maximum": 599 }, "code": { "type": "string" } }
+      "type": "object",
+      "required": [
+        "status",
+        "code"
+      ],
+      "properties": {
+        "status": {
+          "type": "integer",
+          "minimum": 400,
+          "maximum": 599
+        },
+        "code": {
+          "type": "string"
+        }
+      }
     },
     "useCase": {
-      "type": "object", "required": ["realizes", "actors", "operations", "pages"], "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "realizes",
+        "title",
+        "goal",
+        "steps",
+        "actors",
+        "operations",
+        "pages"
+      ],
+      "additionalProperties": false,
       "properties": {
-        "realizes": { "$ref": "#/$defs/path" },
-        "actors": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/name" } },
-        "operations": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ref" } },
-        "pages": { "type": "array", "items": { "type": "string" } }
+        "realizes": {
+          "$ref": "#/$defs/path"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "goal": {
+          "$ref": "#/$defs/text"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "actors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/name"
+          }
+        },
+        "operations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ref"
+          }
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "page": {
-      "type": "object", "required": ["realizes", "route", "kind", "roles", "fields", "actions", "links"], "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "realizes",
+        "title",
+        "route",
+        "kind",
+        "roles",
+        "fields",
+        "actions",
+        "links"
+      ],
+      "additionalProperties": false,
       "properties": {
-        "realizes": { "$ref": "#/$defs/path" },
-        "route": { "type": "string", "pattern": "^/" },
-        "kind": { "enum": ["dashboard", "list", "detail", "form", "wizard"] },
-        "entity": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
-        "useCase": { "type": "string" },
-        "roles": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/name" } },
-        "fields": { "type": "array", "items": { "$ref": "#/$defs/name" } },
-        "actions": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
-        "links": { "type": "array", "items": { "type": "string" } }
+        "realizes": {
+          "$ref": "#/$defs/path"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "route": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "kind": {
+          "enum": [
+            "dashboard",
+            "list",
+            "detail",
+            "form",
+            "wizard"
+          ]
+        },
+        "entity": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*$"
+        },
+        "useCase": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/name"
+          }
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ref"
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "measures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/measure"
+          }
+        }
+      }
+    },
+    "ruleId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "A Business Rule's id (business-rule.md)."
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "condition": {
+      "description": "A value the attribute must equal, or a named condition (runtime conditions.ts).",
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "condition"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "condition": {
+              "enum": [
+                "present",
+                "absent",
+                "equals",
+                "notEquals",
+                "in",
+                "notIn"
+              ]
+            },
+            "value": {}
+          }
+        }
+      ]
+    },
+    "conditions": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/condition"
+      }
+    },
+    "rule": {
+      "type": "object",
+      "required": [
+        "realizes",
+        "title",
+        "text",
+        "entity",
+        "kind",
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "realizes": {
+          "$ref": "#/$defs/path"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "entity": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*$"
+        },
+        "kind": {
+          "enum": [
+            "precondition",
+            "constraint",
+            "code"
+          ]
+        },
+        "when": {
+          "$ref": "#/$defs/conditions"
+        },
+        "forbid": {
+          "$ref": "#/$defs/conditions"
+        },
+        "message": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "precondition"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "when"
+            ],
+            "not": {
+              "required": [
+                "forbid"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "constraint"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "when",
+              "forbid"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "code"
+              }
+            }
+          },
+          "then": {
+            "allOf": [
+              {
+                "not": {
+                  "required": [
+                    "when"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "required": [
+                    "forbid"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "measure": {
+      "type": "object",
+      "required": [
+        "title",
+        "entity",
+        "aggregate"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "entity": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*$"
+        },
+        "aggregate": {
+          "enum": [
+            "count",
+            "sum",
+            "avg",
+            "min",
+            "max"
+          ]
+        },
+        "attribute": {
+          "$ref": "#/$defs/name"
+        },
+        "where": {
+          "$ref": "#/$defs/conditions"
+        },
+        "by": {
+          "$ref": "#/$defs/name"
+        }
+      },
+      "if": {
+        "properties": {
+          "aggregate": {
+            "enum": [
+              "sum",
+              "avg",
+              "min",
+              "max"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "attribute"
+        ]
       }
     }
   }

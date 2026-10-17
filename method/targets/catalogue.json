@@ -330,7 +330,7 @@
         "id": "complete-design-json/design-complete",
         "alias": "complete-design-json.2",
         "feature": "complete-design-json",
-        "text": "Does each capability's design hold every entity, attribute, relationship, operation, and use case its requirements declare, and nothing they do not?",
+        "text": "Does each capability's design hold every entity, attribute, relationship, operation, business rule, and use case its requirements declare, and nothing they do not?",
         "needs": [],
         "measures": [],
         "target": "application-design",
@@ -340,14 +340,29 @@
           "And every `attribute` of the requirements must be designed, and nothing else",
           "And every `relationship` of the requirements must be designed, and nothing else",
           "And every `operation` of the requirements must be designed, and nothing else",
+          "And every `rule` of the requirements must be designed, and nothing else",
           "And every `use-case` of the requirements must be designed, and nothing else"
         ]
       },
       {
-        "id": "complete-design-json/design-realizes",
+        "id": "complete-design-json/design-meaning",
         "alias": "complete-design-json.3",
         "feature": "complete-design-json",
-        "text": "Does every `realizes` point to an existing requirement file, or an existing page-set anchor for a page?",
+        "text": "Does the design carry the requirements' meaning: each attribute's business type and values, each rule's name, evaluated on a designed entity?",
+        "needs": [],
+        "measures": [],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Then every designed `attribute` must carry its requirement's business type and values",
+          "And every designed `rule` must carry its requirement's name, and be evaluated on a designed entity"
+        ]
+      },
+      {
+        "id": "complete-design-json/design-realizes",
+        "alias": "complete-design-json.4",
+        "feature": "complete-design-json",
+        "text": "Does every `realizes` point to an existing requirement file, or an existing page-set anchor for a page, and every rule an operation `enforces` to a designed rule?",
         "needs": [],
         "measures": [],
         "target": "application-design",
@@ -358,7 +373,7 @@
       },
       {
         "id": "complete-design-json/design-labels-states",
-        "alias": "complete-design-json.4",
+        "alias": "complete-design-json.5",
         "feature": "complete-design-json",
         "text": "Does each entity's `label` realize the requirement's Display label, and its `states` the requirement's states and transitions?",
         "needs": [],
@@ -372,7 +387,7 @@
       },
       {
         "id": "complete-design-json/design-use-cases",
-        "alias": "complete-design-json.5",
+        "alias": "complete-design-json.6",
         "feature": "complete-design-json",
         "text": "Do each use case's `actors` and `operations` match the use case's actors and invoked operations, and is the Authorization the one they derive (`mde verify`, Use cases row)?",
         "needs": [],

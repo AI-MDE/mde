@@ -2,6 +2,39 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-16 — 0.3.128 — A rule of its own file is designed with the entity it is evaluated on.
+
+- [Capability Design](metamodel/design/capability-design.md): a Business Rule with its own file (one that spans entities) is designed in the capability of the entity it is evaluated on (its `entity`). Before, it was the capability of the first entity it applies to, which could put the rule in a capability other than the one whose entity it governs (HR-prototype's assignment commitment applies to Employee first, but is evaluated on ProjectAssignment).
+
+2026-10-16 — 0.3.127 — The design carries the application's meaning, compiled from the requirements (branch `design-json`).
+
+The design is the application's model: the only source the running application (the MDE runtime, and later `/meta`) reads. So it carries what the application shows and enforces, not only how it is built. Requirements and design overlap for now; removing that is a later step, and until then the checks prove they agree.
+
+- **[Capability Design](metamodel/design/capability-design.md): "Compiled in, never edited by hand"** replaces "Realizes, never redefines … no descriptions, no rule wording". Each element still names what it realizes, and now carries the meaning compiled from it. A requirement's change reaches the application by regenerating its design.
+- **New in the design, and in its [schema](metamodel/design/capability-design.schema.json):**
+  - an entity's `title`, `plural`, `description`;
+  - an attribute's `title`, `description`, `businessType`, and an enum's `values`;
+  - a relationship's and an operation's optional `title` and `description`;
+  - **`rules`**: each Business Rule once, by its id, with its `title`, `text`, the `entity` it is evaluated on, its `kind` (`precondition` with `when`, `constraint` with `when` and `forbid`, or `code` when no condition can say it), and its `message`. Conditions are the runtime's: a value, or `present`, `absent`, `equals`, `notEquals`, `in`, `notIn`. An operation's `enforces` names the rule by id, not by file;
+  - a use case's `title`, `goal`, `steps`, `alternatives`;
+  - a page's `title`, `description`, and a dashboard's `measures` (`title`, `entity`, `aggregate`, `attribute`, `where`, `by`).
+- **[Authorization](metamodel/design/authorization.md)** has `roles`: each role's `title`, `description`, and `reads: all`, compiled from the Roles.
+- **[Complete design in JSON](features/application-design/complete-design-json.md):**
+  - `design-complete` also requires every Business Rule to be designed, once;
+  - a new `design-meaning` check: each attribute carries its requirement's business type and values, and each rule its requirement's name, on a designed entity;
+  - `design-realizes` checks that every rule an operation enforces is designed;
+  - the audit asks whether the compiled meaning is faithful.
+- [Business Rule](metamodel/requirements/business-rule.md): its design carries it compiled, instead of "no design restates it".
+- Step vocabulary ([steps.mjs](verification/steps.mjs)): the `rule` concept for "must be designed", and two new steps. The Authorization comparison ignores `roles`.
+
+Upgrading: an existing design is no longer valid until it is regenerated with the new fields.
+
+2026-10-16 — 0.3.126 — `mde verify` does not start the audit; `mde audit` answers the `ask` Checks.
+
+- **[`mde verify`](commands/verify.md), said to the agent, runs the tool, fixes, and reports; it no longer starts an audit.** The audit stays its own command, [`mde audit`](commands/audit.md), run when the user asks for it or the Strategy calls for it (Controlled: at the end of each stage; Guided: when the user asks, and before a release). The report states the audit's state as the Evidence shows it. Before, saying `mde verify` also started a second agent's audit, which made it much slower than the tool run from a terminal.
+- **[`mde audit`](commands/audit.md) also judges the Target's `ask` Checks** and records each verdict in `evidence/checks/answers.json` (`verdict`, `reasons`, `witness`, `by`, `at`); one that does not hold is a Finding. Before, nothing wrote those answers, so an `ask` Check stayed missing after an audit.
+- [Controlled](strategy/controlled.md) names `mde audit` for its stage-end audit; the [Targets README](targets/README.md) says the audit is its own command.
+
 2026-10-16 — 0.3.125 — Every Check has a route, and every Evidence row is measured by the Features' checks (branch `design-json`).
 
 Step 5 of feature-based verification (MDE's `work/current/feature-verification-proposal.md`): no rule is left in the tools. Every Verify item of every Feature says how it is proved, and every row of the Evidence Package takes its result from the Checks that measure it.

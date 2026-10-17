@@ -11,7 +11,9 @@ A Capability Design is the **complete, concrete design** of one [Capability](../
 
 **Complete and concrete.** Every entity, attribute, relationship, operation, use case, and page of the capability is in it, with its realization stated even where it follows the conventions and the catalog's defaults: a column whose name follows the convention is still written. That is what lets verification compare the design with the requirements on one side and with the database and the application on the other.
 
-**Realizes, never redefines.** Each element names the requirement it realizes (`realizes`). Business meaning stays in the requirements and is not copied: no descriptions, no business rule wording, no reasons a requirement already gives. The design adds how: storage names and types, keys, operation inputs and failures, which rule is enforced where, which page shows what.
+**The application's model.** The capability designs, with the catalog and the Authorization, are the only source the running application reads for its model: the MDE runtime and `/meta` load them and nothing else. So the design carries what the application shows and enforces, not only how it is built: titles and descriptions, business types and their values, each rule's wording with its condition, each use case's goal and steps, each dashboard's measures.
+
+**Compiled in, never edited by hand.** Each element names the requirement it realizes (`realizes`), and its meaning is compiled from that requirement when the design is generated: the requirement is where it is written and agreed, the design is where it is read. A requirement's change reaches the application by regenerating its design, never by editing the design to match. The checks prove the two agree. The design adds how: storage names and types, keys, operation inputs and failures, which rule is enforced where and how it is evaluated, which page shows what.
 
 ## Location
 
@@ -27,27 +29,33 @@ One file per capability: `specs/design/capabilities/<capability>/design.json`. A
   "entities": {
     "ProjectAssignment": {
       "realizes": "specs/requirements/capabilities/project-assignments/project/project-assignment.md",
+      "title": "Project assignment",
+      "plural": "Project assignments",
+      "description": "An employee's commitment to a project, for a period and a share of their time.",
       "storage": { "table": "project_assignments" },
       "attributes": {
-        "id": { "column": "id", "type": "uuid", "nullable": false, "key": "primary" },
-        "responsibility": { "column": "responsibility", "type": "text", "nullable": false },
-        "startDate": { "column": "start_date", "type": "date", "nullable": false },
-        "allocationPercent": { "column": "allocation_percent", "type": "numeric(5,2)", "nullable": false, "check": "allocation_percent > 0 AND allocation_percent <= 100" }
+        "id": { "title": "Id", "businessType": "uuid", "column": "id", "type": "uuid", "nullable": false, "key": "primary" },
+        "responsibility": { "title": "Responsibility", "description": "What the employee does on the project.", "businessType": "string", "column": "responsibility", "type": "text", "nullable": false },
+        "startDate": { "title": "Start date", "businessType": "date", "column": "start_date", "type": "date", "nullable": false },
+        "allocationPercent": { "title": "Allocation", "description": "Share of the employee's time, in percent.", "businessType": "decimal", "column": "allocation_percent", "type": "numeric(5,2)", "nullable": false, "check": "allocation_percent > 0 AND allocation_percent <= 100" },
+        "status": { "title": "Status", "businessType": "enum", "values": ["Planned", "Active", "Ended"], "column": "status", "type": "text", "nullable": false, "default": "Planned" }
       },
       "relationships": {
-        "project": { "column": "project_id", "references": "Project", "nullable": false, "onDelete": "restrict", "index": true },
-        "employee": { "column": "employee_id", "references": "Employee", "nullable": false, "onDelete": "restrict", "index": true }
+        "project": { "title": "Project", "column": "project_id", "references": "Project", "nullable": false, "onDelete": "restrict", "index": true },
+        "employee": { "title": "Employee", "column": "employee_id", "references": "Employee", "nullable": false, "onDelete": "restrict", "index": true }
       },
       "label": ["responsibility"],
       "states": null,
       "features": { "unique": { "columns": [["project_id", "employee_id", "start_date"]] } },
       "operations": {
         "create": {
+          "title": "Assign",
           "inputs": ["project", "employee", "responsibility", "startDate", "endDate", "allocationPercent"],
           "outputs": "record",
           "locks": { "entities": ["Employee"] },
           "enforces": [
-            { "rule": "specs/requirements/rules/assignment-commitment.md", "where": "service", "refusal": { "status": 422, "code": "business-rule" } }
+            { "rule": "assignment-commitment", "where": "service", "refusal": { "status": 422, "code": "business-rule" } },
+            { "rule": "assignment-interval", "where": "service", "refusal": { "status": 422, "code": "business-rule" } }
           ],
           "failures": [
             { "when": "the project or employee does not exist", "status": 404, "code": "not-found" },
@@ -58,9 +66,37 @@ One file per capability: `specs/design/capabilities/<capability>/design.json`. A
       }
     }
   },
+  "rules": {
+    "assignment-commitment": {
+      "realizes": "specs/requirements/rules/assignment-commitment.md",
+      "title": "Assignment commitment",
+      "text": "An employee's active assignments may not total more than 100% at any time.",
+      "entity": "ProjectAssignment",
+      "kind": "code",
+      "message": "The employee would be committed to more than 100%."
+    },
+    "assignment-interval": {
+      "realizes": "specs/requirements/capabilities/project-assignments/project/project-assignment.md",
+      "title": "Assignment interval",
+      "text": "An ended assignment must have an end date.",
+      "entity": "ProjectAssignment",
+      "kind": "constraint",
+      "when": { "status": "Ended" },
+      "forbid": { "endDate": "absent" },
+      "message": "An ended assignment needs an end date."
+    }
+  },
   "useCases": {
     "assign-employee-to-project": {
       "realizes": "specs/requirements/capabilities/project-assignments/use-cases/assign-employee-to-project.md",
+      "title": "Assign an employee to a project",
+      "goal": "Commit an employee to a project for a period and a share of their time.",
+      "steps": [
+        "The coordinator opens the project and chooses Assign.",
+        "The coordinator picks the employee and enters the responsibility, dates, and allocation.",
+        "The application checks the employee's total commitment and records the assignment."
+      ],
+      "alternatives": ["The employee would be over 100%: the assignment is refused, with the reason."],
       "actors": ["projectCoordinator"],
       "operations": ["Project.read", "Employee.read", "ProjectAssignment.read", "ProjectAssignment.create"],
       "pages": ["assign"]
@@ -69,6 +105,7 @@ One file per capability: `specs/design/capabilities/<capability>/design.json`. A
   "pages": {
     "assign": {
       "realizes": "specs/design/page-set.md#assign",
+      "title": "Assign to project",
       "route": "/projects/:id/assign",
       "kind": "wizard",
       "entity": "ProjectAssignment",
@@ -85,33 +122,61 @@ One file per capability: `specs/design/capabilities/<capability>/design.json`. A
 ### Entities
 
 - **realizes**: the entity's requirement file.
+- **title**, **plural**, **description**: how the application names it, in the singular and the plural, and what it is, compiled from the requirement (its title and Purpose). `plural` is optional; the application adds an "s" without it.
 - **storage**: `table`, always.
-- **attributes**: one entry per attribute the requirement declares, by its name: `column`, `type` (the database type), `nullable`, and where they apply `key` (`primary`), `default`, `check`. Every attribute of the requirement is here, and no other: a column no attribute gives (a version, an audit column a Feature adds) is in `extra`.
+- **attributes**: one entry per attribute the requirement declares, by its name:
+  - its meaning, compiled from the requirement's row: `title` (the label a user sees), `description` (when the row has one), `businessType` (the requirement's Type: `uuid`, `string`, `text`, `number`, `integer`, `decimal`, `boolean`, `date`, `datetime`, or `enum`), and for an `enum` its `values`, in order;
+  - its storage: `column`, `type` (the database type), `nullable`, and where they apply `key` (`primary`), `default`, `check`.
+
+  Every attribute of the requirement is here, and no other: a column no attribute gives (a version, an audit column a Feature adds) is in `extra`.
 - **extra**: columns no attribute gives, each with its `type` and the Feature that adds it (`{ "version": { "type": "integer", "feature": "optimistic-concurrency" } }`).
-- **relationships**: one entry per to-one relationship the entity holds, by the relationship's name in the requirement: `column`, `references` (the entity), `nullable`, `onDelete` (`restrict`, `cascade`, `set-null`, as the requirement's cascade says), `index`.
+- **relationships**: one entry per to-one relationship the entity holds, by the relationship's name in the requirement: `title` and `description` (optional, from the requirement's row), `column`, `references` (the entity), `nullable`, `onDelete` (`restrict`, `cascade`, `set-null`, as the requirement's cascade says), `index`.
 - **label**: the attributes that label a record in lists, lookups, and references, realizing the requirement's Display label.
 - **states**: `null` when the entity has no lifecycle; otherwise `{ "attribute": "status", "values": [...], "initial": "...", "transitions": [{ "from": "...", "to": "...", "operation": "..." }] }`, realizing the requirement's states and transitions.
 - **features**: the optional Features and model properties the entity applies (`unique`, `index`, `check`), each with its options, as before; the catalog's defaults are listed in the catalog, not repeated.
 - **operations**: one entry per operation the requirement declares, by its name in camelCase (`create`, `update`, `assignSkill`), as in `Entity.operation` references:
+  - `title`, `description`: optional, how the application names the action (`Assign`) where the operation's name will not do;
   - `inputs`: the attributes and relationships it takes; `outputs`: `record`, `list`, or `none`;
   - `writes`, `calls`: what it writes besides its own record, and the operations it calls;
   - `locks`, `delegates`, and the other verbs of the design vocabulary (`sets`, `records`, `decision`, `default`, `internal`), in the vocabulary's own form: `"locks": { "entities": ["Employee"] }`;
-  - `enforces`: each business rule the operation must respect, by the rule's file, `where` it is enforced (`database`, `service`, or both), and the `refusal` the caller gets;
+  - `enforces`: each business rule the operation must respect, by its id in `rules`, `where` it is enforced (`database`, `service`, or both), and the `refusal` the caller gets;
   - `failures`: each other way it fails, `when` (a short phrase), with its `status` and `code` from the standard errors;
   - `why`: one line, only where a choice needs a reason;
   - `features`: the optional Features it applies, each with its options, as before.
 
+### Rules
+
+One entry per [Business Rule](../requirements/business-rule.md) of the capability, by the rule's id: the rules of its entities' `## Rules`, and a rule of its own file in the capability of the entity it is evaluated on (its `entity`). Each rule is designed once in the application.
+
+- **realizes**: the rule's file, or the entity file whose `## Rules` holds it.
+- **title**, **text**: the rule's name and its statement, compiled from the requirement.
+- **entity**: the entity whose records it is evaluated on.
+- **kind** and the condition, as the runtime evaluates it:
+  - `precondition`: `when`, which must hold for the operation to go ahead;
+  - `constraint`: `when` and `forbid`: on every change, when `when` holds, no condition of `forbid` may;
+  - `code`: a rule no condition can say (a total across records, a call to another system), carried out by the application's code; `text` and `message` are still here.
+
+  A condition maps attributes to either a value the attribute must equal, or one of the named conditions `present`, `absent`, `equals`, `notEquals`, `in`, `notIn` (`{ "condition": "in", "value": ["Active", "Planned"] }`; `present` and `absent` may be written alone).
+- **message**: what the user is told when the rule refuses.
+
+The operations that must respect a rule name it in their `enforces`.
+
 ### Use cases
 
-One entry per use case of the capability, by its file name: `realizes`, `actors` (role ids), `operations` (`Entity.operation`, the ones the use case invokes), `pages` (the pages that carry it out). The [Authorization](authorization.md) is derived from these.
+One entry per use case of the capability, by its file name: `realizes`, `title`, `goal`, `steps` (the main flow, one sentence each), `alternatives` (optional, one sentence each), all compiled from the use case; `actors` (role ids), `operations` (`Entity.operation`, the ones the use case invokes), `pages` (the pages that carry it out). The [Authorization](authorization.md) is derived from these.
 
 ### Pages
 
-One entry per page of the [page set](README.md) (`specs/design/page-set.md`) that belongs to the capability, by its anchor in `page-set.md`: `realizes` (the page-set entry), `route`, `kind` (`dashboard`, `list`, `detail`, `form`, `wizard`), `entity` or `useCase`, `roles`, `fields` (attributes and relationships shown or entered, by name), `actions` (`Entity.operation`), `links` (other pages, by anchor). A page that spans capabilities (the home dashboard) is in the capability of its main entity, or in the first capability when it has none.
+One entry per page of the [page set](README.md) (`specs/design/page-set.md`) that belongs to the capability, by its anchor in `page-set.md`: `realizes` (the page-set entry), `title`, `description` (optional), `route`, `kind` (`dashboard`, `list`, `detail`, `form`, `wizard`), `entity` or `useCase`, `roles`, `fields` (attributes and relationships shown or entered, by name), `actions` (`Entity.operation`), `links` (other pages, by anchor). A dashboard has its `measures`, each compiled from the role success factor or page-set entry it shows: `title`, `entity`, `aggregate` (`count`, `sum`, `avg`, `min`, `max`), `attribute` (for all but `count`), and optionally `where` (a condition, as a rule's) and `by` (an attribute to group by). A page that spans capabilities (the home dashboard) is in the capability of its main entity, or in the first capability when it has none.
+
+### Roles
+
+The roles are the application's, not a capability's: their `title` and `description` are in the [Authorization](authorization.md), compiled from the [Roles](../requirements/role.md).
 
 ## Relationships
 
-- It realizes the [Entities](../requirements/entity.md), [Use Cases](../requirements/use-case.md), and pages of one [Capability](../requirements/capability.md).
+- It realizes the [Entities](../requirements/entity.md), [Business Rules](../requirements/business-rule.md), [Use Cases](../requirements/use-case.md), and pages of one [Capability](../requirements/capability.md), with their meaning compiled in.
+- The MDE runtime loads it, with the catalog and the Authorization, as the application's model; it reads no requirement.
 - With the [Design Catalog](design-catalog.md), it is the [Data Model](data-model.md): the storage is read from it, not derived again.
 - The [Authorization](authorization.md) is derived from its use cases.
 - It replaces the [Entity Design](entity-design.md) Markdown: an operation's realization, and the reason for a choice, are in its `operations`.

@@ -42,4 +42,4 @@ Each rule has an id, unique in the application: its file name, or, for an entry 
 
 - It governs operations, events, lifecycle transitions, relationships, or derived values of the [Entities](entity.md) it applies to.
 - Use cases invoke the operations it governs; they do not repeat it.
-- How it is enforced is the implementation's; no design restates it on an operation.
+- Its [Capability Design](../design/capability-design.md) carries it compiled: its name, its statement, the condition the runtime evaluates (or `code`, when no condition can say it), and the message; the operations that must respect it name it in their `enforces`.

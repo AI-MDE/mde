@@ -53,7 +53,7 @@ filled" is never a genuine verdict on its own.
 
 ### Complete design in JSON  `[feature: complete-design-json]`
 
-- Is the design concrete rather than descriptive: no business descriptions or rule wording copied from the requirements, a `why` only where a choice needs a reason, and each operation's `failures` and `enforces` the ways it really fails?
+- Is the compiled meaning faithful to the requirements: descriptions, rule statements and messages, use case goals and steps saying what the requirements say, not reworded into something else; each rule's condition (or `code`) what its statement means; a `why` only where a choice needs a reason, and each operation's `failures` and `enforces` the ways it really fails?
 
 ### Design in Features  `[feature: design-in-catalog-terms]`
 

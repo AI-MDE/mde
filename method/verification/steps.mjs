@@ -70,6 +70,18 @@ const DESIGNED = {
     for (const d of where.values()) if (!facts.requirements.useCases.some((u) => u.id === d.name)) out.push(`the use case ${d.name} is designed, but the requirements have no such use case`);
     return out;
   },
+  // A rule is designed once in the application, in one capability's `rules`.
+  rule: (facts) => {
+    const out = [];
+    const all = designed(facts, 'rules');
+    for (const r of facts.rules) {
+      const at = all.filter((d) => d.name === r.id);
+      if (!at.length) out.push(`the rule ${r.id} is not designed`);
+      else if (at.length > 1) out.push(`the rule ${r.id} is designed in ${list(at.map((d) => d.capability))}, not once`);
+    }
+    for (const d of all) if (!facts.rules.some((r) => r.id === d.name)) out.push(`the rule ${d.name} is designed in ${d.capability}, but the requirements have no such rule`);
+    return out;
+  },
 };
 
 import { steps as specs } from './specs-steps.mjs';
@@ -102,15 +114,43 @@ const own = [
       const out = [];
       for (const d of facts.design.capabilities) {
         const j = d.json || {};
-        const all = [['the capability', j.realizes], ...['entities', 'useCases'].flatMap((k) => Object.entries(j[k] || {}).map(([n, x]) => [n, x.realizes]))];
+        const all = [['the capability', j.realizes], ...['entities', 'rules', 'useCases'].flatMap((k) => Object.entries(j[k] || {}).map(([n, x]) => [n, x.realizes]))];
         for (const [what, r] of all) if (!r || !facts.exists(r)) out.push(`${d.file}: ${what} realizes ${r || 'nothing'}, which does not exist`);
         for (const [id, p] of Object.entries(j.pages || {})) {
           const anchor = String(p.realizes || '').split('#')[1];
           if (anchor !== id || !facts.design.pageSet.includes(anchor)) out.push(`${d.file}: the page ${id} realizes ${p.realizes || 'nothing'}, not its own page-set entry`);
         }
-        for (const [name, e] of Object.entries(j.entities || {})) for (const [op, o] of Object.entries(e.operations || {})) for (const en of o.enforces || []) if (!facts.exists(en.rule)) out.push(`${d.file}: ${name}.${op} enforces ${en.rule}, which does not exist`);
+        const rules = new Set(designed(facts, 'rules').map((r) => r.name));
+        for (const [name, e] of Object.entries(j.entities || {})) for (const [op, o] of Object.entries(e.operations || {})) for (const en of o.enforces || []) if (!rules.has(en.rule)) out.push(`${d.file}: ${name}.${op} enforces ${en.rule}, which is not a designed rule`);
       }
       return out;
+    },
+  },
+  {
+    pattern: 'every designed `attribute` must carry its requirement\'s business type and values',
+    run: (facts) => designed(facts, 'entities').flatMap(({ name, x }) => {
+      const req = facts.requirements.entities.get(name);
+      if (!req) return [];
+      return Object.entries(x.attributes || {}).flatMap(([a, d]) => {
+        const want = req.types?.[a];
+        if (!want?.type) return [];   // not declared, or a reference: the design-complete check says so
+        if (d.businessType !== want.type) return [`${name}.${a} is designed as ${d.businessType || 'no business type'}, but its requirement's Type is ${want.type}`];
+        if (want.type === 'enum' && want.values.length && (d.values || []).join() !== want.values.join()) return [`${name}.${a} has the values ${list(d.values || [])}, but its requirement's are ${list(want.values)}`];
+        return [];
+      });
+    }),
+  },
+  {
+    pattern: 'every designed `rule` must carry its requirement\'s name, and be evaluated on a designed entity',
+    run: (facts) => {
+      const entities = new Set(designed(facts, 'entities').map((e) => e.name));
+      return designed(facts, 'rules').flatMap(({ name, x, file }) => {
+        const req = facts.rules.find((r) => r.id === name);
+        const out = [];
+        if (req && x.title !== req.name) out.push(`${file}: the rule ${name} is titled "${x.title || ''}", but its requirement names it "${req.name}"`);
+        if (!entities.has(x.entity)) out.push(`${file}: the rule ${name} is evaluated on ${x.entity || 'no entity'}, which is not a designed entity`);
+        return out;
+      });
     },
   },
   {
@@ -150,7 +190,8 @@ const own = [
   {
     pattern: 'the `authorization` must be the one the use cases derive',
     run: (facts) => {
-      const strip = (a) => JSON.stringify(Object.fromEntries(Object.entries(a || {}).filter(([k]) => k !== '$comment')));
+      // The grants only: the roles' titles and descriptions are compiled from the Roles, not derived.
+      const strip = (a) => JSON.stringify(Object.fromEntries(Object.entries(a || {}).filter(([k]) => k !== '$comment' && k !== 'roles')));
       if (!facts.requirements.useCases.length) return [];   // no use case, so nothing to derive
       if (!facts.design.authorization) return ['there is no specs/design/authorization.json; run `mde authorization`'];
       return strip(facts.design.authorization) === strip(facts.design.derivedAuthorization) ? [] : ['specs/design/authorization.json is not the one the use cases derive; run `mde authorization`'];
