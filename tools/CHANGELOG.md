@@ -2,6 +2,14 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-17 — 0.3.209 — Optimistic concurrency, enforced by the write; JSON transactions one at a time.
+
+- **The write itself checks the version** (`optimistic-concurrency`). The Feature tells the store which version the write expects: the one the client sent, else the one the engine read.
+  - **PostgreSQL:** the update is one statement, `UPDATE … SET … WHERE <key> = $1 AND <version> = $2`. When no row matches, someone else wrote first: 409 `conflict`, and the transaction rolls back. Before, the version was compared in a read before the write, so two simultaneous writers from one version could both succeed.
+  - **JSON:** the store compares and writes in one step.
+  - On PostgreSQL, an entity that applies the Feature without a version column in its table can't be updated: the write fails, naming the missing column, instead of the check silently never happening.
+- **The JSON store runs transactions one at a time.** Before, a second request arriving during the first was taken as a nested transaction of the first, and a refused request's rollback could undo the other's committed change. Now each request's transaction waits for the one before it, and only a transaction in the same call chain joins another, as a savepoint.
+
 2026-10-17 — 0.3.208 — Log levels: `MDE_LOG_LEVEL`.
 
 - **The runtime's log has levels**, set by `MDE_LOG_LEVEL` in the application's `.env`: `error`, `warn`, `info` (the default), or `debug`. An unknown level is an error, not ignored. Each line names its level (`… [id] INFO http → GET /api/Employee`).

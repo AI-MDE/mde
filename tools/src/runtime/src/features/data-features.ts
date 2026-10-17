@@ -13,12 +13,17 @@ export class OptimisticConcurrencyFeature extends Feature {
     return { attributes: { [config.versionField || "version"]: { type: "number", generated: true, source: source(this.name), purpose: "concurrency" } } };
   }
   beforeCreate({ record, config = {} }: any) { record[config.versionField || "version"] = 1; }
+  // The write is made only if the stored version is still the one the writer read: the one the
+  // client sent, else the one the engine read. The store compares and writes in one step (for
+  // PostgreSQL, UPDATE ... WHERE version = $n), so two writers from one version cannot both succeed.
   beforeUpdate({ record, current, patch = {}, config = {} }: any) {
     const field = config.versionField || "version";
-    if (field in patch && Number(patch[field]) !== Number(current[field] ?? 1)) throw conflict("This record was changed by someone else since you read it: refresh it and try again.");
-    record[field] = Number(current[field] ?? 1) + 1;
+    const read = field in patch ? Number(patch[field]) : Number(current[field] ?? 1);
+    if (read !== Number(current[field] ?? 1)) throw conflict("This record was changed by someone else since you read it: refresh it and try again.");
+    record[field] = read + 1;
+    return { expect: { attribute: field, value: current[field] ?? 1 } };
   }
-  beforeTransition(context: any) { this.beforeUpdate({ ...context, patch: {} }); }
+  beforeTransition(context: any) { return this.beforeUpdate({ ...context, patch: {} }); }
 }
 
 /** soft-delete: delete marks the record deactivated, with the time; lists leave it out; reads by id still see it. */

@@ -47,7 +47,7 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 ### Complete design in JSON  `[feature: complete-design-json]`
 
-- Every page of the page set is designed in the `pages` of its capability (the capability of its main entity, or the first capability when it has none), by its page-set anchor: route, kind, entity or use case, roles, the fields it shows or takes, the actions it offers, the pages it links to. The page set says which pages there are, as the user agreed; the design says what each is made of.
+- Every page of the page set is designed in the `pages` of its capability (the capability of its main entity, or the first capability when it has none), by its page-set anchor: route, kind, entity or use case, roles, the fields it shows or takes, the actions it offers, the pages it links to. The page set says which pages there are, as the user agreed; the design says what each is made of. Every operation a use case changes data with (create, update, a transition, its own operations) is an action of one of the use case's pages: an operation the actors are granted but no page offers is one they cannot carry out.
 
 ### Page baseline recommendations  `[feature: page-defaulting]`
 

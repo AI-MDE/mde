@@ -21,7 +21,8 @@ export const SYSTEM: Caller = { actor: "System", bypass: true };
 
 type Rec = StoredRecord;
 type UseCase = { name: string; steps?: { title?: string; invoke?: { entity: string; operation: string; arguments?: Record<string, unknown> } }[]; inputs?: Record<string, { entity?: string }>; outcome?: string };
-type Features = { run(entity: EntityDefinition, event: string, context: Record<string, unknown>): Promise<{ keep?: Rec } | void> | { keep?: Rec } | void; visible?(entity: EntityDefinition, record: Rec): boolean };
+type Expect = { attribute: string; value: unknown };
+type Features = { run(entity: EntityDefinition, event: string, context: Record<string, unknown>): Promise<{ keep?: Rec; expect?: Expect } | void> | { keep?: Rec; expect?: Expect } | void; visible?(entity: EntityDefinition, record: Rec): boolean };
 
 // How far a label may follow references (an Assignment shows its Employee, which shows its name).
 const MAX_LABEL_DEPTH = 3;
@@ -142,10 +143,11 @@ export function createEngine({ entities, useCases = new Map(), store, features =
     return fn(record, args, context);
   }
 
-  async function write(e: EntityDefinition, action: string, record: Rec, caller: Caller) {
+  // `expect`: the condition the stored record must still meet for the write (optimistic concurrency).
+  async function write(e: EntityDefinition, action: string, record: Rec, caller: Caller, expect?: Expect) {
     const id = String(record[keyOf(e)]);
     logLine("engine", `${action} ${e.name} ${id} by ${actorOf(caller)}${caller.role ? ` (${caller.role})` : ""}`, "debug");
-    await store.put(e.name, id, record);
+    await store.put(e.name, id, record, expect ? { expect } : undefined);
     await recordHistory(e, id, action, record, caller);
   }
 
@@ -191,8 +193,8 @@ export function createEngine({ entities, useCases = new Map(), store, features =
     }
     if (action === "update") await checkRules(e, next, e.operations?.update?.rules, { operation: "update", input: patch, current });
     await checkConstraints(e, next, action === "update" ? "update" : undefined);
-    await features.run(e, "beforeUpdate", { record: next, current, patch, actor: actorOf(caller), store });
-    await write(e, action, next, caller);
+    const outcome = (await features.run(e, "beforeUpdate", { record: next, current, patch, actor: actorOf(caller), store })) || {};
+    await write(e, action, next, caller, outcome.expect);
     return next;
   }
 
@@ -228,8 +230,8 @@ export function createEngine({ entities, useCases = new Map(), store, features =
     const next: Rec = { ...current, [state]: transition.to };
     await checkRules(e, current, transition.rules, { operation: transitionName, current });
     await checkConstraints(e, next, transitionName);
-    await features.run(e, "beforeTransition", { record: next, current, transition, actor: actorOf(caller), store });
-    await write(e, "transition", next, caller);
+    const outcome = (await features.run(e, "beforeTransition", { record: next, current, transition, actor: actorOf(caller), store })) || {};
+    await write(e, "transition", next, caller, outcome.expect);
     return next;
   }
 

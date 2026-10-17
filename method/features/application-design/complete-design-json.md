@@ -38,7 +38,7 @@ Applies to every application with a design: each capability of the requirements 
 
 ## Impact on ui-design
 
-- Every page of the page set is designed in the `pages` of its capability (the capability of its main entity, or the first capability when it has none), by its page-set anchor: route, kind, entity or use case, roles, the fields it shows or takes, the actions it offers, the pages it links to. The page set says which pages there are, as the user agreed; the design says what each is made of.
+- Every page of the page set is designed in the `pages` of its capability (the capability of its main entity, or the first capability when it has none), by its page-set anchor: route, kind, entity or use case, roles, the fields it shows or takes, the actions it offers, the pages it links to. The page set says which pages there are, as the user agreed; the design says what each is made of. Every operation a use case changes data with (create, update, a transition, its own operations) is an action of one of the use case's pages: an operation the actors are granted but no page offers is one they cannot carry out.
 
 ## Verify
 
@@ -74,10 +74,11 @@ Applies to every application with a design: each capability of the requirements 
   Then every designed `use-case` must have the actors and invoked operations of its requirement
   And the `authorization` must be the one the use cases derive
   ```
-- `design-pages` [ui-design · check] Is every page of the page set designed in exactly one capability, with roles, fields, and actions that exist (roles in the requirements, fields on its entity, actions as `Entity.operation`)?
+- `design-pages` [ui-design · check] Is every page of the page set designed in exactly one capability, with roles, fields, and actions that exist (roles in the requirements, fields on its entity, actions as `Entity.operation`), and does every operation a use case changes data with appear as an action of one of its pages, so its actors can carry it out?
   ```check
   Then every `page` of the page set must be designed in exactly one capability
   And every designed `page` must name only existing roles, fields, and actions
+  And every operation a designed `use-case` changes data with must be an action of one of its pages
   ```
 - `design-storage` [persistence-design · check] With a database: does the database have exactly the tables, columns, types, nullability, keys, and foreign keys the designs state (`mde verify`, Schema row)?
   ```check

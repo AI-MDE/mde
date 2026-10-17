@@ -13,10 +13,11 @@ title: Verification — ui-design
 
 ### Complete design in JSON  `[feature: complete-design-json]`
 
-- `complete-design-json/design-pages` [ui-design · check] Is every page of the page set designed in exactly one capability, with roles, fields, and actions that exist (roles in the requirements, fields on its entity, actions as `Entity.operation`)?
+- `complete-design-json/design-pages` [ui-design · check] Is every page of the page set designed in exactly one capability, with roles, fields, and actions that exist (roles in the requirements, fields on its entity, actions as `Entity.operation`), and does every operation a use case changes data with appear as an action of one of its pages, so its actors can carry it out?
   ```check
   Then every `page` of the page set must be designed in exactly one capability
   And every designed `page` must name only existing roles, fields, and actions
+  And every operation a designed `use-case` changes data with must be an action of one of its pages
   ```
 
 ### Navigation diagram  `[feature: ui-design-navigation-diagram]`

@@ -222,6 +222,19 @@ const own = [
       return out;
     }),
   },
+  {
+    // A use case whose operation no page offers cannot be carried out by its actors: the change is
+    // granted to them, but nothing lets them make it. Reads are what its pages show.
+    pattern: 'every operation a designed `use-case` changes data with must be an action of one of its pages',
+    run: (facts) => {
+      const pages = new Map(designed(facts, 'pages').map((p) => [p.name, p.x]));
+      return designed(facts, 'useCases').flatMap(({ name, x }) => {
+        const offered = new Set((x.pages || []).flatMap((p) => pages.get(p)?.actions || []));
+        const missing = (x.operations || []).filter((op) => !/\.(read|get|list)$/.test(op) && !offered.has(op));
+        return missing.length ? [`the use case ${name} changes data with ${list(missing)}, but none of its pages (${list(x.pages || []) || 'none'}) offers ${missing.length === 1 ? 'it' : 'them'}`] : [];
+      });
+    },
+  },
   // ---- The design against its catalog (Design in Features) ----
   {
     pattern: 'the design catalog must exist when capability designs do, and use no retired form',

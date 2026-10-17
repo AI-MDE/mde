@@ -15,7 +15,8 @@
 // values: dates as `YYYY-MM-DD`, times as ISO strings, numbers as numbers.
 import { AsyncLocalStorage } from "node:async_hooks";
 import pg from "pg";
-import type { Store, StoredRecord, HistoryEvent } from "./json-store.ts";
+import type { Store, StoredRecord, HistoryEvent, PutOptions } from "./json-store.ts";
+import { staleWrite } from "./json-store.ts";
 
 type Attribute = { type?: string; column?: string; entity?: string };
 type Entity = { name: string; key?: string; attributes?: Record<string, Attribute>; design?: { storage?: { table?: string } } };
@@ -107,11 +108,22 @@ export class PostgresStore implements Store {
     return rows.map((row) => this.toRecord(m, row));
   }
 
-  // Inserts the record, or replaces it: each column the table has takes the record's value.
-  async put(entity: string, id: string, record: StoredRecord) {
+  // Inserts the record, or replaces it: each column the table has takes the record's value. With
+  // `expect` (optimistic concurrency), it is one statement, UPDATE ... WHERE <key> = $id AND
+  // <version> = $read: when no row matches, someone else wrote first, and it is a conflict.
+  async put(entity: string, id: string, record: StoredRecord, { expect }: PutOptions = {}) {
     const m = this.mapping(entity);
     await this.prepare();
     const pairs = [...m.toColumn].map(([attribute, column]) => [column, attribute === m.key ? id : record[attribute] ?? null] as const);
+    if (expect) {
+      const versionColumn = m.toColumn.get(expect.attribute);
+      if (!versionColumn) throw new Error(`${entity}: optimistic concurrency needs a ${expect.attribute} column in ${m.table}; add it in the design's extra and a migration`);
+      const changes = pairs.filter(([c]) => c !== m.keyColumn);
+      const sets = changes.map(([c], i) => `${quote(c)} = $${i + 3}`).join(", ");
+      const { rowCount } = await this.query(`UPDATE ${quote(m.table)} SET ${sets} WHERE ${quote(m.keyColumn)} = $1 AND ${quote(versionColumn)} = $2`, [id, expect.value, ...changes.map(([, v]) => v)]);
+      if (!rowCount) throw staleWrite();
+      return;
+    }
     const columns = pairs.map(([c]) => quote(c)).join(", ");
     const placeholders = pairs.map((_, i) => `$${i + 1}`).join(", ");
     const updates = pairs.filter(([c]) => c !== m.keyColumn).map(([c]) => `${quote(c)} = EXCLUDED.${quote(c)}`).join(", ");

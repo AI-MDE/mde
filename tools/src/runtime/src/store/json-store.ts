@@ -6,15 +6,24 @@
 // The storage interface the engine uses is the `Store` type below; an SQL store implements the
 // same methods later.
 import fs from "node:fs";
+import { AsyncLocalStorage } from "node:async_hooks";
 import path from "node:path";
+import { conflict } from "../engine/errors.ts";
 
 export type StoredRecord = Record<string, unknown>;
 export type HistoryEvent = { action: string; at: string; actor: string; record: StoredRecord };
+export type PutOptions = { expect?: { attribute: string; value: unknown } };
+export const staleWrite = () => conflict("This record was changed by someone else since you read it: refresh it and try again.");
 
 export interface Store {
   get(entity: string, id: string): StoredRecord | undefined | Promise<StoredRecord | undefined>;
   all(entity: string): StoredRecord[] | Promise<StoredRecord[]>;
-  put(entity: string, id: string, record: StoredRecord): void | Promise<void>;
+  /**
+   * Stores the record. With `expect`, only if the stored record's attribute still has that value
+   * (optimistic concurrency: the version the writer read); otherwise it is a conflict, and nothing
+   * is written. The comparison and the write are one step.
+   */
+  put(entity: string, id: string, record: StoredRecord, options?: PutOptions): void | Promise<void>;
   remove(entity: string, id: string): boolean | Promise<boolean>;
   history(entity: string, id: string): HistoryEvent[] | Promise<HistoryEvent[]>;
   appendHistory(entity: string, id: string, event: HistoryEvent): void | Promise<void>;
@@ -29,7 +38,9 @@ export class JsonStore implements Store {
   private readonly keys: Map<string, string>;
   private data = new Map<string, Map<string, StoredRecord>>();
   private historyData = new Map<string, Map<string, HistoryEvent[]>>();
-  private depth = 0;
+  // Whether the running code is inside a transaction, and the one before the next to run.
+  private readonly inside = new AsyncLocalStorage<boolean>();
+  private queue: Promise<unknown> = Promise.resolve();
   readonly file: string | null;
 
   /** `file`: where the data is persisted; none keeps it in memory only (tests). */
@@ -53,7 +64,11 @@ export class JsonStore implements Store {
 
   all(entity: string) { return [...this.table(entity).values()].map((r) => structuredClone(r)); }
 
-  put(entity: string, id: string, record: StoredRecord) { this.table(entity).set(String(id), structuredClone(record)); }
+  put(entity: string, id: string, record: StoredRecord, { expect }: PutOptions = {}) {
+    const table = this.table(entity);
+    if (expect && String(table.get(String(id))?.[expect.attribute] ?? "") !== String(expect.value ?? "")) throw staleWrite();
+    table.set(String(id), structuredClone(record));
+  }
 
   remove(entity: string, id: string) { return this.table(entity).delete(String(id)); }
 
@@ -71,16 +86,24 @@ export class JsonStore implements Store {
   // is a savepoint: its own failure undoes its own changes even when an outer caller catches the
   // error and goes on (the seed skips a refused record). Only the outermost transaction persists,
   // once, when it commits.
+  //
+  // Transactions run one at a time: a request's transaction waits for the one before it, so two
+  // requests never interleave their reads and writes, and one's rollback never undoes the other's
+  // committed change. A transaction inside another (in the same call chain) joins it as a savepoint.
   async transaction<T>(work: () => Promise<T>): Promise<T> {
+    if (this.inside.getStore()) return this.savepoint(work);
+    const run = this.queue.then(() => this.inside.run(true, () => this.savepoint(work, true)));
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private async savepoint<T>(work: () => Promise<T>, outermost = false): Promise<T> {
     const before = this.snapshot();
-    this.depth++;
     try {
       const result = await work();
-      this.depth--;
-      if (this.depth === 0) this.save();
+      if (outermost) this.save();
       return result;
     } catch (error) {
-      this.depth--;
       this.hydrate(before);
       throw error;
     }

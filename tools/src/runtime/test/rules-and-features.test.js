@@ -156,3 +156,27 @@ test("features: the unique design word refuses a duplicate by the columns the de
   await engine.run("Person", "create", { data: ada });
   await assert.rejects(engine.run("Person", "create", { data: { ...ada, code: "P2" } }), (e) => e.status === 409 && e.code === "duplicate" && /already has this Name/.test(e.message));
 });
+
+test("features: two writers at once never lose a write: on JSON they run one after the other, each on the other's result", async () => {
+  const { engine } = await engineFor(app(design({ personFeatures: { "optimistic-concurrency": {} } })));
+  const person = await engine.run("Person", "create", { data: ada });
+  const outcomes = await Promise.allSettled([
+    engine.run("Person", "update", { id: person.id, data: { name: "First" } }),
+    engine.run("Person", "update", { id: person.id, data: { name: "Second" } }),
+  ]);
+  assert.deepEqual(outcomes.map((o) => o.status), ["fulfilled", "fulfilled"]);
+  const stored = await engine.run("Person", "get", { id: person.id });
+  assert.equal(stored.version, 3, "each write counted");
+  assert.equal(stored.name, "Second");
+  // A writer that read version 1 after both is refused.
+  await assert.rejects(engine.run("Person", "update", { id: person.id, data: { name: "Stale", version: 1 } }), (e) => e.status === 409);
+});
+
+test("stores: a write that expects a version is refused when the stored one moved on (JSON store)", async () => {
+  const { JsonStore } = await import("../src/store/json-store.ts");
+  const store = new JsonStore({ entities: new Map([["Person", { key: "id" }]]) });
+  store.put("Person", "p1", { id: "p1", version: 2 });
+  assert.throws(() => store.put("Person", "p1", { id: "p1", version: 2 }, { expect: { attribute: "version", value: 1 } }), (e) => e.status === 409);
+  store.put("Person", "p1", { id: "p1", version: 3 }, { expect: { attribute: "version", value: 2 } });
+  assert.equal(store.get("Person", "p1").version, 3);
+});

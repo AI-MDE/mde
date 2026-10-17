@@ -42,16 +42,21 @@ export class FeatureRegistry {
       .filter((entry): entry is { feature: Feature; config: Record<string, unknown> } => !!entry.feature);
   }
 
-  /** Runs one lifecycle event through the entity's Features, in turn. Returns what `beforeDelete` asks to keep. */
+  /**
+   * Runs one lifecycle event through the entity's Features, in turn. Returns what `beforeDelete` asks
+   * to keep, and the condition a write must meet (`expect`: optimistic concurrency's version).
+   */
   async run(entity: any, event: string, context: Record<string, unknown> = {}) {
     let keep: Record<string, unknown> | undefined;
+    let expect: { attribute: string; value: unknown } | undefined;
     for (const { feature, config } of this.enabledFor(entity)) {
       const handler = (feature as any)[event];
       if (typeof handler !== "function") continue;
       const outcome = await handler.call(feature, { ...context, entity, config });
       if (outcome && typeof outcome === "object" && "keep" in outcome) keep = { ...keep, ...(outcome as any).keep };
+      if (outcome && typeof outcome === "object" && "expect" in outcome) expect = (outcome as any).expect;
     }
-    return { keep };
+    return { keep, expect };
   }
 
   /** Whether a record shows in the entity's lists. */

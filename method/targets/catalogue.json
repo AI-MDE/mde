@@ -2574,14 +2574,15 @@
         "id": "complete-design-json/design-pages",
         "alias": "complete-design-json.1",
         "feature": "complete-design-json",
-        "text": "Is every page of the page set designed in exactly one capability, with roles, fields, and actions that exist (roles in the requirements, fields on its entity, actions as `Entity.operation`)?",
+        "text": "Is every page of the page set designed in exactly one capability, with roles, fields, and actions that exist (roles in the requirements, fields on its entity, actions as `Entity.operation`), and does every operation a use case changes data with appear as an action of one of its pages, so its actors can carry it out?",
         "needs": [],
         "measures": [],
         "target": "ui-design",
         "route": "check",
         "steps": [
           "Then every `page` of the page set must be designed in exactly one capability",
-          "And every designed `page` must name only existing roles, fields, and actions"
+          "And every designed `page` must name only existing roles, fields, and actions",
+          "And every operation a designed `use-case` changes data with must be an action of one of its pages"
         ]
       },
       {
