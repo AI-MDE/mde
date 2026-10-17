@@ -40,16 +40,17 @@ The prototype is built in four steps, in this order. Each step is shown to the u
    Each request sends `x-role` and `x-actor` for the role the user is acting as (a simple chooser in the page header), and the runtime enforces that role's permissions as `specs/design/authorization.json` states them, derived from the use cases by `mde authorization` ([Authorization](../../metamodel/design/authorization.md)); with no file and no Authorization table, everyone may do everything. The runtime accepts calls from local development origins, so a frontend on its own development server (a Vite app on `localhost:5173`) calls it directly.
 
    - **One data-access module.** The pages never call the runtime themselves: every call goes through one module of the frontend (for example `src/data/`), which offers what the pages need (list, get, create, update, delete, an operation, a use case) in the application's terms, and alone knows the runtime's paths, `folder`, and role headers. `.env` says `SERVER_SOURCE=runtime` ([configuration](../server/env-contract.md)). When the application gets its own backend, the module also calls the backend's `API_BASE`, and `.env` chooses between them: the pages stay as they are, and switching back is a change to `.env` ([configured data sources](../prototyping/data-source-switch.md)). The runtime keeps its log in `app/logs/runtime.log`, as much as `MDE_LOG_LEVEL` in `.env` says: `error`, `warn` (and each refusal, with its code and rule), `info` (and each request; the default), or `debug` (and what the engine did: each operation, record written, and rule checked).
-   - **Scenarios prove the rules, written by the AI, run by `mde verify`.**
-     - **What:** for each business rule, the AI writes the scenarios its requirement lists (its `## Scenarios`, at least one where the rule holds and one where it is refused), and the authorization a use case implies (a role refused).
-     - **How they're written:** Gherkin, in the runtime's generic steps (`@ai-mde/runtime/testing`), in `app/tests/features/*.feature`, tagged `@rule:<id>`:
-       ```gherkin
-       Given these Employees exist:          | fullName | … |
-       When the projectCoordinator creates a ProjectAssignment:   | assigns | belongsTo | … |
-       Then it is refused 422 by rule assignment-commitment
-       ```
-     - **How they run:** `mde:test` runs them with `mdex-scenarios`, each scenario on an empty store of its own: in memory, and, when `.env` names a database, again on a database made from the application's migrations and dropped after. A scenario passes only when it passes on both stores.
-     - **What verify reads:** the Cucumber report, which carries the `@rule` results `mde verify` reads. The scenarios state the requirement's cases, in its terms; they are not changed to make a run pass.
+   - **Scenarios, written by the AI, run by `mde verify`:**
+     - **What:** every operation, use case, business rule (held and refused) and page, as the testing Features require.
+     - **The language:** Gherkin in the runtime's steps. `mdex-scenarios --steps` lists them, one line each. When none fits, add your own in `app/tests/steps.mjs`.
+     - **In a browser:** tagged `@e2e`, the same phrases run there, on five conventions:
+       1. `/login` has a button per role;
+       2. an action is on the design page whose `actions` hold it;
+       3. a field is labelled with its attribute's title;
+       4. the action's button is named with the operation's title;
+       5. a refusal is shown in `role="alert"`.
+     - **How they run:** `mde:test` runs them on each store, and prints what the model still lacks: operations, use cases, rules and pages no passing scenario covers.
+     - **Never** changed to make a run pass.
    - **Where the runtime is.** The runtime is its own server, separate from the Workbench: `mde runtime`, for this application, on its own port (`MDE_RUNTIME_PORT`, default 3092), started with the application by `mde:start`. The paths above are from its root (`http://localhost:3092/api/Customer`), with no prefix of their own. The address is configuration, never hard-coded: `MDE_RUNTIME_URL`, defaulting to `http://localhost:<MDE_RUNTIME_PORT>`. Its store is `.env`'s too: `MDE_PERSISTENCE=json` (`app/data/data.json`) or `postgres` (the application's own database, in the tables and columns its design names).
    - **Which application.** One Workbench serves several applications, so every request names its own: `folder=<the application's folder>` in the query string, from `MDE_PROJECT` (in a Vite app, `VITE_MDE_PROJECT`). A request that names none is served for whichever application the Workbench last opened, or none. The Workbench's App view sets both when it starts the pages; for a server started any other way, the pages' build configuration defaults the application to the project folder it sits in and the address to `MDE_WORKBENCH_PORT`, so the pages always name their own application.
    - **Errors show.** A failed call is shown on the page with the runtime's message; it never renders as an empty list.

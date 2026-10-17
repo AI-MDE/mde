@@ -2,6 +2,13 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-17 — 0.3.139 — Scenarios for every operation, use case, rule and page, in the runtime's steps.
+
+- [Prototype](targets/app/prototype.md): the AI writes scenarios for every operation, use case, business rule (held and refused) and page, as the testing Features require.
+  - **The language:** Gherkin in the runtime's steps. `mdex-scenarios --steps` prints them, one line each, instead of a document to read; the application adds its own in `app/tests/steps.mjs` when none fits.
+  - **In a browser:** tagged `@e2e`, the same phrases run there, on five conventions (`/login` with a button per role; the design page that offers the action; fields labelled with their attributes' titles; the button named with the operation's title; refusals in `role="alert"`).
+  - **What the run prints:** the operations, use cases, rules and pages no passing scenario covers yet.
+
 2026-10-17 — 0.3.138 — On the runtime, the AI writes the rules' scenarios and verify runs them.
 
 - [Prototype](targets/app/prototype.md):
