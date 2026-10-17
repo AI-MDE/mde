@@ -3,7 +3,7 @@
 // write and rejecting a change that would fail. Extracted from routes.js's inline
 // /architecture GET/PATCH.
 import fs from "node:fs";
-import { validateArchitecture } from "../../../runtime/meta-model.ts";
+import { validateArchitecture } from "../../../runtime/meta.ts";
 
 interface Architecture { title?: string; principles?: string[]; constraints?: Record<string, unknown>; }
 

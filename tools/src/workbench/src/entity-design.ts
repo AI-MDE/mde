@@ -2,8 +2,8 @@ import type { EntityMap, SourceMap, ModelField, EntityDefinition } from "../../r
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { validateArchitecture } from "../../runtime/meta-model.ts";
-import { RULE_CONDITIONS } from "../../runtime/meta-model.ts";
+import { validateArchitecture } from "../../runtime/meta.ts";
+import { RULE_CONDITIONS } from "../../runtime/meta.ts";
 
 export class EntityDesignService {
   entities: EntityMap;

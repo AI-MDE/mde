@@ -225,7 +225,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
 
   const resolveAppPath = (value: string | undefined) => (value ? path.resolve(appConfigDir, value) : undefined) as string;
   const requirementsDir = resolveAppPath(area(manifest.specs, "requirements"));
-  // Where the entities and use cases are is the runtime's to know (runtime/meta-model.ts:
+  // Where the entities and use cases are is the runtime's to know (runtime/meta.ts:
   // specFolders); the Workbench passes on only folders workbench.json configures in its place
   // (null: the runtime's).
   const entityDirs = configured.Application?.specs?.entities ? resolveSliceDirs(resolveAppPath, specs.entities) : null;

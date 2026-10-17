@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadEntities } from "../src/meta-model/entity.ts";
+import { loadEntities } from "../src/meta/requirements/entity.ts";
 import { JsonStore } from "../src/store/json-store.ts";
 import { createEngine } from "../src/engine/engine.ts";
 import { authorizationDecision } from "../src/engine/authorization.ts";

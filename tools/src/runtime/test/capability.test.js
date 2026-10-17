@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadCapabilities } from "../src/meta-model/capability.ts";
-import { entityDescription } from "../src/meta-model/entity-markdown.ts";
+import { loadCapabilities } from "../src/meta/requirements/capability.ts";
+import { entityDescription } from "../src/meta/requirements/entity-markdown.ts";
 
 function write(root, rel, text) {
   const file = path.join(root, rel);
@@ -43,7 +43,7 @@ test("entityDescription: the frontmatter description, else the first paragraph o
 // ABEs: every folder in a capability but use-cases/, business-rules/, and events/ is an ABE,
 // named after its Primary Entity; the capability's entities are its ABEs', Primary Entity first.
 test("loadCapabilities: ABE folders give a capability its entities, each ABE with its Primary Entity", async () => {
-  const { abeFolders } = await import("../src/meta-model/capability.ts");
+  const { abeFolders } = await import("../src/meta/requirements/capability.ts");
   const project = fs.mkdtempSync(path.join(os.tmpdir(), "mde-abes-"));
   const req = path.join(project, "specs", "requirements");
   write(req, "capabilities/scheduling/overview.md", "---\ntype: capability\ntitle: Scheduling\n---\n");

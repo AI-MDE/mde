@@ -12,7 +12,10 @@
 //   ## Authorization   `| Operation | <Role> | <Role> |` with Yes, No, or Conditional (prose
 //                      authorization stays readable but enforces nothing)
 // Rules stay prose: they are not executed.
-import type { EntityDefinition, ModelField } from "../../model-types.ts";
+import type { EntityDefinition, ModelField } from "../../../model-types.ts";
+import type { RelationshipSpec } from "../relationships.ts";
+export { deriveRelationships } from "../relationships.ts";
+export type { RelationshipSpec } from "../relationships.ts";
 import path from "node:path";
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -217,11 +220,6 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
   return def;
 }
 
-/** One row of an entity's Relationships table. */
-export interface RelationshipSpec {
-  entity: string; role: string; cardinality: string; kind: string;
-  cascade: { update?: string; delete?: string }; description: string;
-}
 
 /** "delete: cascade; update: none" (or "delete cascade") -> { delete: "cascade", update: "none" }. */
 function parseCascade(text: string): { update?: string; delete?: string } {
@@ -242,23 +240,4 @@ export function entityDescription(text: string): string {
   const body = section(text, "Purpose") ?? section(text, "Description") ?? "";
   const paragraph = body.split(/\n\s*\n/).map((p) => p.trim()).find((p) => p && !/^[|#\-*>]/.test(p)) || "";
   return paragraph.replace(/\s*\n\s*/g, " ").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/`|\*\*/g, "").trim();
-}
-
-/** Each parent gets the relationships its children's references imply. */
-export function deriveRelationships(entities: Map<string, EntityDefinition>) {
-  for (const child of entities.values()) {
-    for (const [attr, field] of Object.entries(child.attributes || {})) {
-      if (field.type !== "reference" || !field.entity) continue;
-      const parent = entities.get(field.entity);
-      if (!parent) continue;
-      parent.relationships ||= {};
-      const name = lowerFirst(child.name) + "s";
-      if (parent.relationships[name]) continue;
-      // The parent's own Relationships table row for this child, when it has one, gives its role,
-      // cardinality, kind, and cascade.
-      const spec = (parent.relationshipSpecs as RelationshipSpec[] | undefined)?.find((r) => r.entity === child.name);
-      parent.relationships[name] = { entity: child.name, foreignKey: attr, cardinality: spec?.cardinality || "0..*", label: `${child.name}s`,
-        ...(spec?.role ? { role: spec.role } : {}), ...(spec?.kind ? { kind: spec.kind } : {}), ...(spec && Object.keys(spec.cascade).length ? { cascade: spec.cascade } : {}) };
-    }
-  }
 }

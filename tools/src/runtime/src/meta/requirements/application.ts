@@ -5,9 +5,9 @@
 // Folders that do not exist are skipped: an application with no entities yet loads an empty model.
 import fs from "node:fs";
 import path from "node:path";
-import type { EntityDefinition, UseCaseDefinition } from "../../model-types.ts";
+import type { EntityDefinition, UseCaseDefinition } from "../../../model-types.ts";
 import { loadEntities, entityNamesIn } from "./entity.ts";
-import { deriveRelationships } from "./entity-markdown.ts";
+import { deriveRelationships } from "../relationships.ts";
 import { loadUseCases } from "./use-case.ts";
 import { abeFolders } from "./capability.ts";
 

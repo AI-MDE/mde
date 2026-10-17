@@ -1,7 +1,7 @@
 // Where an application's entity specs are, for the CLI's checks (mde verify): each ABE's folder
 // under its capability (specs/requirements/capabilities/<capability>/<abe>/), and, in applications
 // from before ABEs, specs/requirements/entities/. The same folder rule as the runtime's model
-// loader (runtime/src/meta-model/capability.ts): inside a capability, every folder but use-cases/,
+// loader (runtime/src/meta/requirements/capability.ts): inside a capability, every folder but use-cases/,
 // business-rules/, events/, and workflows/ is an ABE.
 import fs from 'node:fs';
 import path from 'node:path';

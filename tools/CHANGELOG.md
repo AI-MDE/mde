@@ -2,6 +2,56 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-17 — 0.3.200 — The runtime's meta component, and the Workbench runs on it.
+
+- **The meta component has its own folder and boundary**: `runtime/src/meta/` and `runtime/meta.ts`, which replaces `runtime/meta-model.ts`.
+  - It holds the design loader (`model.ts`), the rule conditions, the Authorization reader, the relationships references imply (`relationships.ts`) and Feature contributions (`features.ts`), all moved out of the requirement readers.
+  - The requirement readers move to `src/meta/requirements/`.
+- **`loadApplication(specsDir)`** is the one entry point. It loads the design when the application has one, and the requirements when it has none yet, and says which (`source`). An invalid design does not load; it is not passed over for the requirements.
+- **The Workbench loads its model through `loadApplication`** ([model-context.ts](src/workbench/src/server/model-context.ts)), and logs whether the model came from the design or the requirements. An application with a design (HR-prototype) now runs from it:
+  - references by relationship name;
+  - roles with their titles;
+  - the design's rules.
+
+  Other applications have no design yet and still load from their requirements. An application whose design is in the older form (proServices, professional, serviceProvider) no longer opens until its design is regenerated (Method 0.3.127).
+- **The seed matches a field by the column the design stores it in**, in any spelling: `clientId` or `client_id` fills `deliversWorkFor`, stored in `client_id`. An application's database seed loads into the Workbench unchanged. HR-prototype's seed now loads all 12 records, the review's reviewer included. Each attribute in the model carries its `column`.
+- **The Workbench's design view shows the compiled meaning:**
+  - entity titles and descriptions;
+  - attribute titles, descriptions, business types and enum values;
+  - a Rules table (statement, entity, how it is evaluated, message), with enforced rules named by title;
+  - use case titles, goals, steps and alternatives;
+  - page titles.
+
+2026-10-16 — 0.3.199 — The model loader marks a key required, as before.
+
+- `loadModel` marks every non-nullable attribute required, the primary key included, as the requirement readers did. Compared on HR-prototype, the two loaders now agree on entities, attribute types, operations, labels, the parent side of relationships, authorization, descriptions, and use case goals and flows. Where they still differ, the design is the more exact one:
+  - references are named by their relationship (`assesses`, `reviewedBy`, `belongsTo`, `assigns`, `deliversWorkFor`), where the readers named them after the entity and so lost PerformanceReview's reviewer;
+  - use case actors are role ids, with their titles in the roles.
+
+2026-10-16 — 0.3.198 — The runtime's meta component: the model from the design alone.
+
+- **`loadModel(specsDir)`** ([model.ts](src/runtime/src/meta-model/model.ts), exported by `runtime/meta-model.ts`) reads the application's model from `specs/design` only: each capability's `design.json` and the Authorization. No requirement is read. It gives `{ entities, useCases, rules, pages, roles, capabilities, files }`, with entities in the form the engine runs:
+  - attribute types, enum values, required, defaults and labels;
+  - references by relationship name;
+  - states and transitions;
+  - operations;
+  - rules, with `precondition` and `constraint` evaluated by the engine, and `code` kept for clients;
+  - the design as written (`design`), for the Workbench and `/meta`.
+- **An invalid design does not load.** Each file is validated against the Method's schema (the application's Method copy, else the shipped one). A reference to something not designed, or anything designed twice, is a problem too. `ModelError` lists every problem with its file.
+- **One JSON Schema validator** ([json-schema.js](src/runtime/json-schema.js)), used by both the model loader and the checks (`check-facts.mjs` re-exports it). A design the checks call valid is one the runtime loads.
+- **The engine checks an operation's preconditions on create and update too.** Before, only transitions and custom operations ran them, so a design's precondition on `create` was not enforced.
+- **`mde authorization` writes `roles`:** each role's title, description (frontmatter `description`, else the Purpose's first paragraph) and `reads: all`, from the Role specs (Method 0.3.127). The runtime's `applyAuthorizationFile` skips `roles`.
+- Not yet used by the Workbench or the HTTP layer: they move to `loadModel` once the sample's design carries the new fields.
+
+2026-10-16 — 0.3.197 — Validation and facts for the design that carries meaning.
+
+- **The JSON Schema validator** used by the checks ([check-facts.mjs](src/cli/check-facts.mjs)) also understands `anyOf`, `not`, `if`/`then`/`else`, `propertyNames`, `minLength`, and a list of types, which the Method 0.3.127 design schema uses (an enum attribute must have values; a rule's kind decides its conditions; rule ids are checked).
+- **The requirements' facts** give each entity's attribute business types, with an enum's values, read as the runtime reads them, for the `design-meaning` check.
+
+2026-10-16 — 0.3.196 — A failing `mde verify` says who fixes it.
+
+- **`mde verify` from a terminal**, when the verdict is not Passed, ends with: *To fix what failed: say `mde verify` to the agent. It runs this, fixes each failure once, verifies again, and records what still fails as a Finding.* The tool reports; the agent fixes (Method 0.3.126).
+
 2026-10-16 — 0.3.195 — The Workbench shows the complete design.
 
 - **A capability design in the complete form** (Method 0.3.122) is shown as its tables ([design-document.ts](src/workbench/src/services/design-document.ts)): each entity with what it realizes (linked), its table and label; its attributes (column, type, nullable, key, check), extra columns, relationships (column, references, on delete, indexed), states and transitions, and Features; its operations (what each takes and gives, locks, calls, writes, the rules it enforces with where and the refusal, its failures, and why); then the use cases (actors, operations, pages) and the pages (route, kind, roles, fields, actions, links). Before, the Workbench showed only the Features each entity and operation applies, so a complete design looked nearly empty. An older design is shown as before.

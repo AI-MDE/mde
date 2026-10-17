@@ -90,7 +90,7 @@ async function score(project, expect, bin) {
   check("entity specs declare type: entity", entityFiles.length && !nonEntity.length, nonEntity.join(", "));
   let entities = null;
   try {
-    const { loadEntities } = await import(new URL("../src/runtime/src/meta-model/entity.ts", import.meta.url));
+    const { loadEntities } = await import(new URL("../src/runtime/src/meta/requirements/entity.ts", import.meta.url));
     entities = await loadEntities(entityDir);
     check("the runtime reads every entity spec", true, `${entities.size} entities`);
   } catch (error) { check("the runtime reads every entity spec", false, error.message); }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadUseCases } from "../src/meta-model/use-case.ts";
+import { loadUseCases } from "../src/meta/requirements/use-case.ts";
 
 const spec = `---
 type: use-case

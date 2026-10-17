@@ -19,6 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { ruleId } from './business-rules.mjs';
 import { renderDiagrams } from './render-diagrams.mjs';
 import { knowledgeRoot } from '../paths.mjs';
+import { validateJson } from '../runtime/json-schema.js';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
@@ -74,38 +75,31 @@ function statesOf(text) {
   return values.length || transitions.length ? { values, transitions } : null;
 }
 
-/** Validates a value against a JSON Schema (the draft 2020-12 subset the Method's schemas use); returns the problems. */
-export function validateJson(value, schema) {
-  const problems = [];
-  const resolve = (s) => (s?.$ref ? resolve(s.$ref.split('/').slice(1).reduce((o, k) => o[k], schema)) : s);
-  const walk = (v, s, at) => {
-    s = resolve(s);
-    if (s.oneOf) {
-      const passing = s.oneOf.filter((x) => { const n = problems.length; walk(v, x, at); const ok = problems.length === n; problems.length = n; return ok; });
-      if (passing.length !== 1) problems.push(`${at}: matches ${passing.length} of its alternatives, not one`);
-      return;
-    }
-    for (const x of s.allOf || []) walk(v, x, at);
-    if ('const' in s && v !== s.const) problems.push(`${at}: must be ${JSON.stringify(s.const)}`);
-    if (s.enum && !s.enum.includes(v)) problems.push(`${at}: must be one of ${s.enum.join(', ')}`);
-    const type = v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v;
-    if (s.type && s.type !== type && !(s.type === 'number' && type === 'integer')) { problems.push(`${at}: must be ${s.type}, is ${type}`); return; }
-    if (type === 'string' && s.pattern && !new RegExp(s.pattern).test(v)) problems.push(`${at}: "${v}" is not of the form ${s.pattern}`);
-    if (type === 'integer' && ((s.minimum ?? -Infinity) > v || (s.maximum ?? Infinity) < v)) problems.push(`${at}: ${v} is out of range`);
-    if (type === 'array') { if (s.minItems && v.length < s.minItems) problems.push(`${at}: needs at least ${s.minItems}`); if (s.items) v.forEach((x, i) => walk(x, s.items, `${at}[${i}]`)); }
-    if (type === 'object') {
-      for (const k of s.required || []) if (!(k in v)) problems.push(`${at}: has no ${k}`);
-      if (s.minProperties && Object.keys(v).length < s.minProperties) problems.push(`${at}: needs at least ${s.minProperties} entries`);
-      for (const [k, x] of Object.entries(v)) {
-        if (s.properties?.[k]) walk(x, s.properties[k], `${at}.${k}`);
-        else if (s.additionalProperties === false) problems.push(`${at}: has an unexpected ${k}`);
-        else if (s.additionalProperties && typeof s.additionalProperties === 'object') walk(x, s.additionalProperties, `${at}.${k}`);
-      }
-    }
-  };
-  walk(value, schema, '');
-  return problems;
+// The business types an attribute's Type may be (method/metamodel/requirements/entity.md); any other Type is a reference.
+const BUSINESS_TYPES = ['uuid', 'string', 'text', 'number', 'integer', 'decimal', 'boolean', 'date', 'datetime', 'enum'];
+
+/**
+ * Each attribute's business type from an entity's `## Attributes` table: name -> { type, values }
+ * (values for an enum, from `enum(A, B)` or its Description, as the runtime reads them). A
+ * reference's type is null.
+ */
+function attributeTypes(table) {
+  const out = {};
+  for (const [name, typeText = '', , description = ''] of tableRows(table)) {
+    const attribute = name.replace(/[`*]/g, '').trim();
+    if (!attribute) continue;
+    const type = typeText.toLowerCase().replace(/\(.*\)$/, '').trim() || 'string';
+    if (!BUSINESS_TYPES.includes(type)) { out[attribute] = { type: null }; continue; }
+    const listed = typeText.match(/^enum\s*\((.+)\)$/i)?.[1];
+    out[attribute] = type === 'enum'
+      ? { type, values: (listed || description).split(/,|;/).map((v) => v.replace(/\.$/, '').trim()).filter((v) => v && v.length < 40) }
+      : { type };
+  }
+  return out;
 }
+
+// The JSON Schema validator is the runtime's, so the checks and the model loader judge a design alike.
+export { validateJson } from '../runtime/json-schema.js';
 
 /** Every fact a check may read, for one project. */
 export async function loadFacts({ project, manifest = {}, methodDir }) {
@@ -121,7 +115,7 @@ export async function loadFacts({ project, manifest = {}, methodDir }) {
       .filter((r) => /^(0\.\.)?1$/.test(r[2] || ''))
       .map((r) => ({ name: camel(r[1]), references: (r[0].match(/\[([^\]]+)\]/) || [])[1] || r[0] }));
     const label = (text.match(/^\*\*Display label:\*\*\s*(.+)$/m) || [])[1]?.trim().split(/\s+/) || [];
-    entities.set(name, { name, file: rel(e.file), capability: e.capability, attributes: e.attributes, operations: [...e.operations], relationships: toOne, label, states: statesOf(text) });
+    entities.set(name, { name, file: rel(e.file), capability: e.capability, attributes: e.attributes, types: attributeTypes(section(text, 'Attributes')), operations: [...e.operations], relationships: toOne, label, states: statesOf(text) });
   }
   const { useCases: parsed, file: derivedAuthorization } = deriveAuthorization(specs);
   const capabilityOf = (file) => path.relative(path.join(specs, 'requirements', 'capabilities'), file).split(path.sep)[0];

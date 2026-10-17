@@ -1,7 +1,7 @@
 // The entity's Authorization table (operation × role → Yes / No / Conditional), decided for one
 // request's role. Roles match the table whatever their case: a table headed "Dispatcher" grants
 // a request that names "dispatcher".
-import { conditionHolds } from "../meta-model/conditions.ts";
+import { conditionHolds } from "../meta/conditions.ts";
 import { forbidden } from "./errors.ts";
 
 type Grant = string | { value?: string; rule?: string } | undefined;

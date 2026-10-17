@@ -6,9 +6,8 @@ import type { CoreCtx } from "./context.ts";
 // constructing runtime stores, schema editors, or executable page stores.
 export async function buildModelContext(core: CoreCtx) {
   const {
-    loadArchitecture, loadRoles, validateArchitecture, loadFeatureCatalog, featuresFor, loadCapabilities, applyAuthorizationFile,
-    specFolders, loadEntitiesFrom, loadUseCasesFrom,
-  } = await import("../../../runtime/meta-model.ts");
+    loadArchitecture, loadRoles, validateArchitecture, loadFeatureCatalog, featuresFor, loadCapabilities, loadApplication,
+  } = await import("../../../runtime/meta.ts");
   // The Workbench's own design data: notes, the ERD layout, page layouts and definitions.
   const { loadNotes, saveNotes: saveNotesFile } = await import("../design-data/notes.ts");
   const { loadDiagram, saveDiagram: saveDiagramFile } = await import("../design-data/diagram.ts");
@@ -17,11 +16,11 @@ export async function buildModelContext(core: CoreCtx) {
   const { EntityDesignService } = await import("../entity-design.ts");
 
   const executionEnabled = true;
-  const folders = specFolders(core.requirementsDir);
-  const entities = await loadEntitiesFrom(core.entityDirs ?? folders.entities);
-  // Who may run each operation: specs/design/authorization.json, derived from the use cases.
-  if (core.requirementsDir) applyAuthorizationFile(entities, path.join(path.dirname(core.requirementsDir), "design", "authorization.json"));
-  const useCases = loadUseCasesFrom(core.useCaseDirs ?? folders.useCases);
+  // The application's model, from the runtime's meta component: its design, or, for an application
+  // not yet designed, its requirements. Where it is kept is the meta component's to know.
+  const model = await loadApplication(path.dirname(core.requirementsDir), { entityDirs: core.entityDirs ?? undefined, useCaseDirs: core.useCaseDirs ?? undefined });
+  const { entities, useCases } = model;
+  console.log(`Model: ${model.source === "design" ? `the design (${model.capabilities.length} capabilities)` : "the requirements (no design yet)"}`);
   let architecture = loadArchitecture(core.architectureFile);
   let roles = loadRoles(core.rolesFile);
   let architectureFindings = validateArchitecture(architecture, entities, useCases) as { status: string; subject: string; message: string }[];
@@ -65,7 +64,7 @@ export async function buildModelContext(core: CoreCtx) {
     const pages = new PageStore({ pagesDirectories: core.pageDirs, entities, getArchitecture: () => architecture });
 
     return {
-      entities, useCases, entityDesign, pages, store, engine, entityFeatures, featureCatalog,
+      model, entities, useCases, entityDesign, pages, store, engine, entityFeatures, featureCatalog,
       executionEnabled,
       entityFromPath, modelObject, capabilities,
       dispose: async () => {},

@@ -5,9 +5,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadEntities } from "../src/meta-model/entity.ts";
-import { loadUseCases } from "../src/meta-model/use-case.ts";
-import { specFolders, loadEntitiesFrom, loadUseCasesFrom } from "../src/meta-model/application.ts";
+import { loadEntities } from "../src/meta/requirements/entity.ts";
+import { loadUseCases } from "../src/meta/requirements/use-case.ts";
+import { specFolders, loadEntitiesFrom, loadUseCasesFrom } from "../src/meta/requirements/application.ts";
 
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "mdex-missing-"));
 

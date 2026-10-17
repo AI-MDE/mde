@@ -4,8 +4,9 @@ import fs from "node:fs";
 // an optional `$patch`. A seed written for an application's own backend usually differs, so the
 // common variations are accepted rather than refused: notes (keys starting with "_", or values
 // that are not lists) are skipped; a key names its entity in any spelling ("Employee",
-// "employees", "leave_requests", "leave-requests"); a reference may be written as `<name>Id` or
-// `<name>_id`; an enum or state value matches its declared value whatever its case ("active" for
+// "employees", "leave_requests", "leave-requests"); a field may be written as the column the design
+// stores it in, in any spelling (`client_id` or `clientId` for a relationship stored in client_id);
+// a reference may be written as `<name>Id` or `<name>_id`; an enum or state value matches its declared value whatever its case ("active" for
 // "Active"). A key that names no entity (a table only the application's backend has) is skipped
 // with a warning. Records are created in the seed's order, so a referenced record comes first.
 const flat = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -23,7 +24,9 @@ function adapt(entity, record) {
     let name = field;
     if (!(name in entity.attributes)) {
       const base = field.replace(/(_id|Id)$/, "");
-      if (base !== field && entity.attributes[base]?.type === "reference") name = base; // employeeId -> employee
+      const byColumn = Object.keys(entity.attributes).find((a) => entity.attributes[a].column && flat(entity.attributes[a].column) === flat(field));
+      if (byColumn) name = byColumn; // clientId -> deliversWorkFor, stored in client_id
+      else if (base !== field && entity.attributes[base]?.type === "reference") name = base; // employeeId -> employee
       else continue; // a field the entity does not declare (a backend-only column)
     }
     const spec = entity.attributes[name];

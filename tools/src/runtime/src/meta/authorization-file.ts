@@ -15,7 +15,8 @@ export function applyAuthorizationFile(entities: Map<string, EntityDefinition>, 
   const byLowerName = new Map([...entities.keys()].map((name) => [name.toLowerCase(), name]));
   const covered: string[] = [];
   for (const [entityName, operations] of Object.entries(content)) {
-    if (entityName.startsWith("$")) continue;
+    // `roles` names the roles (their titles), not an entity's grants.
+    if (entityName.startsWith("$") || entityName === "roles") continue;
     const name = byLowerName.get(entityName.toLowerCase());
     if (!name) throw new Error(`${file}: "${entityName}" is not an entity`);
     if (!operations || typeof operations !== "object" || Array.isArray(operations)) throw new Error(`${file}: "${entityName}" must map each operation to its roles`);

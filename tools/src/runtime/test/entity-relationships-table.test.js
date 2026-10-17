@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadEntities, entityNamesIn } from "../src/meta-model/entity.ts";
-import { deriveRelationships } from "../src/meta-model/entity-markdown.ts";
+import { loadEntities, entityNamesIn } from "../src/meta/requirements/entity.ts";
+import { deriveRelationships } from "../src/meta/requirements/entity-markdown.ts";
 
 const attrs = "\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n| name | string | Yes | |\n";
 const rels = (rows) => "\n## Relationships\n\n| Related | Role | Cardinality | Kind | Cascade | Description |\n|---|---|---|---|---|---|\n" + rows.join("\n") + "\n";

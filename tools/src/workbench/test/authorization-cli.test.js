@@ -83,3 +83,15 @@ test("authorization: a role whose spec says reads: all reads every entity", () =
   useCase("take-order", ["clerk"], ["Create", "Submit"]);
   assert.deepEqual(deriveAuthorization(path.join(dir, "specs")).file.Order.read, ["auditor", "clerk"]);
 });
+
+test("authorization: the file names each role, with its title, description, and reads: all, compiled from its spec", () => {
+  const { dir, write, useCase } = project();
+  write("specs/requirements/roles/auditor.md", "---\ntype: role\ntitle: Auditor\nid: auditor\nreads: all\n---\n\n# Auditor\n\n## Purpose\n\nChecks the books\nonce a year.\n");
+  write("specs/requirements/roles/clerk.md", "---\ntype: role\ntitle: Clerk\nid: clerk\ndescription: Takes orders.\n---\n");
+  useCase("take-order", ["clerk"], ["Create", "Submit"]);
+  assert.deepEqual(deriveAuthorization(path.join(dir, "specs")).file.roles, {
+    auditor: { title: "Auditor", description: "Checks the books once a year.", reads: "all" },
+    clerk: { title: "Clerk", description: "Takes orders." },
+    salesAdmin: { title: "Sales Admin" },
+  });
+});

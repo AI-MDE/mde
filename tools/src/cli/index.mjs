@@ -399,7 +399,7 @@ async function cmdVerify(opts) {
       repeated.push(...(t.repeated || []).map((id) => `${t.id}: ${id}`));
     }
     if (repeated.length) log(`Failed again after a fix: ${repeated.join(', ')}. Each failure gets one fix: stop working on these, record each as a Finding (work/current/findings.md), and leave it to the user.`);
-    log(`${result.verdict}.${result.verdict === 'Passed' ? ' Set each Target\'s `completed` in work/targets.json when its work in that scope is done.' : ' Fix everything above that is short or failed, then verify again once.'} The Evidence Package is written by a full \`mde verify\`.`);
+    log(`${result.verdict}.${result.verdict === 'Passed' ? ' Set each Target\'s `completed` in work/targets.json when its work in that scope is done.' : ' Fix everything above that is short or failed, then verify again once; or say `mde verify` to the agent, which does that.'} The Evidence Package is written by a full \`mde verify\`.`);
     return result.code;
   }
   log(`Verifying ${project}${result.scriptsDir ? ` (scripts in ${result.scriptsDir})` : ''}`);
@@ -410,6 +410,8 @@ async function cmdVerify(opts) {
   log(`  ${result.reportPath.padEnd(28)} test report for this run`);
   log(`  ${`${path.posix.dirname(result.reportPath)}/logs/`.padEnd(28)} build and test logs`);
   if (result.checks.some((c) => c.status === 'missing')) log('Declare the missing scripts in package.json — see method/features/server/app-runtime-scripts.md.');
+  // The tool reports; the agent fixes. Said to the agent, `mde verify` runs this, fixes each failure once, and verifies again (method/commands/verify.md).
+  if (result.verdict !== 'Passed') log('To fix what failed: say `mde verify` to the agent. It runs this, fixes each failure once, verifies again, and records what still fails as a Finding.');
   if (!result.audited) log('Not audited: this checks what a script can. For the audit, say `mde audit` to the agent: a sub-agent, or a new session, judges the work (method/commands/audit.md).');
   return result.code;
 }

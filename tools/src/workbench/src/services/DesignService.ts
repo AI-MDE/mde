@@ -6,7 +6,7 @@
 // schema DESIGNER being reachable at all (not the entity DATA editor, which is a separate,
 // ungated concern).
 import fs from "node:fs";
-import { validateArchitecture } from "../../../runtime/meta-model.ts";
+import { validateArchitecture } from "../../../runtime/meta.ts";
 
 interface UseCase { name: string; goal: string; steps: unknown[]; type: string; [key: string]: unknown; }
 interface UseCaseMap extends Map<string, UseCase> { sourceFiles: Map<string, string>; }

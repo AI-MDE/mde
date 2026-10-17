@@ -1,24 +1,12 @@
-import type { EntityMap } from "../../model-types.ts";
+import type { EntityMap } from "../../../model-types.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { featureRegistry } from "../features/FeatureRegistry.ts";
+import { applyFeatureContributions } from "../features.ts";
+export { applyFeatureContributions } from "../features.ts";
 import { parseEntityMarkdown, isEntityMarkdown, entityName, deriveRelationships } from "./entity-markdown.ts";
 
 
-export function applyFeatureContributions(entity, registry = featureRegistry) {
-  for (const { feature, config } of registry.enabledFor(entity)) {
-    const contributions = feature.contributions(entity, config) || {};
-    for (const [name, spec] of Object.entries(contributions.attributes || {})) {
-      const existing = entity.attributes?.[name];
-      if (existing && !(existing.source?.type === "feature" && existing.source?.name === feature.name)) {
-        throw new Error(`Feature "${feature.name}" cannot contribute ${entity.name}.${name}; the model element already exists.`);
-      }
-      entity.attributes[name] = spec;
-    }
-  }
-  return entity;
-}
 
 // The names of the Markdown entities in these folders, under every form a link or type may use
 // (file base name, name, slug), so an entity in one folder resolves one in another: entities live

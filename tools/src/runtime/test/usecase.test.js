@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadUseCases } from "../src/meta-model/use-case.ts";
+import { loadUseCases } from "../src/meta/requirements/use-case.ts";
 
 // In-repo copy of the Employee HR sample's specs (see fixtures/hr-sample/) so the suite runs on
 // a fresh clone of this repository, with no sibling workspace folders.

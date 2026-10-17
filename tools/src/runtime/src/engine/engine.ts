@@ -7,7 +7,7 @@
 // fault: a defect, or a model the engine cannot run (a use case naming an input it does not declare).
 import { randomUUID } from "node:crypto";
 import type { EntityDefinition, EntityMap, ModelField } from "../../model-types.ts";
-import { whenHolds, conditionHolds } from "../meta-model/conditions.ts";
+import { whenHolds, conditionHolds } from "../meta/conditions.ts";
 import { featureRegistry as defaultFeatures } from "../features/FeatureRegistry.ts";
 import { assertAuthorized } from "./authorization.ts";
 import { invalid, notFound, conflict } from "./errors.ts";
@@ -123,6 +123,7 @@ export function createEngine({ entities, useCases = new Map(), store, features =
     const id = record[keyOf(e)];
     if (blank(id)) throw invalid(`Missing key ${keyOf(e)}`);
     if (await store.get(e.name, String(id))) throw conflict(`${e.name} ${id} already exists`);
+    await checkRules(e, record, e.operations?.create?.rules);
     checkConstraints(e, record);
     features.run(e, "beforeCreate", { record, input, actor: actorOf(caller) });
     await write(e, "create", record, caller);
@@ -140,6 +141,7 @@ export function createEngine({ entities, useCases = new Map(), store, features =
       if (spec.type === "reference") await assertReference(spec, value);
       next[name] = value;
     }
+    if (action === "update") await checkRules(e, next, e.operations?.update?.rules);
     checkConstraints(e, next);
     features.run(e, "beforeUpdate", { record: next, patch, actor: actorOf(caller) });
     await write(e, action, next, caller);
