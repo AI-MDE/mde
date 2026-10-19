@@ -69,14 +69,14 @@ for (const file of walk(root).sort()) {
   if (!promises.length) where('no promise (`- \\`<id>\\` <text>` under ## Promises)');
   const dup = promises.map((p) => p.id).filter((id, i, a) => a.indexOf(id) !== i);
   if (dup.length) where(`promise ids repeat: ${dup.join(', ')}`);
-  // Each parameter: | `name` | type (or "enum (a, b)") | `default` or — | meaning |
+  // Each parameter: | `name` | type (boolean, number, string, list, object, or "enum (a, b)") | `default` or — | meaning |
   const parameters = section(text, 'Parameters').split('\n').filter((l) => /^\| `/.test(l)).map((l) => {
     const [name, type, def, description] = l.replace(/^\||\|\s*$/g, '').split('|').map((c) => c.trim());
     const enumOf = type.match(/^enum\s*\(([^)]*)\)/);
     const p = { name: name.replace(/`/g, ''), type: enumOf ? 'enum' : type, description };
     if (enumOf) p.values = enumOf[1].split(',').map((v) => v.trim()).filter(Boolean);
     if (def && def !== '—') { const v = def.replace(/`/g, ''); p.default = p.type === 'boolean' ? v === 'true' : p.type === 'number' ? Number(v) : v; }
-    if (!['boolean', 'enum', 'string', 'number'].includes(p.type)) where(`parameter \`${p.name}\` has type \`${type}\`; it must be boolean, number, string, or enum (a, b)`);
+    if (!['boolean', 'enum', 'string', 'number', 'list', 'object'].includes(p.type)) where(`parameter \`${p.name}\` has type \`${type}\`; it must be boolean, number, string, list, object, or enum (a, b)`);
     return p;
   });
   const realizations = [...section(text, 'Realizations').matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]);

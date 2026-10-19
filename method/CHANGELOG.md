@@ -2,6 +2,36 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-18 — 0.3.142 — Custom operations are generated in the Entity Class.
+
+- [Entity Class](metamodel/design/entity-class.md), a new section, Custom operations. An operation of an entity's design that is neither create, read, update, delete nor a transition (`approve`, `assignSkill`) has no default, so the AI generates it in the entity's Entity Class, as a method of the same name, `(record, ctx)`.
+  - **How it runs:** the runtime authorizes it by its own name, checks the rules its design enforces, then calls it for `POST /api/<Entity>/<operation>`.
+  - **What it may do:** it changes records only through `ctx.tx.run`, so each change is authorized and checked, and all of them are one transaction.
+  - **When the method is missing,** the model does not load. Before, such an operation was silently left out of the runtime's model.
+- [Prototype](targets/app/prototype.md): the application's own code is `app/backend/app.ts` and its Entity Classes, with a method for each custom operation.
+
+2026-10-18 — 0.3.141 — Authentication on a NestJS backend.
+
+- [Authentication](architecture/domain-and-access.md#authentication): a NestJS backend imports `AuthModule.forRoot({ auth, publicPaths })` from `@ai-mde/auth/nest` (the `/auth` routes, and `401` for a request with no login), reads `@CurrentPrincipal()` in its handlers, keeps the users with `PgUserStore` from `@ai-mde/auth/pg` (its table from `PgUserStore.migration()`, in the migrations), and calls `auth.provisioner` in the services that change an entity applying User Account, in the same transaction. An Express backend uses `NodeAuthRoutes` from `@ai-mde/auth/node`.
+- [nest-carbon stack](stacks/nest-carbon.yaml): its `auth` names them.
+
+2026-10-18 — 0.3.140 — Users who log in: the User Account Feature, and authentication with `@ai-mde/auth`.
+
+- [User Account](optional-features/security/user-account.md), a new optional Feature: an entity whose records are people (an Employee, a Client Contact) gives each record a user, found by its email or created, in the record's transaction.
+  - **Roles:** the user holds the Feature's `roles`, and any of its own an administrator gives it.
+  - **One person, one user:** the same email in two records, of one entity or two, is one user holding both records' roles.
+  - **Inactive:** a changed email moves the link; a deleted, soft-deleted or no-longer-`active` record keeps its link, inactive.
+  - **Proven by** four promises: `linked`, `one-person-one-user`, `email-moves`, `inactive-loses-roles`.
+- [Authentication](architecture/domain-and-access.md#authentication): on a Node stack, the mechanism is `@ai-mde/auth`.
+  - **Login:** email and password, scrypt hashes, a signed session cookie, and the `/auth` routes.
+  - **Settings:** `.env`'s `AUTH_MODE` (`none`, the role the caller names; `local`, logins, the default once an entity applies User Account), `AUTH_SECRET`, `AUTH_SESSION_HOURS`, `AUTH_ADMIN_ROLE`.
+  - **In development:** `AUTH_BYPASS` (pick a user, and get the same session a login gives) and `AUTH_DEV_PASSWORD`, both refused in production.
+  - A user who is no record (an administrator) is in the seed's `$users`.
+- [Prototype](targets/app/prototype.md): with users, the entities that are people apply User Account in their design. `/login` uses `/auth` (`settings`, `users` and `login-as` with the bypass, `login`, `me`, `logout`), and calls carry the session cookie (`credentials: "include"`), not role headers. Before users, the role headers as before. Scenarios run the runtime without users.
+- [Login page](features/web-ui/dev-login-page.md) and [user profile in the header](features/web-ui/user-profile-header.md): their `@ai-mde/auth` routes. [Configuration](features/server/env-contract.md): the `AUTH_*` keys.
+- Stacks: [mde-runtime](stacks/mde-runtime.yaml) realizes `user-account` and has `auth: mde-auth`; [nest-carbon](stacks/nest-carbon.yaml) has `auth: mde-auth`, through the package's NestJS adapter.
+- [Feature](metamodel/feature.md) parameters may also be a `list` or an `object` (a condition).
+
 2026-10-17 — 0.3.139 — Scenarios for every operation, use case, rule and page, in the runtime's steps.
 
 - [Prototype](targets/app/prototype.md): the AI writes scenarios for every operation, use case, business rule (held and refused) and page, as the testing Features require.

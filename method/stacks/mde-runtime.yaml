@@ -9,6 +9,7 @@ api: mde-runtime       # GET /model; /api/<entity>[/<id>] to read and change; PO
 database: json         # app/data/seed.json, loaded into app/data/data.json; or postgres (MDE_PERSISTENCE)
 scenarios: app/tests/features  # Gherkin in the runtime's steps, run by mdex-scenarios in mde:test, on JSON and PostgreSQL
 log: app/logs/runtime.log  # MDE_LOG_LEVEL: error, warn (refusals, with code and rule), info (every request; default), debug (what the engine did)
+auth: mde-auth          # @ai-mde/auth: AUTH_MODE none (x-role, before users) or local (logins, once an entity applies user-account); AUTH_SECRET, AUTH_BYPASS, AUTH_ADMIN_ROLE; /auth routes
 frontend: react        # step 4 only, optional; plain pages when none is wanted
 app-code: app/backend/app.ts  # the application's code for the runtime: its Entity Classes (metamodel/design/entity-class.md)
 build: vite
@@ -33,3 +34,4 @@ features:
   - partial-update
   - restricted-delete
   - last-write-wins
+  - user-account

@@ -53,7 +53,7 @@ A build Feature keeps its `impacts`, `title` and `origin`, and its sections (Pur
 An optional Feature's sections:
 
 - **Meaning**: what the behavior means, in technology-neutral terms.
-- **Parameters**: its options, each with a type, a default, and a meaning.
+- **Parameters**: its options, each with a type (`boolean`, `number`, `string`, `enum (a, b)`, `list` of strings, or `object`, such as a condition), a default, and a meaning.
 - **Realizations**: known ways to achieve it. The application records the one it chose.
 - **Constraints**: how it must interact with an operation and with other Features: *Before*, *After*, *Atomic*, *After commit*. These are conditions, not an execution order.
 - **Promises**: what verification proves (below).

@@ -41,6 +41,8 @@ When authentication is required, resolve the identity source, session or token l
 - Establish the authenticated context at the trusted boundary. Reject invalid and expired credentials, and distinguish unauthenticated from unauthorized access. Never disclose secrets in error messages.
 - If local credentials are chosen, hash passwords appropriately and provision accounts in a controlled way. Store only the credential and session data the mechanism needs; external authentication does not imply local password storage.
 - Logout and expiry invalidate access according to the mechanism. The UI provides login, logout, and unauthenticated states that fit it; a redirect to an identity provider can replace a local login form.
+- The people who log in are the records that are people: an entity whose records log in (an Employee, a Client Contact) applies [User Account](../optional-features/security/user-account.md), so each record is linked to a user, with the roles the Feature gives it. A user who is no record (an administrator) is given in the seed's `$users`.
+- On a Node stack, the mechanism is `@ai-mde/auth`: email and password, scrypt hashes, an HMAC-signed session in an `HttpOnly`, `SameSite=Lax` cookie (or a bearer token), and the `/auth` routes (`settings`, `login`, `login-as`, `logout`, `me`, `password`, `users`). Its settings are the `.env`'s: `AUTH_MODE` (`none`: the caller names its role, for a prototype before users; `local`: logins, the default once an entity applies User Account), `AUTH_SECRET` (required with `local`), `AUTH_SESSION_HOURS`, `AUTH_BYPASS` and `AUTH_DEV_PASSWORD` (development only, refused in production), `AUTH_ADMIN_ROLE` (who manages users). The MDE runtime realizes it from the design. A NestJS backend uses the same package: `AuthModule.forRoot({ auth, publicPaths })` from `@ai-mde/auth/nest` in its root module (the `/auth` routes, and a guard refusing a request with no login with `401`), `@CurrentPrincipal()` in its handlers, the users in its database with `PgUserStore` from `@ai-mde/auth/pg` (its table from `PgUserStore.migration()`, in the application's migrations), and `auth.provisioner.recordSaved` / `recordRemoved` in the services that change an entity applying User Account, in the same transaction. An Express backend uses `NodeAuthRoutes` from `@ai-mde/auth/node`.
 
 ### Authorization enforcement
 
@@ -54,7 +56,7 @@ When authorization depends on business state or relationships, model it as durab
 
 ### Development and test access
 
-Any development/test-only identity bypass must be explicit, isolated from production, and modeled as intentional behavior when it materially affects how the application is exercised. It is configured separately, visibly limited, and disabled in production, and that is tested.
+Any development/test-only identity bypass must be explicit, isolated from production, and modeled as intentional behavior when it materially affects how the application is exercised. It is configured separately, visibly limited, and disabled in production, and that is tested. With `@ai-mde/auth`, the bypass (`AUTH_BYPASS=1`) skips only the password: picking a user issues the same signed session a login does.
 
 ## Conformance checks
 

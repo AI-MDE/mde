@@ -60,6 +60,7 @@ The Features an application may apply to its objects, by choice: in the requirem
 |---|---|---|---|
 | [Own Records Only](security/own-records-only.md) `own-records-only` | entity | requirements, design | 3 |
 | [Role-based Access](security/role-based-access.md) `role-based-access` | entity, operation, use-case | requirements, design | 3 |
+| [User Account](security/user-account.md) `user-account` | entity | requirements, design | 4 |
 
 ## Former names
 
@@ -85,6 +86,7 @@ The retired Aspect and Design Term names, which tools no longer read; `mde migra
 | `history.status` | `status-history` |
 | `index.foreignKeys` | `foreign-key-indexes` |
 | `journal.business` | `business-journal` |
+| `login-account` | `user-account` |
 | `mention` | `mentions` |
 | `naming.snake` | `storage-naming` |
 | `notification` | `notifications` |
@@ -100,5 +102,6 @@ The retired Aspect and Design Term names, which tools no longer read; `mde migra
 | `state.compare` | `state-machine` |
 | `stateMachine` | `state-machine` |
 | `transaction.aggregate` | `aggregate-transaction` |
+| `users.mapping` | `user-account` |
 | `versioning` | `optimistic-concurrency` |
 | `write.patch` | `partial-update` |

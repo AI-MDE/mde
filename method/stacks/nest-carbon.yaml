@@ -9,6 +9,7 @@ api: rest-json
 database: postgres
 frontend: react
 ui: carbon            # UI profile: carbon-ui.md
+auth: mde-auth        # @ai-mde/auth: AuthModule.forRoot (/nest), PgUserStore (/pg); the user-account Feature's users, login, sessions, the /auth routes; AUTH_* in .env
 build: vite
 
 testing:

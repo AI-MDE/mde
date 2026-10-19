@@ -1345,6 +1345,74 @@
       ],
       "area": "security",
       "path": "security/role-based-access.md"
+    },
+    {
+      "id": "user-account",
+      "name": "User Account",
+      "description": "The entity's records are people who log in: each record is linked to a user, whose roles follow from it.",
+      "scope": [
+        "entity"
+      ],
+      "appliedIn": [
+        "requirements",
+        "design"
+      ],
+      "aliases": [
+        "login-account",
+        "users.mapping"
+      ],
+      "meaning": "A user is the profile of a person who logs in, kept beside the business records. An entity applying this Feature (an Employee, a Client Contact) gives each of its records a user, found by the record's email or created: the record's change and its user's change are one transaction. One email is one person: a person who is both an Employee and a Client Contact is one user, linked to both records, holding both records' roles. A user may also hold roles of its own, given by the user administrator. Authentication turns a login into that user; everything after it (authorization, history, `createdBy`, \"my work\") sees the principal: the user, every role it holds, and the records it is.",
+      "parameters": [
+        {
+          "name": "email",
+          "type": "string",
+          "description": "The attribute holding the person's login: their email. Required."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "The attribute the user's name is taken from; none: the entity's label."
+        },
+        {
+          "name": "roles",
+          "type": "list",
+          "description": "The Authorization roles (`specs/design/authorization.json` `roles`) every user linked to this entity holds."
+        },
+        {
+          "name": "active",
+          "type": "object",
+          "description": "When the link counts (none: always), as a rule's `when` (`{ \"endDate\": { \"condition\": \"absent\" } }`); a soft-deleted record is never active."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "description": "A record with no email is refused, rather than having no user.",
+          "default": false
+        }
+      ],
+      "realizations": [
+        "mde-auth"
+      ],
+      "promises": [
+        {
+          "id": "linked",
+          "text": "A record created with an email is linked to the user with that email, created if there is none, holding the Feature's roles."
+        },
+        {
+          "id": "one-person-one-user",
+          "text": "Two records with the same email, of the same entity or of two, are linked to one user, which holds both records' roles."
+        },
+        {
+          "id": "email-moves",
+          "text": "A record whose email changes is linked to the user with the new email, and no longer to the old one."
+        },
+        {
+          "id": "inactive-loses-roles",
+          "text": "A record deleted, soft-deleted or no longer `active` keeps its link, inactive: its roles no longer count, and a user with no role left cannot log in."
+        }
+      ],
+      "area": "security",
+      "path": "security/user-account.md"
     }
   ],
   "aliases": {
@@ -1382,6 +1450,8 @@
     "naming.snake": "storage-naming",
     "scope.own": "own-records-only",
     "authorization": "role-based-access",
-    "access.principal": "role-based-access"
+    "access.principal": "role-based-access",
+    "login-account": "user-account",
+    "users.mapping": "user-account"
   }
 }
