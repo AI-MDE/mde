@@ -12,6 +12,11 @@ export const workbenchRoot = path.join(codeRoot, 'workbench');
 // inside dist/ — so from dist (codeRoot = .../mde/tools/dist) they're one level LESS deep,
 // at packageRoot itself.
 export const knowledgeRoot = path.basename(codeRoot) === 'dist' ? packageRoot : path.resolve(packageRoot, '..');
+// Running from a build inside a source checkout (an `npm link`ed mde/tools), the Method its copy
+// was made from (mde/method); null for a package installed from the registry, or running from source.
+// The copy is only as new as the last `npm run build`, so update-app checks the two agree.
+const sourceMethod = path.resolve(packageRoot, '..', 'method');
+export const sourceMethodDir = path.basename(codeRoot) === 'dist' && fs.existsSync(path.join(sourceMethod, 'bootstrap.md')) ? sourceMethod : null;
 const checkout = path.resolve(packageRoot, '../..');
 // Always the computed checkout dir, unconditionally — same style as knowledgeRoot just above,
 // which never gated on a sentinel file either. This used to require C:\...\CONCEPTS.md to exist

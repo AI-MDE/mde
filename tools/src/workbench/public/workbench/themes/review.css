@@ -30,9 +30,10 @@
 
 [data-theme="review"] body { background: var(--bg-page); color: var(--text); font-family: "Segoe UI", Helvetica, Arial, sans-serif; }
 
-/* The page: one readable column. */
+/* The page: one readable column, 880px unless its right edge is dragged wider or narrower
+   (layout-controls.js initDocWidthResize: --doc-max-w, remembered). */
 [data-theme="review"] #doc {
-  max-width: 880px; margin: 0 auto; padding: 28px 36px 32px;
+  max-width: var(--doc-max-w, 880px); margin: 0 auto; padding: 28px 36px 32px;
   border: none; box-shadow: 0 1px 3px rgba(20, 33, 47, 0.08), 0 4px 18px rgba(20, 33, 47, 0.05);
   font-size: 15px; line-height: 1.65;
 }

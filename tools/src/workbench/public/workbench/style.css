@@ -2338,6 +2338,10 @@ input {
   padding: 22px;
   line-height: 1.5;
 }
+/* A document column with a maximum width (the Review theme) is resized by dragging its right edge
+   (layout-controls.js initDocWidthResize); the edge shows it when the pointer is on it. */
+#doc.doc-width-edge { cursor: col-resize; box-shadow: inset -3px 0 0 var(--accent, #1d5fa8); }
+body.doc-width-resizing, body.doc-width-resizing * { cursor: col-resize !important; user-select: none; }
 
 .doc-editor {
   width: 100%;

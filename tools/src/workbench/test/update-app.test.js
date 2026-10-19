@@ -473,3 +473,43 @@ test("update-app converts work/targets.json's first shape to a record per Target
   assert.match(read(project, "work", "goal.md"), /\nscope:\n  capabilities: \[sales, billing\]\n/);
   assert.ok(!updateApp({ project, frameworkDir: install, commit: false }).layout.some((a) => a.path === "work/targets.json"), "converted once");
 });
+
+test("update-app never takes an application back to an older Method, unless asked to", () => {
+  const { install, project } = setup();
+  writeInstall(install, "1.1.0", { "bootstrap.md": "# Bootstrap\nv2\n" });
+  assert.equal(updateApp({ project, frameworkDir: install, commit: false }).ok, true);
+  writeInstall(install, "1.0.0", { "bootstrap.md": "# Bootstrap\nv1\n" });
+  for (const dryRun of [true, false]) {
+    const refused = updateApp({ project, frameworkDir: install, dryRun, commit: false });
+    assert.equal(refused.ok, false);
+    assert.match(refused.error, /Method 1\.0\.0, older than this application's 1\.1\.0/);
+  }
+  assert.equal(read(project, "method", "VERSION.md").includes("1.1.0"), true, "nothing was written");
+  assert.equal(read(project, "method", "bootstrap.md"), "# Bootstrap\nv2\n");
+  const back = updateApp({ project, frameworkDir: install, commit: false, allowDowngrade: true });
+  assert.equal(back.ok, true);
+  assert.equal(read(project, "method", "bootstrap.md"), "# Bootstrap\nv1\n");
+});
+
+test("update-app refuses an installed Method copy that is not its source's (a build behind its checkout)", () => {
+  const { install, project } = setup();
+  writeInstall(install, "1.1.0", { "bootstrap.md": "# Bootstrap\nv2\n" });
+  const source = path.join(scratch("mde-source-"), "method");
+  fs.mkdirSync(source, { recursive: true });
+  fs.writeFileSync(path.join(source, "VERSION.md"), "# Method version\n\n1.2.0\n");
+  const refused = updateApp({ project, frameworkDir: install, commit: false, sourceMethodDir: source });
+  assert.equal(refused.ok, false);
+  assert.match(refused.error, /\(1\.1\.0, .*\) is not its source's \(1\.2\.0, .*npm run build/s);
+  assert.equal(read(project, "method", "bootstrap.md"), BASE_FILES["bootstrap.md"], "nothing was written");
+  fs.writeFileSync(path.join(source, "VERSION.md"), "# Method version\n\n1.1.0\n");
+  assert.equal(updateApp({ project, frameworkDir: install, commit: false, sourceMethodDir: source }).ok, true, "a copy the same as its source updates");
+});
+
+test("Method versions compare by x.y.z, a local suffix aside", async () => {
+  const { compareMethodVersions } = await import("../../cli/update-app.mjs");
+  assert.ok(compareMethodVersions("0.3.135", "0.3.138") < 0);
+  assert.ok(compareMethodVersions("0.3.141", "0.3.139") > 0);
+  assert.ok(compareMethodVersions("0.3.10", "0.3.9") > 0, "numbers, not text");
+  assert.equal(compareMethodVersions("0.3.120+design-json.4", "0.3.120"), 0);
+  assert.equal(compareMethodVersions("unknown", "0.3.120"), 0, "no version: nothing refused");
+});

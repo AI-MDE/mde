@@ -371,8 +371,10 @@ function commitTouched(project, paths, message) {
  * @param {string} opts.frameworkDir - the installed MDE (package root)
  * @param {boolean} [opts.dryRun] - report what would change, write nothing
  * @param {boolean} [opts.commit] - commit the files the update touched (default true; needs a git repository)
+ * @param {boolean} [opts.allowDowngrade] - go back to an older Method on purpose (refused otherwise)
+ * @param {string|null} [opts.sourceMethodDir] - the Method the installed copy was built from, when MDE runs from a build in a source checkout
  */
-export function updateApp({ project, frameworkDir, dryRun = false, commit = true }) {
+export function updateApp({ project, frameworkDir, dryRun = false, commit = true, allowDowngrade = false, sourceMethodDir = null }) {
   project = path.resolve(project);
   const manifestPath = path.join(project, 'mde.json');
   if (!isFile(manifestPath)) return { ok: false, code: 2, error: `no mde.json in ${project} — this is not an MDE application. Run 'mde init' first.` };
@@ -393,6 +395,16 @@ export function updateApp({ project, frameworkDir, dryRun = false, commit = true
   // Method versions come from each Method's VERSION.md; older applications fall back to what they recorded.
   const from = methodVersion(methodDir) ?? manifest.mde?.methodBasedOn ?? baseline?.version ?? 'unknown';
   const to = methodVersion(canonicalDir) ?? frameworkVersion(frameworkDir);
+  // The installed copy is a build's snapshot of the source Method: a copy older than its source
+  // would give the application a Method that is not the current one.
+  const source = sourceMethodDir ? methodVersion(sourceMethodDir) : null;
+  if (source && to && source !== to) {
+    return { ok: false, code: 1, error: `The installed MDE's Method (${to}, in ${canonicalDir}) is not its source's (${source}, in ${sourceMethodDir}): it is only as new as the last build. Run \`npm run build\` in mde/tools, then update again.` };
+  }
+  // An update never takes an application back to an older Method, unless asked to.
+  if (!allowDowngrade && compareMethodVersions(to, from) < 0) {
+    return { ok: false, code: 1, error: `The installed MDE carries Method ${to}, older than this application's ${from}: updating would take the application back. Install or build the newer MDE, or pass --allow-downgrade to go back on purpose.` };
+  }
   const plan = planMethodUpdate(methodDir, canonicalDir, baseline);
   const layout = planLayout(project, manifest);
   const needsReview = plan.conflicts.length + plan.unknownBaseline.length + plan.localOnly.length + plan.removedUpstream.length + plan.removedLocally.length + plan.restored.length + plan.movedChanged.length > 0;
@@ -490,4 +502,17 @@ export function updateApp({ project, frameworkDir, dryRun = false, commit = true
     result.commitNote = committed.reason ?? null;
   }
   return result;
+}
+
+/**
+ * A Method version against another by their x.y.z (a local suffix, `0.3.120+design-json.4`, is not
+ * compared): negative when `a` is older, 0 when the same, positive when newer; 0 when either is not
+ * a version (an application from before VERSION.md), so nothing is refused for want of one.
+ */
+export function compareMethodVersions(a, b) {
+  const parse = (v) => /^(\d+)\.(\d+)\.(\d+)/.exec(String(v ?? ''))?.slice(1).map(Number);
+  const x = parse(a), y = parse(b);
+  if (!x || !y) return 0;
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return 0;
 }

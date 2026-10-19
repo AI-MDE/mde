@@ -17,6 +17,7 @@ import { codeRoot } from "../../../paths.mjs";
 import { HttpError } from "./http.ts";
 
 const CLI = path.join(codeRoot, "cli", "index.mjs");
+const BYPASS_HEADER = "x-mde-bypass-authorization";
 
 /** Where the project's records, seed, and runtime log are, and its entity and use case folders, as the Workbench is configured. */
 export type RuntimePaths = { dataFile: string; seedFile: string; logFile: string; entityDirs?: string[] | null; useCaseDirs?: string[] | null };
@@ -42,6 +43,12 @@ export class AppRuntime {
     this.url = environment.MDE_RUNTIME_URL ? new URL(environment.MDE_RUNTIME_URL) : environment.MDE_RUNTIME_PORT ? new URL(`http://127.0.0.1:${environment.MDE_RUNTIME_PORT}`) : null;
   }
   private get logDir() { return path.dirname(this.paths.logFile); }
+
+  /** The token the runtime wrote beside its log when it started (`.runtime-token`), read each time: it is new at every start. */
+  private bypassToken(): string | null {
+    try { return fs.readFileSync(path.join(this.logDir, ".runtime-token"), "utf8").trim() || null; }
+    catch { return null; }
+  }
 
   private async healthy(): Promise<{ project?: string } | null> {
     if (!this.url) return null;
@@ -92,6 +99,12 @@ export class AppRuntime {
     incoming.searchParams.delete("folder");
     const headers = { ...req.headers };
     delete headers.host;
+    // The development bypass reaches the runtime with the token the runtime wrote at start, not as
+    // the page's "1": a runtime with logins (AUTH_MODE=local) honours only its token.
+    if (headers[BYPASS_HEADER]) {
+      const token = this.bypassToken();
+      if (token) headers[BYPASS_HEADER] = token;
+    }
     await new Promise<void>((resolve, reject) => {
       const upstream = http.request({ hostname: target.hostname, port: target.port, method: req.method, path: incoming.pathname + incoming.search, headers }, (answer) => {
         res.writeHead(answer.statusCode || 502, answer.headers);

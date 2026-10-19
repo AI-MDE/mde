@@ -17,7 +17,7 @@ import { migrateFeatures } from './migrate-features.mjs';
 import { verify } from './verify.mjs';
 import { methodChanges } from './changelog.mjs';
 
-import { packageRoot, workbenchRoot, resolveMdeDirectory, knowledgeRoot } from '../paths.mjs';
+import { packageRoot, workbenchRoot, resolveMdeDirectory, knowledgeRoot, sourceMethodDir } from '../paths.mjs';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const FRAMEWORK_DIR = packageRoot;          // framework/
 const WORKBENCH_MAIN = path.join(workbenchRoot, 'src', 'server', fs.existsSync(path.join(workbenchRoot, 'src', 'server', 'main.js')) ? 'main.js' : 'main.ts');
@@ -230,7 +230,7 @@ async function cmdInitApp(opts) {
 
 function cmdUpdateApp(opts) {
   const project = path.resolve(opts.project || process.cwd());
-  const result = updateApp({ project, frameworkDir: FRAMEWORK_DIR, dryRun: opts.dryRun, commit: !opts.noCommit });
+  const result = updateApp({ project, frameworkDir: FRAMEWORK_DIR, dryRun: opts.dryRun, commit: !opts.noCommit, allowDowngrade: opts.allowDowngrade, sourceMethodDir });
   if (!result.ok) { process.stderr.write(`ERROR: ${result.error}\n`); return result.code; }
 
   const { plan, layout } = result;
@@ -473,7 +473,7 @@ function helpText() {
 
 Usage:
   mde init [project] [--stack <id>] [--strategy <id>] [--architecture <id>] [--non-interactive]
-  mde update-app [project] [--dry-run] [--no-commit]   (also: mde update)
+  mde update-app [project] [--dry-run] [--no-commit] [--allow-downgrade]   (also: mde update)
   mde verify [project] [--current | --target <id>]
   mde changes [project] [--since <version>]
   mde render-diagrams [project] [--check]
@@ -491,7 +491,9 @@ the application did not are updated, new ones are added, and missing layout file
 Files the application changed are never overwritten; they are kept and listed in a report under
 work/current/method-update/ with upstream's version alongside. Only the files it touches are
 committed (git). It never calls the AI; it prints a prompt for you to give yours.
---dry-run shows what would change without writing anything.
+--dry-run shows what would change without writing anything. It refuses to take an application back to an older
+Method (--allow-downgrade does it on purpose), and, when MDE runs from a build of a source checkout,
+a Method copy that is not the source's (run `npm run build` in mde/tools first).
 verify runs the application's own mde:build and mde:test scripts, checks that rendered
 diagrams are current, and writes evidence/README.md: the verdict, a status table that links to
 the details (this run's report and logs in evidence/tests/, coverage, the audits, the
@@ -547,7 +549,7 @@ export function parseArgs(argv) {
   const rest = raw.flatMap(arg => arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg]);
   const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode', '--config', '--target', '--since']);
   for (let i = 0; i < rest.length; i++) if (valueFlags.has(rest[i]) && (!rest[i + 1] || rest[i + 1].startsWith('--'))) throw new Error(`${rest[i]} requires a value`);
-  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, write: false, noCommit: false, check: false, site: false, config: null, port: null, host: null, mode: null };
+  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, write: false, noCommit: false, allowDowngrade: false, check: false, site: false, config: null, port: null, host: null, mode: null };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--stack') opts.stack = rest[++i] ?? null;
@@ -559,6 +561,7 @@ export function parseArgs(argv) {
     else if (a === '--write') opts.write = true;
     else if (a === '--current') opts.current = true;
     else if (a === '--no-commit') opts.noCommit = true;
+    else if (a === '--allow-downgrade') opts.allowDowngrade = true;
     else if (a === '--check') opts.check = true;
     else if (a === '--site') opts.site = true;
     else if (a === '--config') opts.config = rest[++i] ?? null;

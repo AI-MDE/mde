@@ -2,6 +2,21 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-18 — 0.3.215 — The Review theme's document column can be resized.
+
+- The Review theme held the document to an 880px column, too narrow for a wide diagram. Its right edge now drags it wider or narrower (from 480px to the panel's width), centred; the width is remembered, and a double-click on the edge goes back to 880px (`layout-controls.js` `initDocWidthResize`, `--doc-max-w`). The other themes have no maximum width, and the edge does nothing there.
+
+2026-10-18 — 0.3.214 — update-app never takes an application back to an older Method.
+
+- **The bug:** `mde update-app` replaced an application's Method with whatever the installed MDE carried, even an older one, and committed it as an update. HR-Prototypex went from 0.3.138 back to 0.3.135 ("MDE method update: 0.3.138 -> 0.3.135"), losing the scenario coverage entries, because the installed MDE's Method copy (`mde/tools/method`) was only as new as its last `npm run build`.
+- **Now it refuses** (`update-app.mjs`):
+  - **An older Method:** when the installed Method is older than the application's, it stops with both versions, writing nothing, in a dry run too. `--allow-downgrade` goes back on purpose. Versions compare by x.y.z, numerically; a local suffix (`+design-json.4`) is not compared.
+  - **A stale copy:** when MDE runs from a build of a source checkout (an `npm link`ed `mde/tools`) and its Method copy's version is not the source's (`mde/method`), it stops and says to run `npm run build` first (`paths.mjs` `sourceMethodDir`).
+
+2026-10-18 — 0.3.213 — The Workbench's bypass reaches a runtime with logins.
+
+- The runtime (`@ai-mde/runtime` 0.4.0) authenticates its callers with `@ai-mde/auth`: with `AUTH_MODE=local` users log in, and the development bypass is honoured only with the token the runtime writes at start, `.runtime-token` beside its log. When the Workbench forwards a request carrying the bypass, it now sends that token instead of `1` (`app-runtime.ts`), so the profile popover's "bypass authorization" keeps working against a runtime with logins. A runtime without logins (`AUTH_MODE=none`) accepts either.
+
 2026-10-17 — 0.3.212 — The runtime lives in the mdex monorepo.
 
 - `mdex` is now a monorepo: the runtime is `packages/runtime` (`@ai-mde/runtime`, the only package published), beside the applications that run on it (`apps/hr-prototypex`). The tools depend on `file:../../mdex/packages/runtime`.

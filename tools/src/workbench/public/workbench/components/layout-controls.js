@@ -160,9 +160,77 @@ function makeResizer(handleEl, side) {
   });
 }
 
+/* ---------- Document column width ------------------------------------------ */
+
+// A document column held to a maximum width (the Review theme: 880px, centred) is widened or
+// narrowed by dragging its right edge. It stays centred, so the width is twice the distance from
+// its centre to the pointer. The width is --doc-max-w on the root, remembered; a double-click on
+// the edge goes back to the theme's width. With no maximum width (the other themes) the column
+// already fills the panel, and the edge does nothing.
+const DOC_WIDTH_KEY = "mde-workbench:doc-width";
+const DOC_WIDTH_MIN_PX = 480;
+const DOC_EDGE_PX = 8;
+
+function docHasMaxWidth(doc) {
+  return getComputedStyle(doc).maxWidth !== "none";
+}
+
+function setDocWidth(px) {
+  const root = document.documentElement;
+  if (px == null) { root.style.removeProperty("--doc-max-w"); return; }
+  root.style.setProperty("--doc-max-w", Math.round(px) + "px");
+}
+
+function onDocEdge(doc, e) {
+  const rect = doc.getBoundingClientRect();
+  return e.clientX >= rect.right - DOC_EDGE_PX && e.clientX <= rect.right + 2 && docHasMaxWidth(doc);
+}
+
+export function initDocWidthResize() {
+  const doc = document.getElementById("doc");
+  if (!doc) return;
+  try {
+    const stored = parseInt(localStorage.getItem(DOC_WIDTH_KEY) || "", 10);
+    if (Number.isFinite(stored)) setDocWidth(Math.max(DOC_WIDTH_MIN_PX, stored));
+  } catch (_) { /* ignore */ }
+
+  let dragging = false;
+  doc.addEventListener("mousemove", (e) => {
+    if (!dragging) doc.classList.toggle("doc-width-edge", onDocEdge(doc, e));
+  });
+  doc.addEventListener("mouseleave", () => { if (!dragging) doc.classList.remove("doc-width-edge"); });
+  doc.addEventListener("mousedown", (e) => {
+    if (e.button !== 0 || !onDocEdge(doc, e)) return;
+    e.preventDefault();
+    dragging = true;
+    document.body.classList.add("doc-width-resizing");
+  });
+  doc.addEventListener("dblclick", (e) => {
+    if (!onDocEdge(doc, e)) return;
+    setDocWidth(null);
+    try { localStorage.removeItem(DOC_WIDTH_KEY); } catch (_) { /* ignore */ }
+  });
+  document.addEventListener("mousemove", (e) => {
+    if (!dragging) return;
+    const rect = doc.getBoundingClientRect();
+    const available = doc.parentElement ? doc.parentElement.clientWidth : window.innerWidth;
+    const width = Math.max(DOC_WIDTH_MIN_PX, Math.min(available, 2 * (e.clientX - (rect.left + rect.width / 2))));
+    setDocWidth(width);
+  });
+  document.addEventListener("mouseup", () => {
+    if (!dragging) return;
+    dragging = false;
+    document.body.classList.remove("doc-width-resizing");
+    doc.classList.remove("doc-width-edge");
+    const value = getComputedStyle(document.documentElement).getPropertyValue("--doc-max-w").trim();
+    try { if (value) localStorage.setItem(DOC_WIDTH_KEY, String(parseInt(value, 10))); } catch (_) { /* ignore */ }
+  });
+}
+
 export function initPanelControls() {
   // Restore widths first so the initial paint uses persisted values.
   applyPanelWidths();
+  initDocWidthResize();
 
   // Right collapse state. Same narrow-viewport first-visit default as the
   // left panel (see NARROW_LAYOUT_MEDIA above initNavToggle) — a stored
