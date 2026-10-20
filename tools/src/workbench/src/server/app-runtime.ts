@@ -9,7 +9,6 @@
 // it runs as long as the Workbench does; one already running (started by the application's
 // `mde:start`) is used as it is.
 import http from "node:http";
-import net from "node:net";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -22,25 +21,22 @@ const BYPASS_HEADER = "x-mde-bypass-authorization";
 /** Where the project's records, seed, and runtime log are, and its entity and use case folders, as the Workbench is configured. */
 export type RuntimePaths = { dataFile: string; seedFile: string; logFile: string; entityDirs?: string[] | null; useCaseDirs?: string[] | null };
 
-// A free port on this machine, for a project whose .env names none.
-const freePort = () => new Promise<number>((resolve, reject) => {
-  const s = net.createServer();
-  s.once("error", reject);
-  s.listen(0, "127.0.0.1", () => { const port = (s.address() as net.AddressInfo).port; s.close(() => resolve(port)); });
-});
+// The runtime's own default port (its Config), where a project whose .env names none has it, and its pages look for it.
+const DEFAULT_RUNTIME_PORT = 3092;
 
 export class AppRuntime {
-  private url: URL | null;
+  private readonly url: URL;
   private starting: Promise<void> | null = null;
   private child: ChildProcess | null = null;
   private readonly project: string;
   private readonly paths: RuntimePaths;
-  // A project whose .env names its runtime (MDE_RUNTIME_URL or MDE_RUNTIME_PORT) has it there, where
-  // its pages find it too; one that names none gets a free port of the Workbench's choosing.
+  // The runtime's rules, as the application's pages and `mde runtime` follow them: at the .env's
+  // MDE_RUNTIME_URL, else on its MDE_RUNTIME_PORT, else on the runtime's default port (3092).
+  // Never an address of the Workbench's own choosing, or its own.
   constructor(project: string, environment: Record<string, string | undefined>, paths: RuntimePaths) {
     this.project = project;
     this.paths = paths;
-    this.url = environment.MDE_RUNTIME_URL ? new URL(environment.MDE_RUNTIME_URL) : environment.MDE_RUNTIME_PORT ? new URL(`http://127.0.0.1:${environment.MDE_RUNTIME_PORT}`) : null;
+    this.url = new URL(environment.MDE_RUNTIME_URL || `http://127.0.0.1:${environment.MDE_RUNTIME_PORT || DEFAULT_RUNTIME_PORT}`);
   }
   private get logDir() { return path.dirname(this.paths.logFile); }
 
@@ -51,7 +47,6 @@ export class AppRuntime {
   }
 
   private async healthy(): Promise<{ project?: string } | null> {
-    if (!this.url) return null;
     try {
       const r = await fetch(new URL("/health", this.url), { signal: AbortSignal.timeout(1500) });
       return r.ok ? await r.json() : null;
@@ -64,11 +59,10 @@ export class AppRuntime {
       const running = await this.healthy();
       if (running) {
         if (running.project && path.resolve(running.project) !== path.resolve(this.project)) {
-          throw new HttpError(502, `The runtime at ${this.url!.origin} serves another application (${running.project}); give this one its own MDE_RUNTIME_PORT in .env`);
+          throw new HttpError(502, `The runtime at ${this.url.origin} serves another application (${running.project}); give this one its own MDE_RUNTIME_PORT in .env`);
         }
         return;
       }
-      this.url ??= new URL(`http://127.0.0.1:${await freePort()}`);
       const url = this.url;
       fs.mkdirSync(this.logDir, { recursive: true });
       const out = fs.openSync(path.join(this.logDir, "runtime-server.log"), "a");
@@ -94,7 +88,7 @@ export class AppRuntime {
   /** Sends the request to the runtime and its answer back, as they are (the Workbench's ?folder= aside). */
   async forward(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     await this.ensure();
-    const target = this.url!;
+    const target = this.url;
     const incoming = new URL(req.url || "/", "http://localhost");
     incoming.searchParams.delete("folder");
     const headers = { ...req.headers };

@@ -55,7 +55,9 @@ export function conceptExtensions(specs) {
       const concept = part.match(/^Extends\s+([A-Z]\w*)/)?.[1];
       if (!concept) continue;
       const attributes = part.split('\n').filter((l) => /^\|\s*`?[a-z]\w*`?\s*\|/.test(l)).map((l) => l.split('|')[1].replace(/`/g, '').trim()).filter((a) => a && a.toLowerCase() !== 'attribute');
-      out.push({ capability, concept, attributes, file });
+      // Its rules: the business rule files it links (`Rules: [Case structure](business-rules/case-structure.md)`).
+      const rules = [...part.matchAll(/\]\(([^)#\s]+\.md)[^)]*\)/g)].map((m) => path.resolve(path.dirname(file), m[1])).filter((f) => /[\\/](business-)?rules[\\/]/.test(f));
+      out.push({ capability, concept, attributes, rules, file });
     }
   }
   return out;

@@ -107,16 +107,29 @@ test("status shows the development sign-in accounts from the App area's data/acc
   });
 });
 
-// The Workbench serves several projects, so a prototype frontend started from the App view must
-// know the runtime's address and name its project on each call: both reach the scripts.
-test("the scripts are told the runtime's address and their project (with VITE_ copies)", async () => {
-  const dir = project({ "mde:build": "node -e \"console.log('url=' + process.env.MDE_RUNTIME_URL + ' vite=' + process.env.VITE_MDE_RUNTIME_URL + ' project=' + process.env.MDE_PROJECT + ' vproject=' + process.env.VITE_MDE_PROJECT)\"" });
-  const service = new AppRunService({ appConfigDir: dir });
-  service.run("build", { runtimeUrl: "http://localhost:3091" });
-  await until(() => runOf(service, "build").status !== "running");
-  const out = service.output("build").output;
-  assert.match(out, /url=http:\/\/localhost:3091 vite=http:\/\/localhost:3091 /);
-  assert.ok(out.includes(`project=${dir} vproject=${dir}`), out);
+// The Workbench serves several projects, so a prototype frontend started from the App view names
+// its project on each call; where the runtime is, is the project's .env, never the Workbench's
+// address (an mde:start that started a runtime there would take the Workbench's port).
+test("the scripts are told their project, and the runtime's address only as the project's .env gives it (with VITE_ copies)", async () => {
+  const script = { "mde:build": "node -e \"console.log('url=' + process.env.MDE_RUNTIME_URL + ' vite=' + process.env.VITE_MDE_RUNTIME_URL + ' port=' + process.env.MDE_RUNTIME_PORT + ' project=' + process.env.MDE_PROJECT + ' vproject=' + process.env.VITE_MDE_PROJECT)\"" };
+  const saved = process.env.MDE_RUNTIME_URL;
+  delete process.env.MDE_RUNTIME_URL;
+  try {
+    const dir = project(script);
+    fs.writeFileSync(path.join(dir, ".env"), "MDE_RUNTIME_PORT=3093\n");
+    const service = new AppRunService({ appConfigDir: dir });
+    service.run("build");
+    await until(() => runOf(service, "build").status !== "running");
+    const out = service.output("build").output;
+    assert.match(out, /url=undefined vite=undefined port=3093 /, "the Workbench gives no address of its own");
+    assert.ok(out.includes(`project=${dir} vproject=${dir}`), out);
+    const given = project(script);
+    fs.writeFileSync(path.join(given, ".env"), "MDE_RUNTIME_URL=http://127.0.0.1:3093\n");
+    const other = new AppRunService({ appConfigDir: given });
+    other.run("build");
+    await until(() => runOf(other, "build").status !== "running");
+    assert.match(other.output("build").output, /url=http:\/\/127\.0\.0\.1:3093 vite=http:\/\/127\.0\.0\.1:3093 /);
+  } finally { if (saved !== undefined) process.env.MDE_RUNTIME_URL = saved; }
 });
 
 // Ports are set once, in the project's .env: the scripts see it, and Launch's declared address

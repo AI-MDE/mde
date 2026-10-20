@@ -1,6 +1,6 @@
 {
   "name": "@ai-mde/mde",
-  "version": "0.3.216",
+  "version": "0.3.218",
   "description": "MDE CLI, Workbench, Method, and runtime tooling",
   "type": "module",
   "bin": {
@@ -26,7 +26,7 @@
     "start:watch": "node --watch --watch-preserve-output bin/mde.mjs workbench",
     "start:full": "node bin/mde.mjs workbench --config config/workbench.full.json",
     "start:readonly": "node bin/mde.mjs workbench --config config/workbench.readonly.json",
-    "test": "node --env-file-if-exists=../../app/specs/.env --test src/workbench/test/*.test.js src/workbench/test/runtime-contract/*.test.js",
+    "test": "node --env-file-if-exists=../../app/specs/.env --import ./src/workbench/test/support/runtime-port.mjs --test src/workbench/test/*.test.js src/workbench/test/runtime-contract/*.test.js",
     "test:browser": "playwright test --config src/workbench/playwright.config.js",
     "test:coverage": "node scripts/coverage.mjs",
     "test:method": "node scripts/method-acceptance.mjs",

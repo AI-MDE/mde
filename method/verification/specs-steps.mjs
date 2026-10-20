@@ -185,7 +185,9 @@ export const steps = [
       const out = [];
       const entityDocs = facts.specs.entityFiles.map((f) => doc(facts, f)).filter(Boolean);
       const ruleDocs = reqDocs(facts).filter((d) => ['rules', 'business-rules'].includes(dirOf(d.file).split('/').pop()) && d.name.toLowerCase() !== 'readme.md');
-      for (const r of ruleDocs) if (!entityDocs.some((e) => sectionLinks(e, 'Rules').some((l) => l.target.toLowerCase() === r.file.toLowerCase()))) out.push({ where: r.file, problem: "linked from no entity's `## Rules`: the entities it governs link it" });
+      // A rule on a concept a Feature contributes is linked from the capability's `### Extends <Concept>`, as it has no entity spec.
+      const extended = new Set((facts.features.extensions || []).flatMap((x) => x.rules || []).map((f) => f.toLowerCase()));
+      for (const r of ruleDocs) if (!extended.has(r.file.toLowerCase()) && !entityDocs.some((e) => sectionLinks(e, 'Rules').some((l) => l.target.toLowerCase() === r.file.toLowerCase()))) out.push({ where: r.file, problem: "linked from no entity's `## Rules` (nor a capability's `### Extends <Concept>`): the entities it governs link it" });
       const ids = new Map();
       for (const r of ruleDocs) ids.set(base(r.file), [...(ids.get(base(r.file)) || []), r.file]);
       for (const e of entityDocs) for (const m of (section(e.text, 'Rules') || '').matchAll(/^\s*[-*]\s+\*\*(.+?)\*\*/gm)) { const id = facts.ruleId(m[1]); ids.set(id, [...(ids.get(id) || []), `${e.file} (${m[1].trim()})`]); }

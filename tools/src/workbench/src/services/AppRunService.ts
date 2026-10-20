@@ -95,22 +95,24 @@ export class AppRunService {
     return { action, output: run?.output ?? "" };
   }
 
-  // The application's scripts are told where the MDE runtime is and which project is theirs: the
-  // Workbench serves several projects, so a prototype frontend names its project on each call.
-  // VITE_ copies, because a Vite app sees only variables with that prefix.
+  // The application's scripts are told which project is theirs: the Workbench serves several
+  // projects, so a prototype frontend names its project on each call. Where the MDE runtime is, is
+  // the project's .env (MDE_RUNTIME_URL, else MDE_RUNTIME_PORT), never the Workbench's own address:
+  // the runtime is a server of its own, and an mde:start that started one there would take the
+  // Workbench's port. VITE_ copies, because a Vite app sees only variables with that prefix.
   // The project's own .env (its ports: see the Method's configuration contract) applies to its
   // scripts, whichever project the Workbench was launched with.
   private dotEnv(): Record<string, string> {
     try { return parseEnv(fs.readFileSync(path.join(this.project, ".env"), "utf8")) as Record<string, string>; } catch { return {}; }
   }
 
-  runEnv(runtimeUrl?: string): NodeJS.ProcessEnv {
+  runEnv(): NodeJS.ProcessEnv {
     const env: NodeJS.ProcessEnv = { ...process.env, ...this.dotEnv(), MDE_PROJECT: this.project, VITE_MDE_PROJECT: this.project };
-    if (runtimeUrl) { env.MDE_RUNTIME_URL = runtimeUrl; env.VITE_MDE_RUNTIME_URL = runtimeUrl; }
+    if (env.MDE_RUNTIME_URL) env.VITE_MDE_RUNTIME_URL = env.MDE_RUNTIME_URL;
     return env;
   }
 
-  run(action: string, opts: { runtimeUrl?: string } = {}) {
+  run(action: string) {
     const name = this.checkAction(action);
     const found = this.scripts();
     const script = APP_ACTIONS[name];
@@ -124,7 +126,7 @@ export class AppRunService {
     this.runs.set(name, run);
     // npm is a .cmd shim on Windows, so it needs a shell there; the script is one of the fixed roles.
     // Elsewhere the child leads its own process group, so stop() can end the whole tree.
-    const env = this.runEnv(opts.runtimeUrl);
+    const env = this.runEnv();
     const child = process.platform === "win32"
       ? spawn(`npm run ${script}`, { cwd: found.dir, shell: true, windowsHide: true, env })
       : spawn("npm", ["run", script], { cwd: found.dir, detached: true, env });

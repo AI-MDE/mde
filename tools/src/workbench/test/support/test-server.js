@@ -34,6 +34,11 @@ function git(cwd, args) {
 // A minimal but real application fixture: one entity, a seed file, a notes file — everything
 // buildContext() requires to exist on disk before it'll start. Also a real, ISOLATED git repo
 // (init'd inside the fixture itself, not touching this repo's real history), since
+/** A port free on this machine now (asked of a child process, so it can be had synchronously). */
+export function freePort() {
+  return Number(execFileSync(process.execPath, ["-e", "const s=require('net').createServer().listen(0,'127.0.0.1',()=>{process.stdout.write(String(s.address().port));s.close()})"], { encoding: "utf8" }));
+}
+
 export function writeManifest(appDir) {
   fs.writeFileSync(path.join(appDir, "mde.json"), JSON.stringify({type:"mde", specs:"specs", app:".", work:"work", method:path.join(REPO_ROOT,"mde/method")}));
 }
@@ -43,6 +48,9 @@ export function makeTestApp({ withGit = true } = {}) {
   fs.mkdirSync(SCRATCH_ROOT, { recursive: true });
   const appDir = fs.mkdtempSync(path.join(SCRATCH_ROOT, "app-"));
   writeManifest(appDir);
+  // The runtime is where the project's .env says (else 3092, the runtime's default): a fixture has
+  // a port of its own there, as a real project has, so fixtures never meet on one runtime.
+  fs.writeFileSync(path.join(appDir, ".env"), `MDE_RUNTIME_PORT=${freePort()}\n`);
   fs.mkdirSync(path.join(appDir, "specs", "requirements", "entities"), { recursive: true });
   fs.writeFileSync(path.join(appDir, "specs", "requirements", "entities", "widget.json"), JSON.stringify({
     type: "entity", name: "Widget", key: "id",

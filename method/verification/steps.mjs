@@ -15,6 +15,10 @@
 // A step is vocabulary, not a rule: the rule is the check, written once in its Feature.
 
 // The designed entities, use cases, and pages, with the capability that designs each.
+// PostgreSQL's names for the types a design may write by their short names.
+const TYPE_ALIASES = { timestampwithtimezone: 'timestamptz', timestampwithouttimezone: 'timestamp', timewithtimezone: 'timetz', integer: 'int', int4: 'int', bigint: 'int8', smallint: 'int2', boolean: 'bool', doubleprecision: 'float8', real: 'float4', varchar: 'text', character: 'char' };
+// The columns a target is stored as (the runtime's src/work/Target.ts).
+const TARGET_PARTS = ['kind', 'entity', 'meta', 'id', 'anchor', 'title'];
 const designed = (facts, kind) => facts.design.capabilities.flatMap((d) => Object.entries(d.json?.[kind] || {}).map(([name, x]) => ({ name, x, capability: d.capability, file: d.file })));
 const list = (xs) => xs.join(', ');
 const sameSet = (a, b) => [...a].sort().join() === [...b].sort().join();
@@ -268,12 +272,14 @@ const own = [
     run: (facts) => designed(facts, 'pages').flatMap(({ name, x }) => {
       const out = [];
       for (const r of x.roles || []) if (!facts.requirements.roles.includes(r)) out.push(`the page ${name} names the role ${r}, which the requirements do not declare`);
-      const entity = x.entity && facts.requirements.entities.get(x.entity);
+      // An entity of the requirements, or a concept a capability's Features contribute (a work item).
+      const known = (e) => facts.requirements.entities.get(e) || facts.requirements.concepts?.get(e);
+      const entity = x.entity && known(x.entity);
       if (x.entity && !entity) out.push(`the page ${name} is for ${x.entity}, which is not an entity`);
       if (entity) for (const f of x.fields || []) if (!entity.attributes.includes(f) && !entity.relationships.some((r) => r.name === f)) out.push(`the page ${name} shows ${f}, which ${x.entity} does not have`);
       for (const a of x.actions || []) {
         const [e, op] = a.split('.');
-        if (!facts.requirements.entities.get(e)?.operations.includes(op)) out.push(`the page ${name} offers ${a}, which is not an operation`);
+        if (!known(e)?.operations.includes(op)) out.push(`the page ${name} offers ${a}, which is not an operation`);
       }
       return out;
     }),
@@ -307,7 +313,7 @@ const own = [
     run: (facts) => Object.entries(facts.design.catalog?.terms || {}).filter(([, t]) => t?.source !== 'vocabulary').flatMap(([id, t]) => {
       const kinds = [].concat(t?.appliesTo ?? []);
       return [
-        ...(!kinds.length || kinds.some((k) => !['app', 'entity', 'attribute', 'operation', 'relationship', 'application', 'relation'].includes(k)) ? [`catalog.json: \`${id}\` applies to \`${t?.appliesTo}\`, not to an application, entity, attribute, operation, or relationship`] : []),
+        ...(!kinds.length || kinds.some((k) => !['app', 'capability', 'entity', 'attribute', 'operation', 'relationship', 'application', 'relation'].includes(k)) ? [`catalog.json: \`${id}\` applies to \`${t?.appliesTo}\`, not to an application, capability, entity, attribute, operation, or relationship`] : []),
         ...(!t?.means?.trim() ? [`catalog.json: \`${id}\` does not say what it means`] : []),
         ...(!t?.realization?.trim() ? [`catalog.json: \`${id}\` does not say how the application realizes it`] : []),
       ];
@@ -461,13 +467,19 @@ const own = [
       if (!table) return [`${name}: the database has no table ${x.storage?.table}`];
       const out = [];
       const want = new Map();
-      for (const [a, c] of Object.entries(x.attributes || {})) want.set(c.column, { ...c, of: a });
-      for (const [r, c] of Object.entries(x.relationships || {})) want.set(c.column, { type: 'uuid', nullable: c.nullable, of: r, references: c.references });
+      for (const [a, c] of Object.entries(x.attributes || {})) {
+        // A target (what a contributed concept is about) is its parts' columns: `<column>_kind`, `_entity`, `_meta`, `_id`, `_anchor`, `_title`.
+        if (c.businessType === 'target') { TARGET_PARTS.forEach((part) => want.set(`${c.column}_${part}`, { type: 'text', nullable: part === 'kind' || part === 'id' ? c.nullable : true, of: `${a}.${part}` })); continue; }
+        want.set(c.column, { ...c, of: a });
+      }
+      // A reference has the type of the key it refers to: a uuid, or a list entry's text code.
+      const keyType = (entity) => Object.values(designed(facts, 'entities').find((e) => e.name === entity)?.x.attributes || {}).find((c) => c.key === 'primary')?.type || 'uuid';
+      for (const [r, c] of Object.entries(x.relationships || {})) want.set(c.column, { type: keyType(c.references), nullable: c.nullable, of: r, references: c.references });
       for (const [col, c] of Object.entries(x.extra || {})) want.set(col, { type: c.type, nullable: true, of: col });
       for (const [col, w] of want) {
         const got = table.columns.get(col);
         if (!got) { out.push(`${name}: ${x.storage.table} has no column ${col} (${w.of})`); continue; }
-        const norm = (t) => String(t).toLowerCase().replace('character varying', 'text').replace(/\s+/g, '');
+        const norm = (t) => { const n = String(t).toLowerCase().replace('character varying', 'text').replace(/\s+/g, ''); return TYPE_ALIASES[n] || n; };
         if (w.type && norm(got.type) !== norm(w.type)) out.push(`${name}: ${x.storage.table}.${col} is ${got.type}, designed as ${w.type}`);
         if (w.nullable !== undefined && got.nullable !== w.nullable) out.push(`${name}: ${x.storage.table}.${col} is ${got.nullable ? '' : 'not '}nullable, designed ${w.nullable ? '' : 'not '}nullable`);
         if (w.key === 'primary' && !table.primaryKey.includes(col)) out.push(`${name}: ${x.storage.table}.${col} is not the primary key`);

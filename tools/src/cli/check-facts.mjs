@@ -8,6 +8,7 @@ import { readEntities, readCatalog, readDesigns, appliesTo } from './design-mode
 import { deriveAuthorization } from './authorization.mjs';
 import { readFeatureCatalog, retiredInCatalog, kindOf, provesOf, retiredTags } from './feature-catalog.mjs';
 import { featureApplications, conceptExtensions } from './features-check.mjs';
+import { contributedConcepts } from './contributed-concepts.mjs';
 import { scenariosWithResults } from './scenarios.mjs';
 import { entityFiles, entityFolders } from './entity-files.mjs';
 import { diagramInventory, guideWants, hasUserInterface, architectureDecisions, auditedDecisions, architectureAuditFile, testCounts, buildParts, storageChecked, screenshotScenarios, migrationRun, seedCoverage, hasDatabase, hasOwnBackend, projectEnv } from './evidence-facts.mjs';
@@ -256,11 +257,12 @@ export async function loadFacts({ project, manifest = {}, methodDir }) {
     lint,
     answers,
     project,
-    requirements: { entities, useCases, roles, documents },
+    // The concepts a capability's Features contribute, as requirement entities of it (contributed-concepts.mjs).
+    requirements: { entities, useCases, roles, documents, concepts: new Map([...contributedConcepts({ project, manifest })].map(([n, c]) => [n, { ...c, rules: c.rules.map(rel) }])) },
     features: { uses: featureUses, catalogFeatures: [...fc.features.keys()], formerNames: Object.fromEntries(fc.aliases), slug,
       // The Features that contribute concepts, by id, and what each capability adds to their concepts.
       contributing: Object.fromEntries([...fc.features.values()].filter((f) => f.contributes?.length).map((f) => [f.id, { contributes: f.contributes, uses: f.uses || [], concepts: f.concepts || {}, events: f.events || [] }])),
-      extensions: conceptExtensions(specs).map((x) => ({ ...x, file: rel(x.file) })) },
+      extensions: conceptExtensions(specs).map((x) => ({ ...x, file: rel(x.file), rules: (x.rules || []).map(rel) })) },
     app: { docs: rel(path.join(appDir, 'docs')), declaresDatabase: hasDatabase(project, manifest), ownBackend: hasOwnBackend(project, manifest), backendSource: backendSrc ? rel(backendSrc) : null, frontendSource: frontendSrc ? rel(frontendSrc) : null,
       dependsOnDatabase: fs.existsSync(path.join(appDir, 'migrations')) || fs.existsSync(path.join(appDir, 'backend', 'migrations')) || deps.includes('pg') || deps.includes('mysql2') || deps.includes('better-sqlite3'), hasBackend: [path.join(appDir, 'backend', 'src'), path.join(appDir, 'server', 'src'), path.join(appDir, 'src')].some((d) => fs.existsSync(d)), hasUserInterface: hasUserInterface(project, manifest),
       guidesPresent: fs.existsSync(path.join(appDir, 'docs')) ? fs.readdirSync(path.join(appDir, 'docs')).filter((n) => /guide.*\.md$/i.test(n)).sort().map((n) => n.replace(/\.md$/, '')) : [] },

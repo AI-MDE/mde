@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { entityFiles } from './entity-files.mjs';
+import { contributedConcepts, conceptOfLink } from './contributed-concepts.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const frontmatter = (text) => (text.match(/^---\n([\s\S]*?)\n---/) || [])[1] || '';
@@ -46,9 +47,11 @@ function roleId(file) {
 
 /**
  * One use case: its actors (role ids) and the operations it invokes, from `## Actors` and
- * `## Invoked Entity Operations` (`- [Entity](path) — Operation, Operation (note)`).
+ * `## Invoked Entity Operations` (`- [Entity](path) — Operation, Operation (note)`). A concept a
+ * Feature contributes (`[WorkItem](…/optional-features/collaboration/work-items.md)`) is named by its
+ * Feature's file, as it has no entity spec.
  */
-export function readUseCase(file, entityNames) {
+export function readUseCase(file, entityNames, concepts = new Map()) {
   const text = read(file);
   const dir = path.dirname(file);
   const actors = [...section(text, 'Actors').matchAll(/\]\(([^)#\s]+)[^)]*\)/g)].map((m) => roleId(path.resolve(dir, m[1])));
@@ -58,8 +61,8 @@ export function readUseCase(file, entityNames) {
     const m = line.match(/^\s*[-*]\s+\[([^\]]+)\]\(([^)#\s]+)[^)]*\)\s*(?:[—–:-]\s*)?(.*)$/);
     if (!m) continue;
     const target = path.resolve(dir, m[2]);
-    const entity = entityNames.get(target.toLowerCase());
-    if (!entity) { problems.push(`invokes \`${m[1]}\`, but \`${m[2]}\` is not an entity spec`); continue; }
+    const entity = entityNames.get(target.toLowerCase()) || conceptOfLink(concepts, m[1], target)?.name;
+    if (!entity) { problems.push(`invokes \`${m[1]}\`, but \`${m[2]}\` is not an entity spec (nor the Feature file of a concept a capability's Features contribute)`); continue; }
     for (const op of m[3].replace(/\([^)]*\)/g, '').split(/,|\band\b/).map((s) => s.replace(/[`*]/g, '').trim()).filter(Boolean)) operations.push({ entity, operation: camel(op) });
   }
   return { file, title: field(text, 'title') || path.basename(file, '.md'), id: field(text, 'id') || camel(path.basename(file, '.md')), actors, operations, problems };
@@ -99,7 +102,10 @@ export function deriveAuthorization(specs) {
     entities.set(path.resolve(file).toLowerCase(), name);
     operationsOf.set(name, entityOperations(text));
   }
-  const useCases = useCaseFiles(specs).map((f) => readUseCase(f, entities));
+  // The concepts a capability's Features contribute are entities here too, with the Feature's operations.
+  const concepts = contributedConcepts({ project: path.dirname(path.resolve(specs)), manifest: { specs: path.basename(specs) } });
+  for (const c of concepts.values()) if (!operationsOf.has(c.name)) operationsOf.set(c.name, new Set(c.operations));
+  const useCases = useCaseFiles(specs).map((f) => readUseCase(f, entities, concepts));
   const grants = {}; // entity -> operation -> Set of roles
   const grant = (entity, operation, roles) => {
     grants[entity] ??= {};

@@ -2,6 +2,18 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-20 — 0.3.218 — The Workbench follows the runtime's rules for where the runtime is.
+
+- **Start no longer gives the app the Workbench's address as its runtime** (`AppRunService.runEnv`, `routes/app-run.ts`). The app's scripts get the project's `.env` as it is, and `MDE_PROJECT`. Before, `MDE_RUNTIME_URL` was set to the Workbench itself, so HR-Prototypex's `mde:start` started its runtime on `127.0.0.1:3091`, beside the Workbench's `0.0.0.0:3091`, and Windows sent `127.0.0.1` requests to the runtime: the Workbench answered `Not found`.
+- **The Workbench's runtime** (`app-runtime.ts`) is at the `.env`'s `MDE_RUNTIME_URL`, else `MDE_RUNTIME_PORT`, else 3092, as the runtime and the app's pages have it. It is no longer on a free port of the Workbench's choosing.
+- Tests: each test process has a runtime port of its own (`test/support/runtime-port.mjs`, preloaded), and each `makeTestApp` fixture has one in its `.env`, so fixtures never meet on one runtime.
+
+2026-10-20 — 0.3.217 — The concepts a Feature contributes are requirement entities to the tools (HR-Prototypex F-010).
+
+- `contributed-concepts.mjs`: each concept a capability's Features contribute (and those of the Features they use), with the Feature's attributes, relationships and operations, the capability's extensions and the rules its `### Extends <Concept>` links.
+- `mde authorization` (`authorization.mjs`): a use case's `## Invoked Entity Operations` may name a concept by its Feature's file; its grants are derived like an entity's, and its operations are the Feature's.
+- `check-facts.mjs`: the facts carry the concepts (`requirements.concepts`) and the rules each extension links, for the Method's checks (0.3.149).
+
 2026-10-19 — 0.3.216 — The design checks read the concepts a Feature contributes.
 
 - `features-check.mjs`: a capability's overview `## Features` is read as Features applied to the capability (`kind: capability`); its `### Extends <Concept>` parts are not Features, and `conceptExtensions` reads the attributes they add.
