@@ -79,7 +79,7 @@ test("the optional Feature catalog compiles clean, is current, and nothing of it
   assert.equal(result.status, 0, result.stderr);
   for (const f of ["catalog.json", "index.md"]) assert.equal(read(path.join(copy, "method", "optional-features", f)), read(path.join(METHOD, "optional-features", f)), `optional-features/${f} is not current; run node method/scripts/compile-optional-features.mjs`);
   const catalog = JSON.parse(read(path.join(METHOD, "optional-features", "catalog.json")));
-  assert.equal(catalog.features.length, 39, "the 37 optional Features of the proposal (section 6), own-records-only (0.3.143) and work-items (0.3.146)");
+  assert.equal(catalog.features.length, 40, "the 37 optional Features of the proposal (section 6), own-records-only (0.3.143), work-items (0.3.146) and online-help (0.3.151)");
   for (const f of catalog.features) assert.ok(f.promises.length, `${f.id} states no promise`);
   assert.equal(catalog.aliases.softDelete, "soft-delete");
   assert.equal(catalog.aliases["concurrency.version"], "optimistic-concurrency");

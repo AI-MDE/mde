@@ -265,7 +265,9 @@ export async function loadFacts({ project, manifest = {}, methodDir }) {
       extensions: conceptExtensions(specs).map((x) => ({ ...x, file: rel(x.file), rules: (x.rules || []).map(rel) })) },
     app: { docs: rel(path.join(appDir, 'docs')), declaresDatabase: hasDatabase(project, manifest), ownBackend: hasOwnBackend(project, manifest), backendSource: backendSrc ? rel(backendSrc) : null, frontendSource: frontendSrc ? rel(frontendSrc) : null,
       dependsOnDatabase: fs.existsSync(path.join(appDir, 'migrations')) || fs.existsSync(path.join(appDir, 'backend', 'migrations')) || deps.includes('pg') || deps.includes('mysql2') || deps.includes('better-sqlite3'), hasBackend: [path.join(appDir, 'backend', 'src'), path.join(appDir, 'server', 'src'), path.join(appDir, 'src')].some((d) => fs.existsSync(d)), hasUserInterface: hasUserInterface(project, manifest),
-      guidesPresent: fs.existsSync(path.join(appDir, 'docs')) ? fs.readdirSync(path.join(appDir, 'docs')).filter((n) => /guide.*\.md$/i.test(n)).sort().map((n) => n.replace(/\.md$/, '')) : [] },
+      guidesPresent: fs.existsSync(path.join(appDir, 'docs')) ? fs.readdirSync(path.join(appDir, 'docs')).filter((n) => /guide.*\.md$/i.test(n)).sort().map((n) => n.replace(/\.md$/, '')) : [],
+      // The user guide's sections, by their anchors (`<a id="<page>"></a>`): a page's is its page-set id.
+      userGuide: (() => { const f = path.join(appDir, 'docs', 'user-guide.md'); return fs.existsSync(f) ? { file: rel(f), anchors: [...read(f).matchAll(/^\s*<a id="([^"]+)"><\/a>\s*$/gm)].map((m) => m[1]) } : null; })() },
     proves: (tags, id) => provesOf(tags, id),
     retiredTags,
     appliesTo,

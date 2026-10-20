@@ -2,6 +2,14 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-20 — 0.3.220 — An operation's title and description are its own design.
+
+- `design-model.mjs`: an operation's `title` and `description` (the meaning the design carries, which online help shows) are read as the operation's own design, like its `inputs` and `enforces`, not as Features it applies. The catalog check (`designs-use-catalog`) reported them as unknown Features once a design gave its operations titles (HR-Prototypex).
+
+2026-10-20 — 0.3.219 — The user guide's page sections, for the Method's check.
+
+- `check-facts.mjs`: the facts carry the user guide's sections by anchor (`app.userGuide`), for `guide-page-sections` (Method 0.3.151).
+
 2026-10-20 — 0.3.218 — The Workbench follows the runtime's rules for where the runtime is.
 
 - **Start no longer gives the app the Workbench's address as its runtime** (`AppRunService.runEnv`, `routes/app-run.ts`). The app's scripts get the project's `.env` as it is, and `MDE_PROJECT`. Before, `MDE_RUNTIME_URL` was set to the Workbench itself, so HR-Prototypex's `mde:start` started its runtime on `127.0.0.1:3091`, beside the Workbench's `0.0.0.0:3091`, and Windows sent `127.0.0.1` requests to the runtime: the Workbench answered `Not found`.

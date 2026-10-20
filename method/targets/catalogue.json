@@ -1274,6 +1274,21 @@
         "steps": [
           "Then every guide the application needs must be written"
         ]
+      },
+      {
+        "id": "user-guide/guide-page-sections",
+        "alias": "user-guide.2",
+        "feature": "user-guide",
+        "text": "Does the user guide have a section for every designed page, anchored by its page-set id (`mde verify`, Documentation row)?",
+        "needs": [],
+        "measures": [
+          "Documentation"
+        ],
+        "target": "documentation",
+        "route": "check",
+        "steps": [
+          "Then every designed `page` must have its section in the user guide"
+        ]
       }
     ],
     "path": "app/documentation.md"

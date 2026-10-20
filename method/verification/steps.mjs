@@ -380,7 +380,7 @@ const own = [
       if (!u.actors.length) out.push(`${u.title} names no actor, so it grants nothing`);
       for (const ref of u.operations) {
         const [e, op] = ref.split('.');
-        if (op !== 'read' && !facts.requirements.entities.get(e)?.operations.includes(op)) out.push(`${u.title} invokes \`${ref}\`, which \`${e}\` does not declare`);
+        if (op !== 'read' && !(facts.requirements.entities.get(e) || facts.requirements.concepts?.get(e))?.operations.includes(op)) out.push(`${u.title} invokes \`${ref}\`, which \`${e}\` does not declare`);
       }
       const distinct = new Set(u.operations);
       if (distinct.size < 2) out.push(distinct.size ? `${u.title} is a single operation (\`${[...distinct][0]}\`): make it an operation another use case invokes, or give it the steps that make it a use case` : `${u.title} invokes no entity operation`);
@@ -475,7 +475,8 @@ const own = [
       // A reference has the type of the key it refers to: a uuid, or a list entry's text code.
       const keyType = (entity) => Object.values(designed(facts, 'entities').find((e) => e.name === entity)?.x.attributes || {}).find((c) => c.key === 'primary')?.type || 'uuid';
       for (const [r, c] of Object.entries(x.relationships || {})) want.set(c.column, { type: keyType(c.references), nullable: c.nullable, of: r, references: c.references });
-      for (const [col, c] of Object.entries(x.extra || {})) want.set(col, { type: c.type, nullable: true, of: col });
+      // A column a Feature adds (`extra`): its type is the design's; whether it may be empty is the Feature's realization.
+      for (const [col, c] of Object.entries(x.extra || {})) want.set(col, { type: c.type, of: col });
       for (const [col, w] of want) {
         const got = table.columns.get(col);
         if (!got) { out.push(`${name}: ${x.storage.table} has no column ${col} (${w.of})`); continue; }

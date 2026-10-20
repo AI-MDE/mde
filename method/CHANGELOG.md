@@ -2,6 +2,19 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-20 — 0.3.152 — Two more checks read a Feature's concepts and columns (HR-Prototypex).
+
+- `use-case-references` and `design-use-cases` (`verification/`): an operation a use case invokes on a concept a capability's Features contribute is declared by the Feature (as `mde authorization` reads it since 0.3.149).
+- `database-matches-mapping`: a column a Feature adds (the design's `extra`) is checked for its type, not for whether it may be empty, which the design does not say and the Feature's realization decides.
+- An attribute a Feature adds (optimistic-concurrency's `version`) is not declared again in the entity's requirements or designed as an attribute: the runtime refuses a model where both give it. Its column is in the design's `extra`.
+
+2026-10-20 — 0.3.151 — Online help: the user guide beside each page.
+
+- **New optional Feature [`online-help`](optional-features/behavior/online-help.md):** on the right of every page, the user guide's section for that page and, below it, what the design says of the page for the user reading it (the actions their roles allow, the fields, the rules that may refuse them with their messages, where to go next). One user documentation, read two ways; the design's part is never out of date. Promises `page-section-shown`, `follows-the-page`, `only-what-you-may`, `design-facts-match`. Realized by `@ai-mde/help` on both stacks: the MDE runtime serves it; a NestJS application imports `HelpModule`.
+- **[User guide](features/documentation/user-guide.md):** a section per designed page, anchored by its page-set id (`<a id="cases"></a>` before its heading), linking the walkthroughs that pass through it, not repeating the design's facts. New check `guide-page-sections`.
+- **Stacks:** `mde-runtime` and `nest-carbon` name `help: mde-help` and list `online-help`.
+- **For an application:** `mde update`, with MDE tools 0.3.219 (the check reads the guide's anchors). An application with a user interface gives each page its section in `app/docs/user-guide.md`; one that applies `online-help` adds the panel to its layout.
+
 2026-10-20 — 0.3.150 — The runtime is where the project's .env says, for the Workbench too.
 
 - [Prototype](features/prototype/prototype.md): the Workbench's Start runs `mde:start` with the project's `.env` and sets only `MDE_PROJECT`. Where the runtime is, is the `.env`'s alone, for the application's scripts, its pages and the Workbench: `MDE_RUNTIME_URL`, else `MDE_RUNTIME_PORT`, else 3092. It is never the Workbench's own address. The Workbench used to set `MDE_RUNTIME_URL` to itself, so an `mde:start` that starts its runtime (HR-Prototypex's) bound `127.0.0.1:<the Workbench's port>` and took the Workbench's requests.

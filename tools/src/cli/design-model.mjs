@@ -50,7 +50,8 @@ export function readDesigns(specs) {
 
 // The keys of an operation in the complete design (capability-design.md) that say how it is carried
 // out, not what it applies. The rest of its map, and its own `features`, are Features and design vocabulary.
-const OPERATION_DESIGN_KEYS = new Set(['inputs', 'outputs', 'writes', 'calls', 'enforces', 'failures', 'why', 'features']);
+// An operation's own design (its meaning and its realization), apart from the Features and design words it applies.
+const OPERATION_DESIGN_KEYS = new Set(['title', 'description', 'inputs', 'outputs', 'writes', 'calls', 'enforces', 'failures', 'why', 'features']);
 const isMap = (a) => a && typeof a === 'object' && !Array.isArray(a);
 export const operationApplied = (a) => (isMap(a) ? { ...Object.fromEntries(Object.entries(a).filter(([k]) => !OPERATION_DESIGN_KEYS.has(k))), ...(isMap(a.features) ? a.features : {}) } : a);
 const operationDesign = (a) => (isMap(a) ? Object.fromEntries(Object.entries(a).filter(([k]) => OPERATION_DESIGN_KEYS.has(k) && k !== 'features')) : {});

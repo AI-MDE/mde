@@ -10,6 +10,7 @@ database: json         # app/data/seed.json, loaded into app/data/data.json; or 
 scenarios: app/tests/features  # Gherkin in the runtime's steps, run by mdex-scenarios in mde:test, on JSON and PostgreSQL
 log: app/logs/runtime.log  # MDE_LOG_LEVEL: error, warn (refusals, with code and rule), info (every request; default), debug (what the engine did)
 auth: mde-auth          # @ai-mde/auth: AUTH_MODE none (x-role, before users) or local (logins, once an entity applies user-account); AUTH_SECRET, AUTH_BYPASS, AUTH_ADMIN_ROLE; /auth routes
+help: mde-help         # @ai-mde/help: the runtime serves /help/route?path= (the user guide's section, and the design's facts for the caller); <HelpPanel> from @ai-mde/help/react beside the page
 frontend: react        # step 4 only, optional; plain pages when none is wanted
 app-code: app/backend/app.ts  # the application's code for the runtime: its Entity Classes (metamodel/design/entity-class.md)
 build: vite
@@ -23,6 +24,7 @@ targets:
 # The optional Features the runtime realizes on this stack. An application may apply others; the
 # runtime's model says which of an entity's Features it does not realize (`realization`).
 features:
+  - online-help
   - audit-trail
   - optimistic-concurrency
   - soft-delete

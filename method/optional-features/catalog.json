@@ -67,6 +67,58 @@
       "path": "behavior/asynchronous-operation.md"
     },
     {
+      "id": "online-help",
+      "name": "Online Help",
+      "description": "The user guide beside each page: the page's section, with what the design says of the page for the user reading it.",
+      "scope": [
+        "application"
+      ],
+      "appliedIn": [
+        "requirements"
+      ],
+      "aliases": [
+        "page-help",
+        "contextual-help"
+      ],
+      "meaning": "There is one user documentation: the [user guide](../../features/documentation/user-guide.md). Online help is a second way to read it. On the right of every page, a panel shows the guide's section for that page (anchored by the page's id in the page set) and, below it, what the design says of the page for the user reading it: the actions their roles let them take there, the fields and what each means, the rules those actions enforce with the message each refuses with, and where to go next. The guide is written once; the design's part is read from the design the application runs from, so it is never out of date. The panel follows the user from page to page.",
+      "parameters": [
+        {
+          "name": "open",
+          "type": "enum",
+          "description": "Whether the panel is open when a page first shows: on a wide screen only, always, or only when the user opens it. The user's choice is then remembered.",
+          "values": [
+            "wide",
+            "always",
+            "never"
+          ],
+          "default": "wide"
+        }
+      ],
+      "realizations": [
+        "mde-help"
+      ],
+      "promises": [
+        {
+          "id": "page-section-shown",
+          "text": "A page's help shows its section of the user guide."
+        },
+        {
+          "id": "follows-the-page",
+          "text": "Moving to another page shows that page's help."
+        },
+        {
+          "id": "only-what-you-may",
+          "text": "A user is not shown an action their roles do not grant, or a page they may not open."
+        },
+        {
+          "id": "design-facts-match",
+          "text": "The fields, actions and rules shown are the page's, as the design has them."
+        }
+      ],
+      "area": "behavior",
+      "path": "behavior/online-help.md"
+    },
+    {
       "id": "pagination",
       "name": "Pagination",
       "description": "Lists come a page at a time, can be filtered and sorted, and always in the same order; people see, and count, only the records they are allowed to.",
@@ -1875,6 +1927,8 @@
   "aliases": {
     "transaction.aggregate": "aggregate-transaction",
     "async": "asynchronous-operation",
+    "page-help": "online-help",
+    "contextual-help": "online-help",
     "read.paged": "pagination",
     "write.patch": "partial-update",
     "errors.standard": "standard-errors",

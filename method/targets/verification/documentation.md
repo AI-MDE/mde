@@ -17,3 +17,8 @@ title: Verification — documentation
   ```check
   Then every guide the application needs must be written
   ```
+
+- `user-guide/guide-page-sections` [documentation · check] Does the user guide have a section for every designed page, anchored by its page-set id (`mde verify`, Documentation row)?
+  ```check
+  Then every designed `page` must have its section in the user guide
+  ```

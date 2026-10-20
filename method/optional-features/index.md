@@ -10,6 +10,7 @@ The Features an application may apply to its objects, by choice: in the requirem
 |---|---|---|---|
 | [Aggregate Transaction](behavior/aggregate-transaction.md) `aggregate-transaction` | operation | design | 2 |
 | [Asynchronous Operation](behavior/asynchronous-operation.md) `asynchronous-operation` | operation, use-case | requirements, design | 3 |
+| [Online Help](behavior/online-help.md) `online-help` | application | requirements | 4 |
 | [Pagination](behavior/pagination.md) `pagination` | entity, relation | requirements, design | 3 |
 | [Partial Update](behavior/partial-update.md) `partial-update` | application | design | 2 |
 | [Search](behavior/search.md) `search` | entity | requirements, design | 2 |
@@ -80,6 +81,7 @@ The retired Aspect and Design Term names, which tools no longer read; `mde migra
 | `comment` | `comments` |
 | `concurrency.lastWrite` | `last-write-wins` |
 | `concurrency.version` | `optimistic-concurrency` |
+| `contextual-help` | `online-help` |
 | `delete.deactivate` | `soft-delete` |
 | `delete.restrict` | `restricted-delete` |
 | `errors.standard` | `standard-errors` |
@@ -93,6 +95,7 @@ The retired Aspect and Design Term names, which tools no longer read; `mde migra
 | `naming.snake` | `storage-naming` |
 | `notification` | `notifications` |
 | `ordering.dense` | `ordering` |
+| `page-help` | `online-help` |
 | `primary.one` | `single-primary` |
 | `read.paged` | `pagination` |
 | `record.immutable` | `immutable-record` |

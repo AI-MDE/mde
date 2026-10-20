@@ -69,6 +69,7 @@ the install or deployment steps for the in-scope deployment target is incomplete
 ### User guide (whole-system, end-user)  `[feature: user-guide]`
 
 - User guide screenshots are taken from the running application, preferably captured by the UI test that proves the use case, so they are refreshed whenever it runs.
+- **A section per page.** Each designed page has its section in the user guide, anchored by the page's id in the page set (`<a id="cases"></a>` before its heading): what the page is for and how to use it, in the guide's words, with its screenshot, linking the use-case walkthroughs that pass through it. It does not repeat what the design says of the page (its fields, its rules, who may do what): the application shows those beside it, from the design ([online help](../../optional-features/behavior/online-help.md)). The section runs to the next heading of its level or higher.
 
 ## Verify and Audit
 
