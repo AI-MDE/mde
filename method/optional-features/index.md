@@ -23,7 +23,7 @@ The Features an application may apply to its objects, by choice: in the requirem
 | [Annotations](collaboration/annotations.md) `annotations` | application | requirements | 3 |
 | [Assignment](collaboration/assignment.md) `assignment` | entity, use-case | requirements | 3 |
 | [Bookmarks](collaboration/bookmarks.md) `bookmarks` | entity | requirements | 3 |
-| [Comments](collaboration/comments.md) `comments` | entity | requirements | 2 |
+| [Comments](collaboration/comments.md) `comments` | entity, capability | requirements | 4 |
 | [Following](collaboration/following.md) `following` | entity | requirements | 2 |
 | [Inbox](collaboration/inbox.md) `inbox` | application | requirements | 3 |
 | [Mentions](collaboration/mentions.md) `mentions` | entity | requirements | 2 |
@@ -33,6 +33,7 @@ The Features an application may apply to its objects, by choice: in the requirem
 | [Save for Later](collaboration/save-for-later.md) `save-for-later` | entity, use-case | requirements | 3 |
 | [Sharing](collaboration/sharing.md) `sharing` | entity | requirements | 3 |
 | [Tags](collaboration/tags.md) `tags` | entity | requirements | 3 |
+| [Work Items](collaboration/work-items.md) `work-items` | capability | requirements | 9 |
 
 ## Data
 
@@ -42,7 +43,7 @@ The Features an application may apply to its objects, by choice: in the requirem
 | [Audit Trail](data/audit-trail.md) `audit-trail` | entity | requirements, design | 3 |
 | [Business Journal](data/business-journal.md) `business-journal` | entity | requirements, design | 2 |
 | [Foreign-key Indexes](data/foreign-key-indexes.md) `foreign-key-indexes` | application | design | 1 |
-| [Hierarchy](data/hierarchy.md) `hierarchy` | entity | requirements, design | 3 |
+| [Hierarchy](data/hierarchy.md) `hierarchy` | entity | requirements, design | 4 |
 | [Immutable Record](data/immutable-record.md) `immutable-record` | entity | requirements, design | 2 |
 | [Last Write Wins](data/last-write-wins.md) `last-write-wins` | entity | design | 2 |
 | [Optimistic Concurrency](data/optimistic-concurrency.md) `optimistic-concurrency` | entity | requirements, design | 3 |
@@ -75,6 +76,7 @@ The retired Aspect and Design Term names, which tools no longer read; `mde migra
 | `audit` | `audit-trail` |
 | `authorization` | `role-based-access` |
 | `bookmark` | `bookmarks` |
+| `case-work` | `work-items` |
 | `comment` | `comments` |
 | `concurrency.lastWrite` | `last-write-wins` |
 | `concurrency.version` | `optimistic-concurrency` |

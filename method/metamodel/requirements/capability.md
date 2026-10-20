@@ -32,6 +32,7 @@ events/              its business events that no entity owns
 - ABEs: the [ABEs](abe.md) it uses, each linking its Primary Entity's spec, its own ABEs (its folders) first, then those it uses from other capabilities
 - Use Cases
 - Rules
+- Features: the [optional Features](../feature.md) that contribute concepts the capability uses (`work-items`, `comments`), each with its parameters as a JSON object, then, under `### Extends <Concept>`, what the capability adds to a contributed concept: attributes, rules keyed on the Feature's lists, glossary names ([A Feature that contributes concepts](../feature.md#a-feature-that-contributes-concepts)); and, under `### Lists`, the initial entries of the lists the Feature names (its types), in business terms
 - Relationships to other Capabilities
 
 The overview is the capability's front page, and it points rather than contains: a line of purpose, then links to its workflows, its conceptual data model, its ABEs, its use cases, and its rules. Their content stays in their own files, so reading the overview costs little and the rest is read only when the work needs it.

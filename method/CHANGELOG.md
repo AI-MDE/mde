@@ -2,6 +2,70 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-19 — 0.3.148 — Work items realized by the runtime.
+
+- **The runtime realizes `work-items` and `comments`** (@ai-mde/runtime 0.7.0, `src/work/`): its Entity Classes for the contributed concepts, bound to the design's entities by `provider` (an application's own class for one extends the runtime's: `class WorkItem extends WorkItemClass`, calling `super` in each hook); the target type (six columns on PostgreSQL); the fixed rules (no cycle, the depth counting the moved subtree, grants on both parents of a move, active list entries, nothing deleted, a linked record restricted while its work item is open, comments deleted with their record, a child read by its own grants); "my work" (`GET /work`); history always kept.
+- **[Schema](metamodel/design/capability-design.schema.json): `provider.options`**, the parameters the capability applied the Feature with (the runtime reads them: `about`, `workItems.maxDepth`, `comments`, `assignees`), and **`provider.concept`**, when the entity's name is not the concept's (a prefix). [Complete design in JSON](features/application-design/complete-design-json.md) says so, and that the Feature's events realize the overview too.
+- **The target type** ([Feature](metamodel/feature.md#a-feature-that-contributes-concepts)): an assignee may also be a `user`, a `role` or an `agent`, by id.
+- [Comments](optional-features/collaboration/comments.md): its read operation is `read` (a comment, or those about a target: `?about=Entity:id`), not `list`.
+- **For an application:** `mde update`; a capability that applies `work-items` regenerates its design with `provider.options`.
+
+2026-10-19 — 0.3.147 — Compiling a Feature's concepts into the design, and checking them.
+
+- **[Complete design in JSON](features/application-design/complete-design-json.md): the concepts a Feature contributes.** A capability that applies `work-items` (or `comments`) has each contributed concept, and those of the Features it uses, as an entity of its `design.json`: the Feature's attributes, operations, states and fixed rules; `realizes` the capability's overview; **`provider`** `{ feature, version }` (the Method version it was compiled at); storage named apart (`wi_`); the Feature's events in its `events`; the capability's `### Extends <Concept>` additions in the same entity. New check **`design-contributed`**: each contributed concept designed in the capability that applies it, as the Feature defines it, at the Method's version (an older one is work to do, not a failure); nothing added that neither the Feature nor the capability's extension declares; no contributed entity a capability does not apply; no clash with an entity of the requirements. `design-complete` no longer reports a contributed entity as undeclared.
+- **[Schema](metamodel/design/capability-design.schema.json):** an entity's `provider`; the business types `object` and `target` (stored as `<column>_kind`, `_entity`, `_meta`, `_id`, `_anchor`, `_title`).
+- **Scope `capability`:** a Feature applied by a capability, in its overview's `## Features` ([Capability](metamodel/requirements/capability.md): its parameters as JSON, `### Extends <Concept>`, and `### Lists` for the initial entries); `work-items` and `comments` are applied there.
+- **[work-items](optional-features/collaboration/work-items.md):** every concept as a table (its key: `id`, or a list's `code`), the operations each has, WorkItem's states. `compile-optional-features.mjs` carries each contributed concept's attributes (type, required) and operations into the catalog.
+- **For an application:** `mde update`, with MDE tools 0.3.216 (they read the capability's Features and extensions for the check). Then regenerate the design of a capability that applies `work-items`.
+
+2026-10-19 — 0.3.146 — Work items: a Feature that contributes concepts.
+
+- **New optional Feature [`work-items`](optional-features/collaboration/work-items.md)** (case work, renamed): a hierarchy of work items (a case is one with children) that people and agents classify, break down, move, assign and complete. It contributes WorkItem, WorkItemType, Assignment (many, typed: Responsible, Approver, Candidate …), AssignmentType and Link; uses `comments` and `hierarchy`; its parameters (`about`, `workItems`, `comments`, `assignees`, `lists`), fixed rules, nine business events (*Work Item Created*, *Reclassified*, *Moved*, *Completed*, *Cancelled*, *Reopened*, *Assigned*, *Unassigned*, *Comment Added*), glossary and nine promises. Decided: one type per work item (tags for more); a child is read by its own grants, not its parent's; a record's comments are deleted with it.
+- **[Comments](optional-features/collaboration/comments.md)** contributes the Comment concept: about one target (a record or a design element), immutable, read by what it is about, deleted with its record, promoted into a work item; two new promises (`immutable`, `deleted-with-record`).
+- **[Feature](metamodel/feature.md#a-feature-that-contributes-concepts): a Feature that contributes concepts** (`contributes`, `uses`, and the *Concepts*, *Events* and *Glossary* sections): defined in the Method, applied in the requirements with its parameters, compiled into the design as entities with `provider`, realized by the runtime; nothing added at run time. Extending a contributed concept (`### Extends <Concept>` in the capability's requirements), and the **`target`** type (a record, a design element, or a passage), also in [Entity](metamodel/requirements/entity.md).
+- [Capability](metamodel/requirements/capability.md): a *Features* section for the Features that contribute concepts, their extensions and initial lists.
+- [Hierarchy](optional-features/data/hierarchy.md): the root and descendants; the depth counts a moved subtree (promise `descendants`). [Assignment](optional-features/collaboration/assignment.md) points to `work-items` for typed, many assignments.
+- **Condition `filled`** (present and not only spaces), in the [Capability Design](metamodel/design/capability-design.md) and its schema; the runtime evaluates it.
+- `scripts/compile-optional-features.mjs` carries `contributes`, `uses` and `events` into the catalog and checks them: each contributed concept defined, one contributor per concept, each event on a concept of the Feature or of one it uses.
+- **For an application:** `mde update`. Nothing changes until a capability applies `work-items`; the compilation that expands it into the design is next.
+
+2026-10-19 — 0.3.145 — Business events in the design: what happened, and what happens next.
+
+- [Capability Design](metamodel/design/capability-design.md#events): two new sections, in the [schema](metamodel/design/capability-design.schema.json) too:
+  - **`events`**, what happened, compiled from the requirements' [Business Events](metamodel/requirements/business-event.md): `subject`, `on` (an operation, a transition, a custom operation, or `use-case:<id>`), `when`, `changed`, `raisedBy` (`detected`, or `code` for one the operation's method raises by name), `facts`, `version`, `source`. Nothing about who reacts.
+  - **`subscriptions`**, what happens next, in the capability that reacts: `on` (events by id), `when` (on the facts), exactly one `do` (`handler`, `webhook`; `notify`, `process` and `case` as they are realized), `from`, `active`.
+- [Complete design in JSON](features/application-design/complete-design-json.md): each Business Event is in the design's `events`, each reaction in the reacting capability's `subscriptions`, and an event the code raises is declared on the operation that raises it.
+- The runtime records and delivers them (`@ai-mde/runtime`'s `src/events/`; mdex `docs/business-events.md`): recorded in the transaction that produced them into an append-only outbox, delivered after commit by subscription, one sender per delivery, at least once, in order per subject, retried, dead after the last attempt.
+
+2026-10-19 — 0.3.144 — The application as a class, and Own Records Only realized.
+
+- [Entity Class](metamodel/design/entity-class.md): `app/backend/app.ts` may export the application itself, a class extending the runtime's `Application` (`@ai-mde/runtime` 0.5.0), when it needs more than its Entity Classes:
+  - a component of its own, or one replaced in `configure(c)` (an authorizer that adds a decision after the grants, never instead of them);
+  - something to do once started (`onStart`);
+  - a hook on every transaction (`beforeTransaction` … `afterTransaction`, before each Entity Class's).
+
+  `mde runtime` runs that class, as `node app/backend/app.ts` does (`if (import.meta.main) Application.main(MyApp)`); a module exporting only `entityClasses` runs as a plain Application, as before. The [Prototype](targets/app/prototype.md) Target says so.
+- [Own Records Only](optional-features/security/own-records-only.md) gains its parameters and a realization:
+  - `roles`: the roles limited; a principal holding any other role is not.
+  - `owner`: what makes a record one's own: a reference to an entity applying User Account, or `$self`. Without it, inferred; an entity with nothing to own it by does not load.
+  - Others' records are not found by id rather than refused, so their existence is not shown.
+  - The [mde-runtime stack](stacks/mde-runtime.yaml) realizes it (its `GrantAuthorizer`).
+
+2026-10-19 — 0.3.143 — A review of the Method: what drifted, put back in step.
+
+- **[README](README.md):**
+  - **Who sets behaviour.** It said the Strategy is the only behavioural authority, with no always-applicable rule, while the [bootstrap](bootstrap.md) sets rules for every Strategy. It now says so: the agent verifies its own work in the loop and runs its own checks; only `mde verify` writes the Evidence; no unrun check is presented as passed, and none is met by its shape alone. Everything else is the Strategy's.
+  - **The Specs layout:** `specs/requirements/`, `specs/architecture/` (with the stack) and `specs/design/` (with each integration). `specs/technology/` and `specs/integrations/` are gone: nothing in the Method used them.
+- **One concept, one name.** The build Features that realize an optional Feature in storage now name it:
+  - [Optimistic locking](features/persistence/optimistic-locking.md) realizes [Optimistic Concurrency](optional-features/data/optimistic-concurrency.md), for each entity that applies it (before: "each entity the design marks as concurrently editable", with no link to how).
+  - [Audit history](features/persistence/audit-history.md) realizes [Audit Trail](optional-features/data/audit-trail.md), with the fields its options ask for. It used to require `created_by` and `updated_by` always, while Audit Trail turns them off by default.
+- **[Guided](strategy/guided.md), from a prototype:** identity no longer assumes the runtime trusts a named role. A prototype with users logs them in with `@ai-mde/auth`, and the build keeps the same package (its NestJS adapter, or `NodeAuthRoutes`), so users, login and sessions carry over. Also a list item that broke the stage's numbered steps.
+- **[Stacks](stacks/README.md):** every preset names its `auth` mechanism and its `features:` (the optional Features a shared package realizes there). `web-default` and `web-pug` use `@ai-mde/auth` with `NodeAuthRoutes`; `cloudflare` chooses per application (the package is not proven on Workers).
+- **[Build Features index](features/index.md):** generated by `compile-targets.mjs` from the Features. The hand-kept list had 78 of 150.
+- **Rules where agents read them:** `runnable-migrate-seed` and `dev-login-page` stated rules in their Purpose, which no Target compiles; they are stated in their *Impact* sections, and the Purposes now describe.
+- **Links:** the [architecture topics](architecture/README.md) and the [commands](bootstrap.md) are linked by name; a link to a Prototype section that no longer exists points to [Working with the user](strategy/prototype.md#working-with-the-user).
+- **This changelog:** 0.3.68 was released for two changes (2026-10-06 and 2026-10-07). The entries are now together, newest first, with a note.
+
 2026-10-18 — 0.3.142 — Custom operations are generated in the Entity Class.
 
 - [Entity Class](metamodel/design/entity-class.md), a new section, Custom operations. An operation of an entity's design that is neither create, read, update, delete nor a transition (`approve`, `assignSkill`) has no default, so the AI generates it in the entity's Entity Class, as a method of the same name, `(record, ctx)`.
@@ -470,14 +534,6 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 - **Waivers are the user's, and recorded.** In `work/current/scope.json` under `waived`, by item or Check id, with the reason ([Current Work](metamodel/work/current-work.md), [Strategy: Waivers](metamodel/work/strategy.md#waivers)). A waived box or Check is shown as waived, never as passed. Controlled's release needs every applicable Check passed or waived ([Release](strategy/stages/release.md)).
 - **[`/verify`](commands/verify.md)** reports each Check's state and never presents an inapplicable Check, or a waiver, as passed.
 
-2026-10-06 — 0.3.68 — Reconcile Prototype guidance and strategy handoff.
-
-- Bootstrap permits relevant Evidence reads for verification, diagnosis, review, and release; source-first reading remains the default for specification work.
-- Guided and Controlled assess existing Prototype outputs against their applicable Targets and the current Meta-model before skipping completed stages; supported gaps are filled and remaining questions and work recorded.
-- Method summaries reflect the required runtime Prototype Target and the full-stack runnable baseline.
-- Prototype uses Capability Design and generated Authorization instead of instructing new applications to author legacy entity sections.
-- The agreed prototype page set is retained compactly in `specs/architecture/ui.md`, including when no frontend is generated; the Feature, compiled Target, and user guidance agree.
-
 2026-10-08 — 0.3.80 — The Goal's contract: scope, Targets, stage; the Evidence page's outline comes from it.
 
 - **[Goal](metamodel/work/goal.md#the-contract-goal-strategy-specs-implementation): the contract, in layers.**
@@ -659,6 +715,16 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 - **[Evidence Package](metamodel/evidence/evidence-package.md):**
   - results say what they found: a failing check names its first problem, and a count names what is missing;
   - Diagrams counts the diagrams the Method requires of the Specs against those delivered.
+
+2026-10-06 — 0.3.68 — Reconcile Prototype guidance and strategy handoff.
+
+- Bootstrap permits relevant Evidence reads for verification, diagnosis, review, and release; source-first reading remains the default for specification work.
+- Guided and Controlled assess existing Prototype outputs against their applicable Targets and the current Meta-model before skipping completed stages; supported gaps are filled and remaining questions and work recorded.
+- Method summaries reflect the required runtime Prototype Target and the full-stack runnable baseline.
+- Prototype uses Capability Design and generated Authorization instead of instructing new applications to author legacy entity sections.
+- The agreed prototype page set is retained compactly in `specs/architecture/ui.md`, including when no frontend is generated; the Feature, compiled Target, and user guidance agree.
+
+_Two changes were released under 0.3.68: this one, and the one above (2026-10-07). An application reconciled to 0.3.68 may have only one of them; `mde update` to a later version brings both._
 
 2026-10-07 — 0.3.67 — A tidy Evidence area.
 

@@ -15,7 +15,7 @@ A record is assigned to a person who is responsible for it.
 
 ## Meaning
 
-A record has an assignee, set and changed by those allowed to; the assignee sees it among their work.
+A record has an assignee, set and changed by those allowed to; the assignee sees it among their work. One assignee, on a record of the application's own; work with several people involved in different ways (Responsible, Approver, Candidate) is [`work-items`](work-items.md).
 
 ## Promises
 

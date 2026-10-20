@@ -16,7 +16,7 @@ Establish the overall business/application shape before pursuing lower-level det
 
 Ask a lower-level question when its answer is necessary to advance the current work or when material business policy cannot safely be inferred. Otherwise, state a reasonable provisional assumption or defer the detail until the work reaches that level.
 
-This principle applies to every Strategy (the [Prototyping Strategy](../prototype.md#working-light) states it for its own work). The Strategy controls how far the Requirements must be elaborated, not whether the work begins conceptually.
+This principle applies to every Strategy (the [Prototyping Strategy](../prototype.md#working-with-the-user) states it for its own work). The Strategy controls how far the Requirements must be elaborated, not whether the work begins conceptually.
 
 ## Control
 

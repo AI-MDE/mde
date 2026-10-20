@@ -291,7 +291,7 @@
       "aliases": [
         "assign"
       ],
-      "meaning": "A record has an assignee, set and changed by those allowed to; the assignee sees it among their work.",
+      "meaning": "A record has an assignee, set and changed by those allowed to; the assignee sees it among their work. One assignee, on a record of the application's own; work with several people involved in different ways (Responsible, Approver, Candidate) is [`work-items`](work-items.md).",
       "parameters": [],
       "realizations": [],
       "promises": [
@@ -347,9 +347,10 @@
     {
       "id": "comments",
       "name": "Comments",
-      "description": "People discuss a record in comments kept with it.",
+      "description": "People discuss a record, or a design element, in comments kept with it.",
       "scope": [
-        "entity"
+        "entity",
+        "capability"
       ],
       "appliedIn": [
         "requirements"
@@ -357,9 +358,17 @@
       "aliases": [
         "comment"
       ],
-      "meaning": "A comment has an author, a time and text, belongs to one record, and is shown with it to those who may see the record.",
-      "parameters": [],
-      "realizations": [],
+      "meaning": "A comment has an author, a time and text, is about exactly one target (a record of an entity that applies the Feature, a design element, or a passage of the specs), and is shown with it to those who may see it. A comment is never edited: what changes is said in another. A remark that turns out to need action is promoted into a work item ([`work-items`](work-items.md)), which keeps it as its origin; the comment stays in its thread.",
+      "parameters": [
+        {
+          "name": "design",
+          "type": "list",
+          "description": "Applied to a capability: the kinds of design element that may be commented (`entity`, `rule`, `use-case` …). On an entity, nothing: its records may be commented."
+        }
+      ],
+      "realizations": [
+        "mde-runtime"
+      ],
       "promises": [
         {
           "id": "kept-with-record",
@@ -368,8 +377,57 @@
         {
           "id": "visible-with-record",
           "text": "Only those who may see the record see its comments."
+        },
+        {
+          "id": "immutable",
+          "text": "A comment cannot be changed."
+        },
+        {
+          "id": "deleted-with-record",
+          "text": "Deleting a record deletes its comments, in the same transaction."
         }
       ],
+      "contributes": [
+        "Comment"
+      ],
+      "uses": [],
+      "concepts": {
+        "Comment": {
+          "attributes": {
+            "id": {
+              "type": "uuid",
+              "required": true,
+              "system": false
+            },
+            "about": {
+              "type": "target",
+              "required": true,
+              "system": false
+            },
+            "text": {
+              "type": "text",
+              "required": true,
+              "system": false
+            },
+            "createdAt": {
+              "type": "datetime",
+              "required": false,
+              "system": true
+            },
+            "createdBy": {
+              "type": "string",
+              "required": false,
+              "system": true
+            }
+          },
+          "operations": [
+            "add",
+            "read",
+            "promote"
+          ]
+        }
+      },
+      "events": [],
       "area": "collaboration",
       "path": "collaboration/comments.md"
     },
@@ -679,6 +737,388 @@
       "path": "collaboration/tags.md"
     },
     {
+      "id": "work-items",
+      "name": "Work Items",
+      "description": "Work that gathers around a business situation or the design, in a hierarchy of work items people and agents classify, break down, move, assign, discuss and complete.",
+      "scope": [
+        "capability"
+      ],
+      "appliedIn": [
+        "requirements"
+      ],
+      "aliases": [
+        "case-work"
+      ],
+      "meaning": "A **work item** is anything that can be acted on, tracked or reclassified, at any level: a visitor's feedback, a request, a complaint, a task, a situation, a project. Work items form a hierarchy of any depth. What a work item is called is its **type**, and where it sits is its **parent**; both may change, its identity never does, so feedback that becomes a complaint, then moves under an investigation, is one work item with one history. A \"case\" is a work item with children. Who is involved, and how, are its **assignments**, each of an **assignment type** (Responsible, Approver, Candidate …). What it is about are its **links**: business records, design elements, passages of the specs. A remark about it, or about any record or design element, is a **comment** (the [`comments`](comments.md) Feature); a comment that needs action is promoted into a work item. The types and the assignment types are **lists** an administrator maintains. What work of a type must do is the application's own rules, written in its requirements on these concepts and keyed on the types' codes. The Feature fixes only what every application needs: identity, a hierarchy without cycles, valid targets, authorization, history. The same work items serve two modes: **ad-hoc**, as people and agents need; and **process**, where a BPMN process creates and moves the children of a work item of a process type, so a person has one list of outstanding work whatever made it.",
+      "parameters": [
+        {
+          "name": "about",
+          "type": "object",
+          "description": "What a work item may link: `records`, the entities whose records it may be about; `design`, the kinds of design element (`entity`, `attribute`, `operation`, `rule`, `use-case`, `page`, `role`, `capability`, `feature`).",
+          "default": "{ \"records\": [], \"design\": [] }"
+        },
+        {
+          "name": "workItems",
+          "type": "object",
+          "description": "`maxDepth`: the deepest level of the hierarchy, a root being 1; `null`, no limit.",
+          "default": "{ \"maxDepth\": null }"
+        },
+        {
+          "name": "comments",
+          "type": "object",
+          "description": "What may be commented: the entities (the work item among them) and the kinds of design element. Applies [`comments`](comments.md) to them.",
+          "default": "{ \"records\": [\"WorkItem\"], \"design\": [] }"
+        },
+        {
+          "name": "assignees",
+          "type": "object",
+          "description": "Who may be assigned: users (needs logins), roles, the records of these entities (an Employee: responsibility, not a login), and these agents.",
+          "default": "{ \"users\": true, \"roles\": true, \"records\": [], \"agents\": [] }"
+        },
+        {
+          "name": "lists",
+          "type": "object",
+          "description": "`administeredBy`: the role that adds, edits and deactivates the types and the assignment types.",
+          "default": "{ \"administeredBy\": null }"
+        }
+      ],
+      "realizations": [
+        "mde-runtime"
+      ],
+      "promises": [
+        {
+          "id": "tree-any-depth",
+          "text": "A work item with children and grandchildren; its tree at any depth."
+        },
+        {
+          "id": "reclassify-keeps-identity",
+          "text": "A reclassified work item keeps its id, original type and text, links and history, and is checked by its new type's rules."
+        },
+        {
+          "id": "move-no-cycle",
+          "text": "A move that would make a cycle, or exceed the depth, is refused; of two concurrent moves that would make one, one is refused."
+        },
+        {
+          "id": "assignments-typed",
+          "text": "A work item has several assignments of different types; one on its parent implies none on it; an ended assignment is kept."
+        },
+        {
+          "id": "promote-comment",
+          "text": "A promoted comment makes a work item whose origin is the comment; the comment is unchanged in its thread."
+        },
+        {
+          "id": "no-wider-access",
+          "text": "A move or a reclassification does not let anyone read what they could not before."
+        },
+        {
+          "id": "process-held",
+          "text": "A process work item cannot be moved or reclassified while its process runs."
+        },
+        {
+          "id": "target-valid",
+          "text": "A link to a record that does not exist, or of a kind the application does not allow, is refused; a linked record of an open work item cannot be deleted."
+        },
+        {
+          "id": "my-work",
+          "text": "The caller's work lists their active assignments, by user, role or record."
+        }
+      ],
+      "contributes": [
+        "WorkItem",
+        "WorkItemType",
+        "Assignment",
+        "AssignmentType",
+        "Link"
+      ],
+      "uses": [
+        "comments",
+        "hierarchy"
+      ],
+      "concepts": {
+        "WorkItem": {
+          "attributes": {
+            "id": {
+              "type": "uuid",
+              "required": true,
+              "system": false
+            },
+            "parent": {
+              "type": "WorkItem",
+              "required": false,
+              "system": false
+            },
+            "type": {
+              "type": "WorkItemType",
+              "required": true,
+              "system": false
+            },
+            "title": {
+              "type": "string",
+              "required": true,
+              "system": false
+            },
+            "description": {
+              "type": "text",
+              "required": false,
+              "system": false
+            },
+            "status": {
+              "type": "enum(open, completed, cancelled)",
+              "required": true,
+              "system": false
+            },
+            "origin": {
+              "type": "enum(entered, website, workbench, comment, process, import)",
+              "required": true,
+              "system": false
+            },
+            "originRef": {
+              "type": "string",
+              "required": false,
+              "system": false
+            },
+            "originalType": {
+              "type": "string",
+              "required": true,
+              "system": false
+            },
+            "originalText": {
+              "type": "text",
+              "required": false,
+              "system": false
+            },
+            "createdAt": {
+              "type": "datetime",
+              "required": false,
+              "system": true
+            },
+            "createdBy": {
+              "type": "string",
+              "required": false,
+              "system": true
+            },
+            "completedAt": {
+              "type": "datetime",
+              "required": false,
+              "system": true
+            },
+            "process": {
+              "type": "string",
+              "required": false,
+              "system": false
+            },
+            "element": {
+              "type": "string",
+              "required": false,
+              "system": false
+            },
+            "input": {
+              "type": "object",
+              "required": false,
+              "system": false
+            },
+            "output": {
+              "type": "object",
+              "required": false,
+              "system": false
+            }
+          },
+          "operations": [
+            "create",
+            "update",
+            "reclassify",
+            "move",
+            "complete",
+            "cancel",
+            "reopen",
+            "link",
+            "unlink",
+            "tree",
+            "history"
+          ]
+        },
+        "WorkItemType": {
+          "attributes": {
+            "code": {
+              "type": "string",
+              "required": true,
+              "system": false
+            },
+            "title": {
+              "type": "string",
+              "required": true,
+              "system": false
+            },
+            "description": {
+              "type": "text",
+              "required": false,
+              "system": false
+            },
+            "active": {
+              "type": "boolean",
+              "required": true,
+              "system": false
+            },
+            "process": {
+              "type": "string",
+              "required": false,
+              "system": false
+            }
+          },
+          "operations": [
+            "create",
+            "update",
+            "deactivate"
+          ]
+        },
+        "Assignment": {
+          "attributes": {
+            "id": {
+              "type": "uuid",
+              "required": true,
+              "system": false
+            },
+            "workItem": {
+              "type": "WorkItem",
+              "required": true,
+              "system": false
+            },
+            "assignee": {
+              "type": "target",
+              "required": true,
+              "system": false
+            },
+            "type": {
+              "type": "AssignmentType",
+              "required": true,
+              "system": false
+            },
+            "active": {
+              "type": "boolean",
+              "required": true,
+              "system": false
+            },
+            "assignedBy": {
+              "type": "string",
+              "required": false,
+              "system": true
+            },
+            "assignedAt": {
+              "type": "datetime",
+              "required": false,
+              "system": true
+            },
+            "endedAt": {
+              "type": "datetime",
+              "required": false,
+              "system": true
+            }
+          },
+          "operations": [
+            "assign",
+            "unassign"
+          ]
+        },
+        "AssignmentType": {
+          "attributes": {
+            "code": {
+              "type": "string",
+              "required": true,
+              "system": false
+            },
+            "title": {
+              "type": "string",
+              "required": true,
+              "system": false
+            },
+            "description": {
+              "type": "text",
+              "required": false,
+              "system": false
+            },
+            "active": {
+              "type": "boolean",
+              "required": true,
+              "system": false
+            }
+          },
+          "operations": [
+            "create",
+            "update",
+            "deactivate"
+          ]
+        },
+        "Link": {
+          "attributes": {
+            "id": {
+              "type": "uuid",
+              "required": true,
+              "system": false
+            },
+            "workItem": {
+              "type": "WorkItem",
+              "required": true,
+              "system": false
+            },
+            "target": {
+              "type": "target",
+              "required": true,
+              "system": false
+            },
+            "name": {
+              "type": "string",
+              "required": false,
+              "system": false
+            }
+          },
+          "operations": [
+            "create",
+            "delete"
+          ]
+        }
+      },
+      "events": [
+        {
+          "id": "work-item-created",
+          "text": "Work Item Created: on WorkItem.create."
+        },
+        {
+          "id": "work-item-reclassified",
+          "text": "Work Item Reclassified: on WorkItem.reclassify; the type before and after."
+        },
+        {
+          "id": "work-item-moved",
+          "text": "Work Item Moved: on WorkItem.move; the parent before and after."
+        },
+        {
+          "id": "work-item-completed",
+          "text": "Work Item Completed: on WorkItem.complete; a process task's `output`."
+        },
+        {
+          "id": "work-item-cancelled",
+          "text": "Work Item Cancelled: on WorkItem.cancel."
+        },
+        {
+          "id": "work-item-reopened",
+          "text": "Work Item Reopened: on WorkItem.reopen."
+        },
+        {
+          "id": "work-item-assigned",
+          "text": "Work Item Assigned: on Assignment.assign."
+        },
+        {
+          "id": "work-item-unassigned",
+          "text": "Work Item Unassigned: on Assignment.unassign."
+        },
+        {
+          "id": "comment-added",
+          "text": "Comment Added: on Comment.add, about a work item."
+        }
+      ],
+      "area": "collaboration",
+      "path": "collaboration/work-items.md"
+    },
+    {
       "id": "attachments",
       "name": "Attachments",
       "description": "Files are attached to a record and downloaded again.",
@@ -853,7 +1293,7 @@
       "aliases": [
         "hierarchy.adjacency"
       ],
-      "meaning": "A record may have a parent of the same entity within the same scope. Reparenting checks the ancestors and refuses a cycle; the depth limit and leaf rules are parameters.",
+      "meaning": "A record may have a parent of the same entity within the same scope. Reparenting checks the ancestors, in the reparenting's transaction, and refuses a cycle; the depth limit (counting the whole moved subtree) and leaf rules are parameters. A record's root is its topmost ancestor, and its descendants (its tree) are read at any depth.",
       "parameters": [
         {
           "name": "parent",
@@ -900,6 +1340,10 @@
         {
           "id": "depth-limit",
           "text": "When a depth limit is set, nesting beyond it is refused."
+        },
+        {
+          "id": "descendants",
+          "text": "A record's descendants are read at any depth, and a move beyond the depth limit counts its whole subtree."
         }
       ],
       "area": "data",
@@ -1287,9 +1731,22 @@
       "aliases": [
         "scope.own"
       ],
-      "meaning": "For the roles it applies to, reads and writes are limited to the records the principal owns or is assigned to.",
-      "parameters": [],
-      "realizations": [],
+      "meaning": "For the roles it applies to, reads and writes are limited to the records the principal owns or is assigned to. A record is the principal's own when it is the principal's record (the Employee who is me: an entity applying [User Account](user-account.md)), or refers to it (an assignment whose `assigns` is me). The records a user is, are its User Account links. A principal holding any role the Feature does not limit (an administrator) is not limited.",
+      "parameters": [
+        {
+          "name": "roles",
+          "type": "list",
+          "description": "The roles limited to their own records; none: every role. A principal holding any other role is not limited."
+        },
+        {
+          "name": "owner",
+          "type": "list",
+          "description": "What makes a record someone's own: its reference attributes to an entity applying User Account, or `$self` for the entity that applies User Account itself; none: `$self` when the entity applies User Account, else every reference to one that does. An entity with nothing to own it by does not load."
+        }
+      ],
+      "realizations": [
+        "authorizer-scope"
+      ],
       "promises": [
         {
           "id": "own-visible",
@@ -1297,7 +1754,7 @@
         },
         {
           "id": "others-hidden",
-          "text": "Others' records are neither listed nor readable by id."
+          "text": "Others' records are neither listed nor readable by id (by id, as if absent: not found)."
         },
         {
           "id": "others-unchangeable",
@@ -1431,6 +1888,7 @@
     "notification": "notifications",
     "saveForLater": "save-for-later",
     "share": "sharing",
+    "case-work": "work-items",
     "attachment": "attachments",
     "audit": "audit-trail",
     "journal.business": "business-journal",

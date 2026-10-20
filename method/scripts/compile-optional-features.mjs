@@ -5,7 +5,8 @@
 //         description, scope, appliedIn, aliases) and its sections (Meaning, Parameters,
 //         Realizations, Constraints, Promises, Guidance, Audit).
 // Output: method/optional-features/catalog.json    the index an agent reads to choose: each Feature's
-//         id, name, description, scope, appliedIn, aliases, meaning, parameters, realizations, promises (id, text)
+//         id, name, description, scope, appliedIn, aliases, meaning, parameters, realizations, promises (id, text),
+//         and, for a Feature that contributes concepts, `contributes`, `uses` and its `events` (id, text)
 //         and its file; plus `aliases` (old Aspect and Design Term names -> canonical id).
 //         method/optional-features/index.md         the same, as a page.
 //
@@ -19,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 const methodDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const root = path.join(methodDir, 'optional-features');
-const SCOPES = new Set(['application', 'entity', 'attribute', 'relation', 'operation', 'use-case', 'page']);
+const SCOPES = new Set(['application', 'capability', 'entity', 'attribute', 'relation', 'operation', 'use-case', 'page']);
 const APPLIED_IN = new Set(['requirements', 'design']);
 
 const read = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
@@ -46,6 +47,26 @@ const section = (text, name) => text.match(new RegExp(`^## ${name}\\n([\\s\\S]*?
 /** "- `id` text" bullets: a promise (or a build Feature's Check) with its authored id. */
 export function idBullets(text) {
   return [...text.matchAll(/^- `([a-z0-9][a-z0-9-]*)` (.+)$/gm)].map((m) => ({ id: m[1], text: m[2].trim() }));
+}
+
+/**
+ * A contributed concept, from its `### <Concept>` block: its attributes (the table's first column;
+ * "`a`, `b`" names two, typed in order by the second) and its operations (the backticked words of
+ * its "Operations:" line).
+ */
+function conceptOf(concepts, name) {
+  const block = concepts.match(new RegExp(`^### ${name}\\n([\\s\\S]*?)(?=^### |(?![\\s\\S]))`, 'm'))?.[1] || '';
+  const attributes = {};
+  for (const row of block.split('\n').filter((l) => /^\| `/.test(l))) {
+    const [names, types, required] = row.replace(/^\||\|\s*$/g, '').split('|').map((c) => c.trim());
+    const ns = [...names.matchAll(/`([A-Za-z]\w*)`/g)].map((m) => m[1]);
+    const ts = types.split(/,\s*(?![^()]*\))/).map((t) => t.trim());
+    const rs = (required || '').split(',').map((r) => r.trim());
+    ns.forEach((n, i) => { attributes[n] = { type: ts[i] ?? ts[0], required: (rs[i] ?? rs[0]) === 'yes', system: (rs[i] ?? rs[0]) === 'system' }; });
+  }
+  const opsLine = block.match(/^Operations: (.+)$/m)?.[1] || '';
+  const operations = [...opsLine.replace(/\([^)]*\)/g, '').matchAll(/`([a-z]\w*)`/g)].map((m) => m[1]);
+  return { attributes, operations };
 }
 
 const problems = [];
@@ -80,9 +101,20 @@ for (const file of walk(root).sort()) {
     return p;
   });
   const realizations = [...section(text, 'Realizations').matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]);
+  // A Feature that contributes concepts defines each under ## Concepts (metamodel/feature.md).
+  const contributes = fm.contributes || [];
+  const concepts = section(text, 'Concepts');
+  for (const c of contributes) if (!new RegExp(`^### ${c}$`, 'm').test(concepts)) where(`contributes \`${c}\`, with no \`### ${c}\` under ## Concepts`);
+  const conceptDefs = Object.fromEntries(contributes.map((c) => [c, conceptOf(concepts, c)]));
+  const events = idBullets(section(text, 'Events'));
+  for (const e of events) {
+    const on = e.text.match(/: on ([A-Z]\w*)\.\w+/);
+    if (!on) where(`event \`${e.id}\` names no operation (\`<Title>: on <Concept>.<operation>\`)`);
+  }
   features.push({
     id: fm.id, name: fm.name, description: fm.description, scope: fm.scope || [], appliedIn, aliases: fm.aliases || [],
-    meaning: section(text, 'Meaning').trim().replace(/\s+/g, ' '), parameters, realizations, promises, area: path.basename(path.dirname(file)), path: path.relative(root, file).split(path.sep).join('/'),
+    meaning: section(text, 'Meaning').trim().replace(/\s+/g, ' '), parameters, realizations, promises,
+    ...(contributes.length ? { contributes, uses: fm.uses || [], concepts: conceptDefs, events } : {}), area: path.basename(path.dirname(file)), path: path.relative(root, file).split(path.sep).join('/'),
   });
 }
 
@@ -94,6 +126,22 @@ for (const f of features) for (const a of f.aliases) {
   if (ids.has(a) && a !== f.id) problems.push(`alias \`${a}\` of \`${f.id}\` is another Feature's id`);
   if (aliases[a] && aliases[a] !== f.id) problems.push(`alias \`${a}\` names both \`${aliases[a]}\` and \`${f.id}\``);
   if (a !== f.id) aliases[a] = f.id;
+}
+
+// A Feature it uses is in the catalog; a concept is contributed by one Feature.
+const contributor = new Map();
+for (const f of features) {
+  for (const u of f.uses || []) if (!ids.has(u)) problems.push(`\`${f.id}\` uses \`${u}\`, which is not an optional Feature`);
+  for (const c of f.contributes || []) {
+    if (contributor.has(c)) problems.push(`\`${c}\` is contributed by both \`${contributor.get(c)}\` and \`${f.id}\``);
+    contributor.set(c, f.id);
+  }
+}
+// An event is on a concept the Feature contributes, or one of a Feature it uses (work-items' Comment Added).
+for (const f of features) for (const e of f.events || []) {
+  const on = e.text.match(/: on ([A-Z]\w*)\./)?.[1];
+  const from = contributor.get(on);
+  if (on && from !== f.id && !(f.uses || []).includes(from)) problems.push(`\`${f.id}\`: event \`${e.id}\` is on ${on}, which neither it nor a Feature it uses contributes`);
 }
 
 // Nothing leaks into the build: no build Feature is optional, no Target carries an optional Feature.

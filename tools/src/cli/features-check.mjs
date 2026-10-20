@@ -35,6 +35,32 @@ function attributeFeatures(text) {
   });
 }
 
+/** Each capability's overview: specs/requirements/capabilities/<capability>/overview.md. */
+export function capabilityOverviews(specs) {
+  const root = path.join(specs, 'requirements', 'capabilities');
+  if (!fs.existsSync(root)) return [];
+  return fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory())
+    .map((d) => ({ capability: d.name, file: path.join(root, d.name, 'overview.md') })).filter((c) => fs.existsSync(c.file));
+}
+
+/**
+ * What a capability adds to the concepts a Feature contributes (`### Extends <Concept>` under its
+ * `## Features`): [{ capability, concept, attributes, file }], the attributes from its table.
+ */
+export function conceptExtensions(specs) {
+  const out = [];
+  for (const { capability, file } of capabilityOverviews(specs)) {
+    const parts = section(read(file), ['Features']).split(/^### /m).slice(1);
+    for (const part of parts) {
+      const concept = part.match(/^Extends\s+([A-Z]\w*)/)?.[1];
+      if (!concept) continue;
+      const attributes = part.split('\n').filter((l) => /^\|\s*`?[a-z]\w*`?\s*\|/.test(l)).map((l) => l.split('|')[1].replace(/`/g, '').trim()).filter((a) => a && a.toLowerCase() !== 'attribute');
+      out.push({ capability, concept, attributes, file });
+    }
+  }
+  return out;
+}
+
 function walkMd(dir) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => { const p = path.join(dir, e.name); return e.isDirectory() ? walkMd(p) : e.name.endsWith('.md') ? [p] : []; });
@@ -61,6 +87,12 @@ export function featureApplications({ project, manifest = {} }) {
     const type = frontMatter(text).type;
     if (type === 'use-case') for (const name of listedFeatures(section(text, ['Features']))) add(name, { object: titleOf(text, file), kind: 'use-case', entity: null, in: 'requirements', where: rel(file) });
     if (type === 'domain' || path.basename(file) === 'domain.md') for (const name of listedFeatures(section(text, ['Features']))) add(name, { object: 'the application', kind: 'app', entity: null, in: 'requirements', where: rel(file) });
+  }
+  // A capability's Features: those that contribute concepts to it (work-items), each with its
+  // parameters; its `### Extends <Concept>` parts are not Features.
+  for (const { capability, file } of capabilityOverviews(specs)) {
+    const listed = section(read(file), ['Features']).split(/^### /m)[0];
+    for (const name of listedFeatures(listed)) add(name, { object: capability, kind: 'capability', entity: null, capability, in: 'requirements', where: rel(file) });
   }
   for (const d of readDesigns(specs)) {
     if (d.$error) continue;

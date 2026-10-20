@@ -9,10 +9,17 @@ api: rest-json
 database: postgres
 frontend: react
 build: vite
+auth: mde-auth          # @ai-mde/auth: NodeAuthRoutes (/node) on Express, PgUserStore (/pg); the user-account Feature's users, login, sessions, the /auth routes; AUTH_* in .env
 
 testing:
   unit: vitest
   browser: playwright
+
+# The optional Features a shared package realizes on this stack. Every other optional Feature an
+# application applies is realized in its own code, from the Feature's description, and proven by
+# the scenarios its promises ask for. user-account: @ai-mde/auth.
+features:
+  - user-account
 
 # The Targets in scope for an application on this stack (method/targets/); the application may drop what it does not use.
 targets:

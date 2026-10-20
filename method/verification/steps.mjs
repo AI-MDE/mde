@@ -30,7 +30,8 @@ const DESIGNED = {
       if (!d) out.push(`${e.name} is not designed`);
       else if (d.capability !== e.capability) out.push(`${e.name} is designed in ${d.capability}, not in its capability ${e.capability}`);
     }
-    for (const d of where.values()) if (!facts.requirements.entities.has(d.name)) out.push(`${d.name} is designed in ${d.capability}, but the requirements declare no such entity`);
+    // A concept a Feature contributes is checked against the Feature (`every concept a capability's Features contribute …`).
+    for (const d of where.values()) if (!d.x.provider && !facts.requirements.entities.has(d.name)) out.push(`${d.name} is designed in ${d.capability}, but the requirements declare no such entity`);
     return out;
   },
   attribute: (facts) => designed(facts, 'entities').flatMap(({ name, x }) => {
@@ -84,6 +85,27 @@ const DESIGNED = {
   },
 };
 
+/**
+ * The concepts each capability's Features contribute (metamodel/feature.md, A Feature that
+ * contributes concepts): [{ concept, feature, capability, definition, where }], with those of the
+ * Features they use (work-items brings comments' Comment).
+ */
+function contributedConcepts(facts) {
+  const defs = facts.features.contributing || {};
+  const out = [];
+  for (const a of facts.features.uses.filter((u) => u.kind === 'capability' && u.in === 'requirements' && defs[u.id])) {
+    const seen = new Set();
+    const bring = (id) => {
+      if (seen.has(id) || !defs[id]) return;
+      seen.add(id);
+      for (const concept of defs[id].contributes) if (!out.some((o) => o.concept === concept && o.capability === a.capability)) out.push({ concept, feature: id, capability: a.capability, definition: defs[id].concepts[concept] || { attributes: {}, operations: [] }, where: a.where });
+      for (const u of defs[id].uses) bring(u);
+    };
+    bring(a.id);
+  }
+  return out;
+}
+
 import { steps as specs } from './specs-steps.mjs';
 import { steps as runs } from './run-steps.mjs';
 
@@ -106,6 +128,40 @@ const own = [
       const check = DESIGNED[concept];
       if (!check) throw new Error(`"${concept}" is not a concept this step knows (${list(Object.keys(DESIGNED))})`);
       return check(facts);
+    },
+  },
+  {
+    pattern: 'every concept a capability\'s Features contribute must be designed in it, as the Feature defines it',
+    run: (facts) => {
+      const out = [];
+      const expected = contributedConcepts(facts);
+      const all = designed(facts, 'entities');
+      const version = facts.method.version;
+      for (const c of expected) {
+        const d = all.find((e) => e.name === c.concept);
+        if (facts.requirements.entities.has(c.concept)) out.push(`${c.concept}: ${c.capability} applies \`${c.feature}\`, which contributes ${c.concept}, and the requirements declare an entity of that name too: rename one (the requirement may give the Feature's a prefix)`);
+        if (!d) { out.push(`${c.concept} (from \`${c.feature}\`, applied in ${c.where}) is not designed`); continue; }
+        if (d.capability !== c.capability) out.push(`${c.concept} is designed in ${d.capability}, not in ${c.capability}, which applies \`${c.feature}\``);
+        if (d.x.provider?.feature !== c.feature) { out.push(`${d.file}: ${c.concept} is \`${c.feature}\`'s, but its provider is ${d.x.provider?.feature ? `\`${d.x.provider.feature}\`` : 'not given'}`); continue; }
+        if (version && d.x.provider.version !== version) out.push({ short: true, text: `${d.file}: ${c.concept} was compiled from \`${c.feature}\` at ${d.x.provider.version}, and the Method is at ${version}: regenerate it` });
+        const got = { ...(d.x.attributes || {}), ...(d.x.relationships || {}) };
+        for (const [a, spec] of Object.entries(c.definition.attributes)) {
+          if (!got[a]) { out.push(`${c.concept}.${a} (from \`${c.feature}\`) is not designed`); continue; }
+          if (spec.type === 'target' && d.x.attributes?.[a] && d.x.attributes[a].businessType !== 'target') out.push(`${c.concept}.${a} is a target, designed as ${d.x.attributes[a].businessType}`);
+        }
+        const extended = new Set((facts.features.extensions || []).filter((x) => x.capability === c.capability && x.concept === c.concept).flatMap((x) => x.attributes));
+        for (const a of Object.keys(d.x.attributes || {})) if (!c.definition.attributes[a] && !extended.has(a)) out.push(`${c.concept}.${a} is designed, but neither \`${c.feature}\` nor ${c.capability}'s \`### Extends ${c.concept}\` declares it`);
+        for (const o of c.definition.operations) if (!d.x.operations?.[o]) out.push(`${c.concept}.${o} (from \`${c.feature}\`) is not designed`);
+        for (const e of facts.features.contributing[c.feature]?.events || []) {
+          if (!e.text.includes(`on ${c.concept}.`)) continue;
+          const events = facts.design.capabilities.find((x) => x.capability === c.capability)?.json?.events || {};
+          if (!events[e.id]) out.push(`${c.capability}: the event ${e.id} (from \`${c.feature}\`) is not in its design's events`);
+        }
+      }
+      for (const d of all.filter((e) => e.x.provider)) {
+        if (!expected.some((c) => c.concept === d.name && c.capability === d.capability)) out.push(`${d.file}: ${d.name} is provided by \`${d.x.provider.feature}\`, which ${d.capability} does not apply (nor a Feature it applies uses)`);
+      }
+      return out;
     },
   },
   {

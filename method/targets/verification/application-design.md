@@ -56,6 +56,10 @@ title: Verification — application-design
   Then every designed `attribute` must carry its requirement's business type and values
   And every designed `rule` must carry its requirement's name, and be evaluated on a designed entity
   ```
+- `complete-design-json/design-contributed` [application-design · check] Is every concept a capability's Features contribute designed in it as the Feature defines it (its attributes, operations and events; `provider` naming the Feature at the Method's version), with nothing added that neither the Feature nor the capability's `### Extends` declares, and no contributed entity a capability does not apply?
+  ```check
+  Then every concept a capability's Features contribute must be designed in it, as the Feature defines it
+  ```
 - `complete-design-json/design-realizes` [application-design · check] Does every `realizes` point to an existing requirement file, or an existing page-set anchor for a page, and every rule an operation `enforces` to a designed rule?
   ```check
   Then every `realizes` must point to an existing requirement

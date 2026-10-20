@@ -13,8 +13,9 @@ default: n/a
 
 ## Purpose
 
-Migrations and seeds must be **runnable through the project**, not just present as files — a
-fresh clone can apply them with the project's own tooling. Orphaned SQL is a defect.
+A fresh clone brings its database up with the project's own tooling: migrations and seeds are
+**runnable through the project**, not just present as files, and the database is created when it
+is missing.
 
 ## Applicability
 

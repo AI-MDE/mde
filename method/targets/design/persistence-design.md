@@ -42,7 +42,7 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 ### Audit history  `[feature: audit-history]`
 
-- **Audit history** is opt-in per entity, driven by a business rule or use case that asks for it. The design names which entities are audited and to what depth: audit fields only (`created_at`, `created_by`, `updated_at`, `updated_by` at least), or full change history (an `<entity>_history` table or an append-only change log), recorded in the Storage View.
+- **Audit history** is opt-in per entity: an entity applies the optional Feature [Audit Trail](../../optional-features/data/audit-trail.md), driven by a business rule or use case that asks for it. Its options give the depth: which audit fields (`created`, `createdBy`, `updated`, `updatedBy`), and `history` (`none`: the fields only; `state`: the state's history; `full`: an `<entity>_history` table or an append-only change log), recorded in the Storage View.
 
 ### Complete design in JSON  `[feature: complete-design-json]`
 
@@ -55,7 +55,7 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 ### Optimistic locking  `[feature: optimistic-locking]`
 
-- **Optimistic locking** is opt-in per entity: a concurrently editable entity applies a version term of the [design catalog](../../metamodel/design/design-catalog.md) (an integer `version`, or a row version or timestamp used as a concurrency token, which the term adds to its Storage View). The capability design records which entities apply it; the catalog's default for the others (row locks with last accepted write, say) is a term too, so no entity is left unexplained.
+- **Optimistic locking** is opt-in per entity: a concurrently editable entity applies the optional Feature [Optimistic Concurrency](../../optional-features/data/optimistic-concurrency.md), with the realization the [design catalog](../../metamodel/design/design-catalog.md) records (`version-column`: an integer `version`; or `etag`; or a row version or timestamp used as a concurrency token, which it adds to the Storage View). The capability design records which entities apply it; the others apply the catalog's default ([Last Write Wins](../../optional-features/data/last-write-wins.md), say), so no entity is left unexplained.
 
 ### persistence-design rules  `[feature: persistence-design-rules]`
 

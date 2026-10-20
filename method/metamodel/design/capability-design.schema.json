@@ -51,6 +51,26 @@
       "additionalProperties": {
         "$ref": "#/$defs/page"
       }
+    },
+    "events": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/eventId"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/event"
+      },
+      "description": "The business events this capability produces (docs: business events)."
+    },
+    "subscriptions": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/eventId"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/subscription"
+      },
+      "description": "This capability's reactions to business events, its own or another capability's."
     }
   },
   "$defs": {
@@ -88,6 +108,34 @@
       "properties": {
         "realizes": {
           "$ref": "#/$defs/path"
+        },
+        "provider": {
+          "description": "A concept an optional Feature contributes (metamodel/feature.md, A Feature that contributes concepts): the Feature's id, the Method version its definition was compiled at, and the parameters it was applied with. The entity realizes the requirement that applied the Feature.",
+          "type": "object",
+          "required": [
+            "feature",
+            "version"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "feature": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "concept": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Za-z0-9]*$",
+              "description": "The concept it is, when the entity's name is not the concept's (a prefix the requirement gave it); the entity's name by default."
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            },
+            "options": {
+              "type": "object",
+              "description": "The parameters the capability applied the Feature with (its `## Features` entry), as the runtime reads them."
+            }
+          }
         },
         "title": {
           "$ref": "#/$defs/text"
@@ -142,8 +190,11 @@
                   "boolean",
                   "date",
                   "datetime",
-                  "enum"
-                ]
+                  "enum",
+                  "object",
+                  "target"
+                ],
+                "description": "The requirement's business type. A `target` (what a contributed concept is about: a record, a design element, or a passage) is stored as columns named from `column`: `<column>_kind`, `_entity`, `_meta`, `_id`, `_anchor`, `_title`."
               },
               "values": {
                 "type": "array",
@@ -633,6 +684,7 @@
               "enum": [
                 "present",
                 "absent",
+                "filled",
                 "equals",
                 "notEquals",
                 "in",
@@ -911,6 +963,172 @@
         "required": [
           "attribute"
         ]
+      }
+    },
+    "eventId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "A business event's id, unique in the application (its Business Event's file name)."
+    },
+    "event": {
+      "type": "object",
+      "description": "What happened: the contract of a business event, compiled from its Business Event (requirements). It says nothing about who reacts: that is a subscription's.",
+      "required": [
+        "realizes",
+        "title",
+        "subject",
+        "on",
+        "facts",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "realizes": {
+          "$ref": "#/$defs/path"
+        },
+        "title": {
+          "$ref": "#/$defs/text",
+          "description": "The fact, in the past tense: \"Assignment Made\"."
+        },
+        "means": {
+          "$ref": "#/$defs/text",
+          "description": "What has become true."
+        },
+        "subject": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "description": "The entity the event is about; its record is the occurrence's subject."
+        },
+        "on": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^([A-Z][A-Za-z0-9]*\\.[A-Za-z][A-Za-z0-9]*|use-case:[a-z0-9]+(-[a-z0-9]+)*)$"
+          },
+          "description": "What produces it: an entity's operation (Entity.operation: CRUD, a transition, a custom operation), or a use case (use-case:<id>), when its transaction commits."
+        },
+        "raisedBy": {
+          "enum": [
+            "detected",
+            "code"
+          ],
+          "description": "detected (default): the recorder finds it from the operation; code: the operation's method raises it (ctx.events.record)."
+        },
+        "when": {
+          "$ref": "#/$defs/conditions",
+          "description": "Whether it happened: a condition on the subject record as written."
+        },
+        "changed": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "description": "On an update: only when one of these attributes changed."
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "description": "The attributes it carries (a reference carries its id and label); for raisedBy code, the facts the code gives."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The contract's version: a fact removed or changed in meaning is a new version."
+        },
+        "source": {
+          "enum": [
+            "internal",
+            "external"
+          ],
+          "description": "internal (default): produced by the application; external: posted by another system (POST /api/business-events)."
+        }
+      }
+    },
+    "subscription": {
+      "type": "object",
+      "description": "What happens next: one reaction to one or more events, owned by the capability that reacts. Its key is stable: its delivery state is kept by it.",
+      "required": [
+        "on",
+        "do"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "realizes": {
+          "$ref": "#/$defs/path"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "on": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/eventId"
+          },
+          "description": "The events it reacts to, by id, from any capability."
+        },
+        "when": {
+          "$ref": "#/$defs/conditions",
+          "description": "Whether this reaction applies: a condition on the occurrence's facts."
+        },
+        "do": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "additionalProperties": false,
+          "description": "Exactly one action.",
+          "properties": {
+            "notify": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The name of a notification."
+            },
+            "process": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "message": {
+                  "type": "string"
+                },
+                "correlate": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": "string"
+                }
+              }
+            },
+            "case": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Open a case, or add activities to the subject's case: type, title, link, activities, assignee."
+            },
+            "webhook": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "description": "The name of a webhook: its URL and secret in .env (EVENT_WEBHOOK_<NAME>_URL, _SECRET)."
+            },
+            "handler": {
+              "$ref": "#/$defs/name",
+              "description": "A method of the application's handler (its Application), (occurrence, ctx)."
+            }
+          }
+        },
+        "from": {
+          "enum": [
+            "now",
+            "start"
+          ],
+          "description": "Where a new subscription begins: now (default), or every occurrence recorded."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "false pauses it: occurrences wait, and are delivered when it is active again."
+        }
       }
     }
   }

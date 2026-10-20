@@ -8,10 +8,15 @@ backend: workers
 api: http-json
 database: d1
 frontend: web
+auth: per application   # @ai-mde/auth is not proven on Workers (it uses node:crypto's scrypt, and has no D1 UserStore): choose and record the mechanism
 
 testing:
   unit: vitest
   browser: playwright
+
+# No shared package realizes an optional Feature on this stack yet: each one an application applies
+# is realized in its own code, from the Feature's description, and proven by its promises' scenarios.
+features: []
 
 # The Targets in scope for an application on this stack (method/targets/); the application may drop what it does not use.
 targets:

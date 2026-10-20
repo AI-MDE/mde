@@ -7,7 +7,7 @@ import path from 'node:path';
 import { readEntities, readCatalog, readDesigns, appliesTo } from './design-model.mjs';
 import { deriveAuthorization } from './authorization.mjs';
 import { readFeatureCatalog, retiredInCatalog, kindOf, provesOf, retiredTags } from './feature-catalog.mjs';
-import { featureApplications } from './features-check.mjs';
+import { featureApplications, conceptExtensions } from './features-check.mjs';
 import { scenariosWithResults } from './scenarios.mjs';
 import { entityFiles, entityFolders } from './entity-files.mjs';
 import { diagramInventory, guideWants, hasUserInterface, architectureDecisions, auditedDecisions, architectureAuditFile, testCounts, buildParts, storageChecked, screenshotScenarios, migrationRun, seedCoverage, hasDatabase, hasOwnBackend, projectEnv } from './evidence-facts.mjs';
@@ -152,7 +152,8 @@ export async function loadFacts({ project, manifest = {}, methodDir }) {
   const fc = readFeatureCatalog(project, manifest);
   const definition = (id) => {
     const m = fc.features.get(id);
-    if (m) return { source: 'method', scope: m.scope.map(kindOf), appliedIn: m.appliedIn, promises: m.promises.map((x) => ({ id: x.id, text: x.text })) };
+    if (m) return { source: 'method', scope: m.scope.map(kindOf), appliedIn: m.appliedIn, promises: m.promises.map((x) => ({ id: x.id, text: x.text })),
+      ...(m.contributes ? { contributes: m.contributes, uses: m.uses || [], concepts: m.concepts || {}, events: m.events || [] } : {}) };
     const t = catalog?.terms?.[id];
     if (t && t.source !== 'vocabulary') return { source: 'app', scope: [].concat(t.appliesTo || []), appliedIn: ['requirements', 'design'], promises: Object.entries(t.promises || {}).map(([pid, text]) => ({ id: pid, text })) };
     return null;
@@ -248,7 +249,7 @@ export async function loadFacts({ project, manifest = {}, methodDir }) {
     deps, stack: stackName ? { name: stackName, yaml: stackYaml } : null,
     config: { env: projectEnv(project), envKeys: keysOf(path.join(project, '.env')), exampleKeys: keysOf(path.join(project, '.env.example')), envTracked: tracked },
     specs: { root: rel(specs), docs, dirs: dirs(specs), entityFiles: entityFiles(specs).map(rel), entityFolders: entityFolders(specs).map(rel), exists: (r) => fs.existsSync(path.join(project, r)) },
-    method: { conceptTypes, stacks, targetIds },
+    method: { conceptTypes, stacks, targetIds, version: methodDirs.map((d) => path.join(d, 'VERSION.md')).filter((f) => fs.existsSync(f)).map((f) => read(f).match(/\d+\.\d+\.\d+/)?.[0])[0] || null },
     diagrams: { inventory: diagramInventory(project, manifest), rendered: rendered.diagrams || [] },
     guides: guideWants(project, manifest),
     ruleId,
@@ -256,7 +257,10 @@ export async function loadFacts({ project, manifest = {}, methodDir }) {
     answers,
     project,
     requirements: { entities, useCases, roles, documents },
-    features: { uses: featureUses, catalogFeatures: [...fc.features.keys()], formerNames: Object.fromEntries(fc.aliases), slug },
+    features: { uses: featureUses, catalogFeatures: [...fc.features.keys()], formerNames: Object.fromEntries(fc.aliases), slug,
+      // The Features that contribute concepts, by id, and what each capability adds to their concepts.
+      contributing: Object.fromEntries([...fc.features.values()].filter((f) => f.contributes?.length).map((f) => [f.id, { contributes: f.contributes, uses: f.uses || [], concepts: f.concepts || {}, events: f.events || [] }])),
+      extensions: conceptExtensions(specs).map((x) => ({ ...x, file: rel(x.file) })) },
     app: { docs: rel(path.join(appDir, 'docs')), declaresDatabase: hasDatabase(project, manifest), ownBackend: hasOwnBackend(project, manifest), backendSource: backendSrc ? rel(backendSrc) : null, frontendSource: frontendSrc ? rel(frontendSrc) : null,
       dependsOnDatabase: fs.existsSync(path.join(appDir, 'migrations')) || fs.existsSync(path.join(appDir, 'backend', 'migrations')) || deps.includes('pg') || deps.includes('mysql2') || deps.includes('better-sqlite3'), hasBackend: [path.join(appDir, 'backend', 'src'), path.join(appDir, 'server', 'src'), path.join(appDir, 'src')].some((d) => fs.existsSync(d)), hasUserInterface: hasUserInterface(project, manifest),
       guidesPresent: fs.existsSync(path.join(appDir, 'docs')) ? fs.readdirSync(path.join(appDir, 'docs')).filter((n) => /guide.*\.md$/i.test(n)).sort().map((n) => n.replace(/\.md$/, '')) : [] },

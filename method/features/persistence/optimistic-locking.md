@@ -14,9 +14,9 @@ default: n/a
 
 ## Purpose
 
-Concurrent updates to the same record must not silently overwrite each other. When an entity
-is concurrently editable, it carries a **version** and updates are guarded by it — a stale
-update is rejected, not lost.
+How the [Optimistic Concurrency](../../optional-features/data/optimistic-concurrency.md) optional
+Feature is realized in storage: an entity that applies it carries a **version**, and its updates
+are guarded by it, so a stale update is rejected rather than lost.
 
 ## Applicability
 
@@ -24,15 +24,15 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 ## Impact on persistence
 
-For each entity the design marks as concurrently editable, the schema has its version column (added with a sane default for existing rows). Every update is conditioned on the version the client read (`WHERE id = ? AND version = ?`) and increments it, at a repository statement marked `// MDE: optimistic-locking`. An update that changes no row means the record changed underneath: a conflict, returned to the caller as a conflict response (HTTP 409 or equivalent) carrying the current state, never a silent no-op or a 200. The chain is schema column, repository guard, service conflict, API 409, conflict test.
+For each entity that applies the optional Feature [Optimistic Concurrency](../../optional-features/data/optimistic-concurrency.md) (in its requirements or its design), the schema has its version column (its `versionField`, `version` by default; added with a sane default for existing rows). Every update is conditioned on the version the client read (`WHERE id = ? AND version = ?`) and increments it, at a repository statement marked `// MDE: optimistic-locking`. An update that changes no row means the record changed underneath: a conflict, returned to the caller as a conflict response (HTTP 409 or equivalent) carrying the current state, never a silent no-op or a 200. The chain is schema column, repository guard, service conflict, API 409, conflict test.
 
 ## Impact on persistence-design
 
-- **Optimistic locking** is opt-in per entity: a concurrently editable entity applies a version term of the [design catalog](../../metamodel/design/design-catalog.md) (an integer `version`, or a row version or timestamp used as a concurrency token, which the term adds to its Storage View). The capability design records which entities apply it; the catalog's default for the others (row locks with last accepted write, say) is a term too, so no entity is left unexplained.
+- **Optimistic locking** is opt-in per entity: a concurrently editable entity applies the optional Feature [Optimistic Concurrency](../../optional-features/data/optimistic-concurrency.md), with the realization the [design catalog](../../metamodel/design/design-catalog.md) records (`version-column`: an integer `version`; or `etag`; or a row version or timestamp used as a concurrency token, which it adds to the Storage View). The capability design records which entities apply it; the others apply the catalog's default ([Last Write Wins](../../optional-features/data/last-write-wins.md), say), so no entity is left unexplained.
 
 ## Audit
 
-- For concurrently editable entities: are updates version-guarded and incrementing (marked), and does a mismatch return a conflict with the current state?
+- For each entity applying Optimistic Concurrency: are updates version-guarded and incrementing (marked), and does a mismatch return a conflict with the current state?
 - Does the design name each audited entity and its depth, and each concurrently editable entity and its version token (or say why it has none)?
 
 ## Detail

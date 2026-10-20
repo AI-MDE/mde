@@ -43,9 +43,11 @@ kind: optional                         # build | optional
 id: optimistic-concurrency             # flat, lowercase, hyphenated; the file name
 name: Optimistic Concurrency
 description: "Two people editing the same record cannot silently overwrite each other."
-scope: [entity]                        # application, entity, attribute, relation, operation, use-case, page (optional); the Target's outputs (build)
+scope: [entity]                        # application, capability, entity, attribute, relation, operation, use-case, page (optional); the Target's outputs (build)
 appliedIn: [requirements, design]      # optional Features only; default both
 aliases: [versioning, concurrency.version]   # former Aspect and Design Term names
+contributes: [WorkItem, Assignment]     # optional Features only: the concepts it adds to the application (below)
+uses: [comments, hierarchy]             # the optional Features it relies on, applied with it
 ```
 
 A build Feature keeps its `impacts`, `title` and `origin`, and its sections (Purpose, Applicability, *Impact on <target>*, *Verify*, *Audit*).
@@ -56,8 +58,24 @@ An optional Feature's sections:
 - **Parameters**: its options, each with a type (`boolean`, `number`, `string`, `enum (a, b)`, `list` of strings, or `object`, such as a condition), a default, and a meaning.
 - **Realizations**: known ways to achieve it. The application records the one it chose.
 - **Constraints**: how it must interact with an operation and with other Features: *Before*, *After*, *Atomic*, *After commit*. These are conditions, not an execution order.
+- **Concepts**: for a Feature that `contributes` concepts, one `### <Concept>` each, with its attributes (as an entity's: `Attribute | Type | Required | Description`) and operations (below).
+- **Events**: the business events it declares, ``- `<id>` <Title>: on <Concept>.<operation>``, compiled into the design with its concepts.
+- **Glossary**: the terms it brings, which an application may rename in its own glossary.
 - **Promises**: what verification proves (below).
 - **Guidance**, and **Audit** where useful: how to build it (for each concern it touches), and what a second agent judges.
+
+## A Feature that contributes concepts
+
+Most optional Features change how an application's own objects behave. Some add **concepts** of their own, the same in every application that applies them: [`work-items`](../optional-features/collaboration/work-items.md) adds WorkItem, Assignment and Link; [`comments`](../optional-features/collaboration/comments.md) adds Comment. Such a Feature goes through the Method like everything else an application does, and nothing it contributes is added at run time, unseen by the requirements, the design and their checks:
+
+1. **Defined once, in the Method:** its concepts (`contributes`, and a `### <Concept>` each under *Concepts*), their attributes, operations and fixed rules (*Constraints*), its events, glossary, parameters and promises. Versioned with the Method, so `mde update` carries a change of it to every application.
+2. **Applied in the requirements**, by the capability that needs it, in its `## Features`, with its parameters as a JSON object (`- work-items: { "about": { "records": ["Employee"] } }`) and, in its requirements, the application's own: its initial lists, its rules on the concepts, its extensions, its use cases.
+3. **Compiled into the design:** each concept becomes an entity of that capability's `design.json` (on a clash with one of the application's entities, the compilation is refused until the requirement gives the Feature's a prefix, and `provider.concept` names the concept), with `provider` (the Feature's id), `realizes` (the Feature's file and the requirement that applied it) and the Feature's version, and its events in the design's `events`. The checks, the Authorization, the migrations, the pages and the scenarios read them like the application's own entities. A check reports a compiled concept older than the Method's Feature.
+4. **Realized** by the runtime (or the stack) the Feature's *Realizations* name, bound to the design's entities by their `provider`.
+
+**Extending a contributed concept.** The application's requirements add to a contributed concept, never redefine it: an attribute (a priority on WorkItem), a rule on it (keyed on the Feature's lists: *a Complaint has a Responsible assignment before it leaves triage*), a name in its glossary ("Case"). They are written in the applying capability's requirements, under a heading naming the concept (`### Extends WorkItem`), and compiled into the concept's entity as the application's: an attribute like any attribute, a rule into a condition where a condition can say it, else into the application's Entity Class, which extends the Feature's.
+
+**The target type.** What a contributed concept is *about* (a link's target, a comment's `about`, an assignee) is of the type `target`: a business record (its entity and key), a design element (its kind and id, as the model names it: `Employee.email`, `use-case:assign-employee`), or a passage of the specs (a file and an anchor); an assignee may also be a `user`, a `role` or an `agent`, by id. It is checked on write (the record exists; the element is in the model; its kind is allowed), labelled live, and protected from deletion only where the Feature says so; stored as columns, so finding everything about a thing is a plain query.
 
 ## Promises and Checks
 
@@ -89,4 +107,5 @@ Ids are flat, descriptive, lowercase and hyphenated, with no hierarchy hidden in
 - The application's catalog records each optional Feature's realization and implementing component ([Design Catalog](design/design-catalog.md)).
 - A stack's Architecture may declare an *invocation convention*, which `mde verify` then checks ([Architecture](architecture/README.md)).
 - The [Evidence Package](evidence/evidence-package.md) reports every Check and promise, per application.
+- A Feature that `contributes` concepts is compiled into the design as entities with `provider` (above); one that `uses` another applies it with itself.
 - Replaces the Aspect and the Design Term, both retired.

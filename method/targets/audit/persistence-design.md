@@ -35,11 +35,11 @@ filled" is never a genuine verdict on its own.
 
 ### Audit history  `[feature: audit-history]`
 
-- For audited entities: are the audit fields and history present, set on the write path (marked), and not editable through the application?
+- For each entity applying Audit Trail: are the audit fields and history its options ask for present, set on the write path (marked), and not editable through the application?
 
 ### Optimistic locking  `[feature: optimistic-locking]`
 
-- For concurrently editable entities: are updates version-guarded and incrementing (marked), and does a mismatch return a conflict with the current state?
+- For each entity applying Optimistic Concurrency: are updates version-guarded and incrementing (marked), and does a mismatch return a conflict with the current state?
 - Does the design name each audited entity and its depth, and each concurrently editable entity and its version token (or say why it has none)?
 
 ### persistence-design rules  `[feature: persistence-design-rules]`

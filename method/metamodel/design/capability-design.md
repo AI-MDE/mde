@@ -158,7 +158,7 @@ One entry per [Business Rule](../requirements/business-rule.md) of the capabilit
   - `code`: a rule no condition can say (a total across records, a call to another system). Its `method` names the [Entity Class](entity-class.md) function that decides, for the operations that enforce it. Without a `method`, it is carried out by the application's own code and not by the runtime; `text` and `message` are still here.
 
   A condition maps attributes to either a value the attribute must equal, or a named condition:
-  - `present` and `absent` may be written alone;
+  - `present`, `absent` and `filled` (present and not only spaces) may be written alone;
   - `equals`, `notEquals`, `in`, `notIn` take a `value` (`{ "condition": "in", "value": ["Active", "Planned"] }`);
   - `less`, `atMost`, `greater`, `atLeast` compare with a `value`, or with another attribute of the record (`field`). The rule that an optional end date may not precede the start date is `"forbid": { "endDate": { "condition": "less", "field": "startDate" } }`. A comparison holds only when both sides are present, and numbers compare as numbers, dates and text as text.
 
@@ -166,6 +166,28 @@ One entry per [Business Rule](../requirements/business-rule.md) of the capabilit
 - **message**: what the user is told when the rule refuses.
 
 The operations that must respect a rule name it in their `enforces`, with the refusal: a broken rule is refused with that status and code, naming the rule (`rule`). A constraint or uniqueness rule holds on every change; an operation that names it gives the refusal for its own changes, and any other change is refused 422 `business-rule` (409 `duplicate` for uniqueness). An operation may enforce a rule evaluated on another entity: a `code` rule's function is told which entity's operation is running.
+
+### Events
+
+One entry per [Business Event](../requirements/business-event.md) the capability produces, by its id (its file name), unique in the application: what happened, never who reacts. Recorded by the runtime in the transaction that produced it, into its outbox ([architecture](../../architecture/business-events.md)).
+
+- **realizes**, **title** (the fact, in the past tense: "Assignment Made"), **means**: compiled from the requirement.
+- **subject**: the entity it is about; its record is the occurrence's subject.
+- **on**: what produces it: an entity's operation (`ProjectAssignment.create`, a transition, a custom operation), or a use case (`use-case:<id>`), when its transaction commits.
+- **when**: whether it happened, a condition on the subject record as written (as a rule's): an Employee update is *Employee Left* only `{ "endDate": { "condition": "present" } }`. **changed**, on an update: only when one of these attributes changed.
+- **raisedBy**: `detected` (the default) or `code`, when the operation's method raises it, by name (`ctx.events.record`), because it depends on what the code decided. Code raises only what is declared here, from the operation `on` names.
+- **facts**: the attributes it carries (a reference carries its id and its label); only these, never the whole record, and never a secret.
+- **version**: the contract's version: a fact removed or changed in meaning is a new version. **source**: `external` for an event another system reports.
+
+### Subscriptions
+
+What happens next: one entry per reaction the capability has to an event, its own or another capability's, by a stable id (its delivery state is kept by it). The producer never changes when a reaction is added.
+
+- **on**: the events, by id. **when**: whether this reaction applies, a condition on the occurrence's facts (not whether the event happened: that is the event's `when`).
+- **do**: exactly one action: `handler` (a method of the application's `Application`, `(occurrence, subscription)`), `webhook` (a name; its URL and secret in `.env`, `EVENT_WEBHOOK_<NAME>_URL` and `_SECRET`), and, as the runtime realizes them, `notify`, `process`, `case`.
+- **from**: `now` (the default: occurrences from when it is first seen) or `start` (every occurrence recorded). **active**: `false` pauses it; its occurrences wait.
+
+Delivery is after commit, at least once (a consumer is idempotent by the occurrence's id), in order per subject, retried with a backoff, and dead after the last attempt, never undoing the fact.
 
 ### Use cases
 

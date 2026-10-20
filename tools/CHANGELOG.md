@@ -2,6 +2,11 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-19 — 0.3.216 — The design checks read the concepts a Feature contributes.
+
+- `features-check.mjs`: a capability's overview `## Features` is read as Features applied to the capability (`kind: capability`); its `### Extends <Concept>` parts are not Features, and `conceptExtensions` reads the attributes they add.
+- `check-facts.mjs`: the facts carry the Features that contribute concepts (their concepts, uses, events), each capability's extensions, and the Method's version, for the Method's `design-contributed` check (Method 0.3.147).
+
 2026-10-18 — 0.3.215 — The Review theme's document column can be resized.
 
 - The Review theme held the document to an 880px column, too narrow for a wide diagram. Its right edge now drags it wider or narrower (from 480px to the panel's width), centred; the width is remembered, and a double-click on the edge goes back to 880px (`layout-controls.js` `initDocWidthResize`, `--doc-max-w`). The other themes have no maximum width, and the edge does nothing there.

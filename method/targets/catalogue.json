@@ -359,8 +359,21 @@
         ]
       },
       {
-        "id": "complete-design-json/design-realizes",
+        "id": "complete-design-json/design-contributed",
         "alias": "complete-design-json.4",
+        "feature": "complete-design-json",
+        "text": "Is every concept a capability's Features contribute designed in it as the Feature defines it (its attributes, operations and events; `provider` naming the Feature at the Method's version), with nothing added that neither the Feature nor the capability's `### Extends` declares, and no contributed entity a capability does not apply?",
+        "needs": [],
+        "measures": [],
+        "target": "application-design",
+        "route": "check",
+        "steps": [
+          "Then every concept a capability's Features contribute must be designed in it, as the Feature defines it"
+        ]
+      },
+      {
+        "id": "complete-design-json/design-realizes",
+        "alias": "complete-design-json.5",
         "feature": "complete-design-json",
         "text": "Does every `realizes` point to an existing requirement file, or an existing page-set anchor for a page, and every rule an operation `enforces` to a designed rule?",
         "needs": [],
@@ -373,7 +386,7 @@
       },
       {
         "id": "complete-design-json/design-labels-states",
-        "alias": "complete-design-json.5",
+        "alias": "complete-design-json.6",
         "feature": "complete-design-json",
         "text": "Does each entity's `label` realize the requirement's Display label, and its `states` the requirement's states and transitions?",
         "needs": [],
@@ -387,7 +400,7 @@
       },
       {
         "id": "complete-design-json/design-use-cases",
-        "alias": "complete-design-json.6",
+        "alias": "complete-design-json.7",
         "feature": "complete-design-json",
         "text": "Do each use case's `actors` and `operations` match the use case's actors and invoked operations, and is the Authorization the one they derive (`mde verify`, Use cases row)?",
         "needs": [],

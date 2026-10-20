@@ -48,7 +48,7 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 ### Audit history  `[feature: audit-history]`
 
-For each entity the design marks as audited, the schema has the declared audit fields (`created_at`, `created_by`, `updated_at`, `updated_by` at least) and, when full history is required, the history table or change log. The write path sets them: inserts set the `created_*` fields and updates the `updated_*` fields, in the repository, marked `// MDE: audit-history`. History is written on the same path as the mutation (trigger, repository hook, or service step) so a normal write cannot bypass it. Audit and history rows are not editable through the application. A `created_at` column that no write fills is dead, not auditing.
+For each entity that applies the optional Feature [Audit Trail](../../optional-features/data/audit-trail.md), the schema has the audit fields its options ask for (`created_at` and `updated_at` by default; `created_by` and `updated_by` when `createdBy` and `updatedBy` are on) and, when its `history` is `state` or `full`, the history table or change log. The write path sets them: inserts set the `created_*` fields and updates the `updated_*` fields, in the repository, marked `// MDE: audit-history`. History is written on the same path as the mutation (trigger, repository hook, or service step) so a normal write cannot bypass it. Audit and history rows are not editable through the application. A `created_at` column that no write fills is dead, not auditing.
 
 ### Constraints and keys  `[feature: constraints-and-keys]`
 
@@ -64,7 +64,7 @@ Load the [sample data](../../features/persistence/meaningful-seed-data.md) throu
 
 ### Optimistic locking  `[feature: optimistic-locking]`
 
-For each entity the design marks as concurrently editable, the schema has its version column (added with a sane default for existing rows). Every update is conditioned on the version the client read (`WHERE id = ? AND version = ?`) and increments it, at a repository statement marked `// MDE: optimistic-locking`. An update that changes no row means the record changed underneath: a conflict, returned to the caller as a conflict response (HTTP 409 or equivalent) carrying the current state, never a silent no-op or a 200. The chain is schema column, repository guard, service conflict, API 409, conflict test.
+For each entity that applies the optional Feature [Optimistic Concurrency](../../optional-features/data/optimistic-concurrency.md) (in its requirements or its design), the schema has its version column (its `versionField`, `version` by default; added with a sane default for existing rows). Every update is conditioned on the version the client read (`WHERE id = ? AND version = ?`) and increments it, at a repository statement marked `// MDE: optimistic-locking`. An update that changes no row means the record changed underneath: a conflict, returned to the caller as a conflict response (HTTP 409 or equivalent) carrying the current state, never a silent no-op or a 200. The chain is schema column, repository guard, service conflict, API 409, conflict test.
 
 ### Persistence integration test (real schema, no mocked DB)  `[feature: persistence-integration-test]`
 

@@ -30,6 +30,7 @@ features:
   - state-machine
   - aggregate-transaction
   - role-based-access
+  - own-records-only
   - standard-errors
   - partial-update
   - restricted-delete

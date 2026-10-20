@@ -493,7 +493,7 @@ work/current/method-update/ with upstream's version alongside. Only the files it
 committed (git). It never calls the AI; it prints a prompt for you to give yours.
 --dry-run shows what would change without writing anything. It refuses to take an application back to an older
 Method (--allow-downgrade does it on purpose), and, when MDE runs from a build of a source checkout,
-a Method copy that is not the source's (run `npm run build` in mde/tools first).
+a Method copy that is not the source's (run npm run build in mde/tools first).
 verify runs the application's own mde:build and mde:test scripts, checks that rendered
 diagrams are current, and writes evidence/README.md: the verdict, a status table that links to
 the details (this run's report and logs in evidence/tests/, coverage, the audits, the

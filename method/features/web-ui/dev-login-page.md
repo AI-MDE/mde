@@ -29,7 +29,7 @@ The first two look identical to the developer and are structurally different und
 only credential verification is skipped ([authentication](../../architecture/domain-and-access.md#authentication)). Do not collapse them — a bypassed app
 that sets browser-only identity state is a defect there, not a shortcut here.
 
-**Turning auth on must be additive.** The picker, the seeded people, and the route guard survive the
+**Turning auth on is additive** (the rule is in *Impact on web-ui*): the picker, the seeded people, and the route guard survive the
 transition; what changes is where identity comes from (a server session instead of client state) and
 that a real form appears when the bypass is off.
 

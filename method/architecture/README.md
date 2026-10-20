@@ -1,6 +1,6 @@
 # Architecture
 
-Durable, technology-independent architecture guidance for applications built with MDE: [the overview](overview.md) (shape, layering, dependency direction) and one document per topic (API, persistence, UI, validation, domain and access, observability and identity, deployment, testing, governance). Technology choices belong to the [stacks](../stacks/README.md), not here.
+Durable, technology-independent architecture guidance for applications built with MDE: [the overview](overview.md) (shape, layering, dependency direction) and one document per topic ([API](api.md), [persistence](persistence.md), [UI](ui.md), [validation](validation.md), [domain and access](domain-and-access.md), [business events](business-events.md), [observability and identity](observability-and-identity.md), [deployment](deployment.md), [testing](testing.md), [governance](governance.md)). Technology choices belong to the [stacks](../stacks/README.md), not here.
 
 ## Choosing an architecture
 

@@ -15,7 +15,7 @@ Records nest under a parent of the same kind, to any depth, always within the sa
 
 ## Meaning
 
-A record may have a parent of the same entity within the same scope. Reparenting checks the ancestors and refuses a cycle; the depth limit and leaf rules are parameters.
+A record may have a parent of the same entity within the same scope. Reparenting checks the ancestors, in the reparenting's transaction, and refuses a cycle; the depth limit (counting the whole moved subtree) and leaf rules are parameters. A record's root is its topmost ancestor, and its descendants (its tree) are read at any depth.
 
 ## Parameters
 
@@ -39,3 +39,4 @@ Each is proven, on every object that applies this Feature, by a passing scenario
 - `no-cycle` Making a record its own ancestor is refused.
 - `same-scope` A parent outside the record's scope is refused.
 - `depth-limit` When a depth limit is set, nesting beyond it is refused.
+- `descendants` A record's descendants are read at any depth, and a move beyond the depth limit counts its whole subtree.

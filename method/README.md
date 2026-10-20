@@ -10,7 +10,7 @@ The MDE Method provides the semantics and reusable assets needed for an AI agent
 
 The selected Method-owned Strategy is the project's single authoritative source for AI behavior, controls, gates, required activities, warnings, waivers, and sequencing constraints.
 
-The framework does not impose a separate universal workflow or set of always-applicable behavioral rules. A project may choose a stringent Strategy, a lightweight Strategy, or define its own.
+The framework does not impose a separate universal workflow. A project may choose a stringent Strategy, a lightweight Strategy, or define its own. A few rules hold under every Strategy, and [bootstrap](bootstrap.md) states them: the agent verifies its own work in the loop and never asks the user to run a check it can run; only `mde verify` writes the Evidence Package; an unrun check is never presented as passed, and no check is met by its shape alone. Everything else (which stages, which Targets, when the whole is verified and audited, and how much that gates the work) is the Strategy's.
 
 Framework documentation, Commands, Meta-model definitions, Defaults, Architecture guidance, and tools must not silently introduce additional project workflow rules.
 
@@ -40,16 +40,12 @@ Application-specific durable knowledge belongs under `specs/`. A project manifes
 specs/
 ├── requirements/
 ├── architecture/
-├── design/
-├── technology/
-└── integrations/
+└── design/
 ```
 
-- Requirements describe required business/application behavior and concepts.
-- Architecture describes the selected application architecture and material architecture decisions.
-- Design describes realization and interaction design where needed.
-- Technology records the selected technology stack and tooling.
-- Integrations describe external integration contracts and related durable knowledge.
+- Requirements describe required business/application behavior and concepts, by capability.
+- Architecture describes the selected application architecture, material architecture decisions, and the selected technology stack with its Targets in scope (`specs/architecture/overview.md`).
+- Design describes how the requirements are realized: each capability's design (`specs/design/capabilities/<capability>/design.json`), the page set, the Authorization, the diagrams, and each external system's integration (`specs/design/integrations/<integration>.md`).
 
 Specs record what is known. Work records what was done and why.
 
@@ -85,7 +81,7 @@ A Command defines what the user is asking to do. How that intent is controlled i
 
 ## Verification
 
-Verification is a capability and activity. Whether it is required, when it occurs, and what evidence is necessary are determined by the project's Strategy and applicable Specs rather than by a universal framework lifecycle.
+Verification is a capability and activity. The agent always verifies its own work as it produces it ([bootstrap](bootstrap.md)); when the whole is verified and audited, how much that gates the work, and what Evidence is necessary are determined by the project's Strategy and applicable Specs rather than by a universal framework lifecycle.
 
 ## Framework boundary
 

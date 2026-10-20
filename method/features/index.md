@@ -1,80 +1,210 @@
-# Features
+# Build Features
 
-- [Business-rule responses](api/business-rule-responses.md)
-- [Capability API boundary](api/capability-api-boundary.md)
-- [Endpoint contracts](api/endpoint-contracts.md)
-- [OpenAPI contract](api/openapi-contract.md)
-- [Request/response validation](api/request-response-validation.md)
-- [Status code discipline](api/status-code-discipline.md)
-- [Apache folder deployment (reverse-proxy, not ports)](deployment/apache-folder-deploy.md)
-- [Cloud deployment](deployment/cloud-deployment.md)
-- [Containerization (Docker)](deployment/containerization.md)
-- [Orchestration (Kubernetes)](deployment/orchestration.md)
-- [Production runtime baseline](deployment/production-runtime.md)
-- [Adapter isolation](integration/adapter-isolation.md)
-- [Compatibility and versioning](integration/compatibility-versioning.md)
-- [Contract and failure-path tests](integration/contract-and-failure-tests.md)
-- [Governed data conversion](integration/data-conversion.md)
-- [Idempotency and retries](integration/idempotency-and-retries.md)
-- [Integration specification](integration/integration-spec.md)
-- [Ownership and mapping](integration/ownership-and-mapping.md)
-- [Reconciliation path](integration/reconciliation-path.md)
-- [Secrets and timeouts](integration/secrets-and-timeouts.md)
-- [Commands stay target/feature-agnostic](method/commands-stay-target-agnostic.md)
-- [Incoming file handling](method/incoming-file-pipeline.md)
-- [Method internal consistency](method/method-internal-consistency.md)
-- [Method and documentation consistency](method/reference-doc-reconciliation.md)
-- [Semantic references](method/semantic-references.md)
-- [Audit history](persistence/audit-history.md)
-- [Constraints and keys](persistence/constraints-and-keys.md)
-- [Meaningful seed data](persistence/meaningful-seed-data.md)
-- [Optimistic locking](persistence/optimistic-locking.md)
-- [Persistence integration test (real schema, no mocked DB)](persistence/persistence-integration-test.md)
-- [Runnable migrate/seed (no orphaned SQL)](persistence/runnable-migrate-seed.md)
-- [Versioned migrations](persistence/versioned-migrations.md)
-- [Configured data sources](prototyping/data-source-switch.md)
-- [Guided workflows](prototyping/guided-workflows.md)
-- [Model-aligned sample data](prototyping/model-derived-data-pipeline.md)
-- [Role / user switcher](prototyping/role-switcher.md)
-- [Build and regression run (run-app)](run-app/build-and-regression.md)
-- [Runtime automation integration](server/app-runtime-scripts.md)
-- [Application start and health contract](server/app-start-contract.md)
-- [Boundary validation](server/boundary-validation.md)
-- [Capability vertical slices (source)](server/capability-vertical-slices.md)
-- [Application configuration contract](server/env-contract.md)
-- [Dev environment setup (install-dev)](server/install-dev.md)
-- [Logging](server/logging.md)
-- [Source traceability](server/source-trace-header.md)
-- [Stack-conformant source](server/stack-conformant-source.md)
-- [Discoverable application operations](server/standard-root-operations.md)
-- [Thin routes, fat services](server/thin-routes-fat-services.md)
-- [Captured command output](testing/captured-command-output.md)
-- [Measured code coverage](testing/coverage-threshold.md)
-- [Dependency resolution (static)](testing/dependency-resolution.md)
-- [End-to-end tests with screenshots](testing/end-to-end-tests.md)
-- [Behavior scenario traceability](testing/gherkin-traceability.md)
-- [Required-operation UI coverage (§7)](testing/required-operation-ui-coverage.md)
-- [Verification check classification](testing/static-vs-executable-classification.md)
-- [Test request correlation](testing/test-correlation-id.md)
-- [Test scenarios](testing/test-scenarios.md)
-- [Test style by layer](testing/test-style-by-layer.md)
-- [UI execution screenshots](testing/ui-screenshots.md)
-- [Use-case execution evidence and report](testing/use-case-execution-report.md)
-- [Behavior test adapters](testing/use-case-step-adapter.md)
-- [Actionable controls](web-ui/actionable-controls.md)
-- [Base-path routing — one model for dev and Apache deploy](web-ui/base-path-routing.md)
-- [Human date display (business dates, no raw ISO)](web-ui/date-display-format.md)
-- [Design-system styling](web-ui/design-system-styling.md)
-- [Login page (login UI)](web-ui/dev-login-page.md)
-- [Governed values from specs](web-ui/governed-values-from-specs.md)
-- [State Transition subpanel (governed lifecycle change)](web-ui/lifecycle-transition-control.md)
-- [Live-page navigation](web-ui/live-page-navigation.md)
-- [Object identity and metadata presentation](web-ui/object-info-metadata.md)
-- [Operations against data (not canned swaps)](web-ui/operations-against-data.md)
-- [Connected data presentation](web-ui/real-dataset.md)
-- [Related-entity display (Display Label)](web-ui/reference-display.md)
-- [Row selection affordance (advisory)](web-ui/row-selection-affordance.md)
-- [Reusable live pages](web-ui/single-tier-live-page.md)
-- [Stable selectors](web-ui/stable-selectors.md)
-- [UI states (empty/loading/error/success)](web-ui/ui-states.md)
-- [User profile in header (avatar, top-right)](web-ui/user-profile-header.md)
+<!-- Generated by scripts/compile-targets.mjs from the Features in this folder. Do not edit by hand. -->
+
+Every build Feature, by area, with the Targets it is compiled into. An agent reads the compiled [Targets](../targets/README.md), not these files ([README](README.md)).
+
+## api
+
+- [API checks across Features](api/api-checks.md) `api-checks` — api
+- [Business-rule responses](api/business-rule-responses.md) `business-rule-responses` — api
+- [Capability API boundary](api/capability-api-boundary.md) `capability-api-boundary` — api
+- [Endpoint contracts](api/endpoint-contracts.md) `endpoint-contracts` — api
+- [OpenAPI contract](api/openapi-contract.md) `openapi-contract` — api
+- [Request/response validation](api/request-response-validation.md) `request-response-validation` — api
+- [Status code discipline](api/status-code-discipline.md) `status-code-discipline` — api
+
+## api-design
+
+- [api-design rules](api-design/api-design-rules.md) `api-design-rules` — api-design
+
+## application-design
+
+- [Capability design index](application-design/capability-design-index.md) `application-design-capability-design-index` — application-design
+- [Complete design in JSON](application-design/complete-design-json.md) `complete-design-json` — application-design, persistence-design, ui-design
+- [Design in Features](application-design/design-in-catalog-terms.md) `design-in-catalog-terms` — application-design, persistence-design
+- [Optional Feature realization](application-design/aspect-realization.md) `application-design-aspect-realization` — application-design
+- [Policy stays in Requirements](application-design/policy-stays-in-requirements.md) `application-design-policy-stays-in-requirements` — application-design
+- [Traceability to business specs](application-design/traceability-to-business-specs.md) `traceability-to-business-specs` — application-design
+- [Use-case realization](application-design/use-case-realization.md) `application-design-use-case-realization` — application-design
+- [Verifying requirements and design](application-design/verifying-requirements-and-design.md) `application-design-verifying-requirements-and-design` — application-design
+- [What design does](application-design/what-design-does.md) `application-design-what-design-does` — application-design
+
+## architecture
+
+- [Conformance](architecture/conformance.md) `architecture-conformance` — server
+- [Consistent access enforcement](architecture/shared-access-enforcer.md) `shared-access-enforcer`
+- [Content](architecture/content.md) `architecture-content` — architecture
+- [Cross-cutting concerns](architecture/cross-cutting-concerns.md) `cross-cutting-concerns`
+- [Diagrams](architecture/diagrams.md) `architecture-diagrams` — architecture
+- [Request context propagation](architecture/context-propagation.md) `context-propagation`
+- [Resolve selections into Specs](architecture/resolve-selections-into-specs.md) `architecture-resolve-selections-into-specs` — architecture
+- [User identity context](architecture/user-identity.md) `user-identity`
+
+## business-requirements
+
+- [ABEs](business-requirements/abe.md) `business-requirements-abe` — business-requirements, prototype
+- [Business Event](business-requirements/business-event.md) `business-requirements-business-event` — business-requirements
+- [Business Rule](business-requirements/business-rule.md) `business-requirements-business-rule` — business-requirements
+- [Business transaction analysis](business-requirements/business-transaction-analysis.md) `business-transaction-analysis` — business-requirements
+- [Capability](business-requirements/capability.md) `business-requirements-capability` — business-requirements
+- [Diagrams](business-requirements/diagrams.md) `business-requirements-diagrams` — business-requirements
+- [Domain](business-requirements/domain.md) `business-requirements-domain` — business-requirements
+- [Enhanced use case (preview)](business-requirements/enhanced-use-case.md) `enhanced-use-case` — business-requirements, prototype
+- [Entity](business-requirements/entity.md) `business-requirements-entity` — business-requirements
+- [Glossary](business-requirements/glossary.md) `business-requirements-glossary` — business-requirements
+- [Industry patterns](business-requirements/industry-patterns.md) `industry-patterns` — business-requirements, prototype
+- [OKF compliance](business-requirements/okf-compliance.md) `okf-compliance` — business-requirements, architecture, application-design
+- [Optional Features in the requirements](business-requirements/aspects.md) `business-requirements-aspects` — business-requirements
+- [Role](business-requirements/role.md) `business-requirements-role` — business-requirements
+- [Role success factors and dashboards](business-requirements/role-success-factors.md) `role-success-factors` — business-requirements, ui-design
+- [Use Case](business-requirements/use-case.md) `business-requirements-use-case` — business-requirements
+- [Workflow](business-requirements/workflow.md) `business-requirements-workflow` — business-requirements
+
+## deployment
+
+- [Apache folder deployment (reverse-proxy, not ports)](deployment/apache-folder-deploy.md) `apache-folder-deploy` — deployment
+- [Cloud deployment](deployment/cloud-deployment.md) `cloud-deployment` — deployment
+- [Containerization (Docker)](deployment/containerization.md) `containerization` — deployment
+- [Orchestration (Kubernetes)](deployment/orchestration.md) `orchestration` — deployment
+- [Production runtime baseline](deployment/production-runtime.md) `production-runtime` — deployment
+
+## documentation
+
+- [Capability docs (scope-specific)](documentation/capability-docs.md) `capability-docs`
+- [Change rationale](documentation/change-rationale.md) `change-rationale`
+- [Changelog](documentation/changelog.md) `changelog`
+- [Evidence attachment](documentation/evidence-attachment.md) `evidence-attachment` — evidence
+- [Implementation coverage matrix](documentation/code-coverage-matrix.md) `code-coverage-matrix` — evidence
+- [Operator guide (install / deploy / run)](documentation/operator-guide.md) `operator-guide` — documentation
+- [Release notes](documentation/release-notes.md) `release-notes` — documentation
+- [Stale-doc detection](documentation/stale-doc-detection.md) `stale-doc-detection` — documentation
+- [User guide (whole-system, end-user)](documentation/user-guide.md) `user-guide` — documentation
+
+## evidence
+
+- [Architecture audit](evidence/architecture-audit.md) `evidence-architecture-audit` — evidence
+- [Test coverage](evidence/test-coverage.md) `evidence-test-coverage` — evidence
+
+## integration
+
+- [Adapter isolation](integration/adapter-isolation.md) `adapter-isolation` — integration
+- [Compatibility and versioning](integration/compatibility-versioning.md) `compatibility-versioning` — integration
+- [Contract and failure-path tests](integration/contract-and-failure-tests.md) `contract-and-failure-tests` — integration
+- [Governed data conversion](integration/data-conversion.md) `data-conversion` — integration
+- [Idempotency and retries](integration/idempotency-and-retries.md) `idempotency-and-retries` — integration
+- [Integration checks across Features](integration/integration-checks.md) `integration-checks` — integration
+- [Integration specification](integration/integration-spec.md) `integration-spec` — integration
+- [Ownership and mapping](integration/ownership-and-mapping.md) `ownership-and-mapping` — integration
+- [Reconciliation path](integration/reconciliation-path.md) `reconciliation-path` — integration
+- [Secrets and timeouts](integration/secrets-and-timeouts.md) `secrets-and-timeouts` — integration
+
+## method
+
+- [Commands stay target/feature-agnostic](method/commands-stay-target-agnostic.md) `commands-stay-target-agnostic` — method-change
+- [Incoming file handling](method/incoming-file-pipeline.md) `incoming-file-pipeline` — method-change
+- [Method and documentation consistency](method/reference-doc-reconciliation.md) `reference-doc-reconciliation` — method-change
+- [Method change checks across Features](method/method-change-checks.md) `method-change-checks` — method-change
+- [Method internal consistency](method/method-internal-consistency.md) `method-internal-consistency` — method-change
+- [Semantic references](method/semantic-references.md) `semantic-references` — method-change
+
+## persistence
+
+- [Audit history](persistence/audit-history.md) `audit-history` — persistence-design, persistence
+- [Constraints and keys](persistence/constraints-and-keys.md) `constraints-and-keys` — persistence
+- [Meaningful sample and seed data](persistence/meaningful-seed-data.md) `meaningful-seed-data` — persistence, application-design
+- [Optimistic locking](persistence/optimistic-locking.md) `optimistic-locking` — persistence-design, persistence
+- [Persistence checks across Features](persistence/persistence-checks.md) `persistence-checks` — persistence
+- [Persistence integration test (real schema, no mocked DB)](persistence/persistence-integration-test.md) `persistence-integration-test` — persistence
+- [persistence-design rules](persistence/persistence-design-rules.md) `persistence-design-rules` — persistence-design
+- [Physical data realization](persistence/storage-view-model.md) `storage-view-model` — persistence-design
+- [Runnable migrate/seed (no orphaned SQL)](persistence/runnable-migrate-seed.md) `runnable-migrate-seed` — persistence
+- [Schema from entities](persistence/schema-from-entities.md) `schema-from-entities` — persistence-design
+- [Versioned migrations](persistence/versioned-migrations.md) `versioned-migrations` — persistence
+
+## prototype
+
+- [Prototype in four visuals](prototype/prototype.md) `prototype` — prototype
+
+## prototyping
+
+- [Configured data sources](prototyping/data-source-switch.md) `data-source-switch` — web-ui
+- [Guided workflows](prototyping/guided-workflows.md) `guided-workflows` — web-ui
+- [Model-aligned sample data](prototyping/model-derived-data-pipeline.md) `model-derived-data-pipeline`
+- [Role / user switcher](prototyping/role-switcher.md) `role-switcher` — web-ui
+
+## run-app
+
+- [Build and regression run (run-app)](run-app/build-and-regression.md) `build-and-regression` — run-app
+
+## server
+
+- [Application configuration contract](server/env-contract.md) `env-contract` — dev-setup
+- [Application start and health contract](server/app-start-contract.md) `app-start-contract` — run-app
+- [Boundary validation](server/boundary-validation.md) `boundary-validation` — server
+- [Capability vertical slices (source)](server/capability-vertical-slices.md) `capability-vertical-slices` — server
+- [Dev environment setup (install-dev)](server/install-dev.md) `install-dev` — dev-setup
+- [Discoverable application operations](server/standard-root-operations.md) `standard-root-operations` — run-app
+- [Engineering for reuse](server/engineering-for-reuse.md) `engineering-for-reuse` — server, persistence, application-design
+- [Logging](server/logging.md) `logging` — server
+- [Readiness logs](server/readiness-logs.md) `dev-setup-readiness-logs` — dev-setup
+- [Runtime automation integration](server/app-runtime-scripts.md) `app-runtime-scripts` — run-app
+- [Source traceability](server/source-trace-header.md) `source-trace-header` — server
+- [Stack-conformant source](server/stack-conformant-source.md) `stack-conformant-source` — server
+- [Thin routes, fat services](server/thin-routes-fat-services.md) `thin-routes-fat-services` — server
+
+## testing
+
+- [Behavior scenario traceability](testing/gherkin-traceability.md) `gherkin-traceability` — testing
+- [Behavior test adapters](testing/use-case-step-adapter.md) `use-case-step-adapter` — testing
+- [Captured command output](testing/captured-command-output.md) `captured-command-output` — testing
+- [Dependency resolution (static)](testing/dependency-resolution.md) `dependency-resolution`
+- [End-to-end tests with screenshots](testing/end-to-end-tests.md) `end-to-end-tests` — testing, evidence, web-ui
+- [Measured code coverage](testing/coverage-threshold.md) `coverage-threshold` — testing
+- [Readable test data](testing/readable-test-data.md) `readable-test-data` — testing
+- [Required-operation UI coverage (§7)](testing/required-operation-ui-coverage.md) `required-operation-ui-coverage` — testing
+- [Running the tests](testing/running-the-tests.md) `testing-running-the-tests` — testing
+- [Test request correlation](testing/test-correlation-id.md) `test-correlation-id` — testing
+- [Test scenarios](testing/test-scenarios.md) `test-scenarios` — testing
+- [Test style by layer](testing/test-style-by-layer.md) `test-style-by-layer` — testing
+- [UI execution screenshots](testing/ui-screenshots.md) `ui-screenshots` — testing
+- [Use-case execution evidence and report](testing/use-case-execution-report.md) `use-case-execution-report` — testing, evidence
+- [Verification check classification](testing/static-vs-executable-classification.md) `static-vs-executable-classification` — testing
+
+## ui-design
+
+- [Actions and their target](ui-design/actions-and-their-target.md) `ui-design-actions-and-their-target` — ui-design
+- [Maintenance](ui-design/maintenance.md) `ui-design-maintenance` — ui-design
+- [Navigation diagram](ui-design/navigation-diagram.md) `ui-design-navigation-diagram` — ui-design
+- [Operation coverage](ui-design/operation-coverage.md) `ui-design-operation-coverage` — ui-design
+- [Page baseline recommendations](ui-design/page-defaulting.md) `page-defaulting` — ui-design
+- [The built page](ui-design/the-built-page.md) `ui-design-the-built-page` — ui-design
+- [The page set](ui-design/the-page-set.md) `ui-design-the-page-set` — ui-design
+- [UI page patterns (bounded-first composition)](ui-design/ui-patterns.md) `ui-patterns` — ui-design
+- [Use-case wizards](ui-design/use-case-wizards.md) `use-case-wizards` — ui-design, web-ui, prototype
+
+## ui-shared
+
+- [UI operation coverage](ui-shared/operation-coverage.md) `operation-coverage`
+
+## web-ui
+
+- [Actionable controls](web-ui/actionable-controls.md) `actionable-controls` — web-ui
+- [Architecture conformance](web-ui/architecture-conformance.md) `web-ui-architecture-conformance` — web-ui
+- [Base-path routing — one model for dev and Apache deploy](web-ui/base-path-routing.md) `base-path-routing` — run-app
+- [Connected data presentation](web-ui/real-dataset.md) `real-dataset` — web-ui
+- [Design-system styling](web-ui/design-system-styling.md) `design-system-styling` — web-ui
+- [Governed values from specs](web-ui/governed-values-from-specs.md) `governed-values-from-specs` — web-ui, business-requirements
+- [Human date display (business dates, no raw ISO)](web-ui/date-display-format.md) `date-display-format` — web-ui
+- [Live-page navigation](web-ui/live-page-navigation.md) `live-page-navigation` — web-ui
+- [Login page (login UI)](web-ui/dev-login-page.md) `dev-login-page` — web-ui
+- [Object identity and metadata presentation](web-ui/object-info-metadata.md) `object-info-metadata` — web-ui
+- [Operations against data (not canned swaps)](web-ui/operations-against-data.md) `operations-against-data` — web-ui
+- [Related-entity display (Display Label)](web-ui/reference-display.md) `reference-display` — web-ui
+- [Reusable live pages](web-ui/single-tier-live-page.md) `single-tier-live-page` — web-ui
+- [Row selection affordance (advisory)](web-ui/row-selection-affordance.md) `row-selection-affordance` — web-ui
+- [Stable selectors](web-ui/stable-selectors.md) `stable-selectors` — web-ui
+- [State Transition subpanel (governed lifecycle change)](web-ui/lifecycle-transition-control.md) `lifecycle-transition-control` — web-ui
+- [UI states (empty/loading/error/success)](web-ui/ui-states.md) `ui-states` — web-ui
+- [User profile in header (avatar, top-right)](web-ui/user-profile-header.md) `user-profile-header` — web-ui
+- [Web UI checks across Features](web-ui/web-ui-checks.md) `web-ui-checks` — web-ui

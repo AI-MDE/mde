@@ -23,6 +23,23 @@ import * as ProjectAssignment from "./ProjectAssignment.ts";
 export const entityClasses = { ProjectAssignment };
 ```
 
+The module may instead export the application itself, a class extending the runtime's `Application`, when the application needs more than its Entity Classes: a component of its own or replaced (an authorizer with a decision the grants cannot say, a notifier), something to do once it has started, or a hook on every transaction:
+
+```ts
+// app/backend/app.ts
+import { Application, GrantAuthorizer } from "@ai-mde/runtime";
+import { Employee } from "./Employee.ts";
+
+export class HRPrototype extends Application {
+  entityClasses = { Employee };
+  configure(c) { c.provide("authorizer", async (c) => new HRAuthorizer((await c.get("model")).entities)); }
+  async afterCommit(data, ctx) { /* after every committed transaction */ }
+}
+if (import.meta.main) Application.main(HRPrototype);
+```
+
+`mde runtime` runs that class, as `node app/backend/app.ts` does; a module that exports only `entityClasses` runs as a plain Application. A replaced component extends the runtime's, adding to it (an authorizer decides after the grants, never instead of them).
+
 An application from before `app/backend/app.ts` may keep an Entity Class per file, `app/classes/<Entity>.ts`, which the runtime still loads.
 
 ## Structure
