@@ -32,7 +32,7 @@ Applies to documentation and evidence relevant to the requested scope. Durable a
   Then every guide the application needs must be written
   ```
 
-- `guide-page-sections` [documentation · check] Does the user guide have a section for every designed page, anchored by its page-set id (`mde verify`, Documentation row)?
+- `guide-page-sections` [documentation · check] Does the user guide have a section for every designed page, anchored by its page-set id?
   ```check
   Then every designed `page` must have its section in the user guide
   ```

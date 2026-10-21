@@ -2,6 +2,13 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-21 — 0.3.222 — The tools run from their source; nothing is built to start.
+
+- `bin/mde.mjs` runs `src/` in a checkout of the mde repository (Node strips the TypeScript), and `dist/` only in an installed package. Running from source, the Method is `mde/method` itself: there is no copy to go stale (the cause of the earlier Method downgrade).
+- `prepare` no longer builds: `npm ci` installs, and nothing more. `prepack` builds `dist/`, for publishing.
+- The tools import `@ai-mde/runtime` from its source too (its `exports` name `src/` in the mdex repository), so they never run a stale runtime build.
+- `render.yaml`: installing is the build.
+
 2026-10-21 — 0.3.221 — A Render Blueprint for the read-only Workbench.
 
 - `render.yaml` (repository root): the read-only Workbench as a Render web service. Render clones only this repository, but the tools depend on the runtime by path (`file:../../mdex/packages/runtime`), so its build clones mdex beside it and installs it (building @ai-mde/auth, @ai-mde/help and @ai-mde/runtime), then installs the tools (whose `prepare` builds them). It starts `mde workbench ../.. --site --host 0.0.0.0 --port $PORT`. Render's builds had failed at the tools' typecheck (`Cannot find type definition file for 'node'`): the build command ran no install, and an install could not have resolved the runtime's path.

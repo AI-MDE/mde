@@ -1279,11 +1279,9 @@
         "id": "user-guide/guide-page-sections",
         "alias": "user-guide.2",
         "feature": "user-guide",
-        "text": "Does the user guide have a section for every designed page, anchored by its page-set id (`mde verify`, Documentation row)?",
+        "text": "Does the user guide have a section for every designed page, anchored by its page-set id?",
         "needs": [],
-        "measures": [
-          "Documentation"
-        ],
+        "measures": [],
         "target": "documentation",
         "route": "check",
         "steps": [

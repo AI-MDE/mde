@@ -2,6 +2,13 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-21 — 0.3.153 — One process, one port, and nothing built to start (on the MDE runtime).
+
+- **[Prototype](features/prototype/prototype.md):** an application on the runtime is one process on one port (`MDE_RUNTIME_PORT`): the runtime serves its API, its own routes (the `Application`'s `handleRequest`) and its pages (`app/frontend/`, through Vite inside the runtime in development, the built files in production). The pages call their own origin: no `config.json`, no runtime address, no cross-origin requests, no `folder=`. `MDE_SERVE_PAGES=false` for pages hosted elsewhere. Nothing is built to start: the runtime runs the application's TypeScript as it is, and Vite transforms the pages; a build is for a production bundle and the type check. `"mde": { "url" }` names `MDE_RUNTIME_PORT`.
+- **[Configuration](features/server/env-contract.md):** on the MDE runtime, the application's one port is `MDE_RUNTIME_PORT`; `WEB_PORT` and `API_PORT` are a full stack's.
+- **[User guide](features/documentation/user-guide.md):** `guide-page-sections` no longer counts toward the Documentation row, which says whether the guides exist.
+- **For an application:** `mde update`, with MDE tools 0.3.222 and @ai-mde/runtime 0.9.0. On the runtime: drop the pages' own server and `config.json`, have the pages call their own origin, start the runtime alone on `MDE_RUNTIME_PORT`, and remove `WEB_PORT` (and a separate `MDE_RUNTIME_URL`) from `.env`.
+
 2026-10-20 — 0.3.152 — Two more checks read a Feature's concepts and columns (HR-Prototypex).
 
 - `use-case-references` and `design-use-cases` (`verification/`): an operation a use case invokes on a concept a capability's Features contribute is declared by the Feature (as `mde authorization` reads it since 0.3.149).

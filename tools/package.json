@@ -1,6 +1,6 @@
 {
   "name": "@ai-mde/mde",
-  "version": "0.3.221",
+  "version": "0.3.222",
   "description": "MDE CLI, Workbench, Method, and runtime tooling",
   "type": "module",
   "bin": {
@@ -20,7 +20,6 @@
   },
   "scripts": {
     "build": "npm run typecheck && node scripts/build.mjs",
-    "prepare": "npm run build",
     "start": "node bin/mde.mjs workbench",
     "dev": "node src/cli/index.mjs workbench",
     "start:watch": "node --watch --watch-preserve-output bin/mde.mjs workbench",
@@ -31,7 +30,8 @@
     "test:coverage": "node scripts/coverage.mjs",
     "test:method": "node scripts/method-acceptance.mjs",
     "walkthrough": "node scripts/workbench-walkthrough.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@ai-mde/runtime": "file:../../mdex/packages/runtime",
