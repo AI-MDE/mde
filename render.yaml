@@ -1,0 +1,26 @@
+# Render Blueprint: the read-only MDE Workbench (tools/), as a web service.
+#
+# The tools depend on the MDE runtime by path (tools/package.json:
+# "@ai-mde/runtime": "file:../../mdex/packages/runtime"), which lives in the mdex repository. Render
+# clones only this repository, so the build clones mdex beside it, where that path points
+# (rootDir tools/ is /opt/render/project/src/tools; ../../mdex is /opt/render/project/mdex), and
+# installs it: its postinstall builds @ai-mde/auth, @ai-mde/help and @ai-mde/runtime. Then the
+# tools install, and their `prepare` script builds them (typecheck, then dist/).
+#
+# The Workbench reads its port from --port, not Render's PORT, and must listen on all interfaces.
+# --site: read-only (no edits, no writes, no file watching, AI Assist in demo mode), for every
+# project inside the folder it is given: here /opt/render/project, which holds this repository
+# (src/) and mdex (with its applications, such as apps/hr-prototypex).
+services:
+  - type: web
+    name: mde-workbench
+    runtime: node
+    rootDir: tools
+    buildCommand: >-
+      rm -rf ../../mdex &&
+      git clone --depth 1 https://github.com/AI-MDE/mdex ../../mdex &&
+      (cd ../../mdex && npm ci) &&
+      npm ci
+    startCommand: node bin/mde.mjs workbench ../.. --site --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    autoDeploy: true

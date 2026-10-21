@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-21 — 0.3.221 — A Render Blueprint for the read-only Workbench.
+
+- `render.yaml` (repository root): the read-only Workbench as a Render web service. Render clones only this repository, but the tools depend on the runtime by path (`file:../../mdex/packages/runtime`), so its build clones mdex beside it and installs it (building @ai-mde/auth, @ai-mde/help and @ai-mde/runtime), then installs the tools (whose `prepare` builds them). It starts `mde workbench ../.. --site --host 0.0.0.0 --port $PORT`. Render's builds had failed at the tools' typecheck (`Cannot find type definition file for 'node'`): the build command ran no install, and an install could not have resolved the runtime's path.
+
 2026-10-20 — 0.3.220 — An operation's title and description are its own design.
 
 - `design-model.mjs`: an operation's `title` and `description` (the meaning the design carries, which online help shows) are read as the operation's own design, like its `inputs` and `enforces`, not as Features it applies. The catalog check (`designs-use-catalog`) reported them as unknown Features once a design gave its operations titles (HR-Prototypex).
