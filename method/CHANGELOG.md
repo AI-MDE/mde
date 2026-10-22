@@ -2,6 +2,11 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-22 — 0.3.154 — A process reports business events.
+
+- **[Capability design](metamodel/design/capability-design.md):** an event's `on` may name a process (`process:<key>`): the process reports it, from a throw event (a message or signal) named after the event's id, so the event is `source: external` (capability-design.schema.json's pattern). On the MDE runtime, the process engine reports it through `POST /api/business-events`, about the process's business reference of the event's subject; a throw named otherwise stays between processes.
+- **For an application:** `mde update`, with @ai-mde/runtime 0.12.0 and @ai-mde/process-bpmn 0.3.0.
+
 2026-10-21 — 0.3.153 — One process, one port, and nothing built to start (on the MDE runtime).
 
 - **[Prototype](features/prototype/prototype.md):** an application on the runtime is one process on one port (`MDE_RUNTIME_PORT`): the runtime serves its API, its own routes (the `Application`'s `handleRequest`) and its pages (`app/frontend/`, through Vite inside the runtime in development, the built files in production). The pages call their own origin: no `config.json`, no runtime address, no cross-origin requests, no `folder=`. `MDE_SERVE_PAGES=false` for pages hosted elsewhere. Nothing is built to start: the runtime runs the application's TypeScript as it is, and Vite transforms the pages; a build is for a production bundle and the type check. `"mde": { "url" }` names `MDE_RUNTIME_PORT`.

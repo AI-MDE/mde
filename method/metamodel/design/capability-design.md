@@ -173,7 +173,7 @@ One entry per [Business Event](../requirements/business-event.md) the capability
 
 - **realizes**, **title** (the fact, in the past tense: "Assignment Made"), **means**: compiled from the requirement.
 - **subject**: the entity it is about; its record is the occurrence's subject.
-- **on**: what produces it: an entity's operation (`ProjectAssignment.create`, a transition, a custom operation), or a use case (`use-case:<id>`), when its transaction commits.
+- **on**: what produces it: an entity's operation (`ProjectAssignment.create`, a transition, a custom operation), or a use case (`use-case:<id>`), when its transaction commits; or a process (`process:<key>`), which reports it from a throw event named after the event's id; such an event is `source: external`.
 - **when**: whether it happened, a condition on the subject record as written (as a rule's): an Employee update is *Employee Left* only `{ "endDate": { "condition": "present" } }`. **changed**, on an update: only when one of these attributes changed.
 - **raisedBy**: `detected` (the default) or `code`, when the operation's method raises it, by name (`ctx.events.record`), because it depends on what the code decided. Code raises only what is declared here, from the operation `on` names.
 - **facts**: the attributes it carries (a reference carries its id and its label); only these, never the whole record, and never a secret.

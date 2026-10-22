@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-21 — 0.3.223 — A use case's operations are read from its steps.
+
+- `authorization.mjs` (`readUseCase`): the operations a use case invokes are read from the operation lines beneath each step of its Flow and each alternative, as the Method's enhanced use case writes them (method/targets/requirements/business-requirements.md: "Invoked Entity Operations is not written … it is read from them"), and from an `## Invoked Entity Operations` section where an older use case still has one; an operation named more than once is invoked once. Before, only that section was read, so an enhanced use case invoked nothing: verify reported its operations unused (`business-requirements-entity/operations-used`) and the use case as invoking no operation (`business-requirements-use-case/use-cases-real`), and the derived Authorization granted nothing for it (samples/insurance, finding F-001). Authorization, the coverage report and the specs checks all read through it.
+
 2026-10-21 — 0.3.222 — The tools run from their source; nothing is built to start.
 
 - `bin/mde.mjs` runs `src/` in a checkout of the mde repository (Node strips the TypeScript), and `dist/` only in an installed package. Running from source, the Method is `mde/method` itself: there is no copy to go stale (the cause of the earlier Method downgrade).

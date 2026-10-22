@@ -45,11 +45,20 @@ function roleId(file) {
   return (fs.existsSync(file) && field(read(file), 'id')) || camel(path.basename(file, '.md'));
 }
 
+/** The bodies of every `## <heading>` section whose heading begins with `prefix` (`Alternatives`, `Alternatives / Conditions`). */
+function sectionsStarting(text, prefix) {
+  const headings = [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim()).filter((h) => h.toLowerCase().startsWith(prefix.toLowerCase()));
+  return [...new Set(headings)].map((h) => section(text, h)).join('\n');
+}
+
 /**
- * One use case: its actors (role ids) and the operations it invokes, from `## Actors` and
- * `## Invoked Entity Operations` (`- [Entity](path) — Operation, Operation (note)`). A concept a
- * Feature contributes (`[WorkItem](…/optional-features/collaboration/work-items.md)`) is named by its
- * Feature's file, as it has no entity spec.
+ * One use case: its actors (role ids) and the operations it invokes, from `## Actors` and its
+ * operation lines (`- [Entity](path) — Operation, Operation (note)`): beneath the steps of `## Flow`
+ * and the alternatives (the enhanced use case, method/targets/requirements/business-requirements.md),
+ * and in `## Invoked Entity Operations` where a use case still writes one; an operation named in
+ * several is invoked once. A concept a Feature contributes
+ * (`[WorkItem](…/optional-features/collaboration/work-items.md)`) is named by its Feature's file, as
+ * it has no entity spec.
  */
 export function readUseCase(file, entityNames, concepts = new Map()) {
   const text = read(file);
@@ -57,13 +66,20 @@ export function readUseCase(file, entityNames, concepts = new Map()) {
   const actors = [...section(text, 'Actors').matchAll(/\]\(([^)#\s]+)[^)]*\)/g)].map((m) => roleId(path.resolve(dir, m[1])));
   const operations = [];
   const problems = [];
-  for (const line of section(text, 'Invoked Entity Operations').split('\n')) {
+  const seen = new Set();
+  const lines = [section(text, 'Invoked Entity Operations'), section(text, 'Flow'), sectionsStarting(text, 'Alternatives')].join('\n').split('\n');
+  for (const line of lines) {
     const m = line.match(/^\s*[-*]\s+\[([^\]]+)\]\(([^)#\s]+)[^)]*\)\s*(?:[—–:-]\s*)?(.*)$/);
     if (!m) continue;
     const target = path.resolve(dir, m[2]);
     const entity = entityNames.get(target.toLowerCase()) || conceptOfLink(concepts, m[1], target)?.name;
     if (!entity) { problems.push(`invokes \`${m[1]}\`, but \`${m[2]}\` is not an entity spec (nor the Feature file of a concept a capability's Features contribute)`); continue; }
-    for (const op of m[3].replace(/\([^)]*\)/g, '').split(/,|\band\b/).map((s) => s.replace(/[`*]/g, '').trim()).filter(Boolean)) operations.push({ entity, operation: camel(op) });
+    for (const op of m[3].replace(/\([^)]*\)/g, '').split(/,|\band\b/).map((s) => s.replace(/[`*]/g, '').trim()).filter(Boolean)) {
+      const key = `${entity}.${camel(op)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      operations.push({ entity, operation: camel(op) });
+    }
   }
   return { file, title: field(text, 'title') || path.basename(file, '.md'), id: field(text, 'id') || camel(path.basename(file, '.md')), actors, operations, problems };
 }

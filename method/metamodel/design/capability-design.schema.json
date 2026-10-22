@@ -1004,9 +1004,9 @@
           "minItems": 1,
           "items": {
             "type": "string",
-            "pattern": "^([A-Z][A-Za-z0-9]*\\.[A-Za-z][A-Za-z0-9]*|use-case:[a-z0-9]+(-[a-z0-9]+)*)$"
+            "pattern": "^([A-Z][A-Za-z0-9]*\\.[A-Za-z][A-Za-z0-9]*|use-case:[a-z0-9]+(-[a-z0-9]+)*|process:[a-z0-9]+(-[a-z0-9]+)*)$"
           },
-          "description": "What produces it: an entity's operation (Entity.operation: CRUD, a transition, a custom operation), or a use case (use-case:<id>), when its transaction commits."
+          "description": "What produces it: an entity's operation (Entity.operation: CRUD, a transition, a custom operation), or a use case (use-case:<id>), when its transaction commits; or a process (process:<key>), which reports it from a throw event (the event is then source: external)."
         },
         "raisedBy": {
           "enum": [
