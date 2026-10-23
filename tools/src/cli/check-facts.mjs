@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readEntities, readCatalog, readDesigns, appliesTo } from './design-model.mjs';
 import { deriveAuthorization } from './authorization.mjs';
+import { workflowFiles, readWorkflow, designedProcesses } from './process-facts.mjs';
 import { readFeatureCatalog, retiredInCatalog, kindOf, provesOf, retiredTags } from './feature-catalog.mjs';
 import { featureApplications, conceptExtensions } from './features-check.mjs';
 import { contributedConcepts } from './contributed-concepts.mjs';
@@ -123,12 +124,17 @@ export async function loadFacts({ project, manifest = {}, methodDir }) {
   const useCases = parsed.map((u) => ({ id: path.basename(u.file, '.md'), title: u.title, file: rel(u.file), capability: capabilityOf(u.file), actors: u.actors, operations: u.operations.map((o) => `${o.entity}.${o.operation}`), problems: u.problems }));
   const rolesDir = path.join(specs, 'requirements', 'roles');
   const roles = fs.existsSync(rolesDir) ? fs.readdirSync(rolesDir).filter((f) => f.endsWith('.md')).map((f) => camel(path.basename(f, '.md'))) : [];
+  // The workflows (an executable one's steps, by kind): its roles by id, as the Authorization names them.
+  const entityByFile = new Map([...entities.values()].map((e) => [path.resolve(project, e.file).toLowerCase(), e.name]));
+  const roleIdOf = (file) => (fs.existsSync(file) && (read(file).match(/^id:\s*(.+)$/m)?.[1].trim())) || camel(path.basename(file, '.md'));
+  const workflows = workflowFiles(specs).map((f) => ({ ...readWorkflow(f, { entityByFile, roleId: roleIdOf }), file: rel(f), capability: capabilityOf(f) }));
 
   // The design: each capability's design.json as written, its schema, the page set, the Authorization.
   const capRoot = path.join(specs, 'design', 'capabilities');
   const designs = fs.existsSync(capRoot) ? fs.readdirSync(capRoot, { withFileTypes: true }).filter((d) => d.isDirectory())
     .map((d) => path.join(capRoot, d.name, 'design.json')).filter((f) => fs.existsSync(f))
     .map((f) => ({ capability: path.basename(path.dirname(f)), file: rel(f), json: readJson(f) })) : [];
+  const processes = await designedProcesses(designs, { specs, rel });
   const schemaFile = [methodDir && path.join(methodDir, 'metamodel', 'design', 'capability-design.schema.json')].find((f) => f && fs.existsSync(f));
   const pageSetFile = path.join(specs, 'design', 'page-set.md');
   const pageSet = fs.existsSync(pageSetFile) ? [...read(pageSetFile).matchAll(/<a id="([a-z0-9-]+)"><\/a>/g)].map((m) => m[1]) : [];
@@ -258,7 +264,7 @@ export async function loadFacts({ project, manifest = {}, methodDir }) {
     answers,
     project,
     // The concepts a capability's Features contribute, as requirement entities of it (contributed-concepts.mjs).
-    requirements: { entities, useCases, roles, documents, concepts: new Map([...contributedConcepts({ project, manifest })].map(([n, c]) => [n, { ...c, rules: c.rules.map(rel) }])) },
+    requirements: { entities, useCases, roles, workflows, documents, concepts: new Map([...contributedConcepts({ project, manifest })].map(([n, c]) => [n, { ...c, rules: c.rules.map(rel) }])) },
     features: { uses: featureUses, catalogFeatures: [...fc.features.keys()], formerNames: Object.fromEntries(fc.aliases), slug,
       // The Features that contribute concepts, by id, and what each capability adds to their concepts.
       contributing: Object.fromEntries([...fc.features.values()].filter((f) => f.contributes?.length).map((f) => [f.id, { contributes: f.contributes, uses: f.uses || [], concepts: f.concepts || {}, events: f.events || [] }])),
@@ -273,6 +279,7 @@ export async function loadFacts({ project, manifest = {}, methodDir }) {
     appliesTo,
     design: {
       capabilities: designs,
+      processes,
       schema: schemaFile ? readJson(schemaFile) : null,
       pageSet,
       authorization: readJson(path.join(specs, 'design', 'authorization.json')),

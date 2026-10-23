@@ -157,7 +157,7 @@ Create a workflow only when a meaningful process spans several use cases, actors
 
 - A workflow belongs to the capability whose goal it serves, in that capability's `workflows/` folder, and the capability's overview links it.
 - Its Steps are a table, `Step | Role | Does | Reaches`, one row per step in order: the role links its Role, Does links the use case (or the entity operation, when no more is involved) the step runs, and Reaches is the state it leaves the main record in. The Workbench draws the workflow from this table; it is also what a later BPMN realization is generated from. Decisions and other paths stay prose.
-- A workflow describes; it does not execute.
+- A workflow describes; it does not execute, unless it says `executable: true` ([Executable workflow](../../features/business-requirements/executable-workflow.md)).
 
 ### Business transaction analysis  `[feature: business-transaction-analysis]`
 
@@ -205,6 +205,19 @@ Trigger, preconditions, flow, alternatives, objects, and outcome tell one causal
 - **Each alternative branches from a step and ends somewhere:** `- **At 2, the allocation would exceed 100%** — the system refuses and shows the employee's commitments → back to 2, or **Refused**.` It names the step it branches from (`At <n>`, or `At any step`), the condition in bold, what happens, and, after `→`, the step it returns to or the outcome it ends in. Every outcome but the first is reached by an alternative.
 - **The journey:** when another use case must come first, Related Use Cases says so, with the outcome that makes this one possible: `- Preceded by [Prepare client project](../../features/business-requirements/prepare-client-project.md), outcome **Prepared**.`
 - Input is said in the step where the actor gives it. Context and Related Pages are not written: what passes between steps, and the pages, are design.
+
+### Executable workflow (preview)  `[feature: executable-workflow]`
+
+- **Say that it runs:** `executable: true` in the workflow's front matter. Its process is known by the workflow's file name (`track-claim.md` runs as `track-claim`).
+- **Its Trigger names the business event that starts it** (a link to the event, as the capability's requirements declare it): what happens in the application that makes the process begin ("a claim is submitted").
+- **Every row of Steps is one of three kinds**, by its Role:
+  - **a person's step:** Role links the [Role](../../metamodel/requirements/role.md) whose members do it; Does links the use case they run (or the operation, `entity.md#operations`, when no more is involved). It becomes a task in the work of whoever holds the role.
+  - **the system's step:** Role is `System`; Does links the entity operation the application runs (`[Claim — Verify coverage](../../features/claim/claim.md#operations)`). It runs without anyone, as the operation's own authorization allows the process.
+  - **a wait:** Step begins with **Waits** and names the business event it waits for, and the deadline if there is one (`**Waits** for Payment Confirmed, at most 30 days`); Role is who makes it happen, or blank. The event is one the requirements declare.
+- **Outcomes** names each ending, one bullet each, with what is then true (`- **Settled** — the claim is paid and closed.`), as a use case's do. The Steps end in the first.
+- **Exceptions / Alternate Paths** gives each alternative as a branch: `- **At <step>, <condition>** — what happens → <step>, or **<outcome>**.` A deadline passing is an alternative of its wait. Every outcome but the first is reached by one.
+- **What the process reports:** a step after which the application should know something (to notify someone, to inform another system) says so, naming the business event (`reports Claim Assessed`); the event is one the requirements declare.
+- Decisions are the alternatives' conditions, on what the steps found out (`the claim is covered`), never on how the system stores it.
 
 ### Governed values from specs  `[feature: governed-values-from-specs]`
 

@@ -52,6 +52,7 @@ Every build Feature, by area, with the Targets it is compiled into. An agent rea
 - [Domain](business-requirements/domain.md) `business-requirements-domain` — business-requirements
 - [Enhanced use case (preview)](business-requirements/enhanced-use-case.md) `enhanced-use-case` — business-requirements, prototype
 - [Entity](business-requirements/entity.md) `business-requirements-entity` — business-requirements
+- [Executable workflow (preview)](business-requirements/executable-workflow.md) `executable-workflow` — business-requirements, architecture, application-design, prototype
 - [Glossary](business-requirements/glossary.md) `business-requirements-glossary` — business-requirements
 - [Industry patterns](business-requirements/industry-patterns.md) `industry-patterns` — business-requirements, prototype
 - [OKF compliance](business-requirements/okf-compliance.md) `okf-compliance` — business-requirements, architecture, application-design

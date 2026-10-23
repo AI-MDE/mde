@@ -7,7 +7,7 @@ icon: 🔁
 
 # Workflow
 
-A Workflow is a durable end-to-end business process or lifecycle that sequences several [Use Cases](use-case.md) and entity operations, across actors and states, over time. It is business knowledge, not an MDE process controller: today it is described and drawn, not executed, and a later realization may implement it as a BPMN process. Its rules and checks are in the [business-requirements](../../targets/requirements/business-requirements.md) Target.
+A Workflow is a durable end-to-end business process or lifecycle that sequences several [Use Cases](use-case.md) and entity operations, across actors and states, over time. It is business knowledge, not an MDE process controller: it is described and drawn, and, when it says `executable: true` (the [Executable workflow](../../features/business-requirements/executable-workflow.md) Feature, a preview), the design realizes it as a BPMN process the application runs. Its rules and checks are in the [business-requirements](../../targets/requirements/business-requirements.md) Target.
 
 ## Location
 

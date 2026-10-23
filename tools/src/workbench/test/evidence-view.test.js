@@ -211,3 +211,32 @@ test("a card's rule shows the Method's inline Markdown as text: a link's words, 
   assert.equal(ruleHtml("Every Spec is as the [OKF profile](../../metamodel/okf.md) requires, in `specs/` <b>"),
     "Every Spec is as the OKF profile requires, in <code>specs/</code> &lt;b&gt;");
 });
+
+test("evidence board: a Check whose rows are not on the board (a later Target's, or none) is shown by its own result", () => {
+  const outline = {
+    targets: [{ id: "business-requirements", state: "due", checks: [
+      { id: "f/measures-a-later-row", feature: "f", text: "A", needs: [], measures: ["Use cases"] },
+      { id: "f/not-met", feature: "f", text: "B", needs: [], measures: [] },
+      { id: "f/no-result", feature: "f", text: "C", needs: [], measures: [] },
+    ] }],
+    rows: new Map(), facts: {}, strategy: {},
+    checkResults: new Map([["f/measures-a-later-row", { status: "passed", detail: "2 use cases" }], ["f/not-met", { status: "not-applicable", failures: ["not applicable: the application has executable workflows"] }]]),
+  };
+  const board = evidenceBoard(outline, { groups: [] });
+  const state = Object.fromEntries(board.targets[0].claims.map((c) => [c.id, c.state]));
+  assert.deepEqual(state, { "f/measures-a-later-row": "passed", "f/not-met": "not-applicable", "f/no-result": "not-run" });
+  assert.deepEqual(board.claimsNotRun.map((c) => c.id), ["f/no-result"]);
+});
+
+test("evidence board: a Check reads the row of its own Target when several Targets have a row of that title (OKF compliance)", () => {
+  const rows = new Map([
+    ["okf-requirements", { id: "okf-requirements", title: "OKF compliance", target: "business-requirements" }],
+    ["okf-architecture", { id: "okf-architecture", title: "OKF compliance", target: "architecture" }],
+  ]);
+  const outline = { targets: [
+    { id: "architecture", state: "due", checks: [{ id: "okf-compliance/okf-architecture", feature: "okf-compliance", text: "A", needs: [], measures: ["OKF compliance"] }] },
+    { id: "business-requirements", state: "due", checks: [] },
+  ], rows, facts: {}, strategy: {} };
+  const board = evidenceBoard(outline, { groups: [{ items: [{ id: "okf-architecture", status: "passed" }] }] });
+  assert.equal(board.targets[0].claims[0].state, "passed");
+});

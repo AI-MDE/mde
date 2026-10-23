@@ -189,6 +189,10 @@ What happens next: one entry per reaction the capability has to an event, its ow
 
 Delivery is after commit, at least once (a consumer is idempotent by the occurrence's id), in order per subject, retried with a backoff, and dead after the last attempt, never undoing the fact.
 
+### Processes
+
+One entry per [executable workflow](../../features/business-requirements/executable-workflow.md) of the capability, by the workflow's file name: `realizes` (the workflow's path), `title`, `version` (the version deployed; a changed process is the next one, and a deployed version never changes), and `file`, the BPMN process beside the design (`processes/<key>.bpmn`). The process realizes the workflow element for element (a person's step a user task, the system's a service task naming an operation, a wait a message catch, an outcome an end event) and is started, advanced and woken by the capability's subscriptions (`do: { process }`).
+
 ### Use cases
 
 One entry per use case of the capability, by its file name: `realizes`, `title`, `goal`, `steps` (the main flow, one sentence each), `alternatives` (optional, one sentence each), all compiled from the use case; `actors` (role ids), `operations` (`Entity.operation`, the ones the use case invokes), `pages` (the pages that carry it out). The [Authorization](authorization.md) is derived from these.
