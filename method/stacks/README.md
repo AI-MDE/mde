@@ -17,8 +17,9 @@ A preset identifier alone is a starting selection. Resolved Specs govern subsequ
 - `web-pug.yaml` — TypeScript, Node.js, Express, REST/JSON, PostgreSQL, Pug.
 - `cloudflare.yaml` — TypeScript-oriented Cloudflare deployment using Workers-compatible services.
 - `nest-carbon.yaml` — TypeScript, Node.js, NestJS, REST/JSON, PostgreSQL, React with IBM Carbon Design System.
+- `rust-loco.yaml` — Rust, Loco (Axum + SeaORM), REST/JSON, PostgreSQL, React; generated business rules remain ordinary compiled Rust code, with no MDEX runtime dependency.
 
-Each preset also names its `auth` mechanism ([authentication](../architecture/domain-and-access.md#authentication): `mde-auth` is `@ai-mde/auth`), and its `features:`, the optional Features a shared package realizes on that stack (the MDE runtime realizes most of the data Features; `@ai-mde/auth` realizes `user-account` on every Node stack). Every other optional Feature an application applies is realized in its own code, from the Feature's description, and proven by the scenarios its promises ask for.
+Each preset also names its `auth` mechanism ([authentication](../architecture/domain-and-access.md#authentication): `mde-auth` is `@ai-mde/auth`), and its `features:`, the optional Features a shared package realizes on that stack (the MDE runtime realizes most of the data Features; `@ai-mde/auth` realizes `user-account` on every Node stack). The Rust Loco preset uses Loco authentication rather than `@ai-mde/auth`; application-specific authorization must be generated and verified. Every other optional Feature an application applies is realized in its own code, from the Feature's description, and proven by the scenarios its promises ask for.
 
 Each preset ends with `targets:`, the [Targets](../targets/README.md) in scope for an application on that stack. The application records them with its resolved stack and may drop what it does not use (for example `web-ui` for a service with no interface); each stage chooses from them.
 
