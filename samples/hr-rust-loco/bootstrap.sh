@@ -1,20 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Run from samples/hr-rust-loco. Needs rustup, cargo, PostgreSQL, Node/npm,
-# 'cargo install loco', and 'cargo install sea-orm-cli'.
-cd "$(dirname "$0")"
+# Deterministic generation of the real Loco framework project and CRUD resources.
+# Run from anywhere; requires cargo, Loco CLI, SeaORM CLI and PostgreSQL.
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$here"
 if [[ -e Cargo.toml ]]; then
-  echo "A Loco application is already present; refusing to overwrite it." >&2
+  echo "Existing generated application detected; refusing to overwrite."
   exit 1
 fi
-mkdir -p .bootstrap-work
-cd .bootstrap-work
-loco new --name hr_rust_loco --db postgres --bg async --assets clientside --allow-in-git-repo
-# Keep hand-maintained sample assets before merging a fresh generated scaffold.
-cp -R hr_rust_loco/. ../
-cd ..
-rm -rf .bootstrap-work
-echo "Loco scaffold generated. Configure config/development.yaml and DATABASE_URL."
-echo "Next: cargo loco db migrate; cargo loco generate scaffold departments name:string!"
-echo "Next: cargo loco generate scaffold employees name:string! department:references salary_cents:big_int!"
-echo "Adapt application code from reference/ and run cargo test."
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+cd "$tmp"
+loco new --name hr_rust_loco --db postgres --bg async --assets clientside
+# Copy generated project, retaining tracked sample reference files.
+cp -a hr_rust_loco/. "$here/"
+cd "$here"
+cargo loco generate scaffold departments name:string!
+cargo loco generate scaffold employees name:string! department:references salary_cents:big_int!
+# Add framework-neutral salary business logic as a compiled Rust module.
+mkdir -p src/services
+cp reference/salary.rs src/services/salary.rs
+printf '%s\n' 'pub mod salary;' > src/services/mod.rs
+# lib.rs is present in standard Loco project; append exactly once.
+if [[ -f src/lib.rs ]] && ! grep -q '^pub mod services;' src/lib.rs; then
+  printf '\npub mod services;\n' >> src/lib.rs
+fi
+echo "Loco and HR CRUD scaffolds generated. Set DB config, migrate, and run cargo check/test."
+echo "IMPORTANT: salary service must still be wired into the generated controller and transaction adapter."
