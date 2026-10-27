@@ -2,6 +2,11 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-27 — 0.3.227 — Executable workflows are on hold (Method 0.3.157).
+
+- Taken out with the Feature: `process-facts.mjs` and its facts in `check-facts.mjs`, the process engine's grants in `authorization.mjs`, `bpmn-moddle`, and `process-checks.test.js` with its fixture. Kept on the `bpmn-process-mode` branch.
+- Kept: 0.3.223 (a use case's operations read from its steps), 0.3.225 and 0.3.226 (verify's evidence board).
+
 2026-10-22 — 0.3.226 — A Check reads its own Target's row.
 
 - `evidence-outline.mjs` (`evidenceBoard`): a Check's measured row is looked up in its own Target first. Several Targets have a row of the same title (OKF compliance: `okf-requirements`, `okf-architecture`, `okf-design`), and the board's lookup by title kept only one of them, so `okf-compliance/okf-architecture` read another Target's row: passed in the detailed report, missing in the summary, and verify Partial (samples/insurance, finding F-005).

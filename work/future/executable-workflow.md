@@ -13,6 +13,9 @@ impacts:
   - prototype
 ---
 
+> **On hold (2026-10-27, Method 0.3.157).** This Feature is not part of the Method: it was taken out so applications are built without it. Its full implementation is kept on the `bpmn-process-mode` branch (mde; Method 0.3.155, tools 0.3.224: this Feature, `method/verification/process-steps.mjs`, the schema's `processes`, `tools/src/cli/process-facts.mjs`, the engine's grants in `authorization.mjs`, `process-checks.test.js`) and on `bpmn-integration` (mdex: the runtime's process mode, `@ai-mde/process-bpmn`, the vendored engine). To resume: revert the 0.3.157 change on the working branch, or merge `bpmn-process-mode`, and move this file back to `method/features/business-requirements/`.
+
+
 # Executable workflow
 
 ## Purpose

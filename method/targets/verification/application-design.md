@@ -91,39 +91,6 @@ title: Verification — application-design
 
 - `engineering-for-reuse/model-declared-once` [application-design · lint] Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?
 
-### Executable workflow (preview)  `[feature: executable-workflow]`
-
-- `executable-workflow/processes-realize-workflows` [application-design · check] Is every executable workflow realized by a process in its capability's design, its file there?
-  ```check
-  Given the application has executable workflows
-  Then every executable `workflow` must be realized by a designed process
-  ```
-- `executable-workflow/processes-deploy` [application-design · check] Does every designed process parse as BPMN, with one executable process and a version?
-  ```check
-  Given the application has designed processes
-  Then every designed process must deploy
-  ```
-- `executable-workflow/processes-match-workflows` [application-design · check] Does every process realize its workflow: an element for each step and wait, of its kind, named as it is, and an end event for each outcome?
-  ```check
-  Given the application has designed processes
-  Then every designed process must realize its workflow's steps, waits, and outcomes
-  ```
-- `executable-workflow/processes-reference-design` [application-design · check] Does every process name only declared roles, operations, and events, and use no scripts?
-  ```check
-  Given the application has designed processes
-  Then every designed process must name only declared roles, operations, and events
-  ```
-- `executable-workflow/processes-complete` [application-design · check] Is every element reached from the start, does every path end, and has every exclusive gateway with several ways out a default?
-  ```check
-  Given the application has designed processes
-  Then every designed process must be complete
-  ```
-- `executable-workflow/processes-wired` [application-design · check] Is every process started, advanced, and woken by the design's subscriptions?
-  ```check
-  Given the application has designed processes
-  Then every designed process must be wired to the design's subscriptions
-  ```
-
 ### OKF compliance  `[feature: okf-compliance]`
 
 - `okf-compliance/okf-design` [application-design · check] Is every design Spec as the OKF profile requires, its links resolving (`mde verify`, OKF compliance row)?

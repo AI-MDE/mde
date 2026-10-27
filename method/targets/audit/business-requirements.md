@@ -137,17 +137,6 @@ filled" is never a genuine verdict on its own.
 - Does every alternative name the step it branches from, its condition, and where it ends (a step or an outcome)?
 - Does a use case that depends on another say so (Preceded by), with an outcome of that use case that the other actually has?
 
-### Executable workflow (preview)  `[feature: executable-workflow]`
-
-- Does the workflow say `executable: true` only when the application is meant to run it, and name the event that starts it?
-- Is every step a person's (a role, the use case they run), the system's (`System`, the operation), or a wait (an event, a deadline when there is one), and nothing else?
-- Are the outcomes named, every alternative branching from a step to a step or an outcome, every outcome reached, and every deadline given what happens when it passes?
-- Is every event it waits for, starts on, or reports one the requirements declare?
-- Does an ADR name the process engine, where its state is kept, and that it acts only through the application's API?
-- Does each process read as its workflow, element for element, with nothing the workflow does not say?
-- Are its conditions about what the steps found out, on the process data, and its deadlines the workflow's?
-- Did a change to the process move its version?
-
 ### Industry patterns  `[feature: industry-patterns]`
 
 - Was the catalog consulted for the domain, and is the pattern and variant used (or that none matched, or that it could not be reached) recorded in the Domain's `## Industry patterns`?

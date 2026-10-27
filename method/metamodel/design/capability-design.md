@@ -173,7 +173,7 @@ One entry per [Business Event](../requirements/business-event.md) the capability
 
 - **realizes**, **title** (the fact, in the past tense: "Assignment Made"), **means**: compiled from the requirement.
 - **subject**: the entity it is about; its record is the occurrence's subject.
-- **on**: what produces it: an entity's operation (`ProjectAssignment.create`, a transition, a custom operation), or a use case (`use-case:<id>`), when its transaction commits; or a process (`process:<key>`), which reports it from a throw event named after the event's id; such an event is `source: external`.
+- **on**: what produces it: an entity's operation (`ProjectAssignment.create`, a transition, a custom operation), or a use case (`use-case:<id>`), when its transaction commits.
 - **when**: whether it happened, a condition on the subject record as written (as a rule's): an Employee update is *Employee Left* only `{ "endDate": { "condition": "present" } }`. **changed**, on an update: only when one of these attributes changed.
 - **raisedBy**: `detected` (the default) or `code`, when the operation's method raises it, by name (`ctx.events.record`), because it depends on what the code decided. Code raises only what is declared here, from the operation `on` names.
 - **facts**: the attributes it carries (a reference carries its id and its label); only these, never the whole record, and never a secret.
@@ -188,10 +188,6 @@ What happens next: one entry per reaction the capability has to an event, its ow
 - **from**: `now` (the default: occurrences from when it is first seen) or `start` (every occurrence recorded). **active**: `false` pauses it; its occurrences wait.
 
 Delivery is after commit, at least once (a consumer is idempotent by the occurrence's id), in order per subject, retried with a backoff, and dead after the last attempt, never undoing the fact.
-
-### Processes
-
-One entry per [executable workflow](../../features/business-requirements/executable-workflow.md) of the capability, by the workflow's file name: `realizes` (the workflow's path), `title`, `version` (the version deployed; a changed process is the next one, and a deployed version never changes), and `file`, the BPMN process beside the design (`processes/<key>.bpmn`). The process realizes the workflow element for element (a person's step a user task, the system's a service task naming an operation, a wait a message catch, an outcome an end event) and is started, advanced and woken by the capability's subscriptions (`do: { process }`).
 
 ### Use cases
 

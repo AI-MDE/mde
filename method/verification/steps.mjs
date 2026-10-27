@@ -112,7 +112,6 @@ function contributedConcepts(facts) {
 
 import { steps as specs } from './specs-steps.mjs';
 import { steps as runs } from './run-steps.mjs';
-import { steps as processes } from './process-steps.mjs';
 
 const own = [
   {
@@ -496,4 +495,4 @@ const own = [
   },
 ];
 
-export const steps = [...own, ...specs, ...runs, ...processes];
+export const steps = [...own, ...specs, ...runs];

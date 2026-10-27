@@ -39,10 +39,6 @@ It governs: the requirements and design Specs the prototype shows, the runtime's
 
 - The use case wizard walks the Flow step by step: each step shows the page of the operation it runs (its Create form, its records to choose from, the chosen record's form, or its state change run on a chosen record), a wait as a step of its own, and the alternatives that branch from that step; the last step shows the named outcomes.
 
-### Executable workflow (preview)  `[feature: executable-workflow]`
-
-- On the MDE runtime, an application with a process sets `MDE_PROCESSES=bpmn` (@ai-mde/process-bpmn): the runtime deploys each process of the design when it starts, at its version, runs it on the application's work items as its own principal (`processEngine`), and keeps its state in the application's database.
-
 ### Industry patterns  `[feature: industry-patterns]`
 
 - The first step's conceptual model is proposed from the matching pattern's Simple variant and the common concepts it selects, so the user corrects a plausible model rather than building one from nothing; what the prototype leaves out stays listed in the Domain for later.

@@ -1,6 +1,6 @@
 {
   "name": "@ai-mde/mde",
-  "version": "0.3.226",
+  "version": "0.3.227",
   "description": "MDE CLI, Workbench, Method, and runtime tooling",
   "type": "module",
   "bin": {
@@ -36,7 +36,6 @@
   "dependencies": {
     "@ai-mde/runtime": "file:../../mdex/packages/runtime",
     "@hpcc-js/wasm-graphviz": "^1.29.2",
-    "bpmn-moddle": "^10.1.0",
     "pg": "^8.23.0"
   },
   "devDependencies": {

@@ -2,6 +2,12 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-27 — 0.3.157 — Executable workflows are on hold.
+
+- **Executable workflow** (the preview Feature of 0.3.155) is taken out of the Method: a workflow describes and does not execute; `design.json` has no `processes`; the six process checks are gone; an event's `on` no longer names `process:<key>` (0.3.154). The Feature is kept as [work/future/executable-workflow.md](../work/future/executable-workflow.md), its implementation on the `bpmn-process-mode` branch.
+- Kept: the verify fixes of tools 0.3.223, 0.3.225 and 0.3.226 (findings F-001, F-002, F-005).
+- **For an application:** `mde update`, with MDE tools 0.3.227. An application that wrote a process (samples/insurance) keeps its files; verify no longer reads them, and `design.json`'s `processes` no longer validates: remove it, or wait for the Feature's return.
+
 2026-10-22 — 0.3.156 — The Method's version is written again.
 
 - **[VERSION.md](VERSION.md)** names the Method's version again. It was left empty by the 0.3.154 and 0.3.155 changes, so `mde --version` and `mde update-app` reported the Method's version as unknown (samples/insurance, finding F-004).

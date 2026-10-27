@@ -68,12 +68,6 @@ A preset name records a selection, not a complete architecture. During architect
 - During ordinary work, use the resolved Specs. Later changes to the Method's architecture or stacks do not change the application's decisions; consult them again only to resolve a missing decision or a requested change.
 - Language, runtime, frameworks, database products, UI frameworks, build tools, hosting, and protocols are application decisions, recorded with the architecture or in a technology topic. `mde.json` only locates areas; it never holds these decisions.
 
-### Executable workflow (preview)  `[feature: executable-workflow]`
-
-- **An Architecture Decision Record names the process engine:** on the MDE runtime, BPMN Server through `@ai-mde/process-bpmn` (`MDE_PROCESSES=bpmn`); another stack names its own.
-- **The engine is the application's component, not its owner:** it reaches the application only through its API, as a principal of its own whose grants the Authorization gives; it writes no business table; the application's work items are its tasks; its own state (instances, definitions, locks, timers) is in the application's database.
-- **Its events:** a business event starts a process, completes its task, or wakes its wait (the design's subscriptions); a process reports a business event through the application's API. Between processes, messages stay in the engine.
-
 ### OKF compliance  `[feature: okf-compliance]`
 
 - Each architecture Spec follows the same profile, and every relative link in it resolves.

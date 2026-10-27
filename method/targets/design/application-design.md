@@ -115,34 +115,6 @@ Verification checks that requirements and design are complete, consistent, and e
 - An application Feature (one the Method does not have) is described for people: its `description` says, in plain words, what it gives, so a designer or reviewer understands a design without reading code. A Method Feature's description is the Method's.
 - Prove each applied Feature's promises on each object that applies it: a scenario tagged `@feature:<id>/<promise>`, with the operation it performs, exercises what the promise says, through the API or, for a structural Feature, against the migrated test database, and passes. A Feature with a promise unproven on an object that applies it is not done there, whatever the code says.
 
-### Executable workflow (preview)  `[feature: executable-workflow]`
-
-- **One process per executable workflow, in its capability's design:** `specs/design/capabilities/<capability>/processes/<key>.bpmn`, `<key>` the workflow's file name; and in the capability's `design.json`, `processes.<key>`: `{ "realizes": "<the workflow's path>", "title": "<its title>", "version": "1", "file": "processes/<key>.bpmn" }`.
-- **Its version moves when it changes.** A deployed version never changes: a changed process is the next version (`"2"`), and running instances finish on the version they started with.
-- **Each element is the workflow's**, named exactly as the step, wait, or outcome it realizes:
-
-  | The workflow's | The process's |
-  |---|---|
-  | a person's step (a Role) | a `userTask`, `camunda:candidateGroups` the role's id |
-  | the system's step (`System`) | a `serviceTask`, `implementation="<Entity>.<operation>"`, an operation the entity's design declares |
-  | a **Waits** step | an `intermediateCatchEvent` with a `messageEventDefinition` whose message's `name` is the event's id |
-  | a wait's deadline | a timer `boundaryEvent` on the step before it, or an `eventBasedGateway` between the wait and a timer (`timeDuration`, ISO 8601: `P30D`) leading to the alternative |
-  | an alternative | an `exclusiveGateway` after the step it branches from: one `conditionExpression` per alternative on the process data the steps put there (`$(data.covered === true)`), and a `default` flow for the main path |
-  | an outcome | an `endEvent` |
-  | the trigger | the `startEvent` (the process is started by the design's subscription on the trigger's event, not by a message start event) |
-  | what a step reports | an `intermediateThrowEvent` with a `messageEventDefinition` whose message's `name` is the event's id, after the step |
-
-  Nothing beyond them: no script tasks, no scripts in listeners (a condition reads process data only), no element the workflow does not have.
-- **Ids** are the steps' names in PascalCase (`AssessClaim`); flows are named by their ends.
-- **No diagram interchange:** the process is written without `bpmndi:BPMNDiagram`; it is read by the engine and the checks, and drawn by a tool.
-- **The design's other parts follow from it, written in the same change:**
-  - a subscription that starts it: `on` the trigger's event, `do: { "process": { "start": "<key>" } }`;
-  - a process with person's steps: a subscription `on` `work-item-completed`, `do: { "process": {} }` (a task is advanced when its work item is completed);
-  - each wait: a subscription `on` the event it waits for, `do: { "process": { "message": "<event id>", "correlate": "subject" } }` (or the fact that names the process's subject);
-  - each event a step reports: declared in `events` with `on: ["process:<key>"]` and `source: external`;
-  - the work item type its work items are of, which `process` names the key, and the work-items Feature, applied by the capability.
-- **The Authorization:** `mde authorization` grants the process engine's role (`processEngine`) what its process does: the operations of its system steps, and the work items, links and assignments of its people's steps.
-
 ### Meaningful sample and seed data  `[feature: meaningful-seed-data]`
 
 Sample data is a concrete design output, not a plan: a small, coherent set of fictional records that makes the application understandable and usable in a preview or prototype. It is instance data, not new entity definitions or business policy.
