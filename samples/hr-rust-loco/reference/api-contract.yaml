@@ -1,0 +1,51 @@
+openapi: 3.0.3
+info:
+  title: HR Rust/Loco pilot API
+  version: 0.1.0
+paths:
+  /api/departments:
+    get:
+      summary: List departments visible to the current user
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Departments }
+        '401': { description: Unauthorized }
+  /api/employees:
+    get:
+      summary: List employees scoped by server-side authorization
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Authorized employees }
+        '401': { description: Unauthorized }
+  /api/employees/{id}/salary:
+    post:
+      summary: Approve employee salary change
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [salary_cents, expected_version]
+              properties:
+                salary_cents: { type: integer, format: int64 }
+                expected_version: { type: integer, format: int64 }
+      responses:
+        '200': { description: Updated employee }
+        '400': { description: Invalid salary }
+        '401': { description: Authentication required }
+        '403': { description: Not permitted }
+        '404': { description: Employee not visible }
+        '409': { description: Concurrent update }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
