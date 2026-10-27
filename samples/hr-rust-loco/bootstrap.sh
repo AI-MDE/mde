@@ -13,7 +13,7 @@ trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 loco new --name hr_rust_loco --db postgres --bg async --assets clientside
 # Copy generated project, retaining tracked sample reference files.
-cp -a hr_rust_loco/. "$here/"
+tar -C hr_rust_loco --exclude=.git -cf - . | tar -C "$here" -xf -
 cd "$here"
 cargo loco generate scaffold departments name:string!
 cargo loco generate scaffold employees name:string! department:references salary_cents:big_int!
