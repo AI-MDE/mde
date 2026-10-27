@@ -1,0 +1,56 @@
+name: HR Rust Loco generation smoke test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'samples/hr-rust-loco/**'
+      - '.github/workflows/hr-rust-loco.yml'
+jobs:
+  generate-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: loco
+          POSTGRES_PASSWORD: loco
+          POSTGRES_DB: hr_rust_loco_development
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U loco"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: samples/hr-rust-loco
+      - name: Install Loco generator
+        run: cargo install loco --locked
+      - name: Install SeaORM CLI
+        run: cargo install sea-orm-cli --locked
+      - name: Generate official Loco project and CRUD scaffolds
+        run: bash samples/hr-rust-loco/bootstrap.sh
+      - name: Cargo check
+        working-directory: samples/hr-rust-loco
+        run: cargo check
+      - name: Cargo tests (including application-owned salary rules)
+        working-directory: samples/hr-rust-loco
+        run: cargo test
+      - name: Cargo lint
+        working-directory: samples/hr-rust-loco
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Capture generated state
+        if: always()
+        run: |
+          (cd samples/hr-rust-loco && find src -maxdepth 3 -type f | sort) > generated-files.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hr-rust-loco-generated-files
+          path: generated-files.txt
