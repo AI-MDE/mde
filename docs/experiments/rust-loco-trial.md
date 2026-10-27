@@ -34,7 +34,7 @@ Use current official Loco CLI documentation when generating the project. For a d
 ```sh
 cargo install loco
 cargo install sea-orm-cli
-loco new hr-rust --db postgres --background none --assets clientside
+loco new --name hr-rust --db postgres --bg async --assets clientside
 cd hr-rust
 # Inspect the generated Cargo.toml and config/ before changing code.
 # Use cargo loco generate scaffold ... for simple database-backed resources.
