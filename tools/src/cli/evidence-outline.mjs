@@ -259,11 +259,16 @@ function fromScenarios(scenarios) {
  * The board: the outline's Targets, each with its boxes, every box filled from the latest result
  * (an item of package.json, by id) or pending; a box of a Target whose stage is not reached is
  * later; a box the user waived and that did not pass is waived. Each Target also carries its Checks
- * as claims: passed or failed as the boxes they name, or by their @feature:<feature>/<promise> scenarios; not applicable
- * (a condition the application does not meet), waived, later, or not run. The verdict covers only
+ * as claims: passed or failed as the boxes they name, or by their @feature:<feature>/<promise> scenarios, or, when
+ * neither is on the board (the row a Check measures belongs to a Target not kept yet, or it measures none), by
+ * the Check's own result this run (`outline.checkResults`); not applicable (a condition the application does
+ * not meet), waived, later, or not run. The verdict covers only
  * the boxes and Checks that are due; a Target in progress is measured and shown, never counted.
  * `pkg` may be null (no run yet).
  */
+/** A Check's own result, as a claim's state. */
+const OWN_STATE = { passed: 'passed', present: 'passed', failed: 'failed', error: 'failed', partial: 'partial', missing: 'missing', 'not-applicable': 'not-applicable', skipped: 'not-run', unproved: 'not-run' };
+
 export function evidenceBoard(outline, pkg) {
   const results = new Map((pkg?.groups || []).flatMap((g) => g.items || []).map((i) => [i.id, i]));
   const rows = outline.rows || new Map();
@@ -299,18 +304,21 @@ export function evidenceBoard(outline, pkg) {
   const boxNamed = new Map();
   for (const b of targets.flatMap((t) => t.boxes)) { boxNamed.set(slug(b.id), b); boxNamed.set(slug(b.title), b); }
   const named = (n) => boxNamed.get(slug(n)) || [...boxNamed.entries()].find(([k]) => k.endsWith(`-${slug(n)}`))?.[1] || null;
+  // A row the Check's own Target has, first: several Targets have a row of the same title (OKF compliance), each its own.
+  const namedIn = (t, n) => t.boxes.find((b) => slug(b.id) === slug(n) || slug(b.title) === slug(n)) || named(n);
   // A Check compiles into every Target its Feature impacts: report it once, under the first kept.
   const seen = new Set();
   for (const t of targets) {
     t.claims = (t.checks || []).filter((c) => !seen.has(c.id) && seen.add(c.id)).map((c) => {
       const unmet = (c.needs || []).filter((n) => !outline.facts[n]);
-      const boxes = (c.measures || []).map(named).filter(Boolean);
+      const boxes = (c.measures || []).map((m) => namedIn(t, m)).filter(Boolean);
       const scenarios = tagged.get(c.id) || [];
       let state, witness = null, why = null;
       if (t.state === 'later') state = 'later';
       else if (unmet.length) { state = 'not-applicable'; why = `needs ${unmet.join(', ')}`; }
       else if (boxes.length) { state = fromBoxes(boxes); witness = { boxes: boxes.map((b) => ({ id: b.id, title: b.title, report: b.report })) }; }
       else if (scenarios.length) { state = fromScenarios(scenarios); witness = { scenarios }; }
+      else if (outline.checkResults?.get(c.id)) { const r = outline.checkResults.get(c.id); state = OWN_STATE[r.status] || 'not-run'; witness = { check: { status: r.status, detail: r.detail || null } }; if (state === 'not-applicable') why = r.failures?.[0] || null; }
       else state = 'not-run';
       const w = waived.checks.get(c.id);
       if (w && !['passed', 'later', 'not-applicable'].includes(state)) { state = 'waived'; why = w.reason; }

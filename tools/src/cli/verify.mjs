@@ -367,6 +367,8 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
   // of a later stage, or of a Target the Strategy does not keep, neither.
   for (const g of groups) for (const i of g.items) i.target = targetOfItem(i.id, rows);
   const outline = evidenceOutline(project, manifest);
+  // A Check whose rows are not on this board (a later Target's, or none) is shown by its own result.
+  outline.checkResults = new Map(featureResults.map((r) => [r.id, r]));
   const board = evidenceBoard(outline, { groups });
   // A completed Target whose evidence all passes is verified now (`verified` on its completed records in work/targets.json). Its
   // audit is not part of it: the audit has its own date, written by `mde audit`.
@@ -432,6 +434,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
     .map(([s, label]) => [claims.filter((c) => c.state === s || (s === 'not-run' && ['partial', 'missing'].includes(c.state))).length, label]).filter(([n]) => n).map(([n, label]) => `${n} ${label}`).join(' · ');
   const claimWitness = (c) => c.witness?.boxes ? c.witness.boxes.map((b) => link(b.report, b.title) || b.title).join(', ')
     : c.witness?.scenarios ? c.witness.scenarios.map((s) => `${link(s.file, `${path.basename(s.file)}:${s.line}`)}`).join(', ')
+    : c.witness?.check ? `its own check${c.witness.check.detail ? `: ${String(c.witness.check.detail).replace(/\|/g, '\\|')}` : ''}`
     : c.why ? c.why.replace(/\|/g, '\\|') : '—';
   const readme = [
     '---', 'type: evidence-package', `commit: ${commit ?? 'none'}`, `produced-by: mde verify ${toolsVersion}`, `produced-at: ${at}`, '---', '',

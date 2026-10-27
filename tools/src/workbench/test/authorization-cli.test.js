@@ -40,6 +40,24 @@ test("authorization: an actor of a use case may run what it invokes, and read th
   assert.deepEqual(findings, []);
 });
 
+test("authorization: an enhanced use case's operations are read from beneath its steps and its alternatives", async () => {
+  const { dir, write } = project();
+  write("specs/requirements/capabilities/sales/use-cases/take-order.md", [
+    "---", "type: use-case", "title: Take an order", "---", "", "## Actors", "", "- [Clerk](../../../roles/clerk.md)", "",
+    "## Flow", "",
+    "1. The Clerk opens the order; the system records it.", "   - [Order](../order/order.md) — Create",
+    "2. The Clerk sends it; the system checks it is complete.", "   - [Order](../order/order.md) — Submit, Read",
+    "3. The Clerk sees it sent.", "",
+    "## Alternatives / Conditions", "",
+    "- **At 2, the order needs approval at once** — the Clerk approves it → **Approved**.", "  - [Order](../order/order.md) — Approve, Submit", "",
+  ].join("\n"));
+  const { file, findings, useCases } = deriveAuthorization(path.join(dir, "specs"));
+  assert.deepEqual(useCases[0].operations.map((o) => o.operation), ["create", "submit", "read", "approve"], "each once, in the order named");
+  assert.deepEqual(file.Order, { approve: ["clerk"], create: ["clerk"], read: ["clerk"], submit: ["clerk"] });
+  assert.deepEqual(findings, []);
+  assert.equal((await checkOf(dir, "business-requirements-entity/operations-used"))?.status, "passed", "the operations beneath the steps count as invoked");
+});
+
 test("authorization: a use case of one operation, or one invoking an undeclared operation, is reported", async () => {
   const { dir, useCase } = project();
   useCase("submit-order", ["clerk"], ["Submit"]);

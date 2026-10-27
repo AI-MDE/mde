@@ -4,8 +4,8 @@
 # "@ai-mde/runtime": "file:../../mdex/packages/runtime"), which lives in the mdex repository. Render
 # clones only this repository, so the build clones mdex beside it, where that path points
 # (rootDir tools/ is /opt/render/project/src/tools; ../../mdex is /opt/render/project/mdex), and
-# installs it: its postinstall builds @ai-mde/auth, @ai-mde/help and @ai-mde/runtime. Then the
-# tools install, and their `prepare` script builds them (typecheck, then dist/).
+# installs it. Then the tools install. Nothing is built: the packages' exports name their source, and
+# the tools run from theirs (Node strips the TypeScript).
 #
 # The Workbench reads its port from --port, not Render's PORT, and must listen on all interfaces.
 # --site: read-only (no edits, no writes, no file watching, AI Assist in demo mode), for every

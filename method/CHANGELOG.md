@@ -2,6 +2,40 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-27 — 0.3.157 — Executable workflows are on hold.
+
+- **Executable workflow** (the preview Feature of 0.3.155) is taken out of the Method: a workflow describes and does not execute; `design.json` has no `processes`; the six process checks are gone; an event's `on` no longer names `process:<key>` (0.3.154). The Feature is kept as [work/future/executable-workflow.md](../work/future/executable-workflow.md), its implementation on the `bpmn-process-mode` branch.
+- Kept: the verify fixes of tools 0.3.223, 0.3.225 and 0.3.226 (findings F-001, F-002, F-005).
+- **For an application:** `mde update`, with MDE tools 0.3.227. An application that wrote a process (samples/insurance) keeps its files; verify no longer reads them, and `design.json`'s `processes` no longer validates: remove it, or wait for the Feature's return.
+
+2026-10-22 — 0.3.156 — The Method's version is written again.
+
+- **[VERSION.md](VERSION.md)** names the Method's version again. It was left empty by the 0.3.154 and 0.3.155 changes, so `mde --version` and `mde update-app` reported the Method's version as unknown (samples/insurance, finding F-004).
+- **For an application:** `mde update`, with MDE tools 0.3.225, which also shows a Check whose rows belong to a Target not kept yet by its own result (finding F-002). No migration.
+
+2026-10-22 — 0.3.155 — Executable workflows: the AI writes the BPMN process, and verify proves it (preview).
+
+- **[Executable workflow](features/business-requirements/executable-workflow.md)** (new, `status: preview`), one Feature across the stages:
+  - **Requirements:** a workflow says `executable: true`; its Trigger names the business event that starts it; every Step is a person's (a Role, the use case they run), the system's (`System`, the entity operation), or a **Waits** step (the business event, a deadline); Outcomes and alternatives are named; a step names what it reports.
+  - **Architecture:** an ADR names the process engine (on the MDE runtime, BPMN Server through @ai-mde/process-bpmn); it acts only through the application's API, as its own principal; its state is in the application's database.
+  - **Design:** the designer writes `specs/design/capabilities/<capability>/processes/<key>.bpmn` from the workflow, element for element (a user task per person's step with the role as its candidate group, a service task per system step naming `<Entity>.<operation>`, a message catch per wait named after the event, a timer per deadline, an exclusive gateway per alternative with a default, an end event per outcome, a throw per reported event), with no scripts and no diagram interchange; `design.json`'s new `processes` (realizes, title, version, file); and the subscriptions that start, advance and wake it. `mde authorization` grants the engine's role (`processEngine`) what it does.
+  - **Prototype:** `MDE_PROCESSES=bpmn`; the runtime deploys the design's processes.
+  - **Verify:** six checks (`processes-realize-workflows`, `-deploy`, `-match-workflows`, `-reference-design`, `-complete`, `-wired`), their steps in [verification/process-steps.mjs](verification/process-steps.mjs).
+- **[Capability design](metamodel/design/capability-design.md)** and its schema: `processes`. **[Workflow](metamodel/requirements/workflow.md):** may be executable.
+- **For an application:** `mde update`, with MDE tools 0.3.224 and @ai-mde/runtime 0.13.0. An application with an executable workflow writes its process in Design, then `mde authorization` and `mde verify`.
+
+2026-10-22 — 0.3.154 — A process reports business events.
+
+- **[Capability design](metamodel/design/capability-design.md):** an event's `on` may name a process (`process:<key>`): the process reports it, from a throw event (a message or signal) named after the event's id, so the event is `source: external` (capability-design.schema.json's pattern). On the MDE runtime, the process engine reports it through `POST /api/business-events`, about the process's business reference of the event's subject; a throw named otherwise stays between processes.
+- **For an application:** `mde update`, with @ai-mde/runtime 0.12.0 and @ai-mde/process-bpmn 0.3.0.
+
+2026-10-21 — 0.3.153 — One process, one port, and nothing built to start (on the MDE runtime).
+
+- **[Prototype](features/prototype/prototype.md):** an application on the runtime is one process on one port (`MDE_RUNTIME_PORT`): the runtime serves its API, its own routes (the `Application`'s `handleRequest`) and its pages (`app/frontend/`, through Vite inside the runtime in development, the built files in production). The pages call their own origin: no `config.json`, no runtime address, no cross-origin requests, no `folder=`. `MDE_SERVE_PAGES=false` for pages hosted elsewhere. Nothing is built to start: the runtime runs the application's TypeScript as it is, and Vite transforms the pages; a build is for a production bundle and the type check. `"mde": { "url" }` names `MDE_RUNTIME_PORT`.
+- **[Configuration](features/server/env-contract.md):** on the MDE runtime, the application's one port is `MDE_RUNTIME_PORT`; `WEB_PORT` and `API_PORT` are a full stack's.
+- **[User guide](features/documentation/user-guide.md):** `guide-page-sections` no longer counts toward the Documentation row, which says whether the guides exist.
+- **For an application:** `mde update`, with MDE tools 0.3.222 and @ai-mde/runtime 0.9.0. On the runtime: drop the pages' own server and `config.json`, have the pages call their own origin, start the runtime alone on `MDE_RUNTIME_PORT`, and remove `WEB_PORT` (and a separate `MDE_RUNTIME_URL`) from `.env`.
+
 2026-10-20 — 0.3.152 — Two more checks read a Feature's concepts and columns (HR-Prototypex).
 
 - `use-case-references` and `design-use-cases` (`verification/`): an operation a use case invokes on a concept a capability's Features contribute is declared by the Feature (as `mde authorization` reads it since 0.3.149).

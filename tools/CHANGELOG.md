@@ -2,6 +2,39 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-27 — 0.3.227 — Executable workflows are on hold (Method 0.3.157).
+
+- Taken out with the Feature: `process-facts.mjs` and its facts in `check-facts.mjs`, the process engine's grants in `authorization.mjs`, `bpmn-moddle`, and `process-checks.test.js` with its fixture. Kept on the `bpmn-process-mode` branch.
+- Kept: 0.3.223 (a use case's operations read from its steps), 0.3.225 and 0.3.226 (verify's evidence board).
+
+2026-10-22 — 0.3.226 — A Check reads its own Target's row.
+
+- `evidence-outline.mjs` (`evidenceBoard`): a Check's measured row is looked up in its own Target first. Several Targets have a row of the same title (OKF compliance: `okf-requirements`, `okf-architecture`, `okf-design`), and the board's lookup by title kept only one of them, so `okf-compliance/okf-architecture` read another Target's row: passed in the detailed report, missing in the summary, and verify Partial (samples/insurance, finding F-005).
+- Test: `evidence-view.test.js`.
+
+2026-10-22 — 0.3.225 — A Check is shown by its own result when its rows are not on the board.
+
+- `evidence-outline.mjs` (`evidenceBoard`): a Target's Check whose rows are not on the board (the row it measures belongs to a Target not kept yet, or it measures none) takes its own result this run (`verify.mjs` gives the Features' results as `outline.checkResults`), instead of staying not run. `business-requirements-use-case/use-cases-real` measures the application design's Use cases row, so an application still in Requirements had it passed in the detailed report and not run in the summary, and verify returned Partial (samples/insurance, finding F-002). The Executable workflow Feature's checks, which measure no row, are not applicable where there is no executable workflow, and shown by their result where there is. The claim's witness says "its own check".
+- Test: `evidence-view.test.js`.
+
+2026-10-22 — 0.3.224 — The facts and grants of executable workflows (Method 0.3.155).
+
+- `process-facts.mjs` (new): the requirements' workflows (an executable one's steps, each a person's, the system's or a wait, its outcomes and trigger), and the design's processes (each `design.json` `processes` entry, its BPMN parsed with `bpmn-moddle`, the parser the engine uses: flow nodes, flows, messages, timers, what did not parse). `check-facts.mjs` gives them to the checks (`requirements.workflows`, `design.processes`).
+- `authorization.mjs`: the process engine's role, `processEngine`, is granted what the design's processes do: the operations their service tasks name, and the work items, links and assignments of their user tasks; and listed among the roles.
+- `bpmn-moddle` is a dependency (npm install in tools/).
+- Test: `process-checks.test.js`, a project whose process realizes its workflow, then broken one way at a time, and the engine's grants.
+
+2026-10-21 — 0.3.223 — A use case's operations are read from its steps.
+
+- `authorization.mjs` (`readUseCase`): the operations a use case invokes are read from the operation lines beneath each step of its Flow and each alternative, as the Method's enhanced use case writes them (method/targets/requirements/business-requirements.md: "Invoked Entity Operations is not written … it is read from them"), and from an `## Invoked Entity Operations` section where an older use case still has one; an operation named more than once is invoked once. Before, only that section was read, so an enhanced use case invoked nothing: verify reported its operations unused (`business-requirements-entity/operations-used`) and the use case as invoking no operation (`business-requirements-use-case/use-cases-real`), and the derived Authorization granted nothing for it (samples/insurance, finding F-001). Authorization, the coverage report and the specs checks all read through it.
+
+2026-10-21 — 0.3.222 — The tools run from their source; nothing is built to start.
+
+- `bin/mde.mjs` runs `src/` in a checkout of the mde repository (Node strips the TypeScript), and `dist/` only in an installed package. Running from source, the Method is `mde/method` itself: there is no copy to go stale (the cause of the earlier Method downgrade).
+- `prepare` no longer builds: `npm ci` installs, and nothing more. `prepack` builds `dist/`, for publishing.
+- The tools import `@ai-mde/runtime` from its source too (its `exports` name `src/` in the mdex repository), so they never run a stale runtime build.
+- `render.yaml`: installing is the build.
+
 2026-10-21 — 0.3.221 — A Render Blueprint for the read-only Workbench.
 
 - `render.yaml` (repository root): the read-only Workbench as a Render web service. Render clones only this repository, but the tools depend on the runtime by path (`file:../../mdex/packages/runtime`), so its build clones mdex beside it and installs it (building @ai-mde/auth, @ai-mde/help and @ai-mde/runtime), then installs the tools (whose `prepare` builds them). It starts `mde workbench ../.. --site --host 0.0.0.0 --port $PORT`. Render's builds had failed at the tools' typecheck (`Cannot find type definition file for 'node'`): the build command ran no install, and an install could not have resolved the runtime's path.
