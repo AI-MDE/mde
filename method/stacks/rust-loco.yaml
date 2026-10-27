@@ -1,0 +1,41 @@
+name: rust-loco
+
+description: Rust full-stack application using Loco (Axum + SeaORM), PostgreSQL, and React. Generated application owns its business code; no MDEX runtime dependency.
+
+language: rust
+runtime: native
+backend: loco
+api: rest-json
+database: postgres
+orm: seaorm
+frontend: react
+build: cargo
+auth: loco-jwt          # Loco JWT authentication; app-specific roles and row authorization must be implemented and tested.
+
+testing:
+  unit: cargo-test
+  integration: cargo-test
+  browser: playwright
+
+# Loco scaffolds ordinary Rust code, migrations, controllers and optional React pages.
+# Business rules are Rust functions/services, NOT declarative JSON expressions.
+# Do not claim optional MDE package features are implemented by Loco without proving them.
+features: []
+
+targets:
+  - business-requirements
+  - architecture
+  - application-design
+  - api-design
+  - ui-design
+  - persistence-design
+  - api
+  - persistence
+  - server
+  - web-ui
+  - testing
+  - evidence
+  - documentation
+  - deployment
+  - dev-setup
+  - run-app
