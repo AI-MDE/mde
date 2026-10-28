@@ -10,6 +10,8 @@ Build against the Specs: generate the pages from the requirements (entities, use
 
 Build incrementally; a prototype may come first and drive the design.
 
+**The shared controls first.** Before the pages, build the shared implementation of each UI Feature the pages in scope use (the related-record display and picker, the lifecycle transition control, the loading, empty and error states, the header controls), as [Engineering for reuse](../../features/server/engineering-for-reuse.md) says for the server; every page uses them, none restates one. Only what the pages in scope use.
+
 **A page is done only when it is proven.** What a page built here must prove is the [Testing baseline](../../targets/app/testing.md#baseline) (UI and Artifacts: its inventory entry, its browser scenarios with screenshots, its place in the [navigation diagram](../../metamodel/design/navigation-diagram.md)); its tests are written with the page, in every Strategy that keeps the Testing Target. A page without them is not built, as far as the evidence shows.
 
 **Controlled:** before building a page, its use cases and design have passed their controls, and the UI design is accepted.

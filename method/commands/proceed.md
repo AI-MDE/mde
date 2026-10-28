@@ -11,4 +11,4 @@ The user's one word for "go on": start, continue, build, or move to the next sta
 5. **The last stage of a slice done.** When the Goal has more to build, the user starts the next slice: a capability's record under each Target it reaches in `work/targets.json`, started as its work begins; the earlier records stay as history.
 6. **The last stage done.** Say whether the Goal looks achieved and what shows it; the user decides, and sets the next Goal.
 
-Only the user proceeds: never infer it from silence or from the ability to continue. Natural language works as well ("go ahead", "looks good, carry on", "let's build a leave tracker").
+Only the user proceeds: never infer it from silence or from the ability to continue. [`mde go`](go.md) is the user's standing approval to proceed through every stage to the Goal, until it stops. Natural language works as well ("go ahead", "looks good, carry on", "let's build a leave tracker").

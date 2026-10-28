@@ -69,7 +69,7 @@ Drive the running application and read its own log. For each capability's operat
 - Serve the common path generically, once: listing with paging and scope, reading, creating, patching, deleting, transitions, error mapping, and authorization, driven by the model and the Features the design applies. Per-entity code is only a business rule, a decision, or a justified override through a clean per-operation hook.
 - Build on mature libraries for routing, injection, SQL, and validation; write only the thin layer that maps the application's model and Features onto them.
 - Never copy a working pattern into another file: extract it, or use the Feature that names it.
-- Implement each [Feature](../../metamodel/feature.md) the application applies once, in one shared component that every object applying it calls. Look for the one that already exists before writing any mechanism; a second implementation of a Feature is a defect. Where it lives is the code's, never written into the Specs.
+- Implement each [Feature](../../metamodel/feature.md) the code keeps once, build or optional, where the stack does not provide it (its `features:`): in one shared component that every object applying it calls, or, for a Feature that is a rule of the code rather than a mechanism, as a convention its Check enforces; the architecture says where they live. Look for the one that already exists before writing any mechanism; a second implementation of a Feature is a defect. Where it lives is the code's, never written into the Specs.
 
 ### Logging  `[feature: logging]`
 

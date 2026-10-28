@@ -240,3 +240,18 @@ test("evidence board: a Check reads the row of its own Target when several Targe
   const board = evidenceBoard(outline, { groups: [{ items: [{ id: "okf-architecture", status: "passed" }] }] });
   assert.equal(board.targets[0].claims[0].state, "passed");
 });
+
+test("evidence board: a Check takes its own result over another Target's row of the title it names (use-cases-real and the design's Use cases)", () => {
+  const rows = new Map([["use-cases", { id: "use-cases", title: "Use cases", target: "application-design" }]]);
+  const outline = { targets: [
+    { id: "business-requirements", state: "due", checks: [
+      { id: "business-requirements-use-case/use-cases-real", feature: "business-requirements-use-case", text: "A", needs: [], measures: ["Use cases"] },
+      { id: "f/no-result", feature: "f", text: "B", needs: [], measures: ["Use cases"] },
+    ] },
+    { id: "application-design", state: "due", checks: [] },
+  ], rows, facts: {}, strategy: {},
+  checkResults: new Map([["business-requirements-use-case/use-cases-real", { status: "passed", detail: "6 use cases" }]]) };
+  const board = evidenceBoard(outline, { groups: [{ items: [{ id: "use-cases", status: "failed", detail: "there is no specs/design/authorization.json" }] }] });
+  const state = Object.fromEntries(board.targets[0].claims.map((c) => [c.id, c.state]));
+  assert.deepEqual(state, { "business-requirements-use-case/use-cases-real": "passed", "f/no-result": "failed" });
+});

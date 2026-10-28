@@ -118,7 +118,7 @@ Classify each check by the evidence it needs: inspecting an artifact, running so
 
 ### Test scenarios  `[feature: test-scenarios]`
 
-- Derive scenarios from the requirements and design, not from the code. Each records its fixtures, actor and context, actions, expected outcome, and assertions; it covers the relevant normal, boundary, and failure cases, and its fixtures reset controlled fictional data repeatably and isolate it.
+- Derive scenarios from the requirements and design, not from the code, and write them before it: in the Design stage, as the design of their scope settles ([Design](../../strategy/stages/design.md)), so the build is done against them. Each records its fixtures, actor and context, actions, expected outcome, and assertions; it covers the relevant normal, boundary, and failure cases, and its fixtures reset controlled fictional data repeatably and isolate it.
 
 - A business rule needs satisfying and violating cases, including boundaries, and its rejection asserts on the rule's id in the structured error ([API](../../features/api/business-rule-responses.md)), not a generic status. Rules may be exercised through use cases or a dedicated suite; do not require duplicates.
 

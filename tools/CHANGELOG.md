@@ -2,6 +2,19 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-27 — 0.3.230 — The agent's commands are not unknown to the CLI.
+
+- `mde proceed`, `mde go`, `mde audit`, `mde review` and `mde release` are said to the agent, which carries them out from `method/commands/<name>.md`; no tool runs them. Run in a shell, the CLI answered `unknown command`, and an agent took it for a missing feature (samples/hr-dot-net: "mde proceed is unavailable in the installed MDE CLI"). It now says the command is the agent's, the page to read, and that only `mde verify` and `mde update` are also tools; exit 0.
+
+2026-10-27 — 0.3.229 — A new application's AGENTS.md names `mde go` (Method 0.3.158).
+
+- `app-scaffold.mjs`: the commands listed in `AGENTS.md` include `mde go`.
+
+2026-10-27 — 0.3.228 — A Check is not failed by another Target's row.
+
+- `evidence-outline.mjs` (`evidenceBoard`): a Check is judged by its own Target's rows, then its scenarios, then its own result this run, and only last by a row of the title it names in another Target. The requirements' `business-requirements-use-case/use-cases-real` names "Use cases", which is the application design's row (use cases and the Authorization they derive): once Design was in progress that row ran and failed for want of `specs/design/authorization.json`, and the requirements Check failed with it, its own passing result unread, so `mde verify --current` kept Requirements failed "same as the last run" while `mde check` passed it (samples/hr-rust-loco, finding F-001).
+- Test: `evidence-view.test.js`.
+
 2026-10-27 — 0.3.227 — Executable workflows are on hold (Method 0.3.157).
 
 - Taken out with the Feature: `process-facts.mjs` and its facts in `check-facts.mjs`, the process engine's grants in `authorization.mjs`, `bpmn-moddle`, and `process-checks.test.js` with its fixture. Kept on the `bpmn-process-mode` branch.

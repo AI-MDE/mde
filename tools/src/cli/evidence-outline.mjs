@@ -305,20 +305,26 @@ export function evidenceBoard(outline, pkg) {
   for (const b of targets.flatMap((t) => t.boxes)) { boxNamed.set(slug(b.id), b); boxNamed.set(slug(b.title), b); }
   const named = (n) => boxNamed.get(slug(n)) || [...boxNamed.entries()].find(([k]) => k.endsWith(`-${slug(n)}`))?.[1] || null;
   // A row the Check's own Target has, first: several Targets have a row of the same title (OKF compliance), each its own.
-  const namedIn = (t, n) => t.boxes.find((b) => slug(b.id) === slug(n) || slug(b.title) === slug(n)) || named(n);
+  const ownRow = (t, n) => t.boxes.find((b) => slug(b.id) === slug(n) || slug(b.title) === slug(n)) || null;
   // A Check compiles into every Target its Feature impacts: report it once, under the first kept.
   const seen = new Set();
   for (const t of targets) {
     t.claims = (t.checks || []).filter((c) => !seen.has(c.id) && seen.add(c.id)).map((c) => {
       const unmet = (c.needs || []).filter((n) => !outline.facts[n]);
-      const boxes = (c.measures || []).map((m) => namedIn(t, m)).filter(Boolean);
+      // Its own Target's rows, then its scenarios, then its own result this run; a row of that title in
+      // another Target last, as it may prove something else (the requirements' `use-cases-real` names
+      // "Use cases", the design's row, which fails for want of the Authorization).
+      const boxes = (c.measures || []).map((m) => ownRow(t, m)).filter(Boolean);
+      const elsewhere = boxes.length ? [] : (c.measures || []).map((m) => named(m)).filter(Boolean);
       const scenarios = tagged.get(c.id) || [];
+      const own = outline.checkResults?.get(c.id);
       let state, witness = null, why = null;
       if (t.state === 'later') state = 'later';
       else if (unmet.length) { state = 'not-applicable'; why = `needs ${unmet.join(', ')}`; }
       else if (boxes.length) { state = fromBoxes(boxes); witness = { boxes: boxes.map((b) => ({ id: b.id, title: b.title, report: b.report })) }; }
       else if (scenarios.length) { state = fromScenarios(scenarios); witness = { scenarios }; }
-      else if (outline.checkResults?.get(c.id)) { const r = outline.checkResults.get(c.id); state = OWN_STATE[r.status] || 'not-run'; witness = { check: { status: r.status, detail: r.detail || null } }; if (state === 'not-applicable') why = r.failures?.[0] || null; }
+      else if (own) { state = OWN_STATE[own.status] || 'not-run'; witness = { check: { status: own.status, detail: own.detail || null } }; if (state === 'not-applicable') why = own.failures?.[0] || null; }
+      else if (elsewhere.length) { state = fromBoxes(elsewhere); witness = { boxes: elsewhere.map((b) => ({ id: b.id, title: b.title, report: b.report })) }; }
       else state = 'not-run';
       const w = waived.checks.get(c.id);
       if (w && !['passed', 'later', 'not-applicable'].includes(state)) { state = 'waived'; why = w.reason; }

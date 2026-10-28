@@ -32,7 +32,7 @@ Read only what the work in hand needs. Most of the Method is source material for
 | Verifying (`mde verify`) | the Checks in `targets/verification/` for the Targets in scope, which `mde verify` proves |
 | Auditing (`mde audit`), as the second agent: a sub-agent, or a new session, never the one that did the work | `commands/audit.md`, then `targets/audit/` for the Targets in scope |
 | Choosing or changing the architecture or the stack | `architecture/`, `stacks/` |
-| The user names a command: [`mde proceed`](commands/proceed.md), [`mde verify`](commands/verify.md), [`mde audit`](commands/audit.md), [`mde review`](commands/review.md), [`mde release`](commands/release.md), [`mde update`](commands/update.md), typed as text in any agent (there are no slash commands) | its page in `commands/`. `mde verify` and `mde update` also run a tool (`mde verify`, `mde update-app`), which you run yourself; the others are commands to you, not tools to look for |
+| The user names a command: [`mde proceed`](commands/proceed.md), [`mde go`](commands/go.md), [`mde verify`](commands/verify.md), [`mde audit`](commands/audit.md), [`mde review`](commands/review.md), [`mde release`](commands/release.md), [`mde update`](commands/update.md), typed as text in any agent (there are no slash commands) | its page in `commands/`. `mde verify` and `mde update` also run a tool (`mde verify`, `mde update-app`), which you run yourself; the others are commands to you, not tools to look for |
 
 Do not read these unless the user asks about them:
 

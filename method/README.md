@@ -75,7 +75,7 @@ The Meta-model declares what knowledge and behavior mean; it does not impose pro
 
 ## Commands
 
-The commands `mde proceed`, `mde verify`, `mde audit`, `mde review`, `mde release`, and `mde update`, said to the agent, are optional vocabulary for user intent: `mde proceed` starts, continues, or moves the work to its next stage, whichever it needs. Equivalent intent may be expressed naturally.
+The commands `mde proceed`, `mde go`, `mde verify`, `mde audit`, `mde review`, `mde release`, and `mde update`, said to the agent, are optional vocabulary for user intent: `mde proceed` starts, continues, or moves the work to its next stage, whichever it needs; `mde go` does so from stage to stage, without waiting at each, until the Goal is reached or the work is blocked. Equivalent intent may be expressed naturally.
 
 A Command defines what the user is asking to do. How that intent is controlled is determined by the selected Method-owned Strategy.
 

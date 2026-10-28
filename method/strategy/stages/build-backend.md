@@ -10,7 +10,9 @@ Build against the Specs. The code stays consistent with them, and when a materia
 
 Build incrementally against the requirements available, doing the design as the implementation takes shape.
 
-**An operation is done only when it is proven.** What an operation built here must prove is the [Testing baseline](../../targets/app/testing.md#baseline) (Behavior, API, Persistence, Artifacts, as they apply); its tests are written with the operation, in every Strategy that keeps the Testing Target.
+**The shared implementations first.** Before the entities' code, build the shared implementation of each Feature the design applies to the scope that the stack does not provide, where the architecture says they live ([Engineering for reuse](../../features/server/engineering-for-reuse.md)): error responses, validation, audit, locking, events, authorization, as the scope needs them. Each is proven by its Feature's promises before an entity relies on it. Only what the design applies: a Feature a later capability brings is built first within that capability, never ahead of a need.
+
+**An operation is done only when it is proven.** What an operation built here must prove is the [Testing baseline](../../targets/app/testing.md#baseline) (Behavior, API, Persistence, Artifacts, as they apply). It is built against the scenarios Design wrote, its step adapters and its other tests written with it, in every Strategy that keeps the Testing Target; it is done when they pass.
 
 **Controlled:** before building a scope, its requirements and design have passed their controls, the Architecture and stack are resolved, and open decisions that code would otherwise embed have been put to the user.
 

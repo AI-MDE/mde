@@ -51,6 +51,7 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 - The overview records layers, boundaries, request flow, and integration points, references the selected stack, and keeps UI, API, service or domain, persistence, and integration concerns separate.
 - Each decision states its rationale, constraints, and consequences, and traces to the business needs it serves. It does not restate business requirements or low-level code structure.
 - A small application may keep all decisions in the overview plus diagrams; split a topic into its own file only when it becomes substantial.
+- **Where the Features are implemented.** The Features the code keeps, build and optional, that the stack does not provide (its `features:`) are each implemented once ([Engineering for reuse](../../features/server/engineering-for-reuse.md)). The overview says, in a few lines, where those shared implementations live and how an entity's code reaches them, so the design and the build use them rather than each capability inventing its own. Which of them are components and which are conventions the code keeps is the architect's judgment.
 
 ### Diagrams  `[feature: architecture-diagrams]`
 

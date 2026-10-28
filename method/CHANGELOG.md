@@ -2,6 +2,26 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-28 — 0.3.160 — Shared implementations first; scenarios written in Design.
+
+- **[Backend](strategy/stages/build-backend.md):** the shared implementations come first: before the entities' code, each Feature the design applies to the scope that the stack does not provide (error responses, validation, audit, locking, events, authorization), proven by its promises before an entity relies on it. Only what the design applies; a Feature a later capability brings is built first within that capability. An operation is built against the scenarios Design wrote, and done when they pass.
+- **[Frontend](strategy/stages/build-frontend.md):** the shared controls come first (the related-record display and picker, the lifecycle transition control, the loading, empty and error states, the header controls), used by every page, only those the pages in scope use.
+- **[Design](strategy/stages/design.md):** when the Goal keeps the Testing Target, the behavior scenarios of the scope are written here, before the code, from the Specs: each use case's flow, alternatives and outcomes; each rule's satisfying and violating cases; each promise of each applied Feature on each object. Gherkin in `tests/`, tagged; their step adapters come with the code; until they run they prove nothing.
+- **[Testing](strategy/stages/testing.md):** no longer where the first tests are written: it completes the coverage, runs the whole suite, and keeps the evidence. **[Test scenarios](features/testing/test-scenarios.md)** (testing Target): written before the code, in Design.
+- **For an application:** `mde update`. Work already past Design keeps its tests; the order applies to the next scope designed. No migration.
+
+2026-10-28 — 0.3.159 — Every Feature the code keeps is implemented once, where the architecture says.
+
+- **[Engineering for reuse](features/server/engineering-for-reuse.md)** (server): implemented once is every Feature the code keeps, build or optional, that the stack does not provide (its `features:`), not only the optional ones the application applies: one shared component every object calls, or, for a rule of the code rather than a mechanism, a convention its Check enforces. Which is which is the AI's judgment. On a stack with no shared package (`dotnet10`, `rust-loco`), the application writes these itself, as the MDE runtime is for its applications.
+- **[Architecture content](features/architecture/content.md)** (architecture): the overview says, in a few lines, where those shared implementations live and how an entity's code reaches them, so design and build use them rather than each capability inventing its own.
+- **For an application:** `mde update`. An application on a stack without a shared package adds the few lines to its architecture overview when it next revisits the architecture. No migration.
+
+2026-10-27 — 0.3.158 — `mde go`: on to the Goal without stopping.
+
+- **[`mde go [goal]`](commands/go.md)** (new): proceed, verify, fix, stage after stage, to the Goal. It is the user's standing approval to move from stage to stage without waiting at each: each stage's work is done and verified in the loop as before; then the whole is verified (`mde verify`, whatever the Strategy, so the Evidence proves what is approved; the audit where the Strategy calls for it) and what it reports fixed, once each; a stage that passes is recorded under **Approved** *by `mde go`* and the next started. A question takes its default and is recorded as a Question; it stops only for a decision no default can make (money, something outside the project, what cannot be undone, a contradiction of the Goal), for a stage that does not pass once nothing else in it is left (never a waiver), or at the Goal's last stage. Where it stops, it says once what was done, the defaults taken, the Findings, and why. The Strategy is still the user's choice, and a new instruction ends it.
+- Named beside `mde proceed` in the [bootstrap](bootstrap.md), the [README](README.md), [Proceed](commands/proceed.md), [Guided](strategy/guided.md#how-a-stage-runs), and [Status](metamodel/work/status.md).
+- **For an application:** `mde update`, with MDE tools 0.3.229 (a new application's `AGENTS.md` names it). An existing `AGENTS.md` lists the commands without it; the bootstrap is what the agent reads, so `mde go` works without changing it. No migration.
+
 2026-10-27 — 0.3.157 — Executable workflows are on hold.
 
 - **Executable workflow** (the preview Feature of 0.3.155) is taken out of the Method: a workflow describes and does not execute; `design.json` has no `processes`; the six process checks are gone; an event's `on` no longer names `process:<key>` (0.3.154). The Feature is kept as [work/future/executable-workflow.md](../work/future/executable-workflow.md), its implementation on the `bpmn-process-mode` branch.

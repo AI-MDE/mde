@@ -298,6 +298,19 @@ function cmdUpdateApp(opts) {
   return 0;
 }
 
+// --- the agent's commands ----------------------------------------------------------------
+
+// `mde proceed`, `mde go`, `mde audit`, `mde review`, `mde release` are said to the agent, which
+// carries them out from the Method's page (method/commands/<name>.md); no tool runs them. An agent
+// that runs one in a shell is told so, and where to read it, rather than that it is unknown.
+function cmdAgentCommand(opts) {
+  const page = `method/commands/${opts.command}.md`;
+  log(`\`mde ${opts.command}\` is a command to the AI agent, not to this CLI: no tool runs it.`);
+  log(`Agent: carry it out yourself, as ${page} in this application says (the bootstrap, method/bootstrap.md, lists the commands).`);
+  log('Only `mde verify` and `mde update` are also tools, which you run.');
+  return 0;
+}
+
 // --- changes ---------------------------------------------------------------------------
 
 function cmdChanges(opts) {
@@ -600,6 +613,11 @@ export async function main(argv) {
     case 'migrate-features': return cmdMigrateFeatures(opts);
     case 'workbench': return await cmdStartWorkbench(opts);
     case 'runtime': return await cmdStartRuntime(opts);
+    case 'proceed':
+    case 'go':
+    case 'audit':
+    case 'review':
+    case 'release': return cmdAgentCommand(opts);
     default:
       process.stderr.write(`ERROR: unknown command: ${opts.command}\n${helpText()}`);
       return 2;
