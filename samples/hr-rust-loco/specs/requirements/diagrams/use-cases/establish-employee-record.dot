@@ -1,0 +1,13 @@
+digraph behavior {
+ rankdir=TB;
+ node [shape=box, style="rounded", fontname="Arial"];
+ s0 [label="HR supplies the employee name and employment details."];
+ s1 [label="HR reviews existing employees by name and details before confirming a new record."];
+ s0 -> s1;
+ s2 [label="If no record exists, HR confirms the details and the system\ncreates Employee."];
+ s1 -> s2;
+ s3 [label="HR sees the employee ready for reviews and assignments."];
+ s2 -> s3;
+ alternatives [label="Invalid employment dates are refused; HR corrects and retries.\nCancellation before confirmation makes no change.",shape=note];
+ s0 -> alternatives [style=dashed,label="Alternative outcomes"];
+}

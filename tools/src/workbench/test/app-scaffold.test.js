@@ -36,7 +36,7 @@ test("listStackPresets / listStrategyPresets / listArchitecturePresets read the 
   assert.ok(stacks.every((s) => typeof s.description === "string"));
 
   const strategies = listStrategyPresets(FRAMEWORK_DIR);
-  assert.deepEqual(strategies.map((s) => s.id), ["prototype", "guided", "controlled"], "each Strategy file, in its order");
+  assert.deepEqual(strategies.map((s) => s.id), ["prototype", "guided"], "each Strategy file, in its order");
   assert.ok(strategies.every((s) => isAbsolutePathToRealFile(s.file)));
 
   const architectures = listArchitecturePresets(FRAMEWORK_DIR);
@@ -138,7 +138,7 @@ test("createApp: a minimal call (no stack/strategy/architecture/requirements/goa
 
 test("createApp: a full call (requirements, goal, strategy, architecture, stack, git init+commit) wires everything through", () => {
   const dir = makeScratchDir("full-");
-  const strategy = listStrategyPresets(FRAMEWORK_DIR).find((s) => s.id === "controlled");
+  const strategy = listStrategyPresets(FRAMEWORK_DIR).find((s) => s.id === "guided");
   const architecture = listArchitecturePresets(FRAMEWORK_DIR).find((a) => a.id === "mdex-application");
   const stack = listStackPresets(FRAMEWORK_DIR).find((s) => s.id === "nest-carbon");
   const result = createApp({
@@ -164,9 +164,9 @@ test("createApp: a full call (requirements, goal, strategy, architecture, stack,
   assert.match(domainMd, /Manage employees and their skills\./);
 
   const strategyMd = fs.readFileSync(path.join(dir, "work", "current", "README.md"), "utf8");
-  assert.match(strategyMd, /\[Controlled Strategy\]\(.+strategy\/controlled\.md\)/, "links the chosen Strategy file");
+  assert.match(strategyMd, /\[Guided Strategy\]\(.+strategy\/guided\.md\)/, "links the chosen Strategy file");
   // The link must actually resolve from where it is written (work/current/ -> ../../method/...).
-  const linkTarget = /\]\((.+strategy\/controlled\.md)\)/.exec(strategyMd)[1];
+  const linkTarget = /\]\((.+strategy\/guided\.md)\)/.exec(strategyMd)[1];
   assert.ok(fs.existsSync(path.resolve(dir, "work", "current", linkTarget)), `Strategy link ${linkTarget} resolves`);
   assert.ok(!fs.existsSync(path.join(dir,"work/strategy.md")));
 

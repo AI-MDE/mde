@@ -1,0 +1,11 @@
+{
+  "type": "mde",
+  "specs": "./specs",
+  "app": ".",
+  "work": "./work",
+  "evidence": "./evidence",
+  "method": "./method",
+  "mde": {
+    "createdWith": "0.3.227"
+  }
+}

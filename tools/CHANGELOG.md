@@ -2,6 +2,21 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-10-30 — 0.3.232 — Workbench: Garden theme, link previews and stacked pages, after Quartz.
+
+- `themes/garden.css`: a new Garden theme (Theme → Garden), after Quartz's look (MIT): one quiet background for the header, panels and page, panels without borders, a slate accent, Schibsted Grotesk / Source Sans 3 / IBM Plex Mono (loaded from Google Fonts only while Garden is chosen; system faces offline), the page in one centred 780px column (its right edge drags wider), internal links as highlighted chips, lighter tables and code. Follows the system's light or dark setting; in dark it keeps the default dark status and diff colours.
+- `components/link-preview.js`: resting the pointer on a page link in the document shows that page in a scrollable card beside it, opened at the heading the link names. Not on touch screens or windows under 800px.
+- `components/page-stack.js`: stacked pages, turned on with the ⫼ button in the document's toolbar (remembered in this browser). A link opens its page in a pane to the right; a link in a pane closes the panes after it first; covered panes collapse to a spine with their title. The document stays the first pane and the one the right panel, annotations and editing follow; a pane's ⤢ makes it the document. Any other navigation closes the panes. Off under 800px and while annotating or suggesting.
+- `components/page-render.js`: renders a page outside `#doc` (previews, panes) with the same link resolution, anchors, object links and diagrams. `style.css`'s core document rules now match `:is(#doc, .doc-render)` (same specificity), so those pages are styled like the document.
+- `views/doc-viewer.js` exports `bindMarkdownRelativeLinks`, `bindAnchorLinks` and a new `findHeading` (split from `scrollToHeading`).
+
+2026-10-29 — 0.3.231 — Controlled is retired into Guided (Method 0.3.165).
+
+- `evidence-outline.mjs`: a Goal (or Current Work) that names `controlled` reads as Guided; a Strategy's `verification` is `optional` or `staged`, and an older Method's `delayed` and `immediate` read as `staged`.
+- `update-app.mjs`: rewrites `strategy: controlled` in `work/goal.md`, and the Controlled links in it and in `work/current/README.md`, to Guided.
+- `app-scaffold.mjs`: `--strategy strong` or `controlled` picks Guided; the Strategy line offers Prototype or Guided.
+- Tests: the scaffold and update tests expect the two Strategies, with a new one for the Controlled rewrite.
+
 2026-10-27 — 0.3.230 — The agent's commands are not unknown to the CLI.
 
 - `mde proceed`, `mde go`, `mde audit`, `mde review` and `mde release` are said to the agent, which carries them out from `method/commands/<name>.md`; no tool runs them. Run in a shell, the CLI answered `unknown command`, and an agent took it for a missing feature (samples/hr-dot-net: "mde proceed is unavailable in the installed MDE CLI"). It now says the command is the agent's, the page to read, and that only `mde verify` and `mde update` are also tools; exit 0.

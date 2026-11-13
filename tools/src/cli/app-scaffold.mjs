@@ -80,7 +80,7 @@ export function listArchitecturePresets(frameworkDir) {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-// A Strategy is one method/strategy/*.md file (prototype, guided, controlled); its frontmatter
+// A Strategy is one method/strategy/*.md file (prototype, guided); its frontmatter
 // gives the title, description, and order shown. The stage pages are in strategy/stages/.
 export function listStrategyPresets(frameworkDir) {
   const dir = path.join(resolveMdeDirectory(frameworkDir), 'method', 'strategy');
@@ -96,16 +96,16 @@ export function listStrategyPresets(frameworkDir) {
     .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
 
-// The Strategy files an older application's Work may still name by Guided's former rigor.
-export const STRATEGY_FOR_RIGOR = { soft: 'guided', strong: 'controlled' };
+// The Strategy an older application's Work, or an option, may still name: by Guided's former
+// rigor, or Controlled, retired into Guided (Method 0.3.165).
+export const STRATEGY_FOR_RIGOR = { soft: 'guided', strong: 'guided', controlled: 'guided' };
 
 // work/current/README.md links to the chosen Method-owned Strategy.
 export function strategyLine(selection, prefix = '../../method') {
   const id = STRATEGY_FOR_RIGOR[selection] || selection;
   if (id === 'prototype') return `[Prototyping Strategy](${prefix}/strategy/prototype.md).`;
   if (id === 'guided') return `[Guided Strategy](${prefix}/strategy/guided.md).`;
-  if (id === 'controlled') return `[Controlled Strategy](${prefix}/strategy/controlled.md).`;
-  return `No Strategy selected yet; choose [Prototype](${prefix}/strategy/prototype.md), [Guided](${prefix}/strategy/guided.md), or [Controlled](${prefix}/strategy/controlled.md).`;
+  return `No Strategy selected yet; choose [Prototype](${prefix}/strategy/prototype.md) or [Guided](${prefix}/strategy/guided.md).`;
 }
 
 // Suggested Goal phrasings for the wizard's radio list (mockup's "Suggested goals") — plain

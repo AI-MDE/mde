@@ -17,8 +17,16 @@
         // A review link may ask for a theme for this session only (theme.js applySessionTheme).
         var link = new URLSearchParams(location.search).get('theme');
         if (link === 'review') t = link;
-        if (t === 'light' || t === 'dark' || t === 'okf' || t === 'review') {
+        if (t === 'light' || t === 'dark' || t === 'okf' || t === 'review' || t === 'garden') {
           document.documentElement.setAttribute('data-theme', t);
+        }
+        // Garden's typefaces, before first paint (the same link theme.js adds on switching to it).
+        if (t === 'garden') {
+          var fonts = document.createElement('link');
+          fonts.id = 'gardenFonts';
+          fonts.rel = 'stylesheet';
+          fonts.href = 'https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap';
+          document.head.appendChild(fonts);
         }
       } catch (e) {}
     })();
@@ -27,6 +35,7 @@
   <link href="/style.css" rel="stylesheet">
   <link href="/themes/okf.css" rel="stylesheet">
   <link href="/themes/review.css" rel="stylesheet">
+  <link href="/themes/garden.css" rel="stylesheet">
   <script src="/vendor/mermaid.min.js"></script>
   <script src="/vendor/cytoscape.min.js"></script>
 </head>
@@ -197,6 +206,7 @@
             <option value="dark">Dark</option>
             <option value="okf">OKF (preview)</option>
             <option value="review">Review</option>
+            <option value="garden">Garden</option>
           </select>
         </label>
       </section>
@@ -221,6 +231,8 @@
         <button id="docEditSave" type="button" class="doc-toolbar-text-btn doc-toolbar-text-btn-primary" hidden>Save</button>
         <button id="docEditCancel" type="button" class="doc-toolbar-text-btn" hidden>Cancel</button>
         <button id="docTocToggle" type="button" class="doc-toolbar-icon-btn" title="Table of contents" hidden aria-label="Table of contents">📑</button>
+        <!-- Stacked pages (components/page-stack.js): links open beside the page instead of replacing it. -->
+        <button id="docStackToggle" type="button" class="doc-toolbar-icon-btn" title="Stacked pages: open links beside this page instead of replacing it" aria-label="Stacked pages" aria-pressed="false">⫼</button>
       </div>
       <div class="doc-body">
         <article id="doc"></article>

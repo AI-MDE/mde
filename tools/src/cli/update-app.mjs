@@ -225,6 +225,19 @@ function planLayout(project, manifest) {
       apply() { write(readme, rewriteStrategyLinks(fs.readFileSync(readme, 'utf8'))); },
     });
   }
+  // Controlled is retired (Method 0.3.165): a Goal, or Current Work, that names it is Guided.
+  const namesControlled = (text) => /^strategy:\s*controlled\s*$/m.test(text) || /strategy\/controlled\.md/.test(text);
+  for (const file of [path.join(workDir, 'goal.md'), readme]) {
+    if (!isFile(file) || !namesControlled(fs.readFileSync(file, 'utf8'))) continue;
+    actions.push({
+      kind: 'update', path: relOf(file), note: 'Controlled is retired: the Strategy is Guided',
+      apply() {
+        write(file, fs.readFileSync(file, 'utf8')
+          .replace(/^strategy:\s*controlled\s*$/m, 'strategy: guided')
+          .replace(/\[Controlled( Strategy)?\]\(([^)]*?)strategy\/controlled\.md\)/g, (m, suffix, prefix) => `[Guided${suffix || ''}](${prefix}strategy/guided.md)`));
+      },
+    });
+  }
   // The Goal's Targets and what has been done to each move into work/targets.json, a record per
   // Target and scope (method/metamodel/work/targets.md): from work/goal.md's front matter (targets,
   // leftOut), work/current/README.md's stage, and work/current/scope.json, which are then removed;

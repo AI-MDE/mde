@@ -81,7 +81,7 @@ A completed record whose `verified` or `audited` is missing or older than its `c
 ## Keeping it
 
 - Once the architecture is settled, the agent lists the Goal's Targets, each with `{ "*": {} }` until its work starts, and those left out with their reason, as agreed with the user.
-- The agent sets `started` on a scope's record when it begins that work, and `completed` when the work is done and its own verification passes (`mde verify --current`, in the loop of [How a stage runs](../../strategy/guided.md#how-a-stage-runs)). It says so in [Status](status.md), and never sets `completed` for work that is not done, or does not pass, to get it graded. It never writes `verified` or `audited` by hand.
+- The agent sets `started` on a scope's record when it begins that work, and `completed` when the work is done and its own verification passes (`mde verify --current`, once the piece is written: [How a stage runs](../../strategy/guided.md#how-a-stage-runs)). It says so in [Status](status.md), and never sets `completed` for work that is not done, or does not pass, to get it graded. It never writes `verified` or `audited` by hand.
 - A new slice is a new record: the capability's name under each Target it reaches, started as its work begins. The earlier records stay as history.
 - `leftOut`, `delayed`, and the Goal's `scope` change only as the [Goal](goal.md#keeping-the-goal-in-step) does, agreed with the user.
 - Git keeps the history of the file. An application with the file's first shape (`targets`, `leftOut`, `scope`, `slices`), or from before the file, is converted by [`mde update`](../../commands/update.md).

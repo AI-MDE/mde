@@ -438,7 +438,7 @@
         "id": "engineering-for-reuse/model-declared-once",
         "alias": "engineering-for-reuse.1",
         "feature": "engineering-for-reuse",
-        "text": "Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?",
+        "text": "Is each entity's model declared once, as typed code in the stack's terms, and is duplicated code below the threshold the Reuse row reports?",
         "needs": [],
         "measures": [],
         "target": "application-design",
@@ -2135,6 +2135,26 @@
         ]
       },
       {
+        "id": "capability-vertical-slices/shared-independent",
+        "alias": "capability-vertical-slices.3",
+        "feature": "capability-vertical-slices",
+        "text": "Where the stack has compile-time modules, is the shared code its own module that every slice depends on and that depends on no slice?",
+        "needs": [],
+        "measures": [],
+        "target": "server",
+        "route": "lint"
+      },
+      {
+        "id": "capability-vertical-slices/slices-isolated",
+        "alias": "capability-vertical-slices.4",
+        "feature": "capability-vertical-slices",
+        "text": "Does each slice reach another capability only through that capability's service, never importing its repository or other internals?",
+        "needs": [],
+        "measures": [],
+        "target": "server",
+        "route": "lint"
+      },
+      {
         "id": "engineering-for-reuse/features-implemented-once",
         "alias": "engineering-for-reuse.1",
         "feature": "engineering-for-reuse",
@@ -2148,6 +2168,36 @@
         "steps": [
           "Given the application has backend source"
         ]
+      },
+      {
+        "id": "engineering-for-reuse/no-runtime-specs",
+        "alias": "engineering-for-reuse.2",
+        "feature": "engineering-for-reuse",
+        "text": "Outside the MDE runtime, does the application's source never read `specs/` (or a copy of the design shipped with it) at runtime, and hold no records as untyped dictionaries where the model gives a type?",
+        "needs": [],
+        "measures": [],
+        "target": "server",
+        "route": "lint"
+      },
+      {
+        "id": "engineering-for-reuse/typed-boundaries",
+        "alias": "engineering-for-reuse.3",
+        "feature": "engineering-for-reuse",
+        "text": "Does every route and service take and return the typed request and response of its operation, never an untyped JSON body, with the API contract produced from those types?",
+        "needs": [],
+        "measures": [],
+        "target": "server",
+        "route": "lint"
+      },
+      {
+        "id": "engineering-for-reuse/rules-in-domain",
+        "alias": "engineering-for-reuse.4",
+        "feature": "engineering-for-reuse",
+        "text": "Is every business rule a method of the entity it concerns or a named unit of its own, unit-tested without the database, and none written inline in a service?",
+        "needs": [],
+        "measures": [],
+        "target": "server",
+        "route": "lint"
       },
       {
         "id": "logging/one-logger",

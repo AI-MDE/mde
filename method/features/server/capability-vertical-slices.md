@@ -24,6 +24,8 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 - When the application is organized by capability, source is organized by capability slice, each slice's UI, route, service, and repository code together, with cross-cutting code (database pool, configuration, identity, access, errors) in a shared module, never duplicated per slice.
 - Within a server slice, each layer is its own module: types and contracts, repository (all data access; queries live there and nowhere else), service (business behavior, no queries), routes (thin wiring that delegates to the service). A slice with routes or a service but no repository, or several layers in one module, is drift.
+- The shared module is a compile-time boundary where the stack has one (a .NET project, a Rust crate, a workspace package): the slices depend on it, and it never depends on a slice. A shared module that names a capability's entity or imports a slice is drift.
+- A slice reaches another only through that slice's service, never through its repository, entities' tables, or other internals: reading another capability's records, or relying on its rule, is a call to its service. Shared types the slices exchange (a reference to another capability's record) live in the shared module.
 
 Drive the running application and read its own log. For each capability's operations, call the endpoint and verify the effect independently: a mutation must be visible through a separate read, and the server log must show the request reach route, service, repository, and a real query. A slice whose service or repository is a pass-through, whose repository returns hard-coded rows, or whose route serves canned data is hollow, however complete its files look.
 
@@ -38,6 +40,8 @@ Drive the running application and read its own log. For each capability's operat
   ```check
   Given the application has backend source
   ```
+- `shared-independent` [server · lint] Where the stack has compile-time modules, is the shared code its own module that every slice depends on and that depends on no slice?
+- `slices-isolated` [server · lint] Does each slice reach another capability only through that capability's service, never importing its repository or other internals?
 
 ## Audit
 

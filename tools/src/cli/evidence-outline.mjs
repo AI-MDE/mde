@@ -59,6 +59,7 @@ export function readGoal(project, manifest = {}) {
   // The Strategy: the Goal's, else the one Current Work links (before Goals named it).
   let strategy = typeof fm.strategy === 'string' ? fm.strategy : null;
   if (!strategy) strategy = read(path.join(work, 'current', 'README.md'))?.match(/strategy\/(prototype|guided|controlled)\.md/)?.[1] || null;
+  if (strategy === 'controlled') strategy = 'guided'; // Controlled is retired into Guided (Method 0.3.165)
   const w = readWorkTargets(project, manifest, frontMatter);
   return { title: fm.title || null, strategy, scope: w.scope, targets: w.targets, leftOut: w.leftOut, work: w };
 }
@@ -71,7 +72,8 @@ export function readStrategy(project, manifest, id) {
     id: id || null,
     title: fm.title || id || 'No Strategy selected',
     targets: fm.targets ?? (prototype ? ['prototype', 'business-requirements'] : 'architecture'),
-    verification: fm.verification || (prototype ? 'optional' : id === 'controlled' ? 'immediate' : 'delayed'),
+    // optional | staged; an older Method's delayed and immediate read as staged.
+    verification: fm.verification === 'optional' || (!fm.verification && prototype) ? 'optional' : 'staged',
   };
 }
 

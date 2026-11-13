@@ -661,6 +661,13 @@ let applyUiModes = async () => {};
       openPath: async (path) => { router.setCurrentPath(path || null); await reloadCurrentView({ historyMode: "push" }); },
       normalizeNavPath, projectStorageScope,
     });
+    // Page links in the document: a preview card on hover, and (when turned on) stacked pages.
+    const { PageRenderer } = await import("./components/page-render.js");
+    const pageRenderer = new PageRenderer({ bindKnownObjectLinks, renderMermaid });
+    const { initLinkPreview } = await import("./components/link-preview.js");
+    initLinkPreview(pageRenderer);
+    const { initPageStack } = await import("./components/page-stack.js");
+    initPageStack({ renderer: pageRenderer, loadFile: (...a) => loadFile(...a), normalizeNavPath });
     initWorkTreeFolders();
     initReviewPickerHeader();
     initReviewWidgets();

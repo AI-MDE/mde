@@ -22,6 +22,8 @@ title: Verification — server
   ```check
   Given the application has backend source
   ```
+- `capability-vertical-slices/shared-independent` [server · lint] Where the stack has compile-time modules, is the shared code its own module that every slice depends on and that depends on no slice?
+- `capability-vertical-slices/slices-isolated` [server · lint] Does each slice reach another capability only through that capability's service, never importing its repository or other internals?
 
 ### Engineering for reuse  `[feature: engineering-for-reuse]`
 
@@ -29,6 +31,9 @@ title: Verification — server
   ```check
   Given the application has backend source
   ```
+- `engineering-for-reuse/no-runtime-specs` [server · lint] Outside the MDE runtime, does the application's source never read `specs/` (or a copy of the design shipped with it) at runtime, and hold no records as untyped dictionaries where the model gives a type?
+- `engineering-for-reuse/typed-boundaries` [server · lint] Does every route and service take and return the typed request and response of its operation, never an untyped JSON body, with the API contract produced from those types?
+- `engineering-for-reuse/rules-in-domain` [server · lint] Is every business rule a method of the entity it concerns or a named unit of its own, unit-tested without the database, and none written inline in a service?
 
 ### Logging  `[feature: logging]`
 

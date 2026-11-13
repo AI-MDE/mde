@@ -5,7 +5,9 @@
    Dark palette is defined twice with identical values, once for the
    automatic "system" case (prefers-color-scheme, only when there is no
    explicit override) and once for the explicit [data-theme="dark"] case set
-   by the in-page toggle. Keep these two blocks in sync.
+   by the in-page toggle. Keep these two blocks in sync. The Garden theme
+   (themes/garden.css) takes the system case too and overrides only its own
+   surfaces, text and accent, so status and diff colours stay readable in dark.
    ============================================================================ */
 :root {
   /* Legacy aliases kept for back-compat with existing var(--border)/var(--muted) refs. */
@@ -145,7 +147,8 @@ body[data-data-mode="off"] #right-pane-system {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
+  :root:not([data-theme]),
+  :root[data-theme="garden"] {
     --border: #333d4d;
     --muted: #a9b4c7;
     --bg: #12151b;
@@ -328,7 +331,8 @@ body[data-data-mode="off"] #right-pane-system {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
+  :root:not([data-theme]),
+  :root[data-theme="garden"] {
     color-scheme: dark;
   }
 }
@@ -2389,7 +2393,7 @@ body.doc-width-resizing, body.doc-width-resizing * { cursor: col-resize !importa
 
 
 
-#doc h1, #doc h2, #doc h3 {
+:is(#doc, .doc-render) h1, :is(#doc, .doc-render) h2, :is(#doc, .doc-render) h3 {
   line-height: 1.2;
 }
 
@@ -2399,7 +2403,7 @@ body.doc-width-resizing, body.doc-width-resizing * { cursor: col-resize !importa
    dt/dd on its own line with no visual grouping, which is what actually looked "not formatted"
    (type/title/description/tags run down the page as a bare list). A compact key/value grid,
    consistent with the rest of the doc chrome (spec-header, etc.), replaces that default. */
-#doc .doc-frontmatter {
+:is(#doc, .doc-render) .doc-frontmatter {
   display: grid;
   grid-template-columns: max-content 1fr;
   column-gap: 12px;
@@ -2412,7 +2416,7 @@ body.doc-width-resizing, body.doc-width-resizing * { cursor: col-resize !importa
   font-size: 13px;
 }
 
-#doc .doc-frontmatter dt {
+:is(#doc, .doc-render) .doc-frontmatter dt {
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -2422,12 +2426,12 @@ body.doc-width-resizing, body.doc-width-resizing * { cursor: col-resize !importa
   padding-top: 2px;
 }
 
-#doc .doc-frontmatter dd {
+:is(#doc, .doc-render) .doc-frontmatter dd {
   margin: 0;
   align-self: baseline;
 }
 
-#doc table {
+:is(#doc, .doc-render) table {
   border-collapse: collapse;
   width: 100%;
   /* Arbitrary user Markdown can have any number of columns — display:block
@@ -2438,12 +2442,12 @@ body.doc-width-resizing, body.doc-width-resizing * { cursor: col-resize !importa
   overflow-x: auto;
 }
 
-#doc th, #doc td {
+:is(#doc, .doc-render) th, :is(#doc, .doc-render) td {
   border: 1px solid var(--border);
   padding: 6px 8px;
 }
 
-#doc pre {
+:is(#doc, .doc-render) pre {
   overflow: auto;
   padding: 12px;
   background: var(--bg-subtle);
@@ -4196,7 +4200,7 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
    display; #doc table's own display:block+overflow-x:auto is also overridden here
    since a fixed-layout, wrapping table needs a real table display, not a
    horizontally-scrolling block. */
-#doc .jsonl-table {
+:is(#doc, .doc-render) .jsonl-table {
   border-collapse: collapse;
   width: 100%;
   table-layout: fixed;
@@ -4204,7 +4208,7 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
   overflow-x: visible;
 }
 
-#doc .jsonl-table th, #doc .jsonl-table td {
+:is(#doc, .doc-render) .jsonl-table th, :is(#doc, .doc-render) .jsonl-table td {
   padding: 6px 10px;
   text-align: left;
   vertical-align: top;
@@ -4212,12 +4216,12 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
   overflow-wrap: break-word;
 }
 
-#doc .jsonl-table th {
+:is(#doc, .doc-render) .jsonl-table th {
   font-weight: 600;
   border-bottom: 2px solid var(--border);
 }
 
-#doc .jsonl-table tbody tr:nth-child(even) {
+:is(#doc, .doc-render) .jsonl-table tbody tr:nth-child(even) {
   background: var(--bg-panel);
 }
 
@@ -5269,18 +5273,18 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
   #doc {
     overflow-wrap: anywhere;
   }
-  #doc img,
-  #doc svg,
-  #doc video {
+  :is(#doc, .doc-render) img,
+  :is(#doc, .doc-render) svg,
+  :is(#doc, .doc-render) video {
     max-width: 100%;
     height: auto;
   }
-  #doc pre,
-  #doc .mermaid {
+  :is(#doc, .doc-render) pre,
+  :is(#doc, .doc-render) .mermaid {
     max-width: 100%;
     overflow-x: auto;
   }
-  #doc pre code {
+  :is(#doc, .doc-render) pre code {
     overflow-wrap: normal;
   }
   .center {
@@ -5947,10 +5951,10 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
 .doc-svg a:hover text, .doc-svg a:focus text { text-decoration: underline; }
 
 /* Markdown "> quote" blocks, and images inside documents (a README's logo and badges). */
-#doc blockquote { margin: 12px 0; padding: 4px 14px; border-left: 4px solid var(--border); color: var(--muted); }
-#doc blockquote > :first-child { margin-top: 0; }
-#doc blockquote > :last-child { margin-bottom: 0; }
-#doc p img { max-width: 100%; vertical-align: middle; }
+:is(#doc, .doc-render) blockquote { margin: 12px 0; padding: 4px 14px; border-left: 4px solid var(--border); color: var(--muted); }
+:is(#doc, .doc-render) blockquote > :first-child { margin-top: 0; }
+:is(#doc, .doc-render) blockquote > :last-child { margin-bottom: 0; }
+:is(#doc, .doc-render) p img { max-width: 100%; vertical-align: middle; }
 
 /* Command links in the Work view ("New Review", "Release Current"): plain markdown links styled as buttons. */
 #doc a[href="#new-review"],
@@ -6342,3 +6346,148 @@ body.suggest-mode #doc .suggest-editable:focus { outline: 2px solid var(--accent
 .evidence-claim.evidence-not-applicable, .evidence-claim.evidence-later { opacity: 0.6; }
 .evidence-claim-witness { color: var(--text-muted, #64748b); }
 @media (max-width: 640px) { .evidence-claims-table td:nth-child(2) { white-space: normal; word-break: break-all; } }
+
+/* Link previews (components/link-preview.js), after Quartz's popover previews: the page a link opens,
+   in a scrollable card beside the link. Above the side panels (z-index 9000) and the header (9001). */
+.link-preview {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9500;
+  width: min(32rem, calc(100vw - 16px));
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  will-change: transform;
+}
+.link-preview[hidden] { display: none; }
+.link-preview.is-visible { opacity: 1; }
+.link-preview-inner {
+  position: relative; /* the scroll container a heading's offsetTop is measured in */
+  max-height: min(24rem, 60vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 18px 16px;
+  background: var(--bg-panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 6px 6px 36px rgba(0, 0, 0, 0.22);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.link-preview-inner :is(h1, h2) { font-size: 1.25rem; }
+.link-preview-inner h3 { font-size: 1.05rem; }
+@media (max-width: 800px) { .link-preview { display: none !important; } }
+
+/* Stacked pages (components/page-stack.js), after Quartz's stacked pages: the document and the pages
+   opened beside it, each as wide as the others and scrolling on its own, in a row that scrolls
+   sideways. Each page sticks one spine further right than the one before, so later pages slide over
+   earlier ones; a page covered down to its spine shows its title there. While stacked the centre stops
+   scrolling as a whole: the tabs and the toolbar stay put and the row takes the rest of the height. */
+:root {
+  --stack-pane-w: 640px;
+  --stack-spine-w: 32px; /* page-stack.js SPINE_PX */
+}
+.center.is-stacked { display: flex; flex-direction: column; overflow: hidden; }
+.center.is-stacked > :is(.doc-tabs, .doc-toolbar) { flex: none; }
+.center .doc-body.is-stacked {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0;
+}
+.doc-body.is-stacked > :is(#doc, .stack-pane) {
+  flex: 0 0 min(var(--stack-pane-w), calc(100% - 2 * var(--stack-spine-w)));
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  position: sticky;
+}
+.doc-body.is-stacked > #doc { left: 0; z-index: 1; overflow-y: auto; }
+.stack-pane {
+  left: calc(var(--stack-i, 1) * var(--stack-spine-w));
+  z-index: calc(1 + var(--stack-i, 1));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+  box-shadow: -6px 0 18px rgba(0, 0, 0, 0.07);
+}
+.stack-pane-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 8px 18px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.stack-pane-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text-strong, var(--text));
+}
+.stack-pane-header button {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.stack-pane-header button:hover { background: var(--bg-hover); color: var(--text); }
+.stack-pane-body {
+  position: relative; /* the scroll container a heading's offsetTop is measured in */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 22px 40px;
+  line-height: 1.5;
+}
+
+/* Spines: a collapsed page's title, written down its visible edge; a click brings it back. */
+.stack-spine {
+  display: none;
+  width: var(--stack-spine-w);
+  height: 100%;
+  margin: 0;
+  padding: 14px 0;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  writing-mode: vertical-rl;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.stack-spine:hover { background: var(--bg-hover); color: var(--text); }
+.stack-pane > .stack-spine { position: absolute; top: 0; left: 0; z-index: 2; }
+.stack-pane.is-collapsed > .stack-spine { display: block; }
+/* The document's spine is its own item in the row, taking no room (the negative margin) so the
+   document does not move when it shows. */
+.doc-body.is-stacked.main-collapsed > .stack-main-spine {
+  display: block;
+  flex: 0 0 var(--stack-spine-w);
+  margin-right: calc(-1 * var(--stack-spine-w));
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}

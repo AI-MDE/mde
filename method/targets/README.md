@@ -2,7 +2,7 @@
 
 A Target says what good looks like for one kind of output, and how to check it. It covers both knowledge (requirements, design) and the built application (API, persistence, UI, tests, evidence, documentation, deployment).
 
-Targets and the Meta-model split one job: the [Meta-model](../metamodel/README.md#shape-not-judgment) gives each concept's shape (definition, location, structure, relationships); the Target that governs it gives the judgment (rules, guidance, checks). The Strategy ([Prototype](../strategy/prototype.md), [Guided](../strategy/guided.md), or [Controlled](../strategy/controlled.md)) decides when Targets apply and how strictly; Architecture and stacks choose the technology.
+Targets and the Meta-model split one job: the [Meta-model](../metamodel/README.md#shape-not-judgment) gives each concept's shape (definition, location, structure, relationships); the Target that governs it gives the judgment (rules, guidance, checks). The Strategy ([Prototype](../strategy/prototype.md) or [Guided](../strategy/guided.md)) decides when Targets apply and how strictly; Architecture and stacks choose the technology.
 
 ## Where a Target comes from
 

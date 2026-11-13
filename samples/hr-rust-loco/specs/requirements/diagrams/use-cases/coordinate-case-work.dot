@@ -1,0 +1,17 @@
+digraph behavior {
+ rankdir=TB;
+ node [shape=box, style="rounded", fontname="Arial"];
+ s0 [label="The user creates or selects a named case; the system shows its\ntasks."];
+ s1 [label="The user links relevant business records; the system validates\neach and keeps it on the case."];
+ s0 -> s1;
+ s2 [label="The user adds a task under the case, of type Task or Follow-up;\nthe system records it open, with its creation date."];
+ s1 -> s2;
+ s3 [label="The user selects an Employee or ClientContact as Responsible, or\nleaves the task unassigned; the system records the assignment,\nending any earlier one."];
+ s2 -> s3;
+ s4 [label="The user views or edits the task, changes its type, and adds\ncomments; the system keeps each comment with its author and date."];
+ s3 -> s4;
+ s5 [label="The user completes a task; the system records it completed with\nits completion date, keeping the rest of the case work."];
+ s4 -> s5;
+ alternatives [label="A missing, unlinkable or already linked record is refused. Blank\ntext is refused, keeping what was entered. A task that would not\nsit directly under a case is refused. Cancelling an unsaved form\ndiscards only that change. Other work keeps the case open.",shape=note];
+ s0 -> alternatives [style=dashed,label="Alternative outcomes"];
+}

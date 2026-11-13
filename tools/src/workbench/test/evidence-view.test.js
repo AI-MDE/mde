@@ -25,7 +25,7 @@ const link = (p) => `../${p}`;
 // interface: what must be proven, by Target, before any run (evidence-outline.mjs).
 const outline = {
   goal: { title: "x", strategy: "guided", scope: "whole" },
-  strategy: { id: "guided", title: "Guided", targets: "architecture", verification: "delayed" },
+  strategy: { id: "guided", title: "Guided", targets: "architecture", verification: "staged" },
   stage: null, fallback: false,
   // The Evidence rows each Target owns, from the Method (its `## Evidence` tables, compiled into the catalogue).
   rows: evidenceRows(os.tmpdir()),

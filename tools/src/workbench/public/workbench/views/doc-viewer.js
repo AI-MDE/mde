@@ -383,13 +383,19 @@ function resolveRelativePath(baseDir, href) {
 // Scrolls to the element with that id, or the heading whose slug it is (the same rule as an
 // in-page link). Returns whether it found one.
 function scrollToHeading(root, id) {
-  if (!root || !id) return false;
-  let decoded = id;
-  try { decoded = decodeURIComponent(id); } catch { /* keep it as written */ }
-  const target = root.querySelector(`[id="${CSS.escape(decoded)}"], [name="${CSS.escape(decoded)}"]`)
-    || [...root.querySelectorAll("h1,h2,h3,h4,h5,h6")].find((h) => _headingSlug(h.textContent) === decoded.toLowerCase());
+  const target = findHeading(root, id);
   if (target) target.scrollIntoView({ block: "start" });
   return Boolean(target);
+}
+
+// The element with that id, or the heading whose slug it is; null when there is none.
+function findHeading(root, id) {
+  if (!root || !id) return null;
+  let decoded = id;
+  try { decoded = decodeURIComponent(id); } catch { /* keep it as written */ }
+  return root.querySelector(`[id="${CSS.escape(decoded)}"], [name="${CSS.escape(decoded)}"]`)
+    || [...root.querySelectorAll("h1,h2,h3,h4,h5,h6")].find((h) => _headingSlug(h.textContent) === decoded.toLowerCase())
+    || null;
 }
 
 // In-page anchor links (TOC → section, "↑ Contents" → top) in rendered markdown.
@@ -485,3 +491,6 @@ function initDocToolbar() {
 }
 
 export { loadFile, setDocTabState, clearTracePanel, renderBreadcrumb, exitDocEdit, bindWorkbenchFileLinks, initDocToolbar };
+// For pages rendered outside #doc (components/link-preview.js, components/page-stack.js): the same
+// link resolution and in-page anchors as the document itself.
+export { bindMarkdownRelativeLinks, bindAnchorLinks, findHeading };

@@ -1,4 +1,4 @@
-// Theme (Light/Dark/System/OKF) — a data-theme attribute on <html> drives the CSS custom-property
+// Theme (Light/Dark/System/OKF/Review/Garden) — a data-theme attribute on <html> drives the CSS custom-property
 // overrides in style.css. "system" means no explicit attribute at all, so the
 // prefers-color-scheme media query takes over. An inline script in <head> (index.html) applies
 // the stored preference before first paint to avoid a flash of the wrong theme; this just wires
@@ -8,7 +8,25 @@
 // Its presentation is isolated in themes/okf.css; existing navigation controls remain shared.
 const THEME_KEY = "mde-workbench:theme";
 // Review: a reading theme for reviews (themes/review.css); a review link applies it for the session.
-const EXPLICIT_THEMES = ["light", "dark", "okf", "review"];
+// Garden: a light reading surface after Quartz (themes/garden.css), with its own typefaces.
+const EXPLICIT_THEMES = ["light", "dark", "okf", "review", "garden"];
+
+// Typefaces a theme needs, loaded the first time it is applied (index.html's head script loads
+// Garden's before first paint when it is the stored theme). Offline, the fallback faces apply.
+const THEME_FONTS = {
+  garden: "https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap",
+};
+
+function ensureThemeFonts(theme) {
+  const href = THEME_FONTS[theme];
+  const id = `${theme}Fonts`;
+  if (!href || document.getElementById(id)) return;
+  const link = document.createElement("link");
+  link.id = id;
+  link.rel = "stylesheet";
+  link.href = href;
+  document.head.appendChild(link);
+}
 
 function getStoredTheme() {
   try {
@@ -21,6 +39,7 @@ function getStoredTheme() {
 
 function applyTheme(theme) {
   if (EXPLICIT_THEMES.includes(theme)) {
+    ensureThemeFonts(theme);
     document.documentElement.setAttribute("data-theme", theme);
   } else {
     document.documentElement.removeAttribute("data-theme");

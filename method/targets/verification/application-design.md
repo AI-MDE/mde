@@ -89,7 +89,7 @@ title: Verification — application-design
 
 ### Engineering for reuse  `[feature: engineering-for-reuse]`
 
-- `engineering-for-reuse/model-declared-once` [application-design · lint] Is each entity's model declared once, and is duplicated code below the threshold the Reuse row reports?
+- `engineering-for-reuse/model-declared-once` [application-design · lint] Is each entity's model declared once, as typed code in the stack's terms, and is duplicated code below the threshold the Reuse row reports?
 
 ### OKF compliance  `[feature: okf-compliance]`
 

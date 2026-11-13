@@ -1,0 +1,226 @@
+/* Garden theme: a light reading surface after Quartz (github.com/jackyzha0/quartz, MIT) — one quiet
+   background shared by the header, side panels and page, panels without borders, a soft slate accent,
+   real typefaces (Schibsted Grotesk headings, Source Sans 3 body, IBM Plex Mono code; theme.js loads
+   them), the page in one centred column, and internal links as highlighted chips.
+   Follows the system's light or dark setting: in dark, style.css's own dark palette applies (status,
+   diff, review colours) and only the surfaces, text and accent below are Garden's.
+   Every rule is scoped to [data-theme="garden"]. */
+:root[data-theme="garden"] {
+  color-scheme: light;
+  --garden-header-font: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --garden-body-font: "Source Sans 3", "Source Sans Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --garden-code-font: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --mono-font: var(--garden-code-font);
+  --font-mono: var(--garden-code-font);
+  --garden-highlight: rgba(143, 159, 169, 0.15);
+  --garden-tertiary: #84a59d;
+  --garden-radius: 5px;
+
+  --bg: #faf8f8;
+  --bg-page: #faf8f8;
+  --panel: #faf8f8;
+  --bg-panel: #faf8f8;
+  --bg-subtle: #f2efef;
+  --bg-hover: var(--garden-highlight);
+  --bg-selected: rgba(40, 75, 99, 0.1);
+  --bg-code: #f2efef;
+  --code-bg: #f2efef;
+  --code-subtle-bg: #f2efef;
+  --text: #2b2b2b;
+  --text-strong: #2b2b2b;
+  --text-secondary: #4e4e4e;
+  --text-muted: #6b6b6b;
+  --text-faint: #8f8f8f;
+  --muted: #6b6b6b;
+  --text-on-accent: #fff;
+  --border: #e5e5e5;
+  --border-soft: #eeebeb;
+  --link: #284b63;
+  --link-strong: #1d3a4d;
+  --accent: #284b63;
+  --accent-strong: #1d3a4d;
+  --accent-2: #284b63;
+  --accent-border: #b9c8d2;
+  --accent-2-border: #b9c8d2;
+  --accent-soft-border: #cfdae1;
+  --accent-soft-bg: #eef2f4;
+  --accent-soft-bg-strong: #e1e8ec;
+  --accent-bg: #eef2f4;
+  --accent-focus-ring: var(--garden-tertiary);
+
+  --left-w-default: 300px;
+  --right-w-default: 320px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="garden"] {
+    color-scheme: dark;
+    --garden-highlight: rgba(143, 159, 169, 0.15);
+    --bg: #161618;
+    --bg-page: #161618;
+    --panel: #161618;
+    --bg-panel: #1c1c1f;
+    --bg-subtle: #1e1e21;
+    --bg-hover: var(--garden-highlight);
+    --bg-selected: rgba(123, 151, 170, 0.2);
+    --bg-code: #1e1e21;
+    --code-bg: #1e1e21;
+    --code-subtle-bg: #1e1e21;
+    --text: #ebebec;
+    --text-strong: #ebebec;
+    --text-secondary: #d4d4d4;
+    --text-muted: #a3a3a3;
+    --text-faint: #7a7a7a;
+    --muted: #a3a3a3;
+    --text-on-accent: #161618;
+    --border: #393639;
+    --border-soft: #2a282a;
+    --link: #7b97aa;
+    --link-strong: #9cb3c3;
+    --accent: #7b97aa;
+    --accent-strong: #9cb3c3;
+    --accent-2: #7b97aa;
+    --accent-border: #4a5c69;
+    --accent-2-border: #4a5c69;
+    --accent-soft-border: #3a4852;
+    --accent-soft-bg: #1f2629;
+    --accent-soft-bg-strong: #263036;
+    --accent-bg: #1f2629;
+  }
+}
+
+[data-theme="garden"] body {
+  font-family: var(--garden-body-font);
+  background: var(--bg-page);
+  color: var(--text);
+}
+[data-theme="garden"] :is(button, input, select, textarea) { font-family: inherit; }
+[data-theme="garden"] :is(button, select, input, textarea) { border-radius: var(--garden-radius); }
+[data-theme="garden"] :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--garden-tertiary);
+  outline-offset: 2px;
+}
+
+/* The header: the page's own background, no rule under it. */
+[data-theme="garden"] body > header { background: var(--bg-page); border-bottom-color: transparent; box-shadow: none; }
+[data-theme="garden"] body > header h1 { font-family: var(--garden-header-font); font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+[data-theme="garden"] .nav-toggle { border-color: transparent; background: transparent; color: var(--text-secondary); }
+[data-theme="garden"] .nav-toggle:hover { background: var(--bg-hover); }
+[data-theme="garden"] .header-search input#searchBox { background: var(--bg-subtle); border-color: transparent; border-radius: var(--garden-radius); }
+[data-theme="garden"] .header-search input#searchBox:focus { background: var(--bg-panel); border-color: var(--border); }
+
+/* The side panels: the same background as the page, no borders; a resizer shows on hover only. */
+[data-theme="garden"] :is(.left, .right, .left-dashboard-section, .left-footer-section) { background: var(--bg-page); }
+[data-theme="garden"] .left { border-right-color: transparent; }
+[data-theme="garden"] .right { border-left-color: transparent; }
+[data-theme="garden"] .col-resizer:hover,
+[data-theme="garden"] .col-resizer.active { background: var(--border); }
+[data-theme="garden"] .menu-toggle-group .menu-option { border-color: var(--border); background: transparent; }
+
+/* The tree, as an explorer: plain text rows, the hover in the tertiary green, the open page in the accent. */
+[data-theme="garden"] .file-link { color: var(--text-secondary); font-size: 14px; border-radius: var(--garden-radius); }
+[data-theme="garden"] .file-link:hover { background: transparent; color: var(--garden-tertiary); }
+[data-theme="garden"] .file-link.selected { background: transparent; color: var(--accent); font-weight: 600; }
+[data-theme="garden"] .folder-toggle { font-family: var(--garden-header-font); font-weight: 600; color: var(--text); }
+[data-theme="garden"] .folder-toggle:hover { background: transparent; color: var(--garden-tertiary); }
+[data-theme="garden"] .folder-toggle.selected { background: transparent; color: var(--accent); }
+[data-theme="garden"] .folder-children { border-left-color: var(--border); }
+[data-theme="garden"] .left-footer-section { border-top-color: var(--border-soft); }
+
+/* The right panel's tabs: underlined text, not boxed tabs. */
+[data-theme="garden"] .right-tab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; }
+[data-theme="garden"] .right-tab.active { border-bottom-color: var(--accent); background: transparent; color: var(--text); }
+
+/* The document's header and tabs: on the page, not cards over it. */
+[data-theme="garden"] .center { background: var(--bg-page); }
+[data-theme="garden"] .doc-toolbar {
+  background: var(--bg-page);
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 -12px 0 0 var(--bg-page);
+}
+[data-theme="garden"] #docTitle { font-family: var(--garden-header-font); font-size: 15px; }
+[data-theme="garden"] .doc-tabs { background: var(--bg-page); border-bottom-color: var(--border-soft); }
+[data-theme="garden"] .doc-tab { border-color: transparent; background: transparent; }
+[data-theme="garden"] .doc-tab.active { border-color: var(--border); background: var(--bg-page); }
+[data-theme="garden"] .doc-toc { background: var(--bg-panel); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1); border-radius: var(--garden-radius); }
+
+/* The page: one readable column (dragging its right edge widens it, as in the Review theme), the
+   body text larger and looser, the headings in the header face. */
+[data-theme="garden"] .doc-body { padding: 4px 24px 48px; }
+[data-theme="garden"] #doc {
+  max-width: var(--doc-max-w, 780px);
+  margin: 0 auto;
+  padding: 8px 4px 32px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 16px;
+  line-height: 1.65;
+}
+[data-theme="garden"] .doc-render { font-size: 16px; line-height: 1.65; }
+[data-theme="garden"] :is(#doc, .doc-render) :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--garden-header-font);
+  font-weight: 700;
+  color: var(--text-strong);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+[data-theme="garden"] :is(#doc, .doc-render) h1 { font-size: 1.9rem; margin: 0.4rem 0 1rem; }
+[data-theme="garden"] :is(#doc, .doc-render) h2 { font-size: 1.45rem; margin: 2rem 0 0.8rem; }
+[data-theme="garden"] :is(#doc, .doc-render) h3 { font-size: 1.15rem; margin: 1.6rem 0 0.6rem; }
+[data-theme="garden"] :is(#doc, .doc-render) h4 { font-size: 1rem; margin: 1.4rem 0 0.5rem; }
+[data-theme="garden"] :is(#doc, .doc-render) :is(p, li) { line-height: 1.65; }
+[data-theme="garden"] :is(#doc, .doc-render) :is(ul, ol) { padding-left: 1.4rem; }
+[data-theme="garden"] :is(#doc, .doc-render) li { margin: 0.2rem 0; }
+
+/* Links: an internal page link is a highlighted chip in the accent; an external one is plain, underlined on hover. */
+[data-theme="garden"] :is(#doc, .doc-render) a { color: var(--link); font-weight: 600; text-decoration: none; }
+[data-theme="garden"] :is(#doc, .doc-render) a:hover { color: var(--garden-tertiary); }
+[data-theme="garden"] :is(#doc, .doc-render) a:is([data-workbench-file], [data-object-id], .known-object) {
+  background: var(--garden-highlight);
+  padding: 0 0.15rem;
+  border-radius: var(--garden-radius);
+}
+
+/* Code: the code face, inline code as a light chip, blocks on a quiet surface with a fine border. */
+[data-theme="garden"] :is(#doc, .doc-render) code { font-family: var(--garden-code-font); font-size: 0.9em; }
+[data-theme="garden"] :is(#doc, .doc-render) :not(pre) > code {
+  background: var(--bg-code);
+  padding: 0.1rem 0.25rem;
+  border-radius: var(--garden-radius);
+}
+[data-theme="garden"] :is(#doc, .doc-render) pre {
+  background: var(--bg-code);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--garden-radius);
+  padding: 0.75rem 1rem;
+}
+
+/* Tables: no box, a heavier rule under the head and fine rules between rows. */
+[data-theme="garden"] :is(#doc, .doc-render) table { border: 0; border-collapse: collapse; }
+[data-theme="garden"] :is(#doc, .doc-render) th {
+  background: transparent;
+  color: var(--text-strong);
+  font-weight: 600;
+  text-align: left;
+  border: 0;
+  border-bottom: 2px solid var(--text-faint);
+}
+[data-theme="garden"] :is(#doc, .doc-render) td { border: 0; border-bottom: 1px solid var(--border); }
+[data-theme="garden"] :is(#doc, .doc-render) :is(th, td) { padding: 0.35rem 0.8rem; }
+
+[data-theme="garden"] :is(#doc, .doc-render) blockquote { border-left: 3px solid var(--accent); color: var(--text-secondary); padding-left: 1rem; }
+[data-theme="garden"] :is(#doc, .doc-render) hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+[data-theme="garden"] :is(#doc, .doc-render) .doc-frontmatter {
+  background: var(--bg-subtle);
+  border: 0;
+  border-radius: var(--garden-radius);
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  [data-theme="garden"] .doc-body { padding: 4px 12px 32px; }
+}

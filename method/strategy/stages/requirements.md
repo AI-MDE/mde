@@ -1,6 +1,6 @@
 # Requirements
 
-What the application means, needs, allows, constrains, and expects, captured in Specs as the [Requirements](../../metamodel/requirements/README.md) concepts define. A stage of the [Guided](../guided.md) and [Controlled](../controlled.md) Strategies.
+What the application means, needs, allows, constrains, and expects, captured in Specs as the [Requirements](../../metamodel/requirements/README.md) concepts define. A stage of the [Guided](../guided.md) Strategy.
 
 **Targets:** [business requirements](../../targets/requirements/business-requirements.md).
 
@@ -24,12 +24,12 @@ Requirements are ready for dependent design or building when the relevant ones a
 
 Requirements may live in conversation at first and evolve informally. Capture them in Specs once they settle, or before code relies on them, whichever comes first. Do not hold up exploratory work to write Specs.
 
-**Controlled:** design and building for a scope wait until its requirements are captured and the user has accepted them. Controlled may require deeper elaboration, but it still proceeds from conceptual understanding toward detail rather than beginning with low-level interrogation.
+Elaboration proceeds from conceptual understanding toward detail, rather than beginning with low-level interrogation.
 
 When Requirements are sufficiently defined for the current Goal, the user may choose to visualize them (their entities, sample data, and use cases, as the [Prototype](../prototype.md) Strategy shows them) before proceeding. Visualization is a capability, not a universal gate.
 
 **Say only what exists.** At the end of this stage, point the user to what they can review now: the Specs, their diagrams, the workflows. Entities have no live data until sample data is written (the Prototype's data step, or the application's seed); never offer live data that does not exist. If the user wants to see the entities with data, offer to write the sample data first.
 
-## Verify in the loop
+## Verify
 
-As each Target of this stage is produced or changed, verify it yourself in the loop: `mde verify --current`, fix what it reports, and verify again until it passes ([How a stage runs](../guided.md#how-a-stage-runs)). Run it yourself, as part of the stage; never ask the user to. Report the stage only when its Targets pass, or with the Finding a repeated failure left.
+Verify the stage's work once it is written, not after each file: `mde verify --current`, fix everything it reports, and verify once more ([How a stage runs](../guided.md#how-a-stage-runs), step 4). Run it yourself, as part of the stage; never ask the user to. Report the stage only when its Targets pass, or with the Finding a repeated failure left.

@@ -140,7 +140,7 @@ One file per capability: `specs/design/capabilities/<capability>/design.json`. A
   - `writes`, `calls`: what it writes besides its own record, and the operations it calls;
   - `locks`, `delegates`, and the other verbs of the design vocabulary (`sets`, `records`, `decision`, `default`, `internal`), in the vocabulary's own form: `"locks": { "entities": ["Employee"] }`;
   - `enforces`: each business rule the operation must respect, by its id in `rules`, `where` it is enforced (`database`, `service`, or both), and the `refusal` the caller gets;
-  - `failures`: each other way it fails, `when` (a short phrase), with its `status` and `code` from the standard errors;
+  - `failures`: each other way this operation fails, `when` (a short phrase), with its `status` and `code` from the [standard errors](../../optional-features/behavior/standard-errors.md). Only its own: the ways every operation fails (no one signed in, 401; the role not granted, 403; the record it addresses not found, 404; invalid input, 400; a stale version where the entity applies optimistic concurrency, 409) are stated once, by the standard errors and the architecture, and never listed per operation. An operation with no failure of its own has no `failures`;
   - `why`: one line, only where a choice needs a reason;
   - `features`: the optional Features it applies, each with its options, as before.
 

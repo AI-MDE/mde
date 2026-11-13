@@ -44,5 +44,5 @@ The Goal's scope is in `work/goal.md`. The slices the work is built in, what has
 `work/current/README.md`, with front matter `type: current-work`:
 
 - What is being worked on, and the expected output
-- Strategy: a link to the Method's Strategy file (`strategy/prototype.md`, `guided.md`, or `controlled.md`), the same one the Goal names
+- Strategy: a link to the Method's Strategy file (`strategy/prototype.md` or `guided.md`), the same one the Goal names
 - Links to the status, questions, findings, and any open reviews

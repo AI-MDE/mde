@@ -192,7 +192,7 @@ Consider the Goal *Add employee performance reviews*, under the Guided Strategy.
 
 - **Requirements:** the Meta-model shows what is relevant: changes to Employee, a Performance Review entity with its rules, the review use cases, the roles. The AI writes them, runs `mde verify --target business-requirements`, fixes what it reports, and marks the Target completed.
 - **Design** reads the Requirements and the Architecture; the Meta-model says which design concepts apply, the Architecture how they may be realized.
-- **Backend** and **Frontend** build the slice; each Target is verified in the loop as it is built.
+- **Backend** and **Frontend** build the slice; each capability is verified once its files are written.
 - **The user** reviews at any time in the Workbench, and approves each stage with `mde proceed`.
 - **When the user asks** (`mde verify`), the whole is verified and a second agent audits it; the Evidence shows the completed Targets graded, those in progress measured.
 - **When the Goal looks achieved,** the AI says so and what shows it; the user decides.

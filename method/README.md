@@ -10,7 +10,7 @@ The MDE Method provides the semantics and reusable assets needed for an AI agent
 
 The selected Method-owned Strategy is the project's single authoritative source for AI behavior, controls, gates, required activities, warnings, waivers, and sequencing constraints.
 
-The framework does not impose a separate universal workflow. A project may choose a stringent Strategy, a lightweight Strategy, or define its own. A few rules hold under every Strategy, and [bootstrap](bootstrap.md) states them: the agent verifies its own work in the loop and never asks the user to run a check it can run; only `mde verify` writes the Evidence Package; an unrun check is never presented as passed, and no check is met by its shape alone. Everything else (which stages, which Targets, when the whole is verified and audited, and how much that gates the work) is the Strategy's.
+The framework does not impose a separate universal workflow. A project may choose a stringent Strategy, a lightweight Strategy, or define its own. A few rules hold under every Strategy, and [bootstrap](bootstrap.md) states them: the agent verifies its own work once each piece is written and never asks the user to run a check it can run; only `mde verify` writes the Evidence Package; an unrun check is never presented as passed, and no check is met by its shape alone. Everything else (which stages, which Targets, when the whole is verified and audited, and how much that gates the work) is the Strategy's.
 
 Framework documentation, Commands, Meta-model definitions, Defaults, Architecture guidance, and tools must not silently introduce additional project workflow rules.
 
@@ -59,7 +59,7 @@ Work proceeds through a default sequence of stages (Requirements, Architecture, 
 
 Architecture is the complementary structural realization: it records durable structural decisions and constraints. **Architecture constrains behavior; Strategy guides behavior.** A Strategy may discover or refine Architecture, but must not silently override an established architectural decision.
 
-`strategy/` offers three Strategies, one file each. [Prototype](strategy/prototype.md) applies the Prototype Target on the MDE runtime, or its runnable baseline on a full stack; further Targets, formal design detail, and Evidence are optional unless requested. [Guided](strategy/guided.md) works through the stage pages (`strategy/stages/`) with advisory controls; each Target is verified in the loop as it is built, and the whole when the user asks, and before a release. [Controlled](strategy/controlled.md) is Guided with immediate verification at the end of every stage, confirmed choices, and verified releases. Review is the user's feedback, at any time; it never gates the flow unless the user sets a review to wait on. Current Work links the selected Strategy.
+`strategy/` offers two Strategies, one file each: one to prototype, one to build. [Prototype](strategy/prototype.md) applies the Prototype Target on the MDE runtime, or its runnable baseline on a full stack; further Targets, formal design detail, and Evidence are optional unless requested. [Guided](strategy/guided.md) works through the stage pages (`strategy/stages/`) with advisory controls; each Target is verified in the loop as it is built and the whole as each stage completes; the Targets later stages build on are audited as their stage completes, the rest when the Goal is claimed; releases are verified. How closely the user follows is the command, not a Strategy: `mde proceed` stops after each stage, `mde go` goes on to the Goal. Review is the user's feedback, at any time; it never gates the flow unless the user sets a review to wait on. Current Work links the selected Strategy.
 
 ## Architecture and stacks — choices to resolve
 
@@ -101,7 +101,7 @@ MDE installation.
 - `bootstrap.md` — minimal AI entry point that directs the AI to the project Strategy, and what to read when.
 - `commands/` — optional named user intents.
 - `metamodel/` — definitions and structure of knowledge concepts.
-- `strategy/` — the Prototype, Guided, and Controlled Strategies, and the stage pages they share.
+- `strategy/` — the Prototype and Guided Strategies, and Guided's stage pages.
 - `targets/` — what each kind of output must produce and pass, compiled from the build Features in `features/` (an agent reads the Targets, not the Features).
 - `optional-features/` — the optional Features an application may apply to its objects (soft delete, optimistic concurrency, bookmarks…), indexed in `catalog.json`; never compiled into Targets, read when a Spec applies one.
 - `architecture/` — architecture guidance, and the architecture a project chooses.
