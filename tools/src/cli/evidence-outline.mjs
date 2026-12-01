@@ -227,6 +227,7 @@ export function evidenceRows(project, manifest = {}) {
 export function targetOfItem(id, rows) {
   if (id.startsWith('suite-')) return rows.get('suite')?.target || 'testing';
   if (id.startsWith('audit-')) return id.slice('audit-'.length);
+  if (id === 'probe') return rows.get('probe')?.target || 'testing'; // the acceptance probe (probe.mjs)
   return rows.get(id)?.target || 'evidence';
 }
 

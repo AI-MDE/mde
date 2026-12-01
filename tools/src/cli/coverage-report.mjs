@@ -25,6 +25,7 @@ import { readBusinessRules } from './business-rules.mjs';
 import { analyzeTerms } from './terms-check.mjs';
 import { testCounts, runtimeCallers } from './evidence-facts.mjs';
 import { readGoal } from './evidence-outline.mjs';
+import { rawCoverage } from './native-results.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8');
 const readJson = (file) => { try { return JSON.parse(read(file)); } catch { return null; } };
@@ -119,7 +120,13 @@ const pct = (covered, total) => (total ? Math.round((1000 * covered) / total) / 
 /** The code the instrumented runs executed: { runs, overall: { lines, branches } | null, threshold }. */
 export function analyzeCodeCoverage({ project, manifest = {} }) {
   const evidence = path.resolve(project, typeof manifest.evidence === 'string' ? manifest.evidence : 'evidence');
-  const runs = readRuns(path.join(evidence, 'coverage'), project);
+  // This run's raw coverage (Cobertura, LCOV) under MDE_RESULTS_DIR first: computed here, from the
+  // tools' own output (method/architecture/formats.md); then the summaries under evidence/coverage/.
+  const raw = rawCoverage(path.join(evidence, 'tests', 'runs', 'latest')).map((c) => ({
+    dir: path.dirname(c.file), name: c.name, run: null, tool: c.tool, excluded: [], fresh: true, total: c.summary.total, html: null,
+    files: Object.entries(c.summary).filter(([k]) => k !== 'total').map(([file, v]) => ({ file: posix(path.isAbsolute(file) ? path.relative(project, file) : file), lines: v.lines, branches: v.branches })),
+  }));
+  const runs = [...raw, ...readRuns(path.join(evidence, 'coverage'), project).filter((r) => !raw.some((x) => x.name === r.name))];
   const threshold = Number(manifest.coverage?.threshold) || 80;
   const sum = (k) => runs.reduce((acc, r) => ({ covered: acc.covered + (r.total[k]?.covered || 0), total: acc.total + (r.total[k]?.total || 0) }), { covered: 0, total: 0 });
   const lines = sum('lines'), branches = sum('branches');

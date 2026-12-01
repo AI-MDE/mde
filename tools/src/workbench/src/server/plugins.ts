@@ -69,6 +69,12 @@ export type PluginName = keyof typeof PLUGIN_CONTRACTS;
 
 const PLUGIN_ORDER: PluginName[] = ["design", "annotations", "diagramPages"];
 
+// Builds the plugins whose family (families.json's "serverPlugins") is on; a family switched off
+// in workbench.config.json is not built.
 export function buildPluginDispatchers(ctx: Ctx): Dispatcher[] {
-  return PLUGIN_ORDER.map((name) => PLUGIN_CONTRACTS[name].build(ctx).dispatch);
+  const isOn = (name: PluginName) => {
+    const family = ctx.families.manifest.familyOfServerPlugin(name);
+    return !family || ctx.families.isOn(family.id);
+  };
+  return PLUGIN_ORDER.filter(isOn).map((name) => PLUGIN_CONTRACTS[name].build(ctx).dispatch);
 }

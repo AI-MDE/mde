@@ -23,14 +23,9 @@ Applies, in every Strategy, once the application has a user interface that perfo
 
 ## Impact on testing
 
-- **Every page operation must be tested in the browser, with screenshots.** Every operation a page offers (create, edit, delete, each lifecycle operation, each use-case action) is performed by a passing end-to-end scenario in a real browser, against the real backend and database, and its outcome asserted on the screen and after a reload. Every use case with a screen is walked through its main flow. Every step leaves a screenshot. A page, or a page operation, that no passing browser scenario performed is untested, whatever API scenario proves the same operation; `mde verify` fails Pages tested and Operations tested through pages when none is, and keeps them partial until all are.
-- **The real application, end to end.** Run against the application started the way `mde:start` starts it: its frontend, its backend, and its own end-to-end database, migrated and emptied before each scenario. Every page calls the application's API for every entity it shows or changes. A page that still reads from a prototype runtime or a substitute data source fails its scenario; it is a gap to report, never a reason to point the test at the substitute.
-- **The same language.** End-to-end scenarios are Gherkin in the same common phrases as the API scenarios ([readable test data](readable-test-data.md)), tagged `@e2e`, with the use case they walk through, each page they use (`@page:<page>`), and each operation they perform through it (`@<entity>.<operation>`), so [Coverage](../../metamodel/evidence/coverage.md) counts the pages used and the page operations performed. Records are created from tables and named by label. UI phrases (signed in, opens a page, fills in, presses, performs an operation, the page shows, a section or a row found by its accessible name or its data, never its position) are generic and implemented once with the browser tool for every page, never per page.
-- **A use case is walked, not clicked at.** Each use case with a screen has at least one scenario that performs its main flow as its actor, through the controls a person uses (stable selectors from accessible names), and asserts the outcome the user sees and that persists: after a reload, or in another list. Each [required operation a page renders](required-operation-ui-coverage.md) is performed by some scenario.
-- **Signed in as the actor.** The scenario signs in, or selects the role through the development login, as the use case's actor; a refused operation is shown refused to a role that may not do it.
-- **Screenshots of every step that changes the screen.** After each When step, and at the end of the scenario, pass or fail, and at the point of failure, capture the full page under `evidence/tests/screenshots/e2e/<feature>/<scenario>/NN-<step>.png`, numbered in order. A missing capture is reported. Never substitute a stale or generated image. Data is fictional.
-- **Instrumented.** Run the frontend instrumented, and the backend too where it runs under the test's control, leaving the coverage summary in `evidence/coverage/raw/frontend/` with its `run.json`, so the pages' code exercised is measured by what these scenarios executed ([coverage-threshold](coverage-threshold.md)).
-- **One command.** Declare `mde:e2e` (and run it from `mde:test`) so `mde verify` runs it. It starts and stops what it needs, and never stops a process it did not start.
+- **Every page operation in a real browser.** Each operation a page offers (create, edit, delete, each lifecycle operation, each use-case action) is performed by a passing end-to-end scenario against the application as `mde:start` runs it (its own backend and database, emptied before each scenario), its outcome asserted on the screen and after a reload. Each use case with a screen is walked through its main flow as its actor, signed in through the login page. A page or page operation no passing browser scenario performed is untested, whatever an API scenario proves.
+- **Screenshots** of every step that changes the screen, at the end, and at a failure, under `evidence/tests/screenshots/e2e/<feature>/<scenario>/NN-<step>.png`, from the actual run.
+- **Traced and run by role.** Scenarios are Gherkin tagged `@e2e`, with the use case, each page (`@page:<page>`) and each operation performed (`@<entity>.<operation>`); controls are found by their accessible names ([stable selectors](../web-ui/stable-selectors.md)), never by position. The frontend runs instrumented, leaving its coverage in `evidence/coverage/raw/frontend/`. `mde:e2e` runs them, from `mde:test`.
 
 ## Impact on evidence
 
@@ -44,7 +39,7 @@ Applies, in every Strategy, once the application has a user interface that perfo
 
 ## Impact on web-ui
 
-- Controls have accessible names (label, `aria-label`) that scenarios select by; a control a scenario cannot name is an accessibility gap, fixed in the page, not worked around with a CSS path.
+- Controls have accessible names that scenarios select by; a control a scenario cannot name is an accessibility gap, fixed in the page.
 
 ## Verify
 

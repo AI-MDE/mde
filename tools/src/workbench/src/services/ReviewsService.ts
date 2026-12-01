@@ -113,14 +113,38 @@ function splitSections(text: string): SectionSplit[] {
   return sections;
 }
 
-// Longest-common-subsequence word diff via classic O(n*m) DP — section bodies are small (one
-// heading's worth of prose), so this is simple and fast enough without pulling in a diff library.
+// The most cells the word diff's table may have (about 32 MB of numbers). A section bigger than
+// that, after its unchanged start and end are set aside, is shown as its old middle removed and its
+// new middle added, rather than running the server out of memory (a long changelog with no
+// headings is one section of tens of thousands of words).
+const MAX_DIFF_CELLS = 4_000_000;
+
+// Longest-common-subsequence word diff via classic O(n*m) DP, over what lies between the two
+// texts' common start and common end: an edit is usually local, so that is small even in a long
+// section.
 function wordDiff(oldText: string, newText: string): DiffPart[] | null {
   const oldNorm = oldText.replace(/\s+/g, " ").trim();
   const newNorm = newText.replace(/\s+/g, " ").trim();
   if (oldNorm === newNorm) return null;
-  const oldWords = oldNorm.match(/\S+|\s+/g) || [];
-  const newWords = newNorm.match(/\S+|\s+/g) || [];
+  const allOld = oldNorm.match(/\S+|\s+/g) || [];
+  const allNew = newNorm.match(/\S+|\s+/g) || [];
+  let start = 0;
+  while (start < allOld.length && start < allNew.length && allOld[start] === allNew[start]) start++;
+  let end = 0;
+  while (end < allOld.length - start && end < allNew.length - start && allOld[allOld.length - 1 - end] === allNew[allNew.length - 1 - end]) end++;
+  const oldWords = allOld.slice(start, allOld.length - end);
+  const newWords = allNew.slice(start, allNew.length - end);
+  const head = allOld.slice(0, start).join("");
+  const tail = allOld.slice(allOld.length - end).join("");
+  const framed = (middle: DiffPart[]): DiffPart[] => [
+    ...(head ? [{ type: "equal" as const, text: head }] : []), ...middle, ...(tail ? [{ type: "equal" as const, text: tail }] : []),
+  ];
+  if ((oldWords.length + 1) * (newWords.length + 1) > MAX_DIFF_CELLS) {
+    return framed([
+      ...(oldWords.length ? [{ type: "del" as const, text: oldWords.join("") }] : []),
+      ...(newWords.length ? [{ type: "ins" as const, text: newWords.join("") }] : []),
+    ]);
+  }
 
   const n = oldWords.length, m = newWords.length;
   const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
@@ -144,7 +168,7 @@ function wordDiff(oldText: string, newText: string): DiffPart[] | null {
   }
   while (i < n) { push("del", oldWords[i]); i++; }
   while (j < m) { push("ins", newWords[j]); j++; }
-  return out;
+  return framed(out);
 }
 
 // Diff baseline_text against target_text section-by-section, where sections are defined by the
@@ -585,6 +609,27 @@ export class ReviewsService {
       ...group("Not applicable", "Not applicable"),
       ...(count("Not reviewed") ? [`## Not reviewed (${count("Not reviewed")})`, "", ...order.filter((p) => statusOf(p) === "Not reviewed" && readable.has(p)).map((p) => `- ${p}`), ""] : []),
     ].join("\n");
+  }
+
+  // What one commit changed in one page: its parent's version against its own, section by
+  // section, as pageDiff draws a review's. The file history's rows show it (the Details tab's Git history, through
+  // this family's showCommitDiff). A file the commit added or removed says so, with no sections.
+  commitDiff(pagePath: string, commit: string) {
+    const page = String(pagePath || "").replace(/\\/g, "/").replace(/^\.\//, "");
+    if (!page || path.isAbsolute(page) || page.split("/").includes("..")) throw badRequest("path must be a file inside the project.");
+    if (!/^[0-9a-f]{4,40}$/i.test(String(commit || ""))) throw badRequest("commit must be a commit hash.");
+    const resolved = this.runGit(["rev-parse", "--verify", "--quiet", `${commit}^{commit}`]);
+    if (!resolved) throw notFound(`No commit ${commit}.`);
+    const parent = this.runGit(["rev-parse", "--verify", "--quiet", `${resolved}^`]);
+    const base = { available: true, commit: resolved.slice(0, 7), parent: parent ? parent.slice(0, 7) : null, subject: this.runGit(["log", "-1", "--format=%s", resolved]) || "" };
+    const before = parent ? this.showFileAtCommit(parent, page) : null;
+    const after = this.showFileAtCommit(resolved, page);
+    if (before === null && after === null) return { ...base, available: false, reason: "The file is not in this commit." };
+    if (before === null) return { ...base, added: true, sections: [] };
+    if (after === null) return { ...base, removed: true, sections: [] };
+    if (before === after) return { ...base, unchanged: true, sections: [] };
+    const sections = sectionDiffs(before, after);
+    return { ...base, unchanged: sections.length === 0, sections };
   }
 
   // Section-by-section diff of one page between the review's baseline and target commits —

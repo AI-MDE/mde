@@ -35,10 +35,6 @@ It governs: the requirements and design Specs the prototype shows, the runtime's
 
 - Step 1 proposes the ABEs before their entities: the Conceptual Data Model first (the ABEs by capability and how they relate), then each ABE's Logical Data Model. Step 2's primary entities are the ABEs' Primary Entities.
 
-### Enhanced use case (preview)  `[feature: enhanced-use-case]`
-
-- The use case wizard walks the Flow step by step: each step shows the page of the operation it runs (its Create form, its records to choose from, the chosen record's form, or its state change run on a chosen record), a wait as a step of its own, and the alternatives that branch from that step; the last step shows the named outcomes.
-
 ### Industry patterns  `[feature: industry-patterns]`
 
 - The first step's conceptual model is proposed from the matching pattern's Simple variant and the common concepts it selects, so the user corrects a plausible model rather than building one from nothing; what the prototype leaves out stays listed in the Domain for later.
@@ -62,7 +58,7 @@ The prototype is built in four steps, in this order. Each step is shown to the u
    | `POST /api/<entity>/<operation>` | a domain operation (submit, approve, …), with the record's `id` in the body |
    | `POST /use-cases/<name>/run` | run a use case |
 
-   **Who is calling.** The runtime enforces the caller's permissions as `specs/design/authorization.json` states them, derived from the use cases by `mde authorization` ([Authorization](../../metamodel/design/authorization.md)); with no file and no Authorization table, everyone may do everything. Who the caller is depends on `AUTH_MODE` in `.env` ([authentication](../../architecture/domain-and-access.md#authentication)):
+   **Who is calling.** The runtime enforces the caller's permissions as `specs/design/authorization.json` states them, derived from the use cases by `mde authorization` ([Authorization](../../metamodel/design/authorization.md)); with no file and no Authorization table, everyone may do everything. Who the caller is depends on `AUTH_MODE` in `.env` ([authentication](../../stacks/README.md#authentication-on-node-ai-mdeauth)):
 
    - **Before users** (`none`, the default while no entity applies [User Account](../../optional-features/security/user-account.md)): each request sends `x-role` and `x-actor` for the role the user is acting as (a simple chooser in the page header), trusted as sent.
    - **With users** (`local`, the default once an entity applies User Account): the entities whose records are people (an Employee, a Client Contact) apply User Account in their design (`"user-account": { "email": "email", "name": "fullName", "roles": ["employee"] }`), and the runtime gives each record its user. A user who is no record (the administrator) is in the seed's `$users`, with a password. `.env` gives `AUTH_SECRET` (at least 32 characters), `AUTH_ADMIN_ROLE`, and in development `AUTH_BYPASS=1`. The pages log in at `/login` through the runtime's `/auth` routes: `GET /auth/settings` says the mode; with the bypass on, `GET /auth/users` lists the users to pick and `POST /auth/login-as` logs in as one; otherwise `POST /auth/login` with email and password. The session is a cookie, so every call is made with `credentials: "include"` and no role headers; a `401` returns to `/login`; `GET /auth/me` gives the signed-in user (its name, roles, and the records it is) for the header; `POST /auth/logout` signs out.

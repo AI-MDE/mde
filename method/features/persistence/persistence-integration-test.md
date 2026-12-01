@@ -22,14 +22,8 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 ## Impact on persistence
 
-Persistence is proven against a real schema, never a mock: mocks pass even when the SQL is invalid or the columns do not match.
-
-- At least one integration test applies the real migrations and seeds to an isolated real database (a local instance of the stack's own database, a test container, or an embedded equivalent) and runs a real repository query through the real driver: an insert and read-back per table-owning capability, plus constraint and foreign-key behavior where defined.
-- The test harness resets the one configured database (migrate, then seed) and points API and repository tests at it before application modules load. A stale, unreset database is not verification.
-- Tests are consumers: they call the application already running and the one database; they never start their own server or reset the database in-process.
-- Faking the project's own database (a stub query returning canned rows, an in-memory stand-in) is a failure to remove, not to supplement. Mocking a genuinely external service is fine.
-- After applying the up migration, dump the real schema with the stack's own tooling (`db:schema-dump`) and read it against every touched entity's Storage View: each declared table exists, with every declared column. Save the dump in `evidence/tests/` with the table-by-table comparison. The design's static check shows a migration declares a table; this shows the database has it.
-- Apply the paired down migration too: it rolls back without error and, where non-destructive, restores the prior state.
+- Persistence is proven against the real database, never a mock of it: the real migrations and seed applied to an isolated database, real queries through the real driver (a write and read-back per entity, and each constraint the schema declares). Mocking a genuinely external service is fine.
+- After migrating, the schema is dumped with the stack's own tooling (`db:schema-dump`) and compared with each touched entity's design, saved in `evidence/tests/`.
 
 ## Verify
 

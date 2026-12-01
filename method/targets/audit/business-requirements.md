@@ -128,15 +128,6 @@ filled" is never a genuine verdict on its own.
   · evidence: use-case Test Conditions section
   · when: static + audit
 
-### Enhanced use case (preview)  `[feature: enhanced-use-case]`
-
-- Is each Flow step one business interaction, the actor's action and the system's response together, naming its actor?
-- Does each step list exactly the operations it runs, as the entity declares them, and no step claim an effect ("records it", "approves") that no operation of it performs?
-- Is every pause a **Waits** step naming its business event, its actor, and its deadline, with an alternative for the deadline passing?
-- Are the outcomes named, each with what is then true, and is every outcome reached (the first by the Flow, the others by an alternative)?
-- Does every alternative name the step it branches from, its condition, and where it ends (a step or an outcome)?
-- Does a use case that depends on another say so (Preceded by), with an outcome of that use case that the other actually has?
-
 ### Industry patterns  `[feature: industry-patterns]`
 
 - Was the catalog consulted for the domain, and is the pattern and variant used (or that none matched, or that it could not be reached) recorded in the Domain's `## Industry patterns`?

@@ -29,10 +29,10 @@ title: Verification — application-design
   ```check
   Then the requirements and the tests must use no retired form of a Feature
   ```
-- `application-design-aspect-realization/features-proven` [application-design · check] With a backend: is every promise of every applied Feature proven on its object by a passing scenario tagged `@feature:<id>/<promise>` that performs one of the object's operations (`mde verify`, Features row)?
+- `application-design-aspect-realization/features-proven` [application-design · check] With a backend: is every promise of every applied Feature proven by a passing scenario tagged `@feature:<id>/<promise>` that performs an operation of an object applying it (`mde verify`, Features row)?
   ```check
   Given the application has a backend
-  Then every promise of every applied Feature must be proven on its object by a passing scenario
+  Then every promise of every applied Feature must be proven by a passing scenario
   ```
 - `application-design-aspect-realization/features-marked` [application-design · lint] When the architecture declares an invocation convention, does each entity's implementation mark a call for each Feature it applies, and none it does not?
 

@@ -14,6 +14,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { body, send, html } from "../server/http.ts";
 import { listRegisteredProjects, pruneMissingProjects, resolveRegisteredProject } from "../server/registry.ts";
 import { setProjectCookie } from "../server/request-project.ts";
+import { GitHubCloner, GitHubReference } from "../services/GitHubWorkspace.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pickerPublicDir = path.join(here, "..", "..", "public", "picker");
@@ -60,9 +61,15 @@ export interface PickerOptions {
   readOnly?: boolean;
   accessRoot?: string | null;
   folders?: string[];
+  /** Where repositories opened from GitHub are cloned (GitHubWorkspace.ts); defaults from accessRoot. */
+  clonesRoot?: string;
 }
-export function createPickerRoutes({ allows = (_project: string) => true, readOnly = false, accessRoot = null, folders = [] }: PickerOptions = {}) {
+export function createPickerRoutes({ allows = (_project: string) => true, readOnly = false, accessRoot = null, folders = [], clonesRoot }: PickerOptions = {}) {
   const restricted = readOnly && (Boolean(accessRoot) || folders.length > 0);
+  // Opening from GitHub clones a new folder: not on a read-only site, and not when the configuration
+  // names its project folders (a clone is never one of them).
+  const cloner = new GitHubCloner(clonesRoot ?? GitHubCloner.rootFor(accessRoot));
+  const canClone = !readOnly && folders.length === 0;
   const listed = () => (folders.length
     ? folders.filter((f) => hasManifest(f) || hasContent(f)).map((f) => entryFor(accessRoot, f))
     : projectsUnder(accessRoot as string)).filter((p) => allows(p.path));
@@ -90,9 +97,32 @@ export function createPickerRoutes({ allows = (_project: string) => true, readOn
     }
 
     if (req.method === "GET" && url.pathname === "/picker/projects") {
-      if (restricted) { send(res, 200, { projects: listed(), canOpen: false, canCreate: false }); return true; }
+      if (restricted) { send(res, 200, { projects: listed(), canOpen: false, canCreate: false, canClone: false }); return true; }
       pruneMissingProjects();
-      send(res, 200, { projects: listRegisteredProjects().filter((p) => allows(p.path)), canOpen: !readOnly, canCreate: !readOnly });
+      send(res, 200, { projects: listRegisteredProjects().filter((p) => allows(p.path)), canOpen: !readOnly, canCreate: !readOnly, canClone, clonesRoot: canClone ? cloner.root : null });
+      return true;
+    }
+
+    // Opens a workspace from GitHub (GitHubWorkspace.ts): a shallow, read-only clone under the
+    // clones root, made now or refreshed, then opens the project folder in it as /picker/open opens
+    // a path. { repository: "owner/repo" | a github.com URL } →
+    // { project, outcome, clone, readOnly, warning? } (warning: a refresh failed, the copy is stale).
+    if (req.method === "POST" && url.pathname === "/picker/github") {
+      if (!canClone) { send(res, 403, { error: "This Workbench does not open repositories from GitHub." }); return true; }
+      // Errors answer as JSON with their status (a bad reference 400, git failing 502), which the
+      // picker shows under the field; main.ts would answer any thrown error as a bare 500.
+      try {
+        const data = await body(req);
+        const reference = GitHubReference.parse(typeof data?.repository === "string" ? data.repository : "");
+        if (!allows(cloner.cloneOf(reference))) { send(res, 403, { error: `Clones go to ${cloner.root}, which this Workbench does not serve.` }); return true; }
+        const opened = await cloner.open(reference);
+        const resolved = resolveRegisteredProject(opened.project);
+        if (!resolved) { send(res, 404, { error: `${reference} was cloned to ${opened.clone}, but ${opened.project} has nothing to open.` }); return true; }
+        setProjectCookie(res, resolved);
+        send(res, 200, { project: resolved, outcome: opened.outcome, clone: opened.clone, readOnly: opened.readOnly, ...(opened.warning ? { warning: opened.warning } : {}) });
+      } catch (error) {
+        send(res, (error as { status?: number }).status || 500, { error: (error as Error).message });
+      }
       return true;
     }
 

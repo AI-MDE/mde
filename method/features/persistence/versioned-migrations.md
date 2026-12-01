@@ -21,10 +21,7 @@ Applies to persisted concepts and selected persistence concerns in scope. Object
 
 ## Impact on persistence
 
-- Use the selected migration tooling: ordered, version-controlled changes, validated against the physical design. Plan a rollback or forward-recovery approach fit for each change; not every destructive change has a safe automatic down migration. Keep sample loading apart from production migration.
-- Each migration applies atomically: its schema statements and the record marking it applied take effect together or not at all. A migration that fails part-way leaves the database as if it never ran. A real migration tool gives this; a hand-written runner must too.
-
-- Test migration paths on controlled data, including upgrades from an existing state and intentional constraints; record actual execution and recovery limits.
+- Migrations are ordered, versioned, and atomic (a failed one leaves the database as if it never ran), with the recovery limits of each destructive change known; sample data loads apart from them.
 
 ## Audit
 

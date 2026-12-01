@@ -25,14 +25,7 @@ Applies to relevant application implementation and runtime contracts. Follow the
 
 ## Impact on dev-setup
 
-One documented script brings the development environment up from nothing, so a new machine or a verification run goes from clone to a working, testable application without undocumented steps:
-
-- **Configuration**: create `.env` from the committed `.env.example` if absent, never overwriting an existing one, and fill machine-specific values.
-- **Dependencies**: run `mde:install`, and make sure the stack's required tools are present, or report exactly what is missing and how to get it. Every import in the source resolves to a dependency declared in the project manifest (`package.json`, `pyproject.toml`, …); an undeclared package is a failure, never deferred.
-- **Database**: check the database from the configuration is installed and reachable, and that migrations apply to it.
-- **Smoke test**: start the application (`mde:start`), call its health check and confirm its identity, run a small smoke test, and stop what it started.
-
-The script is idempotent and reports blockers clearly (a missing tool, an unreachable database, a busy port) rather than failing opaquely or carrying on with a broken environment. On a connection or authentication failure it reports the exact connection it tried (host, port, database, never the password), directs the user to fix the configuration, and stops; it never skips or defers.
+One idempotent script brings the development environment up from a clone: it creates `.env` from `.env.example` when absent (never overwriting it), runs `mde:install` and checks the stack's tools (every import resolving to a declared dependency), checks the database is reachable and migrations apply, then starts the application (`mde:start`), checks its health and identity, runs a smoke test, and stops what it started. A blocker (a missing tool, an unreachable database, a busy port) is reported with what was tried (host, port, database, never the password), and the script stops.
 
 ## Verify
 

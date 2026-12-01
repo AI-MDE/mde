@@ -22,11 +22,11 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 ## Impact on web-ui
 
-- A persisting control (Save, Create, Submit, approve, a use-case operation) performs a real, data-backed operation: a concrete API method and route, the payload it sends, a route, service, and repository path behind it, and optimistic version handling where the entity is versioned. A button that only changes component state, or posts to nothing, is a placeholder even though the screen changes; only the in-progress edit before Save is local state. Before the real API exists, a prototype still goes through the data path to its substitute.
-- Each modifying control acts on the object its owning panel declares (inline row, selected record, route record, draft, checked set), is disabled when its required selection is absent, never falls back to a first or default record, and ends only its declared panel context. Bulk controls surface partial successes and failures.
-- Filter, sort, and paging operate on the actual result set: a matching query returns fewer but non-zero rows containing the term, a non-matching one returns zero. A canned row or a sentence describing the result is a fake.
+- A persisting control (Save, Create, Submit, a lifecycle or use-case operation) performs a real operation through the API, the route, service and data store behind it, with the version where the entity is versioned; only the edit before Save is local state. A control that only changes the screen, or posts to nothing, is a placeholder.
+- Each modifying control acts on the record its panel declares (the row, the selected or route record, the draft, the checked set), is disabled without it, never falls back to a first or default record, and ends only its panel's context. Bulk controls report partial success and failure.
+- Filter, sort and paging work on the real result set: a matching query returns fewer but non-zero rows containing the term, a non-matching one none.
 
-Drive the running application in a browser, and for each mutating control click it, then read the result back after a reload, and look for the matching request in the server log. A change that vanishes on reload, or leaves no server activity, is a placeholder; a control that always affects the same record whatever is selected is mis-wired. Exercise each page's full set of operations: a page that renders its list and detail but silently omits create, edit, or a declared action is partial. Log in as users of different roles and confirm requests carry the identity, the server attributes them, and role-scoped behavior differs; with a real mechanism, confirm protected endpoints refuse without a session and a request replayed after sign-out is rejected.
+Drive the application in a browser: each change survives a reload and shows in the server log; each page's full set of operations is there; different roles see their own behavior; with a real login, protected endpoints refuse without a session and after sign-out.
 
 ## Audit
 

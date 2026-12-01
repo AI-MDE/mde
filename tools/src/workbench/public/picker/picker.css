@@ -25,6 +25,7 @@ section { margin-bottom: 32px; }
 .open-form input { flex: 1; padding: 10px 12px; border-radius: 6px; border: 1px solid #2a2d34; background: #1a1d24; color: #e6e6e6; }
 .open-form button { padding: 10px 16px; border-radius: 6px; border: none; background: #4f7cff; color: white; cursor: pointer; }
 .open-form button:hover { background: #3f68e0; }
+.open-form button:disabled { opacity: 0.6; cursor: progress; }
 .error { color: #ff6b6b; font-size: 13px; }
 .hint { color: #6b7078; font-size: 12px; }
 .hint code { background: #1a1d24; padding: 1px 5px; border-radius: 4px; }

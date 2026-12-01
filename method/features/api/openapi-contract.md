@@ -34,9 +34,7 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on api
 
-- `openapi.yaml` is generated from the real routes, never hand-written: each marked route contributes one operation, with path, method, parameters, request body, response schemas, status codes, and the security scheme when authentication is in scope. A hand-written document that is never regenerated drifts silently from the code, and it is the one consumers trust.
-- Pin the OpenAPI version the document targets (for example `3.1.0`) once, in the generator's configuration.
-- Validate the implementation against its own contract: a conformance test checks that real requests and responses match the generated schemas. A swagger page, a generated client, or contract-test scaffolding are optional extras.
+- The OpenAPI document is produced from the routes and their types by the stack's tooling, never hand-written, with its version pinned; a conformance test checks real requests and responses against it.
 
 ## Rationale
 

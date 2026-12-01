@@ -7,6 +7,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isWithin } from "../security/safe-path.ts";
 import { loadWorkbenchConfig, type WorkbenchConfig } from "./workbench-config.ts";
+import { GitHubCloner } from "../services/GitHubWorkspace.ts";
+import { FolderViews } from "./folder-views.ts";
 
 export type WorkbenchMode = "knowledge" | "execution";
 export interface CliArgs { app?: string; project?: string; port?: string; host?: string; mode?: WorkbenchMode; [key: string]: unknown; }
@@ -127,7 +129,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   // client's renderTreeNode) — normalized the same way here (no "./" prefix, no trailing slash) so
   // a project's own workbench.json can write either "specs/requirements" or "./specs/requirements"
   // for the same effect, and so the built-in catalog's own keys (below) compare correctly too.
-  const normalizeViewKey = (key: string) => key.replace(/\\/g, "/").replace(/\/+$/, "").replace(/^\.\//, "");
+  const normalizeViewKey = FolderViews.normalizeKey;
   // The built-in keys name the areas by their default folders (specs/…, app, work); a project's
   // mde.json may put an area elsewhere, so the key's first segment follows the manifest.
   const areaKey = (key: string) => {
@@ -140,11 +142,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
       .filter(([, rel]) => typeof rel === "string" && rel.trim())
       .map(([label, rel]) => [areaKey(label), path.resolve(workbenchRoot, rel as string)]),
   );
-  const configuredViews = Object.fromEntries(
-    Object.entries(configured.views || {})
-      .filter(([, rel]) => typeof rel === "string" && (rel as string).trim())
-      .map(([label, rel]) => [normalizeViewKey(label), rel]),
-  );
+  const configuredViews = FolderViews.ownOf(configured);
 
   // MDE's own documentation (mde/docs), shown in every project's tree as "MDE Docs": the
   // checkout's live folder when running from a source checkout (beside mde/method), else the
@@ -217,9 +215,12 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
     specMode: appConfig.Application?.specMode !== false,
     dataMode: appConfig.Application?.dataMode !== false,
     designEditorMode: !site && appConfig.Application?.designEditorMode !== false,
-    edit: plugins.edit,
+    // A read-only clone opened from GitHub (GitHubWorkspace.ts) is read-only whatever the plugin says.
+    edit: plugins.edit && !GitHubCloner.isReadOnly(appConfigDir),
     watch: plugins.changedFiles,
     logs: plugins.logs,
+    // Content search (ContentSearch.ts): "memory", "disk" or "off".
+    searchIndex: plugins.searchIndex,
     aiAssist: aiAgentConfig.access === "none" ? "off" : aiAgentConfig.mode,
     site,
   };
@@ -300,6 +301,8 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
     // The runtime's settings for this project: its own .env over the Workbench's environment.
     runtimeEnvironment: runtimeEnvironmentOf(appConfigDir),
     aiAgentConfig, uiModes, hasManifest,
+    // Which plugin families are on (workbench.config.json's "families"; families.ts).
+    families: workbenchConfig.families,
     notesFile, entityViewsFile, pageAnnotationsFile, architectureFile, rolesFile, diagramFile, layoutFile, accessLogFile, runtimeLogFile, dataFile, seedFile,
     pageAnnotations, savePageAnnotations, annotationScreenshotsDir,
     navigation: appConfig.navigation || {},
@@ -311,6 +314,9 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
     // toggling collapse. Keyed by path, not by whatever label navigation.json happens to display
     // that folder under, so the match holds regardless of a project's own nav casing/nesting/synonyms.
     views: appConfig.views || {},
+    // The Workbench's own folder views (absolute pages), under the project's own: the Settings page
+    // shows both, and saving the project's own rebuilds views from them (folder-views.ts).
+    builtInViews,
     // Config-declared files that have their own live editor tool, keyed by absolute path.
     toolFiles: { [diagramFile]: "erd", [layoutFile]: "layout", [rolesFile]: "roles" } as Record<string, string>,
     // Port/host fallbacks read once at startup (main.ts's --port/--host CLI flags and

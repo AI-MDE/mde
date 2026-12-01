@@ -8,48 +8,77 @@ let getJson, putJson, postJson, patchJson, deleteJson, currentUserRequestHeaders
 let escapeHtml, el, _formatIsoDate;
 // review.js's own reviewState object — components/tree-nav.js's updateTreeReviewIcons reads it
 // through the getReviewState accessor in the shell below, since it has to run on every tree
-// render, not just when a review action fires.
-let reviewState;
+// render, not just when a review action fires. Until review.js hands back its own (or when the
+// review family is off), a state with no review open.
+let reviewState = { activeReviewId: null, activeReview: null, detailOpen: false };
+// Which plugin families are on (services/families.js): the loaders skip the modules of a family
+// that is off, and every binding it would have handed back keeps its no-op default below.
+let families = null;
+// The view registry (services/view-registry.js): every view module registers its views in it, and
+// this file opens addresses through it (openAddress). Seeded into both shells as `views`.
+let views = null;
 async function loadSharedModules() {
   const api = await import("./services/api-client.js");
   ({ getJson, putJson, postJson, patchJson, deleteJson, currentUserRequestHeaders, projectApiUrl, projectRawUrl, currentProjectRootParam, loadCurrentUser, saveCurrentUser } = api);
   const dom = await import("./services/dom.js");
   ({ escapeHtml, el, formatIsoDate: _formatIsoDate } = dom);
   router = await import("./services/router.js");
+  const { ViewRegistry } = await import("./services/view-registry.js");
+  views = ViewRegistry.createShared();
+  const { ClientFamilies } = await import("./services/families.js");
+  families = await ClientFamilies.load();
+  families.applyToBody();
+  // The navigation controls and views Settings hides (services/nav-preferences.js), before the first page.
+  const { NavPreferences } = await import("./services/nav-preferences.js");
+  await NavPreferences.load();
 }
 
-// Component/view plugin contracts (which module loads, what it needs from this app shell, what
-// it hands back) now live in services/plugins.js — the client-side counterpart to
-// server/plugins.ts's per-group Ctx contracts. loadComponentModules()/loadViewModules() build the
-// one `shell` object each plugin's contract reads from (this file's own callback functions —
-// loadHome, syncBrowserHistory, …, plain function declarations so they're hoisted/available
-// regardless of call order) and write each plugin's returned bindings back onto this file's own
-// script-scope `let`s — same net effect as the inline code this replaced, just with each module's
-// dependency shape declared once, centrally, instead of spread across this function's body.
+// Component/view contracts (which module loads, what it needs from this app shell, what it hands
+// back): the shell's own (core) modules in services/shell-modules.js, the plugin modules in
+// services/plugins.js. Each phase loads the core first, then the plugins, so a plugin can rely on
+// every core binding and the core needs no plugin (families.json; work/workbench enhancements.md,
+// section 3.1.2). loadComponentModules()/loadViewModules() build the one `shell` object each
+// contract reads from (this file's own callback functions — loadHome, syncBrowserHistory, …,
+// plain function declarations so they're hoisted/available regardless of call order) and write
+// the returned bindings back onto this file's own script-scope `let`s.
+//
+// Only what a module handed back is written back (handedBack): a family that is off hands back
+// nothing, so each of its bindings keeps its no-op default (the `name = name` defaults below). The
+// shell's own seeded values are never written back: a lazy wrapper such as
+// (...a) => hideAppHost(...a), copied into hideAppHost itself, would call itself forever.
+function seededValues(shell) { return new Set(Object.values(shell)); }
+function handedBack(shell, seeded) {
+  return Object.fromEntries(Object.entries(shell).filter(([, value]) => !seeded.has(value)));
+}
+
 async function loadComponentModules() {
+  const { ShellModules } = await import("./services/shell-modules.js");
   const { loadComponentPlugins } = await import("./services/plugins.js");
   // Lazy wrappers for bindings a view plugin supplies later (see plugins.js's header comment).
   const shell = {
-    setRightTab, initRightTabs, setIndexStatus, projectStorageScope,
+    views, setRightTab, initRightTabs, setIndexStatus, projectStorageScope,
     getActiveMenu: () => activeMenu, getChangedFiles: () => _changedFiles, showChanges: _showChanges,
     getReviewState: () => reviewState,
     loadFile: (...a) => loadFile(...a), loadPrototype: (...a) => loadPrototype(...a),
     bindWorkbenchFileLinks: (...a) => bindWorkbenchFileLinks(...a), normalizeNavPath: (p) => normalizeNavPath(p),
     showReviewCreateForm: (...a) => showReviewCreateForm(...a),
   };
-  await loadComponentPlugins(shell);
-  ({ setAssistContext, initAiAssist, initCurrentUser, setSystemTabRecord, loadSystemInfo, initThemeToggle, applySessionTheme,
-     initNavToggle, initPanelControls, bindKnownObjectLinks, renderMermaid, loadObject,
-     impactStatusForPath, impactDetailForPath, impactChangeSummary, impactStatusLabel, renderImpactDiffPreview,
-     loadTree, applyNavSelection, suppressNextReveal, updateTreeReviewIcons, normalizeNavPath, firstFilePathFromTree,
-     getTreeScrollContainer, saveTreeViewport, getCurrentTree, getCurrentDefaultFile, loadFileDetails,
-     vcsApiUrl, refreshPrPackageSummary, showPrPackageDialog, initPrPackage, initSearch, applyUiModes } = shell);
+  const seeded = seededValues(shell);
+  await ShellModules.loadComponents(shell);
+  await loadComponentPlugins(shell, families);
+  ({ setAssistContext = setAssistContext, initAiAssist = initAiAssist, initCurrentUser = initCurrentUser, setSystemTabRecord = setSystemTabRecord, loadSystemInfo = loadSystemInfo, initThemeToggle = initThemeToggle, applySessionTheme = applySessionTheme,
+     initNavToggle = initNavToggle, initPanelControls = initPanelControls, bindKnownObjectLinks = bindKnownObjectLinks, renderMermaid = renderMermaid, loadObject = loadObject,
+     impactStatusForPath = impactStatusForPath, impactDetailForPath = impactDetailForPath, impactChangeSummary = impactChangeSummary, impactStatusLabel = impactStatusLabel, renderImpactDiffPreview = renderImpactDiffPreview,
+     loadTree = loadTree, applyNavSelection = applyNavSelection, suppressNextReveal = suppressNextReveal, updateTreeReviewIcons = updateTreeReviewIcons, normalizeNavPath = normalizeNavPath, firstFilePathFromTree = firstFilePathFromTree,
+     getTreeScrollContainer = getTreeScrollContainer, saveTreeViewport = saveTreeViewport, getCurrentTree = getCurrentTree, getCurrentDefaultFile = getCurrentDefaultFile, loadFileDetails = loadFileDetails,
+     vcsApiUrl = vcsApiUrl, refreshPrPackageSummary = refreshPrPackageSummary, showPrPackageDialog = showPrPackageDialog, initPrPackage = initPrPackage, initSearch = initSearch, applyUiModes = applyUiModes } = handedBack(shell, seeded));
 }
 
 async function loadViewModules() {
+  const { ShellModules } = await import("./services/shell-modules.js");
   const { loadViewPlugins } = await import("./services/plugins.js");
   const shell = {
-    setAssistContext, setSystemTabRecord, loadFileDetails, applyNavSelection, syncBrowserHistory, loadHome,
+    views, setAssistContext, setSystemTabRecord, loadFileDetails, applyNavSelection, syncBrowserHistory, loadHome,
     normalizeNavPath, updateTreeReviewIcons, bindKnownObjectLinks, renderMermaid, impactDetailForPath, renderImpactDiffPreview,
     showPrPackageDialog, vcsApiUrl, setRightTab,
     projectApiUrl: (p) => projectApiUrl(p),
@@ -57,23 +86,29 @@ async function loadViewModules() {
     getAnnotationState: () => annotationState,
     // Lazy wrappers for bindings a later view plugin supplies (see plugins.js's header comment).
     hideAppHost: (...a) => hideAppHost(...a),
-    loadRolesView: (...a) => loadRolesView(...a), loadNotesView: (...a) => loadNotesView(...a),
     scheduleAnnotationsRender: (...a) => scheduleAnnotationsRender(...a), handleAppPositions: (...a) => handleAppPositions(...a),
     getAnnotationApi: (...a) => getAnnotationApi(...a), openAnnotationEditor: (...a) => openAnnotationEditor(...a),
     openReview: (...a) => openReview(...a), showReviewCreateForm: (...a) => showReviewCreateForm(...a),
   };
-  await loadViewPlugins(shell);
+  const seeded = seededValues(shell);
+  await ShellModules.loadViews(shell);
+  // A location from the Live views the Workbench no longer has (entity data now opens in its own
+  // window; use cases are tried in the application's pages), remembered from an earlier session:
+  // Home.
+  for (const scheme of ["entity-data", "use-case-run"]) {
+    views.register({ id: `retired-${scheme}`, scheme, open: () => loadHome() });
+  }
+  await loadViewPlugins(shell, families);
   ({
-    loadFile, setDocTabState, clearTracePanel, renderBreadcrumb, bindWorkbenchFileLinks, initDocToolbar,
-    hideAppHost, loadApp, loadPrototype, loadTimelineView, loadCurrentChangesView, loadReleasesView,
-    loadRolesView, loadNotesView, loadTypesView, loadTagsView, loadGraphView,
-    annotationState, fetchAnnotations, renderAnnotationsForPage, scheduleAnnotationsRender, handleAppPositions,
-    focusAnnotation, openAnnotationContext, openAnnotationEditor, annotationPagePath, loadAnnotationsView, getAnnotationApi, initAnnotations,
-    fetchReviewList, renderReviewPickerHeader, initReviewPickerHeader, showActiveReview, hideActiveReview, loadPageReviewIntoForm,
-    updatePageReviewNav, savePageReview, openReview, deleteReview, editReview, setReviewLifecycleStatus, showReviewCreateForm,
-    initReviewWidgets, restoreActiveReviewFromStorage, applyReviewLink, reviewState,
-    initWorkTreeFolders, toggleWorkTreeFolder, openWorkTreeItemDetail,
-  } = shell);
+    loadFile = loadFile, setDocTabState = setDocTabState, clearTracePanel = clearTracePanel, renderBreadcrumb = renderBreadcrumb, bindWorkbenchFileLinks = bindWorkbenchFileLinks, initDocToolbar = initDocToolbar,
+    hideAppHost = hideAppHost, loadPrototype = loadPrototype,
+    annotationState = annotationState, fetchAnnotations = fetchAnnotations, renderAnnotationsForPage = renderAnnotationsForPage, scheduleAnnotationsRender = scheduleAnnotationsRender, handleAppPositions = handleAppPositions,
+    focusAnnotation = focusAnnotation, openAnnotationContext = openAnnotationContext, openAnnotationEditor = openAnnotationEditor, annotationPagePath = annotationPagePath, getAnnotationApi = getAnnotationApi, initAnnotations = initAnnotations,
+    fetchReviewList = fetchReviewList, renderReviewPickerHeader = renderReviewPickerHeader, initReviewPickerHeader = initReviewPickerHeader, showActiveReview = showActiveReview, hideActiveReview = hideActiveReview, loadPageReviewIntoForm = loadPageReviewIntoForm,
+    updatePageReviewNav = updatePageReviewNav, savePageReview = savePageReview, openReview = openReview, deleteReview = deleteReview, editReview = editReview, setReviewLifecycleStatus = setReviewLifecycleStatus, showReviewCreateForm = showReviewCreateForm,
+    initReviewWidgets = initReviewWidgets, restoreActiveReviewFromStorage = restoreActiveReviewFromStorage, applyReviewLink = applyReviewLink, reviewState = reviewState,
+    initWorkTreeFolders = initWorkTreeFolders, toggleWorkTreeFolder = toggleWorkTreeFolder,
+  } = handedBack(shell, seeded));
 }
 
 let router;
@@ -419,35 +454,18 @@ async function loadHome(options = {}) {
 // Live app view — extracted to views/app-host.js; prototype launcher — extracted to
 // views/prototype-view.js. Bound once in init() (see loadViewModules()).
 let hideAppHost = () => {};
-let loadApp = async () => {};
 let loadPrototype = async () => {};
 
-// Types/Tags/Graph views — extracted to views/concepts-view.js. Dynamically imported and
-// bound once in init() (see loadViewModules()).
-let loadTypesView = async () => {};
-let loadTagsView = async () => {};
-let loadGraphView = async () => {};
+// Types/Tags/Graph (views/concepts-view.js) and Roles/Notes (views/roles-notes-view.js) register
+// in the view registry (`views`) and are opened through it; this file does not name them.
 
-// Roles/Notes views — extracted to views/roles-notes-view.js. Bound once in init().
-let loadRolesView = async () => {};
-let loadNotesView = async () => {};
-
-// "Current" and "Releases" (Work tree) — extracted to views/current-releases-view.js. Bound
-// once in init() (see loadViewModules()).
-let loadCurrentChangesView = async () => {};
-let loadReleasesView = async () => {};
-
-// Header Annotation Bar's count badge -> full, project-wide annotations list in the main
-// panel — moved to views/annotations.js (loadAnnotationsView), reassigned in loadViewModules().
-let loadAnnotationsView = async () => {};
+// Current, Releases and Timeline (review), the annotations list (annotations), the App view and
+// prototypes (running application), and a work item's detail register in the view registry from
+// their families (services/plugins.js); this file opens them only through openAddress.
 
 // Work-tree sidebar (Reviews/Releases/Git Issues) — moved to views/work-tree.js.
 let initWorkTreeFolders = () => {};
 let toggleWorkTreeFolder = async () => {};
-let openWorkTreeItemDetail = async () => {};
-
-// Timeline view — extracted to views/timeline-view.js. Bound once in init() (see loadViewModules()).
-let loadTimelineView = async () => {};
 
 // Known-object links + Mermaid rendering — extracted to components/object-links-mermaid.js.
 // Dynamically imported and bound once in init() (see loadComponentModules()).
@@ -476,65 +494,21 @@ async function checkVersion() {
 }
 
 async function reloadCurrentView(options = {}) {
-  const historyMode = options.historyMode || "replace";
-  const normalized = normalizeNavPath(router.getCurrentPath());
+  await openAddress(router.getCurrentPath(), { historyMode: options.historyMode || "replace" });
+}
+
+// Opens a location (services/address.js): Home when there is none, else the view registered for its
+// address (services/view-registry.js: the file view for any address no other view is registered
+// for). Used for a reload, the browser's back and forward, and the left panel's shortcuts.
+async function openAddress(location, options = {}) {
+  const { historyMode } = options;
+  const normalized = normalizeNavPath(location);
   if (!normalized) {
-    await loadHome({ historyMode });
+    await loadHome({ historyMode: historyMode || "push" });
     return;
   }
-  if (normalized === "app") {
-    await loadApp({ historyMode });
-    return;
-  }
-  if (normalized === "__types__") {
-    await loadTypesView({ historyMode });
-    return;
-  }
-  if (normalized === "__tags__") {
-    await loadTagsView({ historyMode });
-    return;
-  }
-  if (normalized === "__graph__") {
-    await loadGraphView({ historyMode });
-    return;
-  }
-  if (normalized === "__timeline__") {
-    await loadTimelineView({ historyMode });
-    return;
-  }
-  if (normalized === "__current__") {
-    await loadCurrentChangesView({ historyMode });
-    return;
-  }
-  if (normalized === "__annotations__") {
-    await loadAnnotationsView({ historyMode });
-    return;
-  }
-  if (normalized === "__releases__") {
-    await loadReleasesView({ historyMode });
-    return;
-  }
-  if (normalized === "__git-issues__") {
-    await loadGitIssuesView({ historyMode });
-    return;
-  }
-  const workItemMatch = /^__work-item__([a-z-]+)__(.+)__$/.exec(normalized);
-  if (workItemMatch) {
-    const [, kind, id] = workItemMatch;
-    await openWorkTreeItemDetail(kind, id);
-    return;
-  }
-  if (normalized.startsWith("prototype/")) {
-    await loadPrototype(normalized.slice("prototype/".length), { historyMode });
-    return;
-  }
-  // A location from the Live views the Workbench no longer has (entity data now opens in its own
-  // window; use cases are tried in the application's pages), remembered from an earlier session.
-  if (/^(entity-data|use-case-run):/.test(router.getCurrentPath() || "")) {
-    await loadHome();
-    return;
-  }
-  await loadFile(router.getCurrentPath(), { historyMode });
+  if (await views.open(location, { historyMode })) return;
+  await loadFile(location, { historyMode });
 }
 
 // Nav/right-panel collapse + resize chrome — extracted to components/layout-controls.js.
@@ -797,31 +771,15 @@ window.addEventListener("popstate", async (event) => {
   await reloadCurrentView({ historyMode: "none" });
 });
 
+// A left-panel shortcut opens its address (data-address, or a file's data-path); "home" opens Home.
 document.querySelectorAll(".nav-shortcut").forEach((btn) => {
   btn.addEventListener("click", () => {
-    const kind = (btn.dataset.navKind || "").toLowerCase();
-    if (kind === "home") {
+    if ((btn.dataset.navKind || "").toLowerCase() === "home") {
       loadHome();
       return;
     }
-    if (kind === "file" && btn.dataset.path) {
-      loadFile(btn.dataset.path);
-    }
-    if (kind === "types") {
-      loadTypesView();
-    }
-    if (kind === "tags") {
-      loadTagsView();
-    }
-    if (kind === "graph") {
-      loadGraphView();
-    }
-    if (kind === "timeline") {
-      loadTimelineView();
-    }
-    if (kind === "current") {
-      loadCurrentChangesView();
-    }
+    const location = btn.dataset.address || btn.dataset.path;
+    if (location) openAddress(location, { historyMode: "push" });
   });
 });
 

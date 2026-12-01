@@ -22,6 +22,7 @@ const toolsVersion = (() => { try { return JSON.parse(fs.readFileSync(path.join(
 import { readEntities } from './design-model.mjs';
 import { runFeatureChecks, renderChecks, rowResults } from './feature-checks.mjs';
 import { writeApiCoverage, writePagesCoverage } from './coverage-report.mjs';
+import { runProbe, writeProbeReport } from './probe.mjs';
 import { testCounts, buildParts, diagramInventory, architectureAuditFile, auditReports, auditSummary } from './evidence-facts.mjs';
 
 export const ROLES = ['mde:build', 'mde:test'];
@@ -87,10 +88,10 @@ export function sourceFingerprint(project, manifest) {
   return hash.digest('hex');
 }
 
-function runRole(role, dir, timeoutMs) {
+function runRole(role, dir, timeoutMs, env = {}) {
   const started = Date.now();
   // npm is a .cmd shim on Windows, so it needs a shell there; the role is one of the fixed ROLES.
-  const options = { cwd: dir, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 };
+  const options = { cwd: dir, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...env } };
   const result = process.platform === 'win32'
     ? spawnSync(`npm run ${role}`, { ...options, shell: true })
     : spawnSync('npm', ['run', role], options);
@@ -143,6 +144,13 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
   const logDir = path.join(testsDir, 'logs');
   fs.mkdirSync(logDir, { recursive: true });
   const rel = (p) => path.relative(project, p).split(path.sep).join('/');
+  // This run's own results folder (method/architecture/formats.md): emptied, then handed to the
+  // application's scripts as MDE_RESULTS_DIR, where its test runners and coverage tools write their
+  // own output (TRX, Playwright or Cucumber JSON, Cobertura, LCOV). What is counted from there is
+  // this run's, written by the runners; anything else is reported by the application.
+  const resultsDir = path.join(testsDir, 'runs', 'latest');
+  if (!specsOnly) { fs.rmSync(resultsDir, { recursive: true, force: true }); fs.mkdirSync(resultsDir, { recursive: true }); }
+  const runEnv = { MDE_RESULTS_DIR: resultsDir };
 
   const found = findScriptsDir(project, manifest);
   const checks = [];
@@ -153,7 +161,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
   const loopHint = suitesNow?.missing.length ? `declare ${suitesNow.missing.map((s) => `"mde:test:${s}"`).join(' and ')} so a check of ${target_} runs only its tests` : null;
   const run1 = (role, check = role) => {
     const log = path.join(logDir, `${role.replace(/^mde:/, '').replace(/:/g, '-')}.log`);
-    const run = runRole(role, found.dir, timeoutMs);
+    const run = runRole(role, found.dir, timeoutMs, runEnv);
     const status = run.exitCode === 0 ? 'passed' : 'failed';
     const header = [`# ${role}`, `# command: npm run ${role}`, `# cwd: ${found.dir}`, `# exit: ${run.timedOut ? 'timed out' : run.exitCode}  time: ${run.seconds}s  at: ${new Date().toISOString()}`, '', ''].join(NL);
     fs.writeFileSync(log, header + run.output, 'utf8'); // UTF-8, no BOM
@@ -250,6 +258,17 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
   const counts = testCounts(project, manifest);
   if (testCheck && counts.length) {
     testCheck.detail += ` · ${counts.map((s) => `${s.passed} of ${s.passed + s.failed + s.skipped} ${s.kind} passed${s.failed ? `, ${s.failed} failed` : ''}${s.skipped ? `, ${s.skipped} skipped` : ''} (${s.suite})`).join(' · ')}`;
+    // Where the counts come from: this run's runner output, or reports the application wrote.
+    testCheck.detail += counts.some((c) => c.fresh) ? (counts.every((c) => c.fresh) ? " · counted from this run's runner output" : " · partly counted from this run's runner output, partly reported by the application") : ' · reported by the application (no runner output in MDE_RESULTS_DIR)';
+  }
+
+  // The acceptance probe (probe.mjs): the running application against its requirements, with checks
+  // the builder never writes. Counted when it can run; shown, not counted, when the application is
+  // not running or does not expose its operations map yet.
+  if (!specsOnly && !buildFailed) {
+    const probe = await runProbe({ project, manifest });
+    const probeReport = writeProbeReport(probe, path.join(evidenceDir, 'probe', 'authorization.md'));
+    checks.push({ check: 'probe', ...(probe.status === 'unavailable' ? { summary: true, status: 'skipped' } : { status: probe.status }), detail: probe.status === 'unavailable' ? `not run: ${probe.detail}` : probe.detail, report: rel(probeReport) });
   }
 
   // The Features' checks (feature-checks.mjs), each proved as its route says, from the application's
@@ -331,6 +350,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
         return { id: `suite-${suite}`, title: `${row('suite').title}: ${suite}`, proves: row('suite').proves, status: 'present', detail: head, report: rel(path.join(testsDir, n)), log: null };
       }),
     ] },
+    { name: 'Acceptance probe', items: byCheck.probe ? [{ ...item('probe', byCheck.probe), title: 'Acceptance probe', proves: 'The running application, checked from outside against its requirements: every operation exposed, each role let through or refused as the use cases grant, anonymous callers refused, one error body.' }] : [] },
     { name: 'Built and tested', items: ['migrations', 'storage-tested', 'seed-data', 'api-built', 'api-tested', 'backend-exercised', 'page-set', 'pages-built', 'specs-on-pages', 'pages-tested', 'page-operations', 'frontend-exercised', 'screenshots'].map((id) => item(id, null)) },
     { name: 'Conformance', items: [
       item('server-source', null),

@@ -25,12 +25,12 @@ title: Verification — architecture
 
 ### Diagrams  `[feature: architecture-diagrams]`
 
-- `architecture-diagrams/architecture-interaction-diagrams` [architecture · check] Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/` (`mde verify`, Architecture diagrams row)?
+- `architecture-diagrams/architecture-interaction-diagrams` [architecture · check] Is the architecture diagram delivered with the architecture, in `specs/architecture/diagrams/`, and any interaction diagram there current (`mde verify`, Architecture diagrams row)?
   ```check
   Then every diagram the Method requires of the architecture must be delivered, and every rendered SVG current
   ```
 
-### Resolve selections into Specs  `[feature: architecture-resolve-selections-into-specs]`
+### Propose and confirm  `[feature: architecture-resolve-selections-into-specs]`
 
 - `architecture-resolve-selections-into-specs/overview-resolved` [architecture · check] Does the overview name a stack of the Method and Targets the Method has, with no placeholder (TBD, TODO, "not yet decided") left in the architecture (`mde verify`, Architecture overview row)?
   ```check

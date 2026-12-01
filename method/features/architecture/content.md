@@ -12,14 +12,12 @@ impacts:
 
 ## Purpose
 
-The "Content" rules of the architecture Target that no other Feature supplies.
+What an application's architecture records: the decisions made for it, and how it meets the MDE application contract.
 
 ## Impact on architecture
 
-- The overview records layers, boundaries, request flow, and integration points, references the selected stack, and keeps UI, API, service or domain, persistence, and integration concerns separate.
-- Each decision states its rationale, constraints, and consequences, and traces to the business needs it serves. It does not restate business requirements or low-level code structure.
-- A small application may keep all decisions in the overview plus diagrams; split a topic into its own file only when it becomes substantial.
-- **Where the Features are implemented.** The Features the code keeps, build and optional, that the stack does not provide (its `features:`) are each implemented once ([Engineering for reuse](../server/engineering-for-reuse.md)). The overview says, in a few lines, where those shared implementations live and how an entity's code reaches them, so the design and the build use them rather than each capability inventing its own. Which of them are components and which are conventions the code keeps is the architect's judgment.
+- The overview states the stack, the structure in the stack's idiom with its dependency direction, the decisions this application needs (each with its reason, the alternative turned down, and the business need it serves), where each shared implementation of a Feature lives and how an entity's code reaches it ([Engineering for reuse](../server/engineering-for-reuse.md)), and how each item of the [MDE application contract](../../architecture/overview.md) is met.
+- It records decisions, not a restatement of the contract, of general practice, of the requirements, or of the code's file layout. A small application keeps it all in the overview; a topic gets its own file only when it outgrows it.
 
 ## Verify
 
@@ -35,5 +33,5 @@ The "Content" rules of the architecture Target that no other Feature supplies.
 
 ## Audit
 
-- Does the architecture reference the selected stack and keep its concerns separate?
-- Is each decision traceable to business needs, and is each technology choice resolved, supported, and consistent with it?
+- Is each decision made for this application, with its reason and the alternative turned down, and does the code built on it bear it out?
+- Is each item of the MDE application contract met as the architecture says?

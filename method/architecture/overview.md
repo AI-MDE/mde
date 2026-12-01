@@ -1,108 +1,81 @@
 ---
 type: architecture
 name: mdex-application
-title: MDEX application
-description: Default MDEX layering — technology-independent, capability-oriented, with a clear dependency direction from presentation through domain to persistence.
+title: MDE application contract
+description: What every application built with MDE provides, whatever its architecture, so that MDE's tools, the Workbench, the audit, and the user can work with it. The architecture itself is proposed by the builder, in the stack's idiom, and confirmed by the user.
 default: true
 layers:
-  - Application layer
-  - Repository layer
-  - Services
-  - API
-  - UI
+  - Proposed for each application, in the stack's idiom
 ---
 
-# Application Architecture
+# MDE application contract
 
-Purpose: Provide durable, technology-independent architectural guidance for applications built on this framework.
+You design the application's architecture. Propose it for this application, in the idiom of its stack (the structure a developer who knows the stack but not MDE expects), and the user confirms it before anything is built on it ([Architecture stage](../strategy/stages/architecture.md)). Whatever you choose provides the items below: MDE's tools, the Workbench, the tests and the audit depend on each, and on nothing else about the structure. Where a stack has templates for an item, use them rather than writing it again.
 
-Technology choices belong to project configuration and application-specific architecture decisions, not to this framework architecture guidance.
+## The contract
 
-## 1. Architectural shape
+### 1. Each capability's code can be found
 
-### 1.1 Capability-oriented boundaries
+A folder, namespace, or module per capability of the requirements, named for it, holds or leads to its code, so that a requirement can be followed into the code by a reviewer, the audit, and the Workbench. How the layers sit inside or across the capabilities is yours.
 
-Organize business-facing implementation around meaningful business capabilities or coherent vertical slices where practical. Capability boundaries should remain understandable from business specifications through external interfaces, UI, implementation, and tests.
+### 2. The model is typed code, and the Specs are not read at runtime
 
-Each in-scope capability is a slice that owns its own layers (page, API route, service or use case, repository or adapter); what several slices share is factored into shared modules, beside the database and external systems. The slice is the unit the architecture diagram groups and the layering rules apply within.
+Each entity is declared once in the stack's own terms; each operation's request and response is a type; business rules are on the domain types, or named units of their own, and each Feature the application applies is implemented once ([Engineering for reuse](../features/server/engineering-for-reuse.md)). Outside the MDE runtime, the application never reads `specs/` while it runs.
 
-Do not force capability isolation where a shared cross-cutting service is the clearer design.
+### 3. One start, by role
 
-### 1.2 Layering and dependency boundaries
+The application's operations are scripts named by role, `mde:install`, `mde:build`, `mde:test` (optionally `mde:test:api`, `mde:test:ui`, `mde:test:unit`), `mde:start`, and `mde:health`, each leaving what it produced where `mde verify` reads it: the test runners and coverage tools write their own output into `$MDE_RESULTS_DIR`, which `mde verify` sets ([what MDE's tools read](formats.md); [runtime scripts](../features/server/app-runtime-scripts.md)). In development, the application lists the route of each operation at `{api}/__mde/operations`, for the acceptance probe ([formats](formats.md#the-acceptance-probe)). `mde:start` brings up what the application owns (its database created, migrated and seeded), restarts its own previous run, and never kills a process it did not start; the health check identifies the application and its dependencies ([start contract](../features/server/app-start-contract.md)).
 
-Keep business/domain behavior distinct from transport, presentation, persistence, and infrastructure concerns.
+### 4. Configuration in the project-root `.env`
 
-- Capabilities communicate through APIs or defined interfaces; one capability never reaches into another's internals.
-- The UI calls APIs or adapters, never persistence directly. Routes and controllers stay thin and delegate to services or use cases; services own business behavior; repositories and adapters own persistence ([Persistence](persistence.md)).
-- External systems are reached through an application-owned interface and an adapter.
+Every port (`WEB_PORT`, `API_PORT`, the database's), the pages' data source (`SERVER_SOURCE`, `API_BASE`), authentication (`AUTH_*`), and the log (`LOG_PATH`, `LOG_LEVEL`), with `.env.example` committed. A busy port is an error, never a move to another port; secrets never reach source, the browser, or the log ([configuration](../features/server/env-contract.md)).
 
-A normal dependency direction is:
+### 5. Under a base path
 
-```text
-presentation / transport
-        ↓
-application / use-case orchestration
-        ↓
-domain behavior
-        ↓
-persistence / integration boundaries
-        ↓
-infrastructure implementations
-```
+The pages and the API run under a configurable folder (`/<app>/`, `/<app>/api/`), with a same-origin, folder-relative API base, so the Workbench's proxy and a production reverse proxy serve the application unchanged ([base path](../features/web-ui/base-path-routing.md)).
 
-Exact technologies, protocols, folders, frameworks, and class names are project choices rather than architectural requirements.
+### 6. Identity
 
-Business validation is enforced by the authoritative application/domain path. Presentation layers may provide early validation but are not authoritative.
+- The people who log in are the records that apply [User Account](../optional-features/security/user-account.md), and the seed's `$users` (a user who is no record, such as an administrator).
+- The server resolves the acting principal once, at its request boundary (who is acting: id, roles, tenant, and the scope attributes the operations need), and enforces the [Authorization](../metamodel/design/authorization.md) derived from the use cases there, at every entry point, through one mechanism. The UI reflects what is permitted; it is never the only check.
+- The server decides whether the caller may run an operation before it validates the input or looks the record up. In development, `{api}/__mde/session` signs in a seeded person of a given role, for the acceptance probe ([formats](formats.md#the-acceptance-probe)), and answers 404 otherwise.
+- The login follows the mode the server reports: a picker of the seeded people (no authentication, or a development bypass that still issues a real session), or a sign-in form ([login page](../features/web-ui/dev-login-page.md)). A development bypass is off in production, and that is tested.
+- On a Node stack, [`@ai-mde/auth`](../stacks/README.md#authentication-on-node-ai-mdeauth) provides all of it.
 
-### 1.3 Cross-cutting concerns
+### 7. One request context, in the logs
 
-Identity, authorization, validation, error handling, logging, transactions, observability, configuration, and security are explicit in the architecture (where each lives and how it applies across layers), handled consistently rather than reinvented or duplicated in each feature or route. Validation happens at the API and UI boundaries and at important business-rule boundaries.
+Each request gets a correlation id and its principal at its boundary, carried through to every layer that serves it, never derived again further down. Every log line written while serving it carries `correlationId`, `principalId`, and `level`; the log goes to `LOG_PATH` and to stdout, with authorization headers, passwords and tokens redacted ([logging](../features/server/logging.md)). The Workbench and the Evidence read it.
 
-**One request context.** A request carries a single context, established once at the request boundary and passed down through the service and repository layers, so every layer serving that request sees the same values:
+### 8. One error body
 
-| Field | Meaning | Established |
-|---|---|---|
-| correlation id | one id per inbound request, stable for its whole lifetime | generated at the boundary |
-| principal | the acting user ([identity context](domain-and-access.md#identity-context)) | resolved at the boundary from the request |
-| transaction or connection | the unit of work where writes occur ([transactions](domain-and-access.md#transaction-boundaries)) | opened at the boundary of a write and passed to repositories |
+Every refusal has one structured shape across the API, distinguishing invalid input, not signed in, not permitted, not found, a stale version, and a business-rule refusal. A business-rule refusal names the rule's id (`error.rule`) and a readable reason ([business-rule responses](../features/api/business-rule-responses.md)). Tests and the Evidence assert on the id, never the wording.
 
-It travels as one request-scoped object (or async context), never re-derived per layer. A layer that generates its own correlation id, resolves its own principal, or opens its own transaction breaks it. The context exists whether or not the application logs: the transaction for write correctness, the principal for authorization, the correlation id for tracing. Logging consumes it ([Observability](observability-and-identity.md)).
+### 9. What the UI exposes to tests and annotations
 
-### 1.4 Architecture communication
+Controls have accessible names; each section of a page is a named region; each row is named by its record's display label; important elements carry stable ids (`id` or `data-testid`) ([stable selectors](../features/web-ui/stable-selectors.md)). A related record is shown, and chosen, by its display label, never its id ([reference display](../features/web-ui/reference-display.md)). The pages follow the [UI conventions](ui.md).
 
-Maintain an architecture overview. Diagrams are explanatory views of architecture, not a separate source of truth.
+### 10. Business events are recorded
 
-Every application maintains the mandatory diagram set defined in `mde/method/metamodel/architecture/README.md` and keeps it consistent as the application evolves.
+When the requirements declare [Business Events](../metamodel/requirements/business-event.md), each accepted occurrence is recorded in an append-only journal, atomically with the change that caused it (or by a mechanism that cannot lose a committed fact, such as a transactional outbox), with its type, contract version, subject, time, actor, correlation id, and data. Delivery to anything else is separate, and never rewrites the record; recording does not imply event sourcing. The mechanism is yours. The journal is the event's evidence: a test of an event reads it there.
 
-## Topic documents
+### 11. Seed data loads repeatably
 
-- Domain, application behavior, identity, and access control: `domain-and-access.md`
-- API and external-interface architecture: `api.md`
-- Persistence architecture: `persistence.md`
-- UI architecture and design realization: `ui.md`
-- Testing architecture: `testing.md`
-- Deployment architecture: `deployment.md`
-- Architecture validation: `validation.md`
-- Governance: `governance.md`
-- Observability and request identity: `observability-and-identity.md`
-- Business event recording: `business-events.md`
+Coherent fictional records, the governed values of the requirements, and the people who log in, loaded by `mde:start` on an empty database ([seed data](../features/persistence/meaningful-seed-data.md)).
 
-## Conformance checks
+## Yours to decide, and to write down
 
-- Is source organized by capability slice, each owning its layers, with shared modules factored out?
-- Do capabilities communicate only through APIs or interfaces, never reaching into another's internals?
-- Are the layers respected: UI to API or adapter, routes to services, services own logic, repositories own persistence?
-- Are the cross-cutting concerns explicit in the architecture specification rather than scattered?
-- Is one request context (correlation id, principal, transaction where writes occur) established at the boundary and passed through the layers, rather than re-derived in each?
+Everything else: the structure and its layers, where rules live beyond item 2, transactions and concurrency, how invariants are enforced (in the domain, in the database, or both), how the shared implementations of the Features are organized, caching, the mapping of refusals to the protocol, the test layers, and deployment within what the user chose. Use the stack's conventions and its mature libraries. The audit judges what you chose, as you wrote it, against the code.
 
-## Documentation architecture
+## The proposal
 
-Documentation should be generated or maintained from durable application knowledge where practical. Avoid parallel descriptions that drift independently.
+Written in `specs/architecture/overview.md`, short, before anything is built on it:
 
-User-facing help, interface documentation, operational documentation, and developer documentation must be updated when behavior or architecture changes materially affect their audience.
+- **Stack**: the chosen stack, and anything its preset leaves open.
+- **Structure**: the projects, modules, or folders, in the stack's idiom, and the dependency direction between them.
+- **Decisions**: the few this application needs (how a scarce resource is serialized, which invariants the database also enforces, where row scope is computed, what is an event), each with its reason and the alternative turned down. Not a restatement of this page or of general practice.
+- **Shared implementations**: where each Feature the application applies is implemented, once.
+- **The contract**: how each item above is met, a line each.
+- **Targets in scope**: those of the stack the application keeps.
+- **The architecture diagram** (`specs/architecture/diagrams/architecture.md`); an interaction diagram only where a flow is not plain from it.
 
-Documentation is not complete merely because a file exists; it must remain consistent with the application.
-
-## Architecture evolution
-
-Architecture guidance is not an implementation recipe. When an application needs a material architectural decision, persist that decision in the application's own architecture and configuration. Do not introduce technology choices into framework architecture merely because one project uses them.
+The user confirms it. The first capability is then built on it and audited, its decisions judged against that working code; one that does not hold up is changed once, before the next capability copies it.

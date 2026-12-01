@@ -4,7 +4,7 @@ kind: build
 id: enhanced-use-case
 title: Enhanced use case
 origin: mde
-status: preview
+status: off
 since: 0.3.120
 impacts:
   - business-requirements

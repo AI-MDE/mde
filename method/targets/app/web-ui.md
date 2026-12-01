@@ -82,7 +82,7 @@ When the application has roles or users, it has a `/login` page and one shared r
 
 ### End-to-end tests with screenshots  `[feature: end-to-end-tests]`
 
-- Controls have accessible names (label, `aria-label`) that scenarios select by; a control a scenario cannot name is an accessibility gap, fixed in the page, not worked around with a CSS path.
+- Controls have accessible names that scenarios select by; a control a scenario cannot name is an accessibility gap, fixed in the page.
 
 ### Governed values from specs  `[feature: governed-values-from-specs]`
 
@@ -113,11 +113,11 @@ The UI conventions say which model applies (or, for one page, its line in the pa
 
 ### Operations against data (not canned swaps)  `[feature: operations-against-data]`
 
-- A persisting control (Save, Create, Submit, approve, a use-case operation) performs a real, data-backed operation: a concrete API method and route, the payload it sends, a route, service, and repository path behind it, and optimistic version handling where the entity is versioned. A button that only changes component state, or posts to nothing, is a placeholder even though the screen changes; only the in-progress edit before Save is local state. Before the real API exists, a prototype still goes through the data path to its substitute.
-- Each modifying control acts on the object its owning panel declares (inline row, selected record, route record, draft, checked set), is disabled when its required selection is absent, never falls back to a first or default record, and ends only its declared panel context. Bulk controls surface partial successes and failures.
-- Filter, sort, and paging operate on the actual result set: a matching query returns fewer but non-zero rows containing the term, a non-matching one returns zero. A canned row or a sentence describing the result is a fake.
+- A persisting control (Save, Create, Submit, a lifecycle or use-case operation) performs a real operation through the API, the route, service and data store behind it, with the version where the entity is versioned; only the edit before Save is local state. A control that only changes the screen, or posts to nothing, is a placeholder.
+- Each modifying control acts on the record its panel declares (the row, the selected or route record, the draft, the checked set), is disabled without it, never falls back to a first or default record, and ends only its panel's context. Bulk controls report partial success and failure.
+- Filter, sort and paging work on the real result set: a matching query returns fewer but non-zero rows containing the term, a non-matching one none.
 
-Drive the running application in a browser, and for each mutating control click it, then read the result back after a reload, and look for the matching request in the server log. A change that vanishes on reload, or leaves no server activity, is a placeholder; a control that always affects the same record whatever is selected is mis-wired. Exercise each page's full set of operations: a page that renders its list and detail but silently omits create, edit, or a declared action is partial. Log in as users of different roles and confirm requests carry the identity, the server attributes them, and role-scoped behavior differs; with a real mechanism, confirm protected endpoints refuse without a session and a request replayed after sign-out is rejected.
+Drive the application in a browser: each change survives a reload and shows in the server log; each page's full set of operations is there; different roles see their own behavior; with a real login, protected endpoints refuse without a session and after sign-out.
 
 ### Connected data presentation  `[feature: real-dataset]`
 
@@ -152,14 +152,11 @@ Drive the running application in a browser, and for each mutating control click 
 
 ### Use-case wizards  `[feature: use-case-wizards]`
 
-- **The shell and the embedded page.** The shell shows the steps and the current one, the subject chosen so far, and Back, Next, and Cancel. The current step's page is embedded as a nested view of the same application (a child route rendered in the shell, in an embedded mode without the application's navigation), not opened elsewhere. An `<iframe>` is used only when the page belongs to another application, on the same origin.
-- **Context in, completion out.** The shell gives the page what the step needs through its address (the subject, values from earlier steps: `?subject=…&step=…`), so the page opens already focused on it. The page tells the shell when its part is done, with the result (the record saved, its id; the operation performed), by an event (or `postMessage` from an `<iframe>`); only then is Next enabled, and the shell carries the result into the next step.
-- **Never "go there and come back".** A wizard never sends the user to another page to do a step, and never asks the user to type, choose, or confirm what a step's page did (no "step outcome" field, no "I did it" checkbox): the page's own completion is the step's result. A page that cannot signal its completion is not yet a wizard step; fix the page.
-- **Writes happen where the page makes them,** as they would outside the wizard; the shell writes nothing itself. Back returns to an earlier step with what it recorded; Cancel stops the wizard and shows which steps were already saved, leaving them in place, never pretending nothing happened. When the use case's Spec makes the whole flow one transaction (all or nothing), its inputs are gathered across the steps and written in one final step that invokes its operations in order, instead.
-- **A failed operation** is shown on its step, in the page, with the server's message; the user corrects it there and continues.
-- **From the Specs, not copied.** The launcher's use cases, their actors, and their steps come from the use-case Specs: read at run time (from the MDE runtime's `GET /use-cases`) or generated from the Specs at build time. A hand-written list of use cases in the page is not allowed: it drifts from the Specs.
-- **Filtered by role.** The launcher shows the use cases the current user's role may perform, and updates when the role changes (a role switch in a prototype, a sign-in in the application). Each step enforces the same authorization as the page it embeds; the server is the authority, the filter is a convenience.
-- **Tested as walked.** Each wizard is walked by a passing end-to-end scenario in the browser, through every step's embedded page, with a screenshot of each step ([end-to-end tests](../../features/testing/end-to-end-tests.md)).
+- **The shell** shows the steps, the current one and the subject chosen, with Back, Next and Cancel, and renders the step's page as a nested view of the same application (an `<iframe>` only for another application's page, on the same origin).
+- **Context in, completion out.** The shell passes what the step needs in the address (`?subject=...&step=...`); the page signals its completion with its result (an event, or `postMessage` from an `<iframe>`), and only then is Next enabled. Never send the user elsewhere to do a step, and never ask them to confirm what a page did.
+- **Writes happen in the pages**, as outside the wizard; the shell writes nothing. Cancel stops and shows which steps were already saved. When the use case's Spec makes the flow one transaction, its inputs are gathered across the steps and written in one final step. A failed operation is shown on its step.
+- **From the Specs, filtered by role.** The launcher's use cases and steps come from the Specs (the runtime's `GET /use-cases`, or generated at build time), never a hand-written list, and show only what the current role may perform; the server stays the authority.
+- Each wizard is walked by a passing browser scenario, with a screenshot of each step.
 
 ### User profile in header (avatar, top-right)  `[feature: user-profile-header]`
 

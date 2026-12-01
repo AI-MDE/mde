@@ -4,33 +4,26 @@
 // its own group's paths, same shape runtime's own createRoutes expects (an (req,res) handler
 // returning true once it wrote a response, so the caller falls through otherwise).
 //
-// Core (this file) vs. plugin groups (plugins.ts): Files/FileService/NavigationService/
-// ConceptService/LiveReloadService are wired directly here, since they sit in handleDesignRequest's
-// own hot path (static asset serving, the SSE endpoint). Every other service (Annotations, Design,
-// DiagramPages, AI, Git, History) is built and dispatched through plugins.ts's per-group
-// contracts — see that file's own header for why each one's Ctx dependency is declared there
-// instead of implicit in whichever fields its service class happens to read.
+// Core (this file) vs. plugin families (families.json): Files/FileService/NavigationService/
+// ConceptService/LiveReloadService are the core and are wired directly here. This file imports
+// only core routes. The plugin families' server halves that need no model (AI Assist, review and
+// change management, the running application, page annotations) are built and dispatched through
+// family-plugins/index.ts; the model-aware ones (design, diagram pages, annotations with notes)
+// through plugins.ts's runtime contracts. test/plugin-boundary.test.js holds the boundary.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Ctx } from "./context.ts";
 import { CORE_CONTRACT, pick } from "./contracts.ts";
-import { AIService } from "../services/AIService.ts";
 import { readTypeMetadata } from "../services/TypeMetadata.ts";
-import { ReviewsService } from "../services/ReviewsService.ts";
-import { VcsService } from "../services/VcsService.ts";
-import { PageAnnotationsService } from "../services/PageAnnotationsService.ts";
-import { handleAiRoutes } from "../routes/ai.ts";
-import { handleReviewsRoutes } from "../routes/reviews.ts";
-import { handleAppRunRoutes } from "../routes/app-run.ts";
-import { AppRunService } from "../services/AppRunService.ts";
-import { handleVcsRoutes } from "../routes/vcs.ts";
-import { handleAnnotationRoutes } from "../routes/annotations.ts";
+import { FamilyServerPlugins } from "./family-plugins/index.ts";
 import { send } from "./http.ts";
 import { Files } from "../services/Files.ts";
 import { FileService } from "../services/FileService.ts";
 import { NavigationService, gitIgnoredFolders } from "../services/NavigationService.ts";
+import { ContentSearch } from "../services/ContentSearch.ts";
+import { FolderViews } from "./folder-views.ts";
 import { ConceptService } from "../services/ConceptService.ts";
 import { ProjectIndex } from "../services/ProjectIndex.ts";
 import { LiveReloadService } from "../services/LiveReloadService.ts";
@@ -61,6 +54,8 @@ export function createDesignRoutes(ctx: Ctx) {
   let typeDescriptions: Map<string, string> | undefined;
   const navigationService = new NavigationService({ ...core,
     get navigation() { return ctx.navigation; },
+    // Folder views change while running (the Settings page, or workbench.json edited): read fresh.
+    get views() { return ctx.views; },
     get entities() { return sourceEntries("entity"); }, get useCases() { return sourceEntries("use-case"); },
     get pages() { return { pages: [...sourceEntries("page").values()].map(entry => ({ id: entry.id || entry.name, title: entry.name })) }; },
     get roles() { const entries = sourceEntries("role"); return entries.size ? { actors: [...entries.keys()], sourceFiles: entries.sourceFiles } : undefined; },
@@ -70,14 +65,26 @@ export function createDesignRoutes(ctx: Ctx) {
     typeDescriptions: () => (typeDescriptions ??= new Map([...readTypeMetadata()].filter(([, meta]) => meta.description).map(([type, meta]) => [type, meta.description]))),
   });
   const conceptService = new ConceptService(conceptScanner);
+  // The project's folder views, shown and saved by the Settings page (folder-views.ts).
+  const folderViews = new FolderViews(ctx);
   const liveReload = new LiveReloadService();
+  // Content search (ContentSearch.ts): the navigation's folders, skipping what the tree skips,
+  // built in the background from now on and kept current by the watcher below.
+  const contentSearch = new ContentSearch({
+    mode: ctx.uiModes.searchIndex,
+    appConfigDir: ctx.appConfigDir,
+    roots: () => navigationService.searchRoots(),
+    skipsFolder: (name, absPath) => navigationService.skipsFolder(name, absPath),
+  });
+  navigationService.attachContentSearch(contentSearch);
+  liveReload.onChanges((paths, unknown) => contentSearch.changed(paths, unknown));
+  contentSearch.start(1500);
 
-  // Independent knowledge tools; none imports the runtime plugin.
-  const ai = new AIService(ctx);
-  const reviews = new ReviewsService(ctx);
-  const appRun = new AppRunService(ctx);
-  const vcs = new VcsService(ctx);
-  const annotations = new PageAnnotationsService(ctx);
+  // The plugin families' server halves that need no model (family-plugins/index.ts): AI Assist,
+  // review and change management, the running application, and page annotations. None imports the
+  // runtime plugin. The core offers them only its context and FileService.
+  // A family switched off (ctx.families) is not built.
+  const familyPlugins = new FamilyServerPlugins({ ctx, fileService }, ctx.families);
 
   // The changedFiles plugin off (workbench-config.ts): no file watching at all, so no changed-files
   // list and no live refresh; the page shows what was on disk when it loaded.
@@ -97,6 +104,8 @@ export function createDesignRoutes(ctx: Ctx) {
       } catch (err: any) {
         console.warn("[workbench] app.json changed but failed to re-read navigation:", err.message);
       }
+      // The folder views too: the tree reads them on every request.
+      folderViews.reload();
     },
     () => conceptScanner.invalidate(),
     // The same folders the tree skips: configured "exclude" names (node_modules) and git-ignored ones.
@@ -118,6 +127,8 @@ export function createDesignRoutes(ctx: Ctx) {
   async function dispatchRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     const url = new URL(req.url!, "http://localhost");
     if (servePageView(req, res, url)) return true;
+    // A page or script of a family switched off is not served, here or by the runtime after us.
+    if (req.method === "GET" && ctx.families.isPublicPathOff(url.pathname)) { send(res, 404, { error: "Not found" }); return true; }
     if (files.serveAsset(req, res, url)) return true;
 
     if (req.method === "GET" && url.pathname === "/api/events") {
@@ -126,23 +137,17 @@ export function createDesignRoutes(ctx: Ctx) {
       return true;
     }
 
-    // Plugin groups (see plugins.ts's own dispatch-order comment: design/misc, annotations,
-    // diagramPages, ai, history, git), tried BEFORE core's own file/navigation routes below —
-    // same order as before plugins.ts existed, preserved exactly since a few routes share a path
-    // prefix across groups and first-match-wins.
+    // The core's metadata routes, then the family server plugins, then the core's navigation and
+    // file routes, in that order: first match wins.
     if (url.pathname === "/api/version" || url.pathname === "/version") {
       send(res, 200, { version: ctx.packageInfo.version, startupNumber: ctx.startupNumber, instanceId: ctx.instanceId, appConfigPath: ctx.appConfigPath }); return true;
     }
     if (url.pathname === "/api/ui-modes") { send(res, 200, ctx.uiModes); return true; }
+    // The families and which are on: the client loads only the modules of families that are on.
+    if (url.pathname === "/api/families") { send(res, 200, ctx.families.describe()); return true; }
     if (url.pathname === "/api/app/view") { send(res, 200, { available: ctx.workbenchMode === "execution", url: `${url.protocol}//${req.headers.host}/` }); return true; }
-    if (await handleAiRoutes(req, res, url, ai)) return true;
-    if (await handleReviewsRoutes(req, res, url, reviews, (file) => {
-      const shown = fileService.getFile(file) as any;
-      return shown && !shown.error ? { title: shown.artifactName || shown.title || file, html: shown.html } : null;
-    })) return true;
-    if (await handleAppRunRoutes(req, res, url, appRun)) return true;
-    if (await handleVcsRoutes(req, res, url, vcs)) return true;
-    if (url.pathname.startsWith("/api/annotation") && await handleAnnotationRoutes(req, res, url, annotations, null)) return true;
+    if (await familyPlugins.handle(req, res, url)) return true;
+    if (await folderViews.handle(req, res, url)) return true;
 
     if (await handleNavigationRoutes(req, res, url, navigationService, conceptService)) return true;
     if (await handleFileRoutes(req, res, url, fileService)) { if (req.method === "PUT") conceptScanner.invalidate(); return true; }
@@ -159,6 +164,8 @@ export function createDesignRoutes(ctx: Ctx) {
     catch (error) { sendError(res, error); return true; }
   }
   handleDesignRequest.liveReload = liveReload;
-  handleDesignRequest.appRun = appRun;
+  // Closed with the project (project-bundle.ts): stops its work, and saves its snapshot in "disk" mode.
+  handleDesignRequest.contentSearch = contentSearch;
+  handleDesignRequest.appRun = familyPlugins.runningApp?.appRun ?? null;
   return handleDesignRequest;
 }

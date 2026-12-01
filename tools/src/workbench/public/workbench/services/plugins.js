@@ -1,23 +1,25 @@
-// Plugin contracts: a single, central place declaring which optional feature modules app.js
-// loads, what each one needs from the app shell (its own callback functions — hideAppHost,
-// setAssistContext, …), and what it hands back — the client-side counterpart to
-// server/plugins.ts's per-group Ctx contracts. Before this file, that same information (module
-// path, deps object, which returned functions get bound back onto app.js's own script-scope
-// bindings) lived inline, spread across app.js's loadComponentModules()/loadViewModules(), with
-// each module's true dependency shape only visible by reading the deps object literal at its own
-// call site. Centralizing it here doesn't change what loads, when, or with what deps — every
-// contract's `deps(shell)`/`apply(mod, shell)` below is a direct extraction of what app.js's own
-// loader functions did inline, verbatim, so behavior is unchanged.
+// Plugin contracts: the one place declaring which optional feature modules app.js loads, what
+// each one needs from the app shell (its own callback functions — hideAppHost, setAssistContext,
+// …), and what it hands back — the client-side counterpart to server/plugins.ts's per-group Ctx
+// contracts. Plugin modules only: the shell's own (core) modules are in services/shell-modules.js,
+// which app.js loads first, so every plugin here can rely on the core's bindings
+// (families.json; work/workbench enhancements.md, section 3.1.2).
 //
-// Order matters and is preserved exactly (see each contract's own comment for why): ai-assist
-// before the view modules (setAssistContext must be real before it's captured into their deps),
-// annotations before review (reviewState/annotationPagePath capture-by-reference), review before
-// work-tree (work-tree.js statically imports review.js's own exports directly).
+// Order matters (see each contract's own comment for why): ai-assist before the view modules
+// (setAssistContext must be real before it's captured into their deps), annotations before review
+// (reviewState/annotationPagePath capture-by-reference), review before work-tree (work-tree.js
+// statically imports review.js's own exports directly).
 //
-// A deps(shell) read captures whatever the shell holds at that moment. For a binding supplied by
-// a plugin later in load order (e.g. loadFile, from doc-viewer, needed by component plugins that
-// load first), app.js seeds the shell with a lazy wrapper — (...a) => loadFile(...a) over its own
-// script-scope `let` — which that later plugin's apply() then replaces with the real function.
+// A deps(shell) read captures whatever the shell holds at that moment. For a binding supplied
+// later in load order, app.js seeds the shell with a lazy wrapper — (...a) => loadFile(...a) over
+// its own script-scope `let` — which the supplying module's apply() then replaces.
+//
+// A family can be switched off (services/families.js): its plugins are not loaded. A plugin that
+// uses another family's binding reads it late and copes with its absence (see "review" and
+// "annotations" below).
+
+import { getCurrentPath } from "./router.js";
+import { Scheme } from "./address.js";
 //
 // `shell` is the one object app.js builds from its own local functions/state accessors and passes
 // through loadComponentPlugins()/loadViewPlugins() — each contract's `deps(shell)` reads exactly
@@ -47,36 +49,6 @@ export const COMPONENT_PLUGINS = [
     },
   },
   {
-    name: "theme",
-    path: "../components/theme.js",
-    deps: () => undefined,
-    apply(mod, shell) {
-      shell.initThemeToggle = mod.initThemeToggle;
-      shell.applySessionTheme = mod.applySessionTheme;
-    },
-  },
-  {
-    name: "layout-controls",
-    path: "../components/layout-controls.js",
-    deps: (shell) => ({ initRightTabs: shell.initRightTabs }),
-    apply(mod, shell) {
-      mod.init(this.deps(shell));
-      shell.initNavToggle = mod.initNavToggle;
-      shell.initPanelControls = mod.initPanelControls;
-    },
-  },
-  {
-    name: "object-links-mermaid",
-    path: "../components/object-links-mermaid.js",
-    deps: (shell) => ({ loadFile: shell.loadFile }),
-    apply(mod, shell) {
-      mod.init(this.deps(shell));
-      shell.bindKnownObjectLinks = mod.bindKnownObjectLinks;
-      shell.renderMermaid = mod.renderMermaid;
-      shell.loadObject = mod.loadObject;
-    },
-  },
-  {
     name: "plan-impact",
     path: "../components/plan-impact.js",
     deps: (shell) => ({ normalizeNavPath: shell.normalizeNavPath }),
@@ -88,44 +60,6 @@ export const COMPONENT_PLUGINS = [
       shell.impactChangeSummary = mod.impactChangeSummary;
       shell.impactStatusLabel = mod.impactStatusLabel;
       shell.renderImpactDiffPreview = mod.renderImpactDiffPreview;
-    },
-  },
-  // After plan-impact: reads its setPlanImpacts/impact* bindings off the shell.
-  {
-    name: "tree-nav",
-    path: "../components/tree-nav.js",
-    deps: (shell) => ({
-      getActiveMenu: shell.getActiveMenu, projectStorageScope: shell.projectStorageScope, setIndexStatus: shell.setIndexStatus,
-      getChangedFiles: shell.getChangedFiles, showChanges: shell.showChanges, setPlanImpacts: shell.setPlanImpacts,
-      impactStatusForPath: shell.impactStatusForPath, impactDetailForPath: shell.impactDetailForPath,
-      impactStatusLabel: shell.impactStatusLabel, impactChangeSummary: shell.impactChangeSummary,
-      loadFile: shell.loadFile, loadPrototype: shell.loadPrototype, getReviewState: shell.getReviewState,
-    }),
-    apply(mod, shell) {
-      mod.init(this.deps(shell));
-      shell.loadTree = mod.loadTree;
-      shell.applyNavSelection = mod.applyNavSelection;
-      shell.suppressNextReveal = mod.suppressNextReveal;
-      shell.updateTreeReviewIcons = mod.updateTreeReviewIcons;
-      shell.normalizeNavPath = mod.normalizeNavPath;
-      shell.firstFilePathFromTree = mod.firstFilePathFromTree;
-      shell.getTreeScrollContainer = mod.getTreeScrollContainer;
-      shell.saveTreeViewport = mod.saveTreeViewport;
-      shell.getCurrentTree = mod.getCurrentTree;
-      shell.getCurrentDefaultFile = mod.getCurrentDefaultFile;
-    },
-  },
-  {
-    name: "file-details",
-    path: "../components/file-details.js",
-    deps: (shell) => ({
-      bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks,
-      // Lazy: the annotations view plugin loads after this component, so shell.renderAnnotationsForPage is set later.
-      renderAnnotationsForPage: () => shell.renderAnnotationsForPage?.(),
-    }),
-    apply(mod, shell) {
-      mod.init(this.deps(shell));
-      shell.loadFileDetails = mod.loadFileDetails;
     },
   },
   {
@@ -140,26 +74,6 @@ export const COMPONENT_PLUGINS = [
       shell.initPrPackage = mod.initPrPackage;
     },
   },
-  // After object-links-mermaid: reads its loadObject binding off the shell.
-  {
-    name: "search",
-    path: "../components/search.js",
-    deps: (shell) => ({ loadFile: shell.loadFile, loadObject: shell.loadObject }),
-    apply(mod, shell) {
-      mod.init(this.deps(shell));
-      shell.initSearch = mod.initSearch;
-    },
-  },
-  {
-    name: "ui-modes",
-    path: "../components/ui-modes.js",
-    deps: () => undefined,
-    apply(mod, shell) {
-      shell.applyUiModes = mod.applyUiModes;
-      shell.filterManifestTable = mod.filterManifestTable;
-      shell.sortManifestTable = mod.sortManifestTable;
-    },
-  },
 ];
 
 export const VIEW_PLUGINS = [
@@ -169,28 +83,6 @@ export const VIEW_PLUGINS = [
     deps: () => undefined,
     apply(mod, shell) {
       shell.renderPanelInventory = mod.renderPanelInventory;
-    },
-  },
-  {
-    name: "doc-viewer",
-    path: "../views/doc-viewer.js",
-    deps: (shell) => ({
-      loadRolesView: shell.loadRolesView, loadNotesView: shell.loadNotesView,
-      setSystemTabRecord: shell.setSystemTabRecord, syncBrowserHistory: shell.syncBrowserHistory,
-      hideAppHost: shell.hideAppHost, setAssistContext: shell.setAssistContext, bindKnownObjectLinks: shell.bindKnownObjectLinks,
-      renderMermaid: shell.renderMermaid, renderPanelInventory: shell.renderPanelInventory, impactDetailForPath: shell.impactDetailForPath,
-      renderImpactDiffPreview: shell.renderImpactDiffPreview, loadFileDetails: shell.loadFileDetails, applyNavSelection: shell.applyNavSelection,
-      normalizeNavPath: shell.normalizeNavPath,
-    }),
-    apply(mod, shell) {
-      mod.init(this.deps(shell));
-      shell.loadFile = mod.loadFile;
-      shell.setDocTabState = mod.setDocTabState;
-      shell.clearTracePanel = mod.clearTracePanel;
-      shell.renderBreadcrumb = mod.renderBreadcrumb;
-      shell.exitDocEdit = mod.exitDocEdit;
-      shell.bindWorkbenchFileLinks = mod.bindWorkbenchFileLinks;
-      shell.initDocToolbar = mod.initDocToolbar;
     },
   },
   {
@@ -206,8 +98,8 @@ export const VIEW_PLUGINS = [
     apply(mod, shell) {
       mod.init(this.deps(shell));
       shell.hideAppHost = mod.hideAppHost;
-      shell.loadApp = mod.loadApp;
       shell.getAppFrameContext = mod.getAppFrameContext;
+      shell.views.register({ id: "app", scheme: Scheme.View, ids: ["app"], open: (_address, options) => mod.loadApp(options) });
     },
   },
   {
@@ -221,6 +113,7 @@ export const VIEW_PLUGINS = [
     apply(mod, shell) {
       mod.init(this.deps(shell));
       shell.loadPrototype = mod.loadPrototype;
+      shell.views.register({ id: "prototype", scheme: Scheme.Prototype, open: (address, options) => mod.loadPrototype(address.id, options) });
     },
   },
   {
@@ -232,10 +125,13 @@ export const VIEW_PLUGINS = [
       setDocTabState: shell.setDocTabState, applyNavSelection: shell.applyNavSelection, bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks,
       openReview: shell.openReview, setRightTab: shell.setRightTab, showPrPackageDialog: shell.showPrPackageDialog,
       showReviewCreateForm: shell.showReviewCreateForm,
+      // A commit's file opens with what the commit changed in it: late-bound, review.js loads after this.
+      loadFile: (...a) => shell.loadFile(...a),
+      showCommitDiff: (...a) => shell.showCommitDiff?.(...a),
     }),
     apply(mod, shell) {
       mod.init(this.deps(shell));
-      shell.loadTimelineView = mod.loadTimelineView;
+      shell.views.register({ id: "timeline", scheme: Scheme.View, ids: ["timeline"], open: (_address, options) => mod.loadTimelineView(options) });
     },
   },
   {
@@ -249,8 +145,8 @@ export const VIEW_PLUGINS = [
     }),
     apply(mod, shell) {
       mod.init(this.deps(shell));
-      shell.loadCurrentChangesView = mod.loadCurrentChangesView;
-      shell.loadReleasesView = mod.loadReleasesView;
+      shell.views.register({ id: "current", scheme: Scheme.View, ids: ["current"], open: (_address, options) => mod.loadCurrentChangesView(options) });
+      shell.views.register({ id: "releases", scheme: Scheme.View, ids: ["releases"], open: (_address, options) => mod.loadReleasesView(options) });
     },
   },
   {
@@ -273,23 +169,10 @@ export const VIEW_PLUGINS = [
     }),
     apply(mod, shell) {
       mod.init(this.deps(shell));
-      shell.loadRolesView = mod.loadRolesView;
-      shell.loadNotesView = mod.loadNotesView;
-    },
-  },
-  {
-    name: "concepts-view",
-    path: "../views/concepts-view.js",
-    deps: (shell) => ({
-      hideAppHost: shell.hideAppHost, syncBrowserHistory: shell.syncBrowserHistory, renderBreadcrumb: shell.renderBreadcrumb,
-      clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails, applyNavSelection: shell.applyNavSelection, setDocTabState: shell.setDocTabState,
-      bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks, loadFile: shell.loadFile,
-    }),
-    apply(mod, shell) {
-      mod.init(this.deps(shell));
-      shell.loadTypesView = mod.loadTypesView;
-      shell.loadTagsView = mod.loadTagsView;
-      shell.loadGraphView = mod.loadGraphView;
+      // The tree's "roles:" and "notes:" leaves (NavigationService's dynamic sources) open these
+      // editors, not a document: registered here, so the shell does not name them.
+      shell.views.register({ id: "roles", scheme: "roles", open: (_address, options) => mod.loadRolesView(options) });
+      shell.views.register({ id: "notes", scheme: "notes", open: (_address, options) => mod.loadNotesView(options) });
     },
   },
   // annotations before work-tree/review below: review.js's init(deps) captures
@@ -306,7 +189,9 @@ export const VIEW_PLUGINS = [
       loadFileDetails: shell.loadFileDetails, setDocTabState: shell.setDocTabState, applyNavSelection: shell.applyNavSelection, loadFile: shell.loadFile, loadHome: shell.loadHome, loadPrototype: shell.loadPrototype,
       projectApiUrl: shell.projectApiUrl, normalizeNavPath: shell.normalizeNavPath,
       getReviewState: shell.getReviewState, loadPageReviewIntoForm: shell.loadPageReviewIntoForm,
-      updateTreeReviewIcons: shell.updateTreeReviewIcons, getAppFrameContext: shell.getAppFrameContext,
+      updateTreeReviewIcons: shell.updateTreeReviewIcons,
+      // From the running-app family, which may be off: then no live app is showing.
+      getAppFrameContext: (...a) => (typeof shell.getAppFrameContext === "function" ? shell.getAppFrameContext(...a) : {}),
     }),
     apply(mod, shell) {
       mod.init(this.deps(shell));
@@ -319,7 +204,7 @@ export const VIEW_PLUGINS = [
       shell.openAnnotationContext = mod.openAnnotationContext;
       shell.openAnnotationEditor = mod.openAnnotationEditor;
       shell.annotationPagePath = mod.annotationPagePath;
-      shell.loadAnnotationsView = mod.loadAnnotationsView;
+      shell.views.register({ id: "annotations", scheme: Scheme.View, ids: ["annotations"], open: (_address, options) => mod.loadAnnotationsView(options) });
       shell.getAnnotationApi = mod.getAnnotationApi;
       shell.initAnnotations = mod.initAnnotations;
     },
@@ -330,7 +215,11 @@ export const VIEW_PLUGINS = [
     // onReviewsChanged comes from work-tree.js's own exports, not the app shell — deps(shell)
     // alone can't produce it, so loadViewPlugins() passes it in as an extra argument (see this
     // contract's own apply signature) rather than pretending it's a shell callback.
-    deps: (shell) => ({ updateTreeReviewIcons: shell.updateTreeReviewIcons, annotationPagePath: shell.annotationPagePath, loadFile: shell.loadFile }),
+    deps: (shell) => ({
+      updateTreeReviewIcons: shell.updateTreeReviewIcons, loadFile: shell.loadFile,
+      // From the annotations family, which may be off: then the open page's path, as the core knows it.
+      annotationPagePath: (...a) => (typeof shell.annotationPagePath === "function" ? shell.annotationPagePath(...a) : shell.normalizeNavPath(getCurrentPath() || "")),
+    }),
     apply(mod, shell, { onReviewsChanged } = {}) {
       mod.init({ ...this.deps(shell), onReviewsChanged });
       shell.fetchReviewList = mod.fetchReviewList;
@@ -350,6 +239,8 @@ export const VIEW_PLUGINS = [
       shell.restoreActiveReviewFromStorage = mod.restoreActiveReviewFromStorage;
       shell.applyReviewLink = mod.applyReviewLink;
       shell.reviewState = mod.reviewState;
+      // The file history's rows (the core's Details tab, Git history) show what a commit changed, with the review's diff.
+      shell.showCommitDiff = mod.showCommitDiff;
     },
   },
   {
@@ -364,7 +255,14 @@ export const VIEW_PLUGINS = [
       mod.init(this.deps(shell));
       shell.initWorkTreeFolders = mod.initWorkTreeFolders;
       shell.toggleWorkTreeFolder = mod.toggleWorkTreeFolder;
-      shell.openWorkTreeItemDetail = mod.openWorkTreeItemDetail;
+      // A review, release or issue opened in the main panel: work-item:<kind>/<id>.
+      shell.views.register({
+        id: "work-item", scheme: Scheme.WorkItem,
+        open: (address) => {
+          const slash = address.id.indexOf("/");
+          return mod.openWorkTreeItemDetail(address.id.slice(0, slash), address.id.slice(slash + 1));
+        },
+      });
       // work-tree.js statically imports review.js's own exports directly (see this file's own
       // header comment) — onReviewsChanged is exposed here so the "review" contract above can be
       // wired to it despite review.js loading BEFORE work-tree.js in this list.
@@ -383,9 +281,12 @@ export const VIEW_PLUGINS = [
 ];
 
 // Loads every component plugin in COMPONENT_PLUGINS order, applying each one's deps/bindings
-// against `shell` — app.js's loadComponentModules() is now just this call.
-export async function loadComponentPlugins(shell) {
+// against `shell`. app.js's loadComponentModules() calls it after the shell's own components.
+// A plugin whose family is off (`families`, services/families.js) is not loaded: app.js keeps its
+// own no-op defaults for what it would have handed back.
+export async function loadComponentPlugins(shell, families) {
   for (const plugin of COMPONENT_PLUGINS) {
+    if (!isLoaded(plugin, families)) continue;
     const mod = await import(plugin.path);
     plugin.apply(mod, shell);
   }
@@ -398,19 +299,26 @@ export async function loadComponentPlugins(shell) {
 // resolves that by loading work-tree.js's module first (without applying it yet), then review
 // (with the now-available onReviewsChanged), then finishing work-tree's own apply() — preserving
 // the exact same net call order app.js's inline code used: annotations.init, review.init,
-// work-tree.init.
-export async function loadViewPlugins(shell) {
+// work-tree.init. A plugin whose family is off is not loaded (review and work-tree are one family).
+export async function loadViewPlugins(shell, families) {
   const byName = Object.fromEntries(VIEW_PLUGINS.map((p) => [p.name, p]));
   for (const name of [
-    "page-spec-view", "doc-viewer", "app-host", "prototype-view", "timeline-view", "current-releases-view", "product-dashboard",
-    "roles-notes-view", "concepts-view", "annotations", "app-run-view",
+    "page-spec-view", "app-host", "prototype-view", "timeline-view", "current-releases-view", "product-dashboard",
+    "roles-notes-view", "annotations", "app-run-view",
   ]) {
     const plugin = byName[name];
+    if (!isLoaded(plugin, families)) continue;
     const mod = await import(plugin.path);
     plugin.apply(mod, shell);
   }
+  if (!isLoaded(byName["review"], families) || !isLoaded(byName["work-tree"], families)) return;
   const workTreeMod = await import(byName["work-tree"].path);
   const reviewMod = await import(byName["review"].path);
   byName["review"].apply(reviewMod, shell, { onReviewsChanged: workTreeMod.onReviewsChanged });
   byName["work-tree"].apply(workTreeMod, shell);
+}
+
+// Whether a plugin's family is on. Without `families` (none read yet), every plugin loads.
+function isLoaded(plugin, families) {
+  return !families || families.isModuleOn(plugin.path);
 }

@@ -19,7 +19,7 @@ needs:
 
 ## Purpose
 
-What a good API looks like, and how to check it. The API is the integration boundary of each capability; it is built from the [API design](../design/api-design.md) (operations and access on entities) and the chosen [architecture](../../architecture/api.md).
+What a good API looks like, and how to check it. The API is the integration boundary of each capability; it is built from the [API design](../design/api-design.md) (operations and access on entities) and the chosen [architecture](../../architecture/overview.md#8-one-error-body).
 
 It governs: The application's endpoints, their request and response contracts, and the generated `openapi.yaml`.
 
@@ -50,12 +50,9 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 ### Capability API boundary  `[feature: capability-api-boundary]`
 
-- Each implemented capability exposes its own API boundary; its endpoints map to its use cases and entity operations, not to arbitrary database operations. Cross-capability access goes through APIs or defined interfaces, never another capability's internals. APIs do not expose persistence details.
-- **Every entity operation has an endpoint**: each operation a role may perform, create, read, update, delete and lifecycle (submit, approve, close, cancel), is implemented by a route handler that declares it with the inline marker `// MDE: <entity>.<op>` ([source trace](../../features/server/source-trace-header.md)). An operation with no marked route is not implemented. The same operation set must also have a test scenario ([testing](testing.md)): requiring only one lets an operation be implemented with no test, or tested with no endpoint.
-
-A route that exists is not an API that works.
-
-- **Endpoints**: for each declared operation, call the running application. Mutate, then read the record back with a separate request (or the database); the change must be there. The server log should show the request reach the data store (route, service, repository, query). Send an invalid call; it must be rejected with a sane status. An endpoint that responds but persists nothing, or serves canned data, is hollow.
+- Each capability's endpoints map to its use cases and entity operations, never to arbitrary database operations, and expose no persistence details.
+- **Every entity operation a role may perform has an endpoint** (create, read, update, delete, and each lifecycle operation), whose handler declares it with the marker `// MDE: <entity>.<op>` ([source trace](../../features/server/source-trace-header.md)): `mde verify` counts the operations built by it. The same operations have scenarios ([testing](testing.md)).
+- Call each endpoint on the running application: a mutation is read back by a separate request (or from the database), an invalid call is refused with the right status, and the log shows the request reach the database. One that responds but persists nothing is hollow.
 
 ### Endpoint contracts  `[feature: endpoint-contracts]`
 
@@ -63,9 +60,7 @@ A route that exists is not an API that works.
 
 ### OpenAPI contract  `[feature: openapi-contract]`
 
-- `openapi.yaml` is generated from the real routes, never hand-written: each marked route contributes one operation, with path, method, parameters, request body, response schemas, status codes, and the security scheme when authentication is in scope. A hand-written document that is never regenerated drifts silently from the code, and it is the one consumers trust.
-- Pin the OpenAPI version the document targets (for example `3.1.0`) once, in the generator's configuration.
-- Validate the implementation against its own contract: a conformance test checks that real requests and responses match the generated schemas. A swagger page, a generated client, or contract-test scaffolding are optional extras.
+- The OpenAPI document is produced from the routes and their types by the stack's tooling, never hand-written, with its version pinned; a conformance test checks real requests and responses against it.
 
 ### Request/response validation  `[feature: request-response-validation]`
 

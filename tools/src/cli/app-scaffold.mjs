@@ -290,7 +290,7 @@ function bootstrapMdContents(name) {
 export const RETIRED_COMMAND_FILE = /^description: The MDE Method's \/[a-z-]+ command \(method\/commands\/[a-z-]+\.md\)\.$/m;
 
 function agentsMdContents() {
-  return `# AI Agent Instructions\n\nRead \`bootstrap.md\` before doing anything else in this project.\n\nThe MDE commands are text the user types to you, in any agent: \`mde proceed\`, \`mde go\`, \`mde verify\`, \`mde audit\`, \`mde review\`, \`mde release\`, \`mde update\`. Each is a page of the Method's \`commands/\`; the bootstrap says where.\n\nVerify your own work as you go, in every Strategy: each time you produce or change a Target's output, run \`mde verify --current\` yourself, fix what it reports, and run it again until it passes. Never ask the user to run \`mde verify\`, or any check, test, or build you can run.\n`;
+  return `# AI Agent Instructions\n\nRead \`bootstrap.md\` before doing anything else in this project.\n\nThe MDE commands are text the user types to you, in any agent: \`mde proceed\`, \`mde go\`, \`mde verify\`, \`mde audit\`, \`mde review\`, \`mde release\`, \`mde update\`. Each is a page of the Method's \`commands/\`; the bootstrap says where.\n\nVerify your own work, in every Strategy: when a piece of work is done, run \`mde verify --current\` yourself, fix everything it reports, and run it once more; a failure left after one fix is a Finding. Never ask the user to run \`mde verify\`, or any check, test, or build you can run.\n`;
 }
 
 function gitignoreContents() {

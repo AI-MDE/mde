@@ -15,6 +15,7 @@ import { generateAuthorization } from './authorization.mjs';
 import { runFeatureChecks, renderChecks } from './feature-checks.mjs';
 import { migrateFeatures } from './migrate-features.mjs';
 import { verify } from './verify.mjs';
+import { runProbe, writeProbeReport } from './probe.mjs';
 import { methodChanges } from './changelog.mjs';
 
 import { packageRoot, workbenchRoot, resolveMdeDirectory, knowledgeRoot, sourceMethodDir } from '../paths.mjs';
@@ -351,6 +352,20 @@ function cmdAuthorization(opts) {
   return result.status === 'passed' ? 0 : 1;
 }
 
+// `mde probe`: the acceptance probe against the running application (probe.mjs): every operation the
+// requirements name, exposed, and let through or refused for each role as the use cases grant.
+// Writes evidence/probe/authorization.md. It starts nothing: start the application first.
+async function cmdProbe(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  let manifest = {};
+  try { manifest = JSON.parse(fs.readFileSync(path.join(project, 'mde.json'), 'utf8')); } catch { /* defaults */ }
+  const result = await runProbe({ project, manifest });
+  const file = writeProbeReport(result, path.join(path.resolve(project, manifest.evidence || 'evidence'), 'probe', 'authorization.md'));
+  log(`Acceptance probe: ${result.status === 'unavailable' ? 'not run' : result.status}: ${result.detail}`);
+  log(`Report: ${path.relative(project, file)}`);
+  return result.status === 'passed' ? 0 : result.status === 'unavailable' ? 2 : 1;
+}
+
 // `mde check`: the Features' checks, run from their steps over the facts (feature-checks.mjs), from
 // the application's own Method copy. Writes evidence/checks/feature-checks.md.
 async function cmdCheck(opts) {
@@ -491,6 +506,7 @@ Usage:
   mde changes [project] [--since <version>]
   mde render-diagrams [project] [--check]
   mde authorization [project] [--check]
+  mde probe [project]
   mde check [project]
   mde migrate-features [project] [--write]
   mde workbench [project] [--port <n>] [--host <h>] [--mode <knowledge|execution>] [--site] [--config <file>]
@@ -526,6 +542,11 @@ installed, otherwise the bundled WASM build); --check only reports missing or st
 authorization derives specs/design/authorization.json from the use cases: a role may run an
 operation when it is an actor of a use case that invokes it. It also lists use cases that are a
 single operation. --check only reports whether the file is current.
+probe checks the running application against its requirements, from outside: every operation the
+use cases invoke is exposed, each role is let through or refused (403) as the use cases grant, an
+anonymous caller is refused (401), and every 4xx answer has one error body. It reads the routes
+from {api}/__mde/operations (or mde-probe.json) and a session per role from {api}/__mde/session,
+and writes evidence/probe/authorization.md. It starts nothing; mde verify runs it too.
 check runs the Features' checks written as steps (method/verification/steps.mjs) over the facts:
 the requirements, the design, the page set, the Authorization, and the database's catalog. It
 lists each check's result, counts those proved by test, lint, or ask and those not yet proved, and
@@ -609,6 +630,7 @@ export async function main(argv) {
     case 'changes': return cmdChanges(opts);
     case 'render-diagrams': return await cmdRenderDiagrams(opts);
     case 'authorization': return cmdAuthorization(opts);
+    case 'probe': return await cmdProbe(opts);
     case 'check': return await cmdCheck(opts);
     case 'migrate-features': return cmdMigrateFeatures(opts);
     case 'workbench': return await cmdStartWorkbench(opts);

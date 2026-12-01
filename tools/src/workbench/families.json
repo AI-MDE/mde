@@ -1,0 +1,96 @@
+{
+  "$comment": "The Workbench's core/plugin boundary: one entry per family. A family is one unit: its client modules, its server routes and server plugins. Every family but the core is switched off, client and server, by workbench.config.json's \"families\": { \"<id>\": false }; \"switch\" names an older plugins key that also turns it off. The client loads only the modules of families that are on (/api/families), and index.html's chrome tagged data-family=\"<id>\" is hidden when its family is off. Classes: core (in every deployment), plugin (optional, useful on any repository), method-plugin (optional, meaningful only for a project that uses the MDE method and model). Client modules and pages (HTML) are relative to public/workbench/, routes to src/routes/, serverModule to src/server/family-plugins/ (the family's server plugin that needs no model), serverPlugins are the names in src/server/plugins.ts. Every module in components/, views/ and services/ and every route file belongs to exactly one family; test/plugin-boundary.test.js enforces it and the import rules. See work/workbench enhancements.md, section 3.1.",
+  "version": 1,
+  "families": [
+    {
+      "id": "shell",
+      "class": "core",
+      "label": "Shell and navigation",
+      "client": [
+        "app.js", "markdown.js",
+        "services/api-client.js", "services/dom.js", "services/evidence-raw.js", "services/plugins.js", "services/router.js", "services/shell-modules.js", "services/families.js", "services/address.js", "services/view-registry.js", "services/view-host.js", "services/document-find.js", "services/nav-preferences.js", "views/settings-view.js",
+        "components/tree-nav.js", "components/tree-status-filter.js", "components/tree-tabs.js", "components/search.js", "components/file-details.js", "components/layout-controls.js",
+        "components/theme.js", "components/ui-modes.js", "components/project-switcher.js", "components/doc-tabs.js",
+        "components/link-preview.js", "components/page-render.js", "components/page-stack.js", "components/diagram-zoom.js",
+        "components/object-links-mermaid.js",
+        "views/doc-viewer.js", "views/concepts-view.js"
+      ],
+      "pages": ["index.html"],
+      "routes": ["files.ts", "navigation.ts", "page-view.ts", "picker.ts", "wizard.ts"],
+      "serverPlugins": [],
+      "serverModule": null,
+      "switch": null
+    },
+    {
+      "id": "annotations",
+      "class": "plugin",
+      "label": "Annotations",
+      "client": ["views/annotations.js", "annotation-core.mjs"],
+      "pages": [],
+      "routes": ["annotations.ts"],
+      "serverPlugins": ["annotations"],
+      "serverModule": "annotations.ts",
+      "switch": null
+    },
+    {
+      "id": "review",
+      "class": "plugin",
+      "label": "Review and change management",
+      "client": [
+        "views/review.js", "views/work-tree.js", "views/current-releases-view.js", "views/timeline-view.js",
+        "components/pr-package.js", "components/plan-impact.js"
+      ],
+      "pages": [],
+      "routes": ["reviews.ts", "vcs.ts", "timeline.ts"],
+      "serverPlugins": [],
+      "serverModule": "review.ts",
+      "switch": null
+    },
+    {
+      "id": "ai-assist",
+      "class": "plugin",
+      "label": "AI Assist",
+      "client": ["components/ai-assist.js", "components/ai-activity.js"],
+      "pages": [],
+      "routes": ["ai.ts"],
+      "serverPlugins": [],
+      "serverModule": "ai-assist.ts",
+      "switch": "aiAssist"
+    },
+    {
+      "id": "running-app",
+      "class": "method-plugin",
+      "label": "Running application",
+      "client": ["views/app-host.js", "views/app-run-view.js", "views/prototype-view.js"],
+      "pages": [],
+      "routes": ["app-run.ts"],
+      "serverPlugins": [],
+      "serverModule": "running-app.ts",
+      "switch": null
+    },
+    {
+      "id": "engineering-views",
+      "class": "method-plugin",
+      "label": "Design and engineering views",
+      "client": [
+        "views/product-dashboard.js", "views/roles-notes-view.js", "views/page-spec-view.js", "components/system-tab.js"
+      ],
+      "pages": [],
+      "routes": ["design.ts", "misc.ts", "pages.ts"],
+      "serverPlugins": ["design", "diagramPages"],
+      "serverModule": null,
+      "switch": null
+    },
+    {
+      "id": "entity-data",
+      "class": "method-plugin",
+      "label": "Entity data window",
+      "client": ["views/entity-data-view.js", "views/use-case-walkthrough.js", "entity-data-app.js"],
+      "pages": ["entity-data.html"],
+      "routes": [],
+      "serverPlugins": [],
+      "serverModule": null,
+      "switch": null
+    }
+  ]
+}

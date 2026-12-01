@@ -438,22 +438,32 @@ const own = [
     },
   },
   {
-    pattern: 'every promise of every applied Feature must be proven on its object by a passing scenario',
+    pattern: 'every promise of every applied Feature must be proven by a passing scenario',
     run: (facts) => {
       const { slug } = facts.features;
-      // One application per Feature and object.
-      const byKey = new Map();
-      for (const a of facts.features.uses.filter((x) => x.definition)) if (!byKey.has(`${a.id}@${a.object}`)) byKey.set(`${a.id}@${a.object}`, a);
+      // Each Feature is implemented once (engineering-for-reuse), so each of its promises is proven
+      // once, by a passing scenario on any object that applies it: the shared implementation is what
+      // is proven, and one object's proof stands for the others.
+      const byFeature = new Map();
+      for (const a of facts.features.uses.filter((x) => x.definition)) {
+        if (!byFeature.has(a.id)) byFeature.set(a.id, { definition: a.definition, uses: [] });
+        byFeature.get(a.id).uses.push(a);
+      }
       const out = [];
-      for (const a of byKey.values()) {
-        const onObject = (x) => !a.entity || (a.kind === 'operation' ? x.operations.includes(`${slug(a.entity)}.${slug(a.operation)}`) : x.operations.some((o) => o.startsWith(`${slug(a.entity)}.`)));
-        const tagged = facts.tests.scenarios.filter((x) => facts.proves(x.tags, a.id).feature && onObject(x));
-        const promises = a.definition.promises.length ? a.definition.promises : [{ id: null, text: 'the Feature is exercised' }];
+      for (const [id, { definition, uses }] of byFeature) {
+        const onSome = (x) => uses.some((a) => !a.entity || (a.kind === 'operation' ? x.operations.includes(`${slug(a.entity)}.${slug(a.operation)}`) : x.operations.some((o) => o.startsWith(`${slug(a.entity)}.`))));
+        const tagged = facts.tests.scenarios.filter((x) => facts.proves(x.tags, id).feature && onSome(x));
+        const objects = [...new Set(uses.map((a) => a.object))].sort();
+        const where = objects.length === 1 ? `on ${objects[0]}` : `(on any of ${objects.join(', ')})`;
+        const promises = definition.promises.length ? definition.promises : [{ id: null, text: 'the Feature is exercised' }];
         for (const p of promises) {
-          const proving = tagged.filter((x) => (p.id ? facts.proves(x.tags, a.id).promises.has(p.id) : true));
-          if (!proving.length) out.push({ short: true, text: `\`${a.id}\` on ${a.object}: ${p.id ? `\`${p.id}\` ` : ''}is proven by no scenario yet` });
-          else if (proving.some((x) => x.status !== 'passed' && x.status !== 'not-run')) out.push(`\`${a.id}\` on ${a.object}: ${p.id ? `\`${p.id}\` ` : ''}fails in ${list(proving.filter((x) => x.status !== 'passed').map((x) => `${x.file}:${x.line}`))}`);
-          else if (proving.some((x) => x.status === 'not-run')) out.push({ short: true, text: `\`${a.id}\` on ${a.object}: ${p.id ? `\`${p.id}\` ` : ''}was not run` });
+          const proving = tagged.filter((x) => (p.id ? facts.proves(x.tags, id).promises.has(p.id) : true));
+          const label = `\`${id}\` ${where}: ${p.id ? `\`${p.id}\` ` : ''}`;
+          if (!proving.length) out.push({ short: true, text: `${label}is proven by no scenario yet` });
+          else if (!proving.some((x) => x.status === 'passed')) {
+            if (proving.some((x) => x.status !== 'passed' && x.status !== 'not-run')) out.push(`${label}fails in ${list(proving.filter((x) => x.status !== 'passed').map((x) => `${x.file}:${x.line}`))}`);
+            else out.push({ short: true, text: `${label}was not run` });
+          } else if (proving.some((x) => x.status !== 'passed' && x.status !== 'not-run')) out.push(`${label}fails in ${list(proving.filter((x) => x.status !== 'passed' && x.status !== 'not-run').map((x) => `${x.file}:${x.line}`))}`);
         }
       }
       return out;

@@ -55,15 +55,15 @@ A Strategy is the project's methodology and the Method's realization of behavior
 
 A Strategy may define activities, controls, gates, dependencies, warnings, review expectations, verification rigor, release conditions, and waiver behavior. It operates on knowledge through the applicable Meta-model rather than defining those knowledge types itself.
 
-Work proceeds through a default sequence of stages (Requirements, Architecture, Design, App skeleton and tooling, Backend, Frontend, Testing, Docs), taking those the Goal needs. Each stage reads Work, Specs, and App, produces Specs or App guided by its Targets, records the work, and reports its status; when verification runs, a failure gets one fix and is then reported. Moving to the next stage is the user's decision. The Strategy decides how strictly, and when, each stage is verified.
+Guided work proceeds through Requirements, Architecture, the Capabilities (the skeleton, then each capability designed, built and tested together), and Docs, taking those the Goal needs. Each step reads Work, Specs, and App, produces Specs or App guided by its Targets, records the work, and reports its status; a failure gets one fix and is then reported. Moving to the next step is the user's decision.
 
 Architecture is the complementary structural realization: it records durable structural decisions and constraints. **Architecture constrains behavior; Strategy guides behavior.** A Strategy may discover or refine Architecture, but must not silently override an established architectural decision.
 
-`strategy/` offers two Strategies, one file each: one to prototype, one to build. [Prototype](strategy/prototype.md) applies the Prototype Target on the MDE runtime, or its runnable baseline on a full stack; further Targets, formal design detail, and Evidence are optional unless requested. [Guided](strategy/guided.md) works through the stage pages (`strategy/stages/`) with advisory controls; each Target is verified in the loop as it is built and the whole as each stage completes; the Targets later stages build on are audited as their stage completes, the rest when the Goal is claimed; releases are verified. How closely the user follows is the command, not a Strategy: `mde proceed` stops after each stage, `mde go` goes on to the Goal. Review is the user's feedback, at any time; it never gates the flow unless the user sets a review to wait on. Current Work links the selected Strategy.
+`strategy/` offers two Strategies, one file each: one to prototype, one to build. [Prototype](strategy/prototype.md) applies the Prototype Target on the MDE runtime, or its runnable baseline on a full stack; further Targets, formal design detail, and Evidence are optional unless requested. [Guided](strategy/guided.md) builds the application one capability at a time, each verified as it is done; the requirements, the architecture and the first capability are audited before the rest is built on them, the rest when the Goal is claimed; releases are verified. How closely the user follows is the command, not a Strategy: `mde proceed` stops after each step, `mde go` goes on to the Goal. Review is the user's feedback, at any time; it never gates the flow unless the user sets a review to wait on. Current Work links the selected Strategy.
 
-## Architecture and stacks — choices to resolve
+## Architecture and stacks
 
-[`architecture/`](architecture/README.md) holds technology-independent architecture guidance. [`stacks/`](stacks/README.md) holds technology-stack presets with candidate Targets; the active Strategy decides which, if any, are selected. They are consulted when a project starts, when an unresolved choice must be made, or when the user asks for a change; once resolved into the application's Specs, the Specs govern, and later edits here do not change them.
+MDE does not prescribe an application architecture: the builder proposes one for each application, in the idiom of its stack, and the user confirms it. [`architecture/`](architecture/README.md) holds the [MDE application contract](architecture/overview.md), what every application provides whatever its architecture because MDE's tools depend on it, and the [UI conventions](architecture/ui.md). [`stacks/`](stacks/README.md) holds the technology stacks MDE supports, with their candidate Targets. Once resolved into the application's Specs, the Specs govern, and later edits here do not change them.
 
 ## Meta-model
 
@@ -101,10 +101,10 @@ MDE installation.
 - `bootstrap.md` — minimal AI entry point that directs the AI to the project Strategy, and what to read when.
 - `commands/` — optional named user intents.
 - `metamodel/` — definitions and structure of knowledge concepts.
-- `strategy/` — the Prototype and Guided Strategies, and Guided's stage pages.
+- `strategy/` — the Prototype and Guided Strategies, and Guided's step pages.
 - `targets/` — what each kind of output must produce and pass, compiled from the build Features in `features/` (an agent reads the Targets, not the Features).
 - `optional-features/` — the optional Features an application may apply to its objects (soft delete, optimistic concurrency, bookmarks…), indexed in `catalog.json`; never compiled into Targets, read when a Spec applies one.
-- `architecture/` — architecture guidance, and the architecture a project chooses.
+- `architecture/` — the MDE application contract and the UI conventions.
 - `stacks/` — technology-stack presets, with their Targets in scope.
 - `markdown-dsl.md` — representation rules for Markdown specification concepts.
 

@@ -6,10 +6,13 @@ import { getJson, putJson, postJson } from "../services/api-client.js";
 import { escapeHtml } from "../services/dom.js";
 import { getCurrentPath, setCurrentPath } from "../services/router.js";
 import { initEvidenceRaw, syncEvidenceRawToggle } from "../services/evidence-raw.js";
+import { Address } from "../services/address.js";
+import { DocumentFind } from "../services/document-find.js";
 initEvidenceRaw(); // the tree hides raw evidence unless the viewer chose to see it
 
-let loadRolesView = async () => {};
-let loadNotesView = async () => {};
+// The shell's view registry (services/view-registry.js): loadFile hands it any address another view
+// is registered for. Until init, none.
+let views = { find: () => null, show: async () => {} };
 let setSystemTabRecord = () => {};
 let syncBrowserHistory = () => {};
 let hideAppHost = () => {};
@@ -24,8 +27,14 @@ let applyNavSelection = () => {};
 let normalizeNavPath = (p) => p;
 
 export function init(deps) {
-  ({ loadRolesView, loadNotesView, setSystemTabRecord, syncBrowserHistory, hideAppHost, setAssistContext, bindKnownObjectLinks, renderMermaid, renderPanelInventory, impactDetailForPath, renderImpactDiffPreview, loadFileDetails, applyNavSelection, normalizeNavPath } = deps);
+  ({ views, setSystemTabRecord, syncBrowserHistory, hideAppHost, setAssistContext, bindKnownObjectLinks, renderMermaid, renderPanelInventory, impactDetailForPath, renderImpactDiffPreview, loadFileDetails, applyNavSelection, normalizeNavPath } = deps);
+  if (deps.showCommitDiff) showCommitDiff = deps.showCommitDiff;
+  if (deps.canShowCommitDiff) canShowCommitDiff = deps.canShowCommitDiff;
 }
+
+// What a commit changed in the open file (the review family's, late-bound; absent, history rows are a list).
+let showCommitDiff = () => {};
+let canShowCommitDiff = () => false;
 
 // Per-file traceability, computed live from the files themselves — no
 // generated manifest involved. "Derives from" is this file's own outgoing
@@ -95,13 +104,39 @@ let _docEditState = { path: null, raw: "", editable: false, editing: false };
 
 let renderedDocument = null;
 
+// A page that takes a moment to come: once DELAY_MS has passed without it, the previous page is
+// cleared and "Loading…" shown, so the click is visibly taken and the old page is not mistaken for
+// the new one. A page that arrives sooner replaces the old one directly, without a flash.
+class DocumentLoading {
+  static DELAY_MS = 150;
+
+  static after(view, path) { return new DocumentLoading(view, path); }
+
+  constructor(view, path) {
+    this.timer = setTimeout(() => this.show(view, path), DocumentLoading.DELAY_MS);
+  }
+
+  show(view, path) {
+    if (!view.isCurrent()) return;
+    const doc = document.getElementById("doc");
+    if (!doc) return;
+    const name = String(path).split("/").pop() || path;
+    doc.innerHTML = `<p class="empty-state doc-loading" role="status">Loading ${escapeHtml(name)}…</p>`;
+    const title = document.getElementById("docTitle");
+    if (title) title.textContent = name;
+    renderedDocument = null; // the page on screen is no longer the one rendered
+  }
+
+  stop() { clearTimeout(this.timer); }
+}
+
 async function loadFile(path, options = {}) {
-  // The tree's "roles:" pseudo-leaf (see /api/tree's dynamic-source nodes) has its own real
-  // editor view, not a document to render — redirect here rather than in every caller, so
-  // clicking it from the tree, a search result, or any other loadFile() call site all land on
-  // the same editable form instead of /api/file's raw-JSON fallback for the "roles" type.
-  if (path === "roles:") { await loadRolesView(options); return; }
-  if (path === "notes:") { await loadNotesView(options); return; }
+  // An address another view is registered for ("roles:", "notes:", "__types__", …) opens that
+  // view, here rather than in every caller, so the tree, a search result, a link or any other
+  // loadFile() call lands on the same view. Everything else is a document the server renders.
+  const address = Address.parse(path);
+  const registered = address && views.find(address);
+  if (registered) { await views.show(registered, address, options); return; }
 
   setSystemTabRecord(null, null); // leaving entity data (if we were there) — System tab is record-scoped
   exitDocEdit({ discard: true }); // before the await below, not just via hideAppHost() after it
@@ -112,10 +147,12 @@ async function loadFile(path, options = {}) {
   // The file's details are fetched beside the file itself, not after it has rendered: the right
   // panel follows the page at once instead of showing the previous file's details meanwhile.
   loadFileDetails(path, { force: true });
+  const loading = renderedDocument?.path === path ? null : DocumentLoading.after(view, path);
   let data;
   try {
     data = await getJson(`/api/file?path=${encodeURIComponent(path)}`, { signal: view.signal });
   } catch (err) {
+    loading?.stop();
     if (!view.isCurrent()) return; // superseded by a later loadFile() while this was in flight
     // A stale/broken path (e.g. an old annotation's pagePath pointing at a file/folder that no
     // longer exists — the server's own path-safety guard 400s a "../" escape, a moved/renamed
@@ -143,6 +180,7 @@ async function loadFile(path, options = {}) {
     applyNavSelection();
     return;
   }
+  loading?.stop();
   if (!view.isCurrent()) return; // superseded by a later loadFile() while this was in flight
   const doc = document.getElementById("doc");
   const signature = JSON.stringify([data, impactDetailForPath(path)]);
@@ -154,6 +192,9 @@ async function loadFile(path, options = {}) {
     loadFileHistory(path);
     loadFileDetails(path); // already fetched, beside the file
     applyNavSelection();
+    // The same document stays on the page: a search's marks are replaced, or cleared.
+    if (options.find) DocumentFind.apply(doc, options.find);
+    else if (historyMode !== "replace") DocumentFind.clear(doc);
     return;
   }
   hideAppHost();  // leaving the App view → hide (not destroy) the live-app iframe
@@ -205,6 +246,8 @@ async function loadFile(path, options = {}) {
   loadFileHistory(path);
   loadFileDetails(path); // already fetched, beside the file
   applyNavSelection();
+  // Opened from a search result (components/search.js): the text it matched, marked and scrolled to.
+  if (options.find) DocumentFind.apply(doc, options.find);
 }
 
 // An entity's data opens in its own window (entity-data.html, the project's entities on its
@@ -286,7 +329,7 @@ async function saveDocEdit() {
   }
 }
 
-// Git history for the selected file, shown in the Trace tab.
+// Git history for the selected file, in the right panel’s Details tab (Git history).
 let historyPath = null;
 let historyToken = 0;
 async function loadFileHistory(path) {
@@ -314,8 +357,10 @@ async function loadFileHistory(path) {
     return;
   }
   section.hidden = false;
+  // With the review family on, a row opens what that commit changed in this file, above the page.
+  const clickable = canShowCommitDiff();
   const html = commits.map((c) => `
-    <li class="history-row">
+    <li class="history-row${clickable ? " history-row-clickable" : ""}"${clickable ? ` data-history-commit="${escapeHtml(c.hash || "")}" tabindex="0" role="button" title="Show what this commit changed in this file"` : ""}>
       <span class="history-meta">
         <code class="history-hash">${escapeHtml(c.hash || "")}</code>
         <span class="history-date">${escapeHtml(c.date || "")}</span>
@@ -324,6 +369,18 @@ async function loadFileHistory(path) {
       <span class="history-subject">${escapeHtml(c.subject || "")}</span>
     </li>`).join("");
   if (list.innerHTML !== html) list.innerHTML = html;
+  if (!clickable || list.dataset.commitDiffBound) return;
+  list.dataset.commitDiffBound = "1";
+  const open = (row) => {
+    list.querySelectorAll(".history-row.selected").forEach((r) => r.classList.remove("selected"));
+    row.classList.add("selected");
+    showCommitDiff(historyPath, row.dataset.historyCommit);
+  };
+  list.addEventListener("click", (e) => { const row = e.target.closest("[data-history-commit]"); if (row) open(row); });
+  list.addEventListener("keydown", (e) => {
+    const row = e.target.closest("[data-history-commit]");
+    if (row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(row); }
+  });
 }
 
 function bindWorkbenchFileLinks(root) {
@@ -366,15 +423,17 @@ function bindMarkdownRelativeLinks(root, currentPath) {
 }
 
 // A link's target against the folder of the document it is in: "." and ".." resolved, %-escapes
-// decoded, so the path is the file's own (the tree selects it, the URL names it). "" when the link
-// climbs above the project.
+// decoded, so the path is the file's own (the tree selects it, the URL names it). A link that climbs
+// above the project keeps its leading ".." (a Meta-model page opened from a spec header lives
+// outside the project, at ../../mde/tools/method/...): the server's access rules decide whether it
+// may be read. Giving up instead left the raw href, which the browser fetched as a Workbench URL: a 404.
 function resolveRelativePath(baseDir, href) {
   let decoded = href;
   try { decoded = decodeURIComponent(href); } catch { /* keep it as written */ }
   const parts = [];
   for (const segment of `${baseDir}/${decoded}`.replace(/\\/g, "/").split("/")) {
     if (!segment || segment === ".") continue;
-    if (segment === "..") { if (!parts.length) return ""; parts.pop(); continue; }
+    if (segment === "..") { if (parts.length && parts[parts.length - 1] !== "..") parts.pop(); else parts.push(".."); continue; }
     parts.push(segment);
   }
   return normalizeNavPath(parts.join("/"));

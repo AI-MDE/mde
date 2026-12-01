@@ -169,7 +169,7 @@ The operations that must respect a rule name it in their `enforces`, with the re
 
 ### Events
 
-One entry per [Business Event](../requirements/business-event.md) the capability produces, by its id (its file name), unique in the application: what happened, never who reacts. Recorded by the runtime in the transaction that produced it, into its outbox ([architecture](../../architecture/business-events.md)).
+One entry per [Business Event](../requirements/business-event.md) the capability produces, by its id (its file name), unique in the application: what happened, never who reacts. Recorded by the runtime in the transaction that produced it, into its outbox ([architecture](../../architecture/overview.md#10-business-events-are-recorded)).
 
 - **realizes**, **title** (the fact, in the past tense: "Assignment Made"), **means**: compiled from the requirement.
 - **subject**: the entity it is about; its record is the occurrence's subject.

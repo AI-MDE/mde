@@ -18,22 +18,22 @@ title: Verification — server
   Given the application has backend source
   Then the API suite's server log must show its requests, each with a correlation id
   ```
-- `capability-vertical-slices/layers-kept` [server · lint] Does each capability have a source folder of its own holding its slice (a route, a service, and a repository, each real code naming the capability's entities, never a placeholder), with data access (the database driver, SQL) only in the data layer and never in a route (`mde verify`, Slices and layers row)?
+- `capability-vertical-slices/layers-kept` [server · ask] Does each capability have code of its own that can be found by its name (real code naming its entities, never a placeholder), with data access (the database driver, SQL) only in the data layer the architecture names, never in a route or page?
   ```check
   Given the application has backend source
   ```
-- `capability-vertical-slices/shared-independent` [server · lint] Where the stack has compile-time modules, is the shared code its own module that every slice depends on and that depends on no slice?
-- `capability-vertical-slices/slices-isolated` [server · lint] Does each slice reach another capability only through that capability's service, never importing its repository or other internals?
+- `capability-vertical-slices/shared-independent` [server · ask] Where the stack has compile-time modules, is the shared code its own module that every slice depends on and that depends on no slice?
+- `capability-vertical-slices/slices-isolated` [server · ask] Does each slice reach another capability only through that capability's service, never importing its repository or other internals?
 
 ### Engineering for reuse  `[feature: engineering-for-reuse]`
 
-- `engineering-for-reuse/features-implemented-once` [server · lint] Is every Feature the application applies implemented once, with no second implementation, and duplicated code below the threshold (`mde verify`, Reuse row)? That each promise is proven on each object that applies it is [Optional Feature realization](../../features/application-design/aspect-realization.md)'s.
+- `engineering-for-reuse/features-implemented-once` [server · lint] Is every Feature the application applies implemented once, with no second implementation, and duplicated code below the threshold (`mde verify`, Reuse row)? That each promise is proven is [Optional Feature realization](../../features/application-design/aspect-realization.md)'s.
   ```check
   Given the application has backend source
   ```
-- `engineering-for-reuse/no-runtime-specs` [server · lint] Outside the MDE runtime, does the application's source never read `specs/` (or a copy of the design shipped with it) at runtime, and hold no records as untyped dictionaries where the model gives a type?
-- `engineering-for-reuse/typed-boundaries` [server · lint] Does every route and service take and return the typed request and response of its operation, never an untyped JSON body, with the API contract produced from those types?
-- `engineering-for-reuse/rules-in-domain` [server · lint] Is every business rule a method of the entity it concerns or a named unit of its own, unit-tested without the database, and none written inline in a service?
+- `engineering-for-reuse/no-runtime-specs` [server · ask] Outside the MDE runtime, does the application's source never read `specs/` (or a copy of the design shipped with it) at runtime, and hold no records as untyped dictionaries where the model gives a type?
+- `engineering-for-reuse/typed-boundaries` [server · ask] Does every route and service take and return the typed request and response of its operation, never an untyped JSON body, with the API contract produced from those types?
+- `engineering-for-reuse/rules-in-domain` [server · ask] Is every business rule a method of the entity it concerns or a named unit of its own, unit-tested without the database, and none written inline in a service?
 
 ### Logging  `[feature: logging]`
 

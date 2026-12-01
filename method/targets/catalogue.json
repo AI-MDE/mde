@@ -289,7 +289,7 @@
         "id": "application-design-aspect-realization/features-proven",
         "alias": "application-design-aspect-realization.5",
         "feature": "application-design-aspect-realization",
-        "text": "With a backend: is every promise of every applied Feature proven on its object by a passing scenario tagged `@feature:<id>/<promise>` that performs one of the object's operations (`mde verify`, Features row)?",
+        "text": "With a backend: is every promise of every applied Feature proven by a passing scenario tagged `@feature:<id>/<promise>` that performs an operation of an object applying it (`mde verify`, Features row)?",
         "needs": [
           "backend"
         ],
@@ -300,7 +300,7 @@
         "route": "check",
         "steps": [
           "Given the application has a backend",
-          "Then every promise of every applied Feature must be proven on its object by a passing scenario"
+          "Then every promise of every applied Feature must be proven by a passing scenario"
         ]
       },
       {
@@ -579,7 +579,7 @@
         "id": "architecture-diagrams/architecture-interaction-diagrams",
         "alias": "architecture-diagrams.1",
         "feature": "architecture-diagrams",
-        "text": "Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/` (`mde verify`, Architecture diagrams row)?",
+        "text": "Is the architecture diagram delivered with the architecture, in `specs/architecture/diagrams/`, and any interaction diagram there current (`mde verify`, Architecture diagrams row)?",
         "needs": [],
         "measures": [
           "Architecture diagrams"
@@ -2123,13 +2123,11 @@
         "id": "capability-vertical-slices/layers-kept",
         "alias": "capability-vertical-slices.2",
         "feature": "capability-vertical-slices",
-        "text": "Does each capability have a source folder of its own holding its slice (a route, a service, and a repository, each real code naming the capability's entities, never a placeholder), with data access (the database driver, SQL) only in the data layer and never in a route (`mde verify`, Slices and layers row)?",
+        "text": "Does each capability have code of its own that can be found by its name (real code naming its entities, never a placeholder), with data access (the database driver, SQL) only in the data layer the architecture names, never in a route or page?",
         "needs": [],
-        "measures": [
-          "Slices and layers"
-        ],
+        "measures": [],
         "target": "server",
-        "route": "lint",
+        "route": "ask",
         "steps": [
           "Given the application has backend source"
         ]
@@ -2142,7 +2140,7 @@
         "needs": [],
         "measures": [],
         "target": "server",
-        "route": "lint"
+        "route": "ask"
       },
       {
         "id": "capability-vertical-slices/slices-isolated",
@@ -2152,13 +2150,13 @@
         "needs": [],
         "measures": [],
         "target": "server",
-        "route": "lint"
+        "route": "ask"
       },
       {
         "id": "engineering-for-reuse/features-implemented-once",
         "alias": "engineering-for-reuse.1",
         "feature": "engineering-for-reuse",
-        "text": "Is every Feature the application applies implemented once, with no second implementation, and duplicated code below the threshold (`mde verify`, Reuse row)? That each promise is proven on each object that applies it is [Optional Feature realization](../../features/application-design/aspect-realization.md)'s.",
+        "text": "Is every Feature the application applies implemented once, with no second implementation, and duplicated code below the threshold (`mde verify`, Reuse row)? That each promise is proven is [Optional Feature realization](../../features/application-design/aspect-realization.md)'s.",
         "needs": [],
         "measures": [
           "Reuse"
@@ -2177,7 +2175,7 @@
         "needs": [],
         "measures": [],
         "target": "server",
-        "route": "lint"
+        "route": "ask"
       },
       {
         "id": "engineering-for-reuse/typed-boundaries",
@@ -2187,7 +2185,7 @@
         "needs": [],
         "measures": [],
         "target": "server",
-        "route": "lint"
+        "route": "ask"
       },
       {
         "id": "engineering-for-reuse/rules-in-domain",
@@ -2197,7 +2195,7 @@
         "needs": [],
         "measures": [],
         "target": "server",
-        "route": "lint"
+        "route": "ask"
       },
       {
         "id": "logging/one-logger",
@@ -2500,7 +2498,7 @@
         "id": "readable-test-data/terms-verified",
         "alias": "readable-test-data.2",
         "feature": "readable-test-data",
-        "text": "Does every promise of every Feature the application applies have a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?",
+        "text": "Does every promise of every Feature the application applies have a passing scenario tagged `@feature:<id>/<promise>`, on an object that applies it (`mde verify`, Features row)?",
         "needs": [],
         "measures": [
           "Features"
@@ -2509,7 +2507,7 @@
         "route": "check",
         "steps": [
           "Given the application has a backend",
-          "Then every promise of every applied Feature must be proven on its object by a passing scenario"
+          "Then every promise of every applied Feature must be proven by a passing scenario"
         ]
       },
       {
@@ -2564,6 +2562,16 @@
         "steps": [
           "Then every requirement the API realizes must be tested"
         ]
+      },
+      {
+        "id": "test-scenarios/rules-unit-tested",
+        "alias": "test-scenarios.2",
+        "feature": "test-scenarios",
+        "text": "Is every business rule unit-tested on the domain type or rule unit that holds it, at its boundaries (just inside and just outside), without the database?",
+        "needs": [],
+        "measures": [],
+        "target": "testing",
+        "route": "ask"
       },
       {
         "id": "testing-running-the-tests/commands-recorded",

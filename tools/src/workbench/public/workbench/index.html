@@ -64,8 +64,8 @@
       </div>
     </div>
     <!-- Review mode: where the open page is in the active review (views/review.js renderReviewChrome). -->
-    <div id="reviewHeaderBar" class="review-header-bar" data-testid="review-header-bar" hidden></div>
-    <div class="review-picker-wrap">
+    <div id="reviewHeaderBar" class="review-header-bar" data-testid="review-header-bar" data-family="review" hidden></div>
+    <div class="review-picker-wrap" data-family="review">
       <button id="reviewPickerBtn" class="review-picker-btn no-active" type="button" aria-haspopup="true" aria-expanded="false">
         <span class="review-picker-title">No active review</span>
         <span class="review-picker-chevron">&#9662;</span>
@@ -93,59 +93,16 @@
         <div class="roles-toolbar"><button type="button" id="currentUserSave" class="command-run-btn">Save</button></div>
       </div>
     </div>
-    <button type="button" id="aiAssistToggle" class="ai-assist-toggle" title="Ask AI for help on this page" aria-label="Ask AI for help">✨</button>
+    <button type="button" id="aiAssistToggle" class="ai-assist-toggle" data-family="ai-assist" title="Ask AI for help on this page" aria-label="Ask AI for help">✨</button>
   </header>
 
-  <aside id="aiAssistPanel" class="ai-assist-panel" hidden aria-label="AI assist">
+  <aside id="aiAssistPanel" class="ai-assist-panel" data-family="ai-assist" hidden aria-label="AI assist">
     <div id="aiAssistResizer" class="ai-assist-resizer" role="separator" aria-orientation="vertical" aria-label="Resize AI assist panel"></div>
     <div id="aiAssistBody" class="ai-assist-body"></div>
   </aside>
 
   <main>
     <aside class="left">
-      <section id="leftWorkSection" class="left-dashboard-section" data-menu-scope="work" hidden>
-        <button
-          id="timelineNav"
-          class="home-link nav-shortcut"
-          type="button"
-          data-nav-kind="timeline"
-          aria-label="Timeline"
-        >
-          <span>Timeline</span>
-        </button>
-        <button
-          id="currentNav"
-          class="home-link nav-shortcut"
-          type="button"
-          data-nav-kind="current"
-          aria-label="Current"
-        >
-          <span>Current</span>
-        </button>
-        <div class="folder folder-toggle work-tree-folder" id="reviewsNav" data-work-tree="reviews">
-          <span class="chevron">▸</span>
-          <span class="folder-label">Reviews</span>
-        </div>
-        <div class="folder-children" id="reviewsNavChildren" style="display:none">
-          <p class="empty-state work-tree-loading">Loading…</p>
-        </div>
-
-        <div class="folder folder-toggle work-tree-folder" id="releasesNav" data-work-tree="releases">
-          <span class="chevron">▸</span>
-          <span class="folder-label">Releases</span>
-        </div>
-        <div class="folder-children" id="releasesNavChildren" style="display:none">
-          <p class="empty-state work-tree-loading">Loading…</p>
-        </div>
-
-        <div class="folder folder-toggle work-tree-folder" id="gitIssuesNav" data-work-tree="git-issues">
-          <span class="chevron">▸</span>
-          <span class="folder-label">Git Issues</span>
-        </div>
-        <div class="folder-children" id="gitIssuesNavChildren" style="display:none">
-          <p class="empty-state work-tree-loading">Loading…</p>
-        </div>
-      </section>
       <section class="left-scroll-section">
         <button id="annotationCountBtn" disabled class="annotation-tree-count" type="button" data-testid="annotation-count" title="Show all annotations" data-annotations-ui>0 notes</button>
         <!-- nav_buttons (Jinja loop) dropped — same reasoning as the menus nav above. -->
@@ -159,40 +116,57 @@
               <button id="treeFilterTypeButton" type="button" class="tree-type-button" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter by type"></button>
               <ul id="treeFilterTypeList" class="tree-type-list" role="listbox" aria-label="Types" hidden></ul>
             </div>
+            <select id="treeFilterStatus" class="tree-status-filter" aria-label="Filter by review or history status" title="Filter by review or history status" hidden></select>
             <span id="treeFilterCount" class="tree-filter-count" aria-live="polite" hidden></span>
           </div>
         </div>
+        <!-- The tabs (components/tree-tabs.js): Application and Method, one tree each; Activity. -->
+        <div id="treeTabs" class="tree-tabs" role="tablist" aria-label="Trees" hidden></div>
+        <!-- The Activity tab: Timeline, Reviews, Releases, Git Issues. -->
+        <section id="leftWorkSection" class="left-dashboard-section" data-tab-scope="activity" data-family="review" hidden>
+          <button
+            id="timelineNav"
+            class="home-link nav-shortcut"
+            type="button"
+            data-nav-kind="timeline"
+            data-address="__timeline__"
+            aria-label="Timeline"
+          >
+            <span>Timeline</span>
+          </button>
+          <div class="folder folder-toggle work-tree-folder" id="reviewsNav" data-work-tree="reviews">
+            <span class="chevron">▸</span>
+            <span class="folder-label">Reviews</span>
+          </div>
+          <div class="folder-children" id="reviewsNavChildren" style="display:none">
+            <p class="empty-state work-tree-loading">Loading…</p>
+          </div>
+
+          <div class="folder folder-toggle work-tree-folder" id="releasesNav" data-work-tree="releases">
+            <span class="chevron">▸</span>
+            <span class="folder-label">Releases</span>
+          </div>
+          <div class="folder-children" id="releasesNavChildren" style="display:none">
+            <p class="empty-state work-tree-loading">Loading…</p>
+          </div>
+
+          <div class="folder folder-toggle work-tree-folder" id="gitIssuesNav" data-work-tree="git-issues">
+            <span class="chevron">▸</span>
+            <span class="folder-label">Git Issues</span>
+          </div>
+          <div class="folder-children" id="gitIssuesNavChildren" style="display:none">
+            <p class="empty-state work-tree-loading">Loading…</p>
+          </div>
+        </section>
         <div id="tree" class="tree"></div>
       </section>
-      <section class="left-dashboard-section left-dashboard-section-row" data-menu-scope="knowledge">
-        <button
-          id="typesNav"
-          class="home-link nav-shortcut"
-          type="button"
-          data-nav-kind="types"
-          aria-label="Types"
-        >
-          <span>Types</span>
-        </button>
-        <button
-          id="tagsNav"
-          class="home-link nav-shortcut"
-          type="button"
-          data-nav-kind="tags"
-          aria-label="Tags"
-        >
-          <span>Tags</span>
-        </button>
-        <button
-          id="graphNav"
-          class="home-link nav-shortcut"
-          type="button"
-          data-nav-kind="graph"
-          aria-label="Graph"
-        >
-          <span>Graph</span>
-        </button>
-      </section>
+      <!-- The panel’s buttons: the concept views and Settings, one row, all alike. -->
+      <nav class="panel-buttons" aria-label="Views and settings">
+        <button id="typesNav" class="panel-button nav-shortcut" type="button" data-nav-kind="types" data-address="__types__" title="Types: every concept type in the project, with its concepts"><span class="panel-button-icon" aria-hidden="true">▤</span><span class="panel-button-label">Types</span></button>
+        <button id="tagsNav" class="panel-button nav-shortcut" type="button" data-nav-kind="tags" data-address="__tags__" title="Tags: the concepts by tag"><span class="panel-button-icon" aria-hidden="true">#</span><span class="panel-button-label">Tags</span></button>
+        <button id="graphNav" class="panel-button nav-shortcut" type="button" data-nav-kind="graph" data-address="__graph__" title="Graph: the concepts and their links"><span class="panel-button-icon" aria-hidden="true">⬡</span><span class="panel-button-label">Graph</span></button>
+        <button id="settingsNav" class="panel-button nav-shortcut" type="button" data-nav-kind="settings" data-address="__settings__" title="Settings: navigation controls, views, plugins, plugin families, and this project’s folder views"><span class="panel-button-icon" aria-hidden="true">⚙</span><span class="panel-button-label">Settings</span></button>
+      </nav>
       <section class="left-footer-section">
         <div id="indexStatus" class="index-status" title="Workbench index status">
           <span class="index-status-spinner" aria-hidden="true"></span>
@@ -222,7 +196,7 @@
           <strong id="docTitle">Select a file</strong>
           <nav id="docBreadcrumb" class="doc-breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
-        <button id="docLiveBtn" type="button" class="doc-toolbar-icon-btn" title="Open the live version of this artifact" hidden>⚡ Live</button>
+        <button id="docLiveBtn" type="button" class="doc-toolbar-icon-btn" data-family="entity-data" title="Open the live version of this artifact" hidden>⚡ Live</button>
         <button id="annotationMode" class="doc-toolbar-icon-btn annotation-bar-btn" type="button" data-testid="annotation-mode" title="Annotate: click part of the page, or select text to mark it up" data-annotations-ui><img class="annotate-icon" src="/icons/annotate.png" alt="" width="28" height="28"><span class="annotation-mode-label">Annotate</span></button>
         <!-- Suggest mode (views/annotations.js): edit the text in place; Done turns the edits into markup annotations. -->
         <button id="suggestMode" class="doc-toolbar-icon-btn suggest-btn" type="button" data-testid="suggest-mode" title="Suggest edits: change the text in place; your edits become markup, and the file is not changed" data-annotations-ui>✍ Suggest</button>
@@ -262,7 +236,7 @@
           <button id="rightTabDetails" class="right-tab active" type="button" role="tab"
                   aria-selected="true" data-right-tab="details">Details</button>
           <button id="rightTabSystem" class="right-tab" type="button" role="tab"
-                  aria-selected="false" data-right-tab="system" hidden>System</button>
+                  aria-selected="false" data-right-tab="system" data-family="engineering-views" hidden>System</button>
         </div>
         <button id="rightToggle" class="right-toggle" type="button" aria-label="Collapse right panel" title="Collapse right panel">>></button>
       </section>
@@ -316,7 +290,7 @@
              review is active (see reviewState.activeReviewId, set via the
              header Review picker or the Work tree's Reviews node) -- moved
              here from the old Annotations-tab review panel, which is gone. -->
-        <section id="pageReview" class="page-review" data-testid="page-review" hidden>
+        <section id="pageReview" class="page-review" data-testid="page-review" data-family="review" hidden>
           <h3>Your feedback</h3>
           <div id="reviewProgress" class="review-progress"></div>
           <p id="pageReviewOutside" class="review-findings-outside" hidden>This page is not part of the review.</p>

@@ -36,6 +36,12 @@ export function init(deps) {
   ({ updateTreeReviewIcons, annotationPagePath, loadFile, onReviewsChanged } = deps);
   // Navigation may prefix project-relative file paths with "./"; review keys do not.
   annotationPagePath = () => String(deps.annotationPagePath() || "").replace(/\\/g, "/").replace(/^\.\//, "");
+  // The form follows navigation by itself (services/router.js announces each page), so it works
+  // with the annotations family off. Annotations also reloads it when the live app's route changes,
+  // which is no navigation. After the navigating code has run, not in the middle of it.
+  window.addEventListener("workbench:navigate", () => {
+    if (reviewState.activeReview) queueMicrotask(loadPageReviewIntoForm);
+  });
 }
 
 export const reviewState = {
@@ -492,15 +498,26 @@ function _renderSectionDiffHtml(section) {
       <p class="doc-section-diff-status">Section removed</p>
     </div>`;
   }
-  const spans = (section.diff || []).map((part) => {
+  const spans = (section.diff || []).map((part, index, parts) => {
     if (part.type === "del") return `<del>${escapeHtml(part.text)}</del>`;
     if (part.type === "ins") return `<ins>${escapeHtml(part.text)}</ins>`;
-    return escapeHtml(part.text);
+    return _unchangedContext(part.text, index > 0, index < parts.length - 1);
   }).join("");
   return `<div class="doc-section-diff ${levelClass}">
     <div class="doc-section-diff-heading">${escapeHtml(headingText)}</div>
     <p class="doc-section-diff-text">${spans}</p>
   </div>`;
+}
+
+// Unchanged text between changes, kept short: a long stretch shows only CONTEXT characters next
+// to the change before it and the change after it, with "…" for what is left out (a small edit
+// to a long section would otherwise print the whole section).
+const CONTEXT = 160;
+function _unchangedContext(text, changeBefore, changeAfter) {
+  if (text.length <= CONTEXT * 2 + 40) return escapeHtml(text);
+  const before = changeBefore ? text.slice(0, CONTEXT) : "";
+  const after = changeAfter ? text.slice(-CONTEXT) : "";
+  return `${escapeHtml(before)}<span class="doc-section-diff-gap" title="${text.length - before.length - after.length} unchanged characters left out"> … </span>${escapeHtml(after)}`;
 }
 
 function _renderSectionDiffsHtml(sections) {
@@ -533,6 +550,40 @@ function _insertInlineReviewDiff(sections) {
   document.getElementById("docReviewDiffToggle")?.addEventListener("click", () => {
     banner.classList.toggle("is-collapsed");
   });
+}
+
+// What one commit changed in the open page (the rows of the file's Git history, in the Details tab): the same
+// banner, titled by the commit, with a close button. A commit that added or removed the file, or
+// left it as it was, says so in the banner.
+export async function showCommitDiff(path, commit) {
+  const page = String(path || "").replace(/\\/g, "/").replace(/^\.\//, "");
+  const token = ++_pageReviewDiffToken;
+  let data;
+  try {
+    data = await getJson(reviewsApiUrl(`/commit-diff?path=${encodeURIComponent(page)}&commit=${encodeURIComponent(commit)}`));
+  } catch (err) {
+    data = { available: false, reason: String(err?.message || err) };
+  }
+  if (token !== _pageReviewDiffToken) return;
+  _clearInlineReviewDiff();
+  const doc = document.getElementById("doc");
+  if (!doc) return;
+  const note = !data.available ? (data.reason || "No changes to show.")
+    : data.added ? "This commit added the file."
+    : data.removed ? "This commit removed the file."
+    : data.unchanged ? "This commit did not change the page's text." : "";
+  const banner = el("section", { id: "docReviewDiffBanner", class: "doc-review-diff-banner doc-commit-diff-banner" });
+  banner.innerHTML = `
+    <div class="doc-review-diff-banner-title">
+      <span>Changes in commit <code>${escapeHtml(data.commit || commit)}</code>${data.subject ? `: ${escapeHtml(data.subject)}` : ""}</span>
+      <button type="button" class="doc-review-diff-collapse-btn" data-diff-toggle title="Collapse/expand changes" aria-label="Collapse/expand changes">▾</button>
+      <button type="button" class="doc-review-diff-collapse-btn" data-diff-close title="Close" aria-label="Close the changes">✕</button>
+    </div>
+    <div class="doc-review-diff-banner-body">${note ? `<p class="doc-section-diff-status">${escapeHtml(note)}</p>` : _renderSectionDiffsHtml(data.sections)}</div>`;
+  doc.prepend(banner);
+  banner.querySelector("[data-diff-toggle]").addEventListener("click", () => banner.classList.toggle("is-collapsed"));
+  banner.querySelector("[data-diff-close]").addEventListener("click", () => banner.remove());
+  banner.scrollIntoView({ block: "start" });
 }
 
 async function loadPageReviewDiff() {

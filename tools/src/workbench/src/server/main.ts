@@ -11,6 +11,7 @@ import { loadWorkbenchConfig } from "./workbench-config.ts";
 import { resolveProjectForRequest, setProjectCookie } from "./request-project.ts";
 import { createWizardRoutes } from "../routes/wizard.ts";
 import { createPickerRoutes } from "../routes/picker.ts";
+import { WorkbenchSettings } from "./workbench-settings.ts";
 import { servePageView } from "../routes/page-view.ts";
 import { serveSharedAsset } from "../services/Files.ts";
 
@@ -26,6 +27,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
   cliArgs.workbenchConfig = config;
   const site = config.site;
   const pickerRoutes = createPickerRoutes({ allows: config.allows, readOnly: config.site, accessRoot: config.accessRoot, folders: config.folders });
+  const settings = new WorkbenchSettings(config, cliArgs);
   const accessLogFile = path.join(root, ".server.log");
   // A site also creates no project (no setup wizard) and opens no folder by path.
   const refuse = (res: http.ServerResponse) => { res.statusCode = 403; res.setHeader("content-type", "text/plain; charset=utf-8"); res.end("This Workbench is a read-only site."); };
@@ -97,6 +99,9 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
       // and dispatch straight into that project's own bundle (which 404s on a path it doesn't
       // recognize) instead of ever reaching pickerRoutes. Explicit navigation to the picker (a
       // "switch project" link/bookmark) must work regardless of what's currently resolved.
+      // The Settings page's API (workbench-settings.ts): the Workbench's own configuration, the same
+      // for every project, so answered before (and whatever) a project resolves.
+      if (await settings.handle(req, res, url)) return;
       if (url.pathname === "/picker" || url.pathname.startsWith("/picker/") || url.pathname === "/picker.js" || url.pathname === "/picker.css") {
         if (await pickerRoutes(req, res, url)) return;
       }

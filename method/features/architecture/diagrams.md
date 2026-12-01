@@ -12,24 +12,22 @@ impacts:
 
 ## Purpose
 
-The "Diagrams" rules of the architecture Target that no other Feature supplies.
+The architecture is drawn: its components and their dependencies, and, where a flow is not plain from that, how they interact.
 
 ## Impact on architecture
 
-- Create the architecture diagram with the first specification that introduces a component or layer, and the interaction diagram with it: how the layers communicate on the main request path, and in each key scenario that crosses another boundary (an integration, an event). Create the other diagrams the work relies on (use-case, logical and physical data model, state-transition, navigation) with the first specifications they depict. Update each whenever a change alters what it shows.
-- **These two are required, in every Strategy,** with the architecture's overview: the [architecture diagram](../../metamodel/architecture/architecture-diagram.md) (`specs/architecture/diagrams/architecture.md`) and the [interaction diagram](../../metamodel/architecture/interaction-diagram.md) (`specs/architecture/diagrams/interactions.md`). `mde verify` counts them with the other required diagrams, and a missing one keeps the Evidence from passing.
-- Each diagram lives with the section whose knowledge it shows, in that section's `diagrams/` folder ([Diagram](../../metamodel/diagram.md)): requirements, architecture, or design.
-- When a diagram disagrees with the specifications or the code, resolve it in the owning concept rather than only editing the diagram.
+- The [architecture diagram](../../metamodel/architecture/architecture-diagram.md) (`specs/architecture/diagrams/architecture.md`) is drawn with the architecture: its components, layers, and dependencies, as decided. `mde verify` requires it.
+- An [interaction diagram](../../metamodel/architecture/interaction-diagram.md) (`specs/architecture/diagrams/interactions.md`) is drawn only where a flow is not plain from the architecture diagram (a concurrency decision, an integration, an event); when it exists it is checked like the others.
+- Each diagram lives in the `diagrams/` folder of the section it shows, and changes when what it shows changes; a disagreement is resolved in the owning concept, never only in the diagram.
 
 ## Verify
 
-- `architecture-interaction-diagrams` [architecture · check] Are the architecture and interaction diagrams delivered with the architecture, in `specs/architecture/diagrams/` (`mde verify`, Architecture diagrams row)?
+- `architecture-interaction-diagrams` [architecture · check] Is the architecture diagram delivered with the architecture, in `specs/architecture/diagrams/`, and any interaction diagram there current (`mde verify`, Architecture diagrams row)?
   ```check
   Then every diagram the Method requires of the architecture must be delivered, and every rendered SVG current
   ```
 
 ## Audit
 
-- Does the architecture diagram show every layer and component the architecture decides, and only those?
-- Does the interaction diagram show every layer of the architecture diagram, communicating as the architecture decides (the calls, requests, events, and order), including the paths that change the outcome? Whether the code does the same is judged on the server and the web UI ([conformance](conformance.md)).
-- Does each diagram live in the `diagrams/` folder of the section it depicts, and agree with the Specs it shows?
+- Does the architecture diagram show every component and dependency the architecture decides, and only those?
+- Where an interaction diagram exists, does it show the flow as the architecture decides and the code does it?

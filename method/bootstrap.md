@@ -14,24 +14,24 @@ This is the entry point for an AI agent working with an MDE initiative.
 4. Read the selected Strategy: [Prototype](strategy/prototype.md), or [Guided](strategy/guided.md), the one for building, and its relevant stage pages. Read only the Specs and App context needed for the request.
 5. Work according to that Strategy. Prototype applies its Prototype Target on the MDE runtime, or its runnable baseline on a full stack; further Targets, formal design detail, the full verification, and Evidence are optional unless requested. Guided work selects applicable Targets. When the user changes the Strategy, in plain words, follow [Changing the Strategy](metamodel/work/strategy.md#changing-the-strategy) before going on.
 
-   **Verify your own work, in every Strategy.** When a piece of work is written (a stage's output, or a capability's), verify it yourself: `mde verify --current`, fix everything it reports, then verify once more. Not after each file or edit: each run builds and tests, and its output stays in your context, so never run it to fix one item at a time. Write a piece's files together, each whole, rather than one fragment per step ([How a stage runs](strategy/guided.md#how-a-stage-runs)). You run it, as part of the work: never ask the user to run `mde verify`, or any check, test, or build you can run yourself. When the same failure remains after a fix (the run marks it *same as the last run*), stop and record a Finding. Only when your environment cannot run commands at all, say so, and say what to run. What the Strategy decides is when the **whole** is verified and audited, and how much that gates the work; never whether you check your own work. **Only `mde verify` writes the Evidence Package** (`evidence/README.md`, `evidence/package.json`): never write or edit them yourself, not even to record what `--target` runs found; those go in Status. A package `mde verify` did not write is refused as Evidence.
+   **Verify your own work, in every Strategy.** When a piece of work is done, run `mde verify --current` yourself, fix everything it reports, and run it once more; a failure that remains after one fix is a Finding ([Verifying and auditing](strategy/guided.md#verifying-and-auditing)). Never ask the user to run a check, test, or build you can run; only when your environment cannot run commands at all, say what to run. **Only `mde verify` writes the Evidence Package** (`evidence/README.md`, `evidence/package.json`): never write or edit it yourself; a package it did not write is refused.
 6. Update the owning area: durable knowledge in Specs, executable realization in App, and execution context in Work. Produce Evidence only when the selected Strategy calls for it. Never present an unrun or missing check as passed, and never satisfy a check with its shape alone: a placeholder file, a stub, an empty handler, or a diagram of what does not exist passes no check; the audit reports it as fake.
 7. Reassess the Goal and, when it changes, select and record the Strategy appropriate to the new Goal.
 
 ## What to read
 
-Read only what the work in hand needs. Most of the Method is source material for its tools; an agent reads the compiled guidance, a few files at a time. Every file read stays in the context and is paid for on every step after it: read a page once, search before reading a large file, and never read `method/CHANGELOG.md` whole (`mde changes` prints the entries you need).
+Read what the work in hand needs. Most of the Method is source material for its tools; an agent reads the compiled guidance (the Strategy, its step pages, the Targets). Never read `method/CHANGELOG.md` whole (`mde changes` prints the entries you need).
 
 | When | Read |
 |---|---|
 | Every session | this file; `work/goal.md` and `work/targets.json`; `work/current/README.md` and `work/current/status.md`; the selected Strategy |
-| Working in a stage | its page in `strategy/stages/` |
-| Producing or changing a kind of output | the Target in `targets/` whose *Applies when* matches it (the stage page names them); before writing a Spec, its concept in `metamodel/` (`metamodel/index.md` lists them) |
+| Working in a step | its page in `strategy/stages/` |
+| Producing or changing a kind of output | the Target in `targets/` whose *Applies when* matches it (the step page names them); before writing a Spec, its concept in `metamodel/` (`metamodel/index.md` lists them) |
 | Choosing the optional Features a concept needs, or realizing them | the index, `optional-features/catalog.json` (or `optional-features/index.md`); a Feature's own file only once a Spec applies it |
 | Writing a Markdown DSL block | `markdown-dsl.md` |
 | Verifying (`mde verify`) | the Checks in `targets/verification/` for the Targets in scope, which `mde verify` proves |
 | Auditing (`mde audit`), as the second agent: a sub-agent, or a new session, never the one that did the work | `commands/audit.md`, then `targets/audit/` for the Targets in scope |
-| Choosing or changing the architecture or the stack | `architecture/`, `stacks/` |
+| Proposing or changing the architecture or the stack | the [MDE application contract](architecture/overview.md), `stacks/` |
 | The user names a command: [`mde proceed`](commands/proceed.md), [`mde go`](commands/go.md), [`mde verify`](commands/verify.md), [`mde audit`](commands/audit.md), [`mde review`](commands/review.md), [`mde release`](commands/release.md), [`mde update`](commands/update.md), typed as text in any agent (there are no slash commands) | its page in `commands/`. `mde verify` and `mde update` also run a tool (`mde verify`, `mde update-app`), which you run yourself; the others are commands to you, not tools to look for |
 
 Do not read these unless the user asks about them:

@@ -13,6 +13,7 @@ import path from 'node:path';
 import { scenariosWithResults, scenarioActs } from './scenarios.mjs';
 import { entityFiles } from './entity-files.mjs';
 import { useCaseFiles } from './authorization.mjs';
+import { trxSuites } from './native-results.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const readJson = (file) => { try { return JSON.parse(read(file)); } catch { return null; } };
@@ -52,12 +53,15 @@ export function countsFrom(data) {
 export function testCounts(project, manifest = {}) {
   const tests = path.join(evidenceDir(project, manifest), 'tests');
   const out = [];
-  for (const dir of [path.join(tests, 'raw'), tests]) {
+  // This run's runner output first (MDE_RESULTS_DIR, method/architecture/formats.md): TRX files, then JSON reports.
+  const runDir = path.join(tests, 'runs', 'latest');
+  for (const s of trxSuites(runDir)) out.push({ suite: s.suite, file: path.relative(project, s.file).split(path.sep).join('/'), kind: s.kind, passed: s.passed, failed: s.failed, skipped: s.skipped, runner: 'trx', fresh: true });
+  for (const dir of [runDir, path.join(tests, 'raw'), tests]) {
     if (!fs.existsSync(dir)) continue;
     for (const name of fs.readdirSync(dir).filter((n) => n.endsWith('.json') && n !== 'build.json').sort()) {
       const counts = countsFrom(readJson(path.join(dir, name)));
       const suite = name.replace(/\.json$/, '');
-      if (counts && !out.some((o) => o.suite === suite)) out.push({ suite, file: path.relative(project, path.join(dir, name)).split(path.sep).join('/'), ...counts });
+      if (counts && !out.some((o) => o.suite === suite)) out.push({ suite, file: path.relative(project, path.join(dir, name)).split(path.sep).join('/'), ...counts, ...(dir === runDir ? { fresh: true } : {}) });
     }
   }
   return out;
@@ -198,7 +202,9 @@ export function diagramInventory(project, manifest = {}) {
   const archDiagrams = path.join(specs, 'architecture', 'diagrams');
   if (fs.existsSync(path.join(specs, 'architecture', 'overview.md'))) {
     out.push(need('Architecture', 'components and layers', path.join(archDiagrams, 'architecture.md'), 'architecture-diagrams'));
-    out.push(need('Interaction', 'how the layers communicate', path.join(archDiagrams, 'interactions.md'), 'architecture-diagrams'));
+    // The interaction diagram is optional (Method 0.4.0): drawn only where a flow is not plain from
+    // the architecture diagram, and then held to the same checks.
+    if (fs.existsSync(path.join(archDiagrams, 'interactions.md'))) out.push(need('Interaction', 'how the layers communicate', path.join(archDiagrams, 'interactions.md'), 'architecture-diagrams'));
   }
   if (hasUserInterface(project, manifest) || fs.existsSync(path.join(specs, 'design', 'page-set.md'))) {
     out.push(need('Navigation', 'the pages and how a person moves through them', path.join(specs, 'design', 'diagrams', 'navigation.md'), 'navigation-diagram'));

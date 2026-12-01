@@ -1,29 +1,17 @@
 # Architecture
 
-The project's Goal, its application Architecture, its Technology Stack, and the Targets in scope. A stage of the [Guided](../guided.md) Strategy.
+The stack, the architecture proposed for this application, and the Targets in scope, confirmed by the user before anything is built on them. A step of the [Guided](../guided.md) Strategy.
 
 **Targets:** [architecture](../../targets/design/architecture.md).
 
-## Starting a project
+## Propose
 
-A Goal exists before work begins (`work/goal.md`). The Strategy, the Architecture, and the Technology Stack are chosen from the Method's Strategies ([Prototype](../prototype.md), [Guided](../guided.md)), [architecture](../../architecture/README.md), and [stacks](../../stacks/README.md), or described by the user.
+Read the requirements, the Goal, the [MDE application contract](../../architecture/overview.md), and the [stacks](../../stacks/README.md) MDE supports. Then propose, in `specs/architecture/overview.md`, as the contract's *The proposal* says: the stack (the user's choice, or one you recommend and say why), the structure in the stack's idiom, the decisions this application needs with their reasons and the alternatives turned down, where the shared implementations live, how each item of the contract is met, the Targets in scope (the stack's, less what the application does not use), and the architecture diagram. Record decisions made for this application, never a restatement of the contract or of general practice.
 
-## Resolve the choices into Specs
+## Confirm
 
-Once the Architecture and Technology Stack are chosen, resolve the preset guidance and the concrete technology choices into project Specs as described in the [architecture Target](../../features/architecture/resolve-selections-into-specs.md). A preset name alone is not a resolved specification. Use the resolved Specs during ordinary work; revisit them only for a missing decision or a requested change, and do not ask again for a choice the user already confirmed.
+**The user confirms the architecture and the stack** before the skeleton is built on them: a proposal is not a decision until they do. [`mde go`](../../commands/go.md) waits for it, as for the Strategy. A consequential choice (a persistence technology, a public API shape, a framework the rest depends on) is never made silently, and never replaced silently later.
 
-Record the **Targets in scope** with them in `specs/architecture/`: the kinds of output this application produces (for example requirements, design, API, persistence, web UI, testing, documentation, deployment). The chosen stack lists them (`targets:` in its preset); drop what does not apply (no web UI for a service with no interface). Each stage chooses from this list ([how a stage runs](../guided.md#how-a-stage-runs)).
+Then bring the Goal in step: propose its Targets, those in scope that the Goal's scope keeps, and record them once the user agrees, in [`work/targets.json`](../../metamodel/work/targets.md) (each Target taken, `{ "*": {} }`; each left out, `leftOut` with the reason) and in `work/goal.md`'s *Targets* section. Do the same whenever the architecture changes later.
 
-**Then bring the Goal in step.** The Goal was written before the architecture existed; `work/targets.json` is empty. Propose the Goal's Targets: those of the overview's `targets` that the Strategy's logic keeps, for the Goal's scope ([Strategy](../../metamodel/work/strategy.md#which-targets-how-rigorously)), and record them once the user agrees: in [`work/targets.json`](../../metamodel/work/targets.md) (each Target taken, `{ "*": {} }` until its work starts; each left out, `leftOut` on `*` with the reason) and in `work/goal.md`'s *Targets* section, in words. Do the same whenever the architecture changes later: another stack, or a Target added to or removed from the overview ([Goal](../../metamodel/work/goal.md#keeping-the-goal-in-step)).
-
-## Control
-
-Do not silently choose or replace a framework, language, database, UI framework, runtime, deployment platform, or other consequential technology. Building follows the resolved choices.
-
-Architecture and stack may start unresolved, and the agent may pick a reasonable default and say so. The first time a choice becomes costly to change later (a persistence technology, a public API shape, a framework the rest depends on), make it explicit and record it in Specs before continuing. This is the one place where deciding as you go stops.
-
-**Before the skeleton, the user confirms the Architecture and the Technology Stack**, recorded in Specs: a proposed stack is not a decision until the user confirms it. [`mde go`](../../commands/go.md) waits for it, as for the Strategy.
-
-## Verify
-
-Verify the stage's work once it is written, not after each file: `mde verify --current`, fix everything it reports, and verify once more ([How a stage runs](../guided.md#how-a-stage-runs), step 4). Run it yourself, as part of the stage; never ask the user to. Report the stage only when its Targets pass, or with the Finding a repeated failure left.
+The architecture is audited with the first capability built on it, where each decision can be judged against working code ([Verifying and auditing](../guided.md#verifying-and-auditing)).

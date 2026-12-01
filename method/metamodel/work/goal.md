@@ -68,7 +68,7 @@ The *Targets* section and `work/targets.json` say the same: the section in words
 
 The Goal is written before the architecture exists, so `work/targets.json` starts empty, and either of the things it is built from can change after it is written. **The agent reviews `work/goal.md` whenever the Strategy or the architecture changes**, and before telling the user a Goal is achieved:
 
-- **The architecture is settled** (the Architecture stage completes) or changes (another stack, a Target added to or removed from the overview's `targets`): propose the Goal's Targets anew from the Strategy's logic, and record them once the user agrees.
+- **The architecture is settled** (the Architecture step is confirmed) or changes (another stack, a Target added to or removed from the overview's `targets`): propose the Goal's Targets anew from the Strategy's logic, and record them once the user agrees.
 - **The Strategy changes** (the user says so, in plain words): follow [Changing the Strategy](strategy.md#changing-the-strategy).
 - **The scope changes**: update `scope` in `work/goal.md`'s front matter, and say so in the text. A new slice is a new record in `work/targets.json`, not a change of the Goal.
 

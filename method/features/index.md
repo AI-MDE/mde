@@ -33,13 +33,9 @@ Every build Feature, by area, with the Targets it is compiled into. An agent rea
 ## architecture
 
 - [Conformance](architecture/conformance.md) `architecture-conformance` — server
-- [Consistent access enforcement](architecture/shared-access-enforcer.md) `shared-access-enforcer`
 - [Content](architecture/content.md) `architecture-content` — architecture
-- [Cross-cutting concerns](architecture/cross-cutting-concerns.md) `cross-cutting-concerns`
 - [Diagrams](architecture/diagrams.md) `architecture-diagrams` — architecture
-- [Request context propagation](architecture/context-propagation.md) `context-propagation`
-- [Resolve selections into Specs](architecture/resolve-selections-into-specs.md) `architecture-resolve-selections-into-specs` — architecture
-- [User identity context](architecture/user-identity.md) `user-identity`
+- [Propose and confirm](architecture/resolve-selections-into-specs.md) `architecture-resolve-selections-into-specs` — architecture
 
 ## business-requirements
 
@@ -50,7 +46,6 @@ Every build Feature, by area, with the Targets it is compiled into. An agent rea
 - [Capability](business-requirements/capability.md) `business-requirements-capability` — business-requirements
 - [Diagrams](business-requirements/diagrams.md) `business-requirements-diagrams` — business-requirements
 - [Domain](business-requirements/domain.md) `business-requirements-domain` — business-requirements
-- [Enhanced use case (preview)](business-requirements/enhanced-use-case.md) `enhanced-use-case` — business-requirements, prototype
 - [Entity](business-requirements/entity.md) `business-requirements-entity` — business-requirements
 - [Glossary](business-requirements/glossary.md) `business-requirements-glossary` — business-requirements
 - [Industry patterns](business-requirements/industry-patterns.md) `industry-patterns` — business-requirements, prototype

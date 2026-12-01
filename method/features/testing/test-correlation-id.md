@@ -21,7 +21,7 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Impact on testing
 
-- When cross-boundary evidence is needed, correlate test requests with the application's execution (a scenario or run id carried with the request and logged). Correlation values are sanitized, never let test metadata bypass validation, authorization, or production controls, and are never a substitute for asserting the effect.
+- Where a test needs to show the server-side path it caused, its requests carry a run or scenario id the application logs; the effect is still asserted.
 
 ## Audit
 

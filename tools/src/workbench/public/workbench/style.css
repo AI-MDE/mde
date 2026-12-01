@@ -138,6 +138,18 @@ body[data-ai-assist="off"] #aiAssistPanel {
   display: none !important;
 }
 
+/* A plugin family switched off (workbench.config.json "families"; services/families.js sets
+   data-families-off on <body>): its chrome in index.html, tagged data-family="<id>", is hidden.
+   The annotations family's chrome was already tagged data-annotations-ui. */
+body[data-families-off~="review"] [data-family="review"],
+body[data-families-off~="annotations"] [data-annotations-ui],
+body[data-families-off~="ai-assist"] [data-family="ai-assist"],
+body[data-families-off~="engineering-views"] [data-family="engineering-views"],
+body[data-families-off~="entity-data"] [data-family="entity-data"],
+body[data-families-off~="running-app"] [data-family="running-app"] {
+  display: none !important;
+}
+
 body[data-data-mode="off"] #docLiveBtn,
 body[data-data-mode="off"] #rightTabDetails,
 body[data-data-mode="off"] #rightTabSystem,
@@ -529,6 +541,45 @@ body > header p {
   white-space: nowrap;
 }
 
+
+/* The Settings page. */
+.settings-page { max-width: 760px; }
+.settings-lede { color: var(--muted); }
+.settings-lede code { word-break: break-all; }
+.settings-note { padding: 8px 12px; border-radius: 8px; background: var(--bg-panel); border: 1px solid var(--border); }
+.settings-restart { border-color: #ffb300; }
+.settings-group { border: 1px solid var(--border); border-radius: 10px; padding: 8px 16px 12px; margin: 16px 0; }
+.settings-group legend { font-weight: 600; padding: 0 6px; }
+.settings-row { display: grid; grid-template-columns: 180px 1fr; gap: 4px 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.settings-row:last-child { border-bottom: none; }
+.settings-label { font-weight: 600; }
+.settings-kind { font-weight: normal; font-size: 11px; color: var(--muted); margin-left: 4px; }
+.settings-control { display: flex; align-items: center; gap: 10px; }
+.settings-control select { height: 30px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-panel); color: var(--text); font: inherit; }
+.settings-pending { font-size: 11px; color: #b77900; }
+.settings-help { grid-column: 2; margin: 0; font-size: 12px; color: var(--muted); }
+.settings-group > .settings-help { margin: 0 0 4px; }
+.settings-actions { display: flex; align-items: center; gap: 10px; }
+.settings-actions button { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-panel); color: var(--text); font: inherit; cursor: pointer; }
+.settings-actions .settings-save { background: var(--accent, #4f7cff); border-color: transparent; color: #fff; }
+.settings-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+.settings-status { font-size: 12px; color: var(--muted); }
+.settings-part + .settings-part { margin-top: 32px; padding-top: 8px; border-top: 1px solid var(--border); }
+.settings-part h2 { margin: 8px 0 4px; font-size: 18px; }
+/* Folder views: one row per folder, its page, and its notes and actions. */
+.folder-views { display: grid; gap: 6px; margin: 8px 0; }
+.folder-views-head, .folder-views-row { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(180px, 1.4fr) auto; gap: 8px; align-items: center; }
+.folder-views-head { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.folder-views-row input { height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-panel); color: var(--text); font: inherit; min-width: 0; }
+.folder-views-row code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-views-notes { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.folder-views button, .folder-views-add { height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-panel); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.folder-views button:disabled, .folder-views-add:disabled { opacity: 0.5; cursor: not-allowed; }
+.folder-views-builtin-title { margin-top: 14px !important; }
+.folder-views-builtin { opacity: 0.85; }
+/* A page still coming (views/doc-viewer.js DocumentLoading). */
+.doc-loading { color: var(--muted); }
+
 .theme-toggle select {
   height: 32px;
   padding: 0 8px;
@@ -749,6 +800,39 @@ body > header p {
   display: block;
   font-size: 11px;
   color: var(--muted);
+}
+
+/* A content hit (components/search.js): the matching line, the match in bold. */
+.header-search-results .result .search-line {
+  font-weight: normal;
+  color: var(--muted);
+}
+
+.header-search-results .result small.search-snippet {
+  color: inherit;
+  font-family: var(--mono, ui-monospace, monospace);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The match in the opened document (services/document-find.js); the one the result was for, stronger. */
+mark.search-hit {
+  background: color-mix(in srgb, #ffd54a 45%, transparent);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+mark.search-hit.search-hit-current {
+  background: #ffb300;
+  color: #111;
+  outline: 2px solid color-mix(in srgb, #ffb300 60%, transparent);
+}
+
+.header-search-results .result small.search-snippet b {
+  background: color-mix(in srgb, var(--accent, #4f7cff) 25%, transparent);
+  border-radius: 2px;
 }
 
 /* Header Review picker: which review is currently active (reviewState.
@@ -1094,6 +1178,20 @@ aside, .center {
   background: var(--panel);
   padding: 12px 12px 0;
 }
+
+/* The panel's buttons, below the tree: Types, Tags, Graph, Settings, all alike, an icon over its label. */
+.panel-buttons { flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 12px; border-top: 1px solid var(--border); background: var(--panel); }
+.panel-button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; font: inherit; font-size: 11px; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: pointer; min-width: 0; }
+.panel-button:hover { color: var(--text); background: var(--bg-panel); border-color: var(--border); }
+.panel-button.selected { color: var(--text); border-color: var(--accent, #4f7cff); background: var(--bg-panel); }
+.panel-button-icon { font-size: 15px; line-height: 1; }
+.panel-button-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* Unchanged text left out of a diff (views/review.js _unchangedContext). */
+.doc-section-diff-gap { color: var(--muted); font-style: italic; }
+/* A file history row that opens what its commit changed (the review family's diff). */
+.history-row-clickable { cursor: pointer; }
+.history-row-clickable:hover, .history-row-clickable:focus-visible { border-color: var(--accent, #4f7cff); }
+.history-row-clickable.selected { border-color: var(--accent, #4f7cff); background: var(--bg-panel); }
 
 .left-dashboard-section-row {
   display: flex;
@@ -4738,6 +4836,33 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
   background: var(--bg-hover);
 }
 
+/* The commit shown in the right panel (views/timeline-view.js CommitDetails). */
+.timeline-entry-clickzone.selected { background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--accent, #4f7cff); }
+
+/* Each entry's kind, named before its title. */
+.timeline-kind { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; vertical-align: 1px; border: 1px solid currentColor; }
+.timeline-kind-commit { color: #5b6b8c; }
+.timeline-kind-release { color: #c0392b; }
+.timeline-kind-review { color: #27ae60; }
+.timeline-kind-work { color: #8e44ad; }
+.timeline-kind-uncommitted { color: #b77900; }
+
+/* A commit in the right panel: its message, then the project's files it changed. */
+.commit-details-title { margin: 0 0 4px; font-size: 15px; }
+.commit-details-subject { margin: 0 0 4px; font-weight: 600; }
+.commit-details-body { margin: 0 0 6px; white-space: pre-wrap; color: var(--muted); font-size: 12px; }
+.commit-details-meta { margin: 0 0 10px; color: var(--muted); font-size: 12px; }
+.commit-details-count { margin: 10px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.commit-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.commit-file { display: flex; align-items: baseline; gap: 8px; font-size: 12px; min-width: 0; }
+.commit-file-status { flex: 0 0 64px; font-size: 10px; text-transform: uppercase; color: var(--muted); }
+.commit-file-A .commit-file-status { color: #27ae60; }
+.commit-file-D .commit-file-status { color: #c0392b; }
+.commit-file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.commit-file-D .commit-file-path { text-decoration: line-through; color: var(--muted); }
+.commit-file-from { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.commit-details-hint { margin-top: 10px; color: var(--muted); font-size: 11px; }
+
 .timeline-select {
   flex-shrink: 0;
   display: flex;
@@ -5045,6 +5170,13 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
 .timeline-status-chip-reviewed {
   color: var(--review-navy, var(--text));
   background: var(--review-teal-bg, var(--bg-subtle));
+}
+
+/* In the range of a review not done yet (TimelineService ReleaseStatus.InReview). */
+.timeline-status-chip-in-review {
+  color: var(--accent, #4f7cff);
+  background: var(--bg-subtle, transparent);
+  border: 1px dashed currentColor;
 }
 
 .timeline-status-chip-pending {
@@ -6010,6 +6142,16 @@ body.assist-window .ai-assist-resizer { display: none; }
 .tree-filter input[type="search"] { flex: 1; min-width: 0; padding: 4px 8px; font: inherit; font-size: 13px; color: var(--text); background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; }
 /* The type list: a button and a list box, so icons sit in the same fixed-width column as the tree's. */
 .tree-type-picker { position: relative; flex: 1; min-width: 0; }
+/* The left panel's tabs (components/tree-tabs.js), above the tree. */
+.tree-tabs { display: flex; gap: 2px; margin: 6px 0 4px; border-bottom: 1px solid var(--border); }
+.tree-tabs[hidden] { display: none; }
+.tree-tab { flex: 1; padding: 5px 8px; font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); background: transparent; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.tree-tab:hover { color: var(--text); }
+.tree-tab.active { color: var(--text); border-bottom-color: var(--accent, #4f7cff); }
+/* Activity holds no tree: the tree and its filters give way to Timeline, Reviews, Releases, Git Issues. */
+body[data-tree-tab="activity"] .tree-filter, body[data-tree-tab="activity"] #tree { display: none; }
+/* The status filter (components/tree-status-filter.js), beside the type filter. */
+.tree-status-filter { flex: 1; min-width: 0; padding: 3px 6px; font: inherit; font-size: 12px; color: var(--text); background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
 .tree-type-button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 6px; font: inherit; font-size: 12px; color: var(--text); background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; text-align: left; }
 .tree-type-caret { flex: none; color: var(--text-muted); }
 .tree-type-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 2px); max-height: 320px; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); font-size: 12px; }

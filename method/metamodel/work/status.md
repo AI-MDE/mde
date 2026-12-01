@@ -13,10 +13,10 @@ Status records where the current work stands, so a person or an AI can pick it u
 
 One section each, in this order: `## Stage`, `## Approved`, `## Progress`, `## Next`.
 
-- **Stage** — the stage the work is in, and its state: **passed**, **failed** (still failing after one fix), or **blocked** on a question.
+- **Stage** — the step the work is in (and, in Capabilities, the capability), and its state: **passed**, **failed** (still failing after one fix), or **blocked** on a question.
 - **Progress** — what has been done, with the evidence for it.
-- **Next** — the recommended next step, and why: usually the next stage; the user decides whether to move on.
-- **Approved** — the stages the user moved on from, each with the date and its state at the time (passed, failed, or blocked, with what was left open). Moving on is the user's approval (see [Proceed](../../commands/proceed.md)); this is its record. A stage approved by [`mde go`](../../commands/go.md) says so. Kept for the whole Goal.
+- **Next** — the recommended next step, and why: usually the next step or capability; the user decides whether to move on.
+- **Approved** — the steps and capabilities the user moved on from, each with the date and its state at the time (passed, failed, or blocked, with what was left open). Moving on is the user's approval (see [Proceed](../../commands/proceed.md)); this is its record. A stage approved by [`mde go`](../../commands/go.md) says so. Kept for the whole Goal.
 
 Keep it short and current: replace stale entries rather than appending forever. Durable application knowledge belongs in Specs, not here, and open questions belong in [Questions](questions.md).
 

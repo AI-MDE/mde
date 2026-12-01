@@ -15,7 +15,7 @@ default: on
 
 A **Login page** is the app's front door — the `/login` entry point and the route guard that
 sends un-logged-in traffic there. It is the **UI** of authentication; the **mechanism and modes**
-are owned by [authentication](../../architecture/domain-and-access.md#authentication). The page adapts to the mode **the server reports** — it never
+are owned by [authentication](../../stacks/README.md#authentication-on-node-ai-mdeauth). The page adapts to the mode **the server reports** — it never
 decides the mode from its own build flags:
 
 | server-reported mode | front door | what the guard checks |
@@ -26,7 +26,7 @@ decides the mode from its own build flags:
 
 The first two look identical to the developer and are structurally different underneath: in
 **no-auth** there is no session at all, while in **bypassed** the server issues a real session and
-only credential verification is skipped ([authentication](../../architecture/domain-and-access.md#authentication)). Do not collapse them — a bypassed app
+only credential verification is skipped ([authentication](../../stacks/README.md#authentication-on-node-ai-mdeauth)). Do not collapse them — a bypassed app
 that sets browser-only identity state is a defect there, not a shortcut here.
 
 **Turning auth on is additive** (the rule is in *Impact on web-ui*): the picker, the seeded people, and the route guard survive the
@@ -35,7 +35,7 @@ that a real form appears when the bypass is off.
 
 It is the entry-point companion to [user-profile-header](user-profile-header.md) (shows the current user) and
 [role-switcher](../prototyping/role-switcher.md) (changes them in-app). This feature governs the **login screen + guard**; it
-does not define the verification/session mechanism — that is [authentication](../../architecture/domain-and-access.md#authentication).
+does not define the verification/session mechanism — that is [authentication](../../stacks/README.md#authentication-on-node-ai-mdeauth).
 
 ## Applicability
 

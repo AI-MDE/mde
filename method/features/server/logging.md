@@ -31,10 +31,8 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on server
 
-- One structured logger, constructed once and shared; never raw `console.*` or `print`, never configured per module. Consistent levels: error, warn, info, debug. Logging is operational; it is not business audit history.
-- Must log: one line as each request enters and one as it completes (with its outcome), and every caught error where it is handled, never swallowed. Good practice: transaction commit or rollback, significant business operations at info, database calls only at debug. Enough to trace a request end to end and diagnose a failure, without per-row noise or the same event logged at several layers.
-- Every line written while serving a request carries `correlationId`, `principalId`, and `level`, taken from the [request context](../../architecture/overview.md#13-cross-cutting-concerns); logging stamps the context, it never builds it.
-- The destination comes from configuration (`LOG_PATH`, level from `LOG_LEVEL`), defaulting to `logs/app.log` (created if absent, git-ignored) and always mirrored to stdout, so a test run can capture the application's log to a known file. The redaction list covers authorization headers, passwords, and tokens.
+- One structured logger, used everywhere; one line as each request enters and one as it completes with its outcome; every caught error logged where it is handled, never swallowed.
+- Every line written while serving a request carries `correlationId`, `principalId`, and `level` ([contract, item 7](../../architecture/overview.md#7-one-request-context-in-the-logs)); the destination is `LOG_PATH` (default `logs/app.log`, git-ignored) and stdout, the level `LOG_LEVEL`; authorization headers, passwords and tokens are redacted.
 
 ## Verify
 
@@ -77,7 +75,7 @@ test's captured log must show to prove it did real work.
 
 **Required structured labels (a contract — not `e.g.`).** Every log emitted while serving a
 request carries these named fields, taken from the propagated request context (see
-[context-propagation](../../architecture/overview.md#13-cross-cutting-concerns) — logging *consumes* that context, it does not establish it):
+[context-propagation](../../architecture/overview.md#7-one-request-context-in-the-logs) — logging *consumes* that context, it does not establish it):
 
 | Label | Meaning |
 |---|---|
@@ -86,5 +84,5 @@ request carries these named fields, taken from the propagated request context (s
 | `level` | error / warn / info / debug (set at the log call) |
 
 The correlation guarantee — that a service/repository log line carries the **same** `correlationId`
-as its route — is the [context-propagation](../../architecture/overview.md#13-cross-cutting-concerns) invariant; logging relies on it. The names above are
+as its route — is the [context-propagation](../../architecture/overview.md#7-one-request-context-in-the-logs) invariant; logging relies on it. The names above are
 the contract: not a request-id under a different key per module.

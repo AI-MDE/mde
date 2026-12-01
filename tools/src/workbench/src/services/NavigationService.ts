@@ -10,6 +10,7 @@ import { CAPABILITY_RESERVED_FOLDERS } from "@ai-mde/runtime/meta";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { isArtifactJson } from "../../public/workbench/markdown.js";
+import type { ContentSearch, ContentHit } from "./ContentSearch.ts";
 
 interface Entity { tags?: string[]; }
 interface UseCase { tags?: string[]; }
@@ -44,6 +45,22 @@ const MAX_SEARCH_RESULTS = 50;
 function isDynamicLeaf(v: unknown): v is { source: string } { return Boolean(v) && typeof v === "object" && typeof (v as any).source === "string"; }
 function isToolLeaf(v: unknown): boolean { return Boolean(v) && typeof v === "object" && typeof (v as any).tool === "string"; }
 
+// The folders a navigation value names (its string leaves; dynamic and tool leaves name none).
+function collectStringLeaves(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (value && typeof value === "object" && !(value as any).source && !(value as any).tool) return Object.values(value as object).flatMap(collectStringLeaves);
+  return [];
+}
+
+type SearchRow = { type: string; file: string; label: string } | ContentHit;
+export interface SearchAnswer {
+  results: SearchRow[];
+  /** Content search is still building its first index: content hits may be missing. */
+  indexing: boolean;
+  /** The configured content search ("memory", "disk", "off"). */
+  contentSearch: string;
+}
+
 // Folders the project's git ignores (build output, dependencies, logs), as absolute paths. Asked
 // once per loaded project: git takes about a second on a large tree, too slow for every request.
 // Not a git repository (or no git): nothing, and only the configured "exclude" names apply.
@@ -57,9 +74,19 @@ export function gitIgnoredFolders(projectDir: string): Set<string> {
 export class NavigationService {
   private readonly context: NavigationServiceContext;
   private ignored?: Set<string>;
+  private contentSearch: ContentSearch | null = null;
   constructor(context: NavigationServiceContext) { this.context = context; }
 
-  private skipsFolder(name: string, absPath: string): boolean {
+  /** Content search (ContentSearch.ts), which reads the folders searchRoots() names. */
+  attachContentSearch(contentSearch: ContentSearch): void { this.contentSearch = contentSearch; }
+
+  /** Every folder the navigation names (absolute): what search, by name or content, covers. */
+  searchRoots(): string[] {
+    return collectStringLeaves(this.context.navigation || {}).map((leaf) => path.resolve(this.context.appConfigDir, leaf));
+  }
+
+  /** The tree's rule for a folder it does not show: dot folders, "exclude" names, git-ignored. */
+  skipsFolder(name: string, absPath: string): boolean {
     if (name.startsWith(".") || (this.context.exclude || []).includes(name)) return true;
     this.ignored ??= gitIgnoredFolders(this.context.appConfigDir);
     return this.ignored.has(path.resolve(absPath));
@@ -196,20 +223,16 @@ export class NavigationService {
   }
 
   // Header search box: substring match over every filesystem path reachable from app.json's
-  // navigation config plus entity/use-case names, case-insensitive. `scope` narrows by path
-  // prefix when it maps to one of navigation's own top-level group labels (lowercased); "all"
-  // and any unrecognized scope search everything.
-  search(q: string, scope: string) {
+  // navigation config plus entity/use-case names, case-insensitive, then (content search on) the
+  // files whose text holds it. `scope` narrows by path prefix when it maps to one of navigation's
+  // own top-level group labels (lowercased); "all" and any unrecognized scope search everything.
+  search(q: string, scope: string): SearchAnswer {
     const { appConfigDir, navigation, entities, useCases } = this.context;
     const query = q.trim().toLowerCase();
-    if (!query) return [];
+    const answer = (results: SearchRow[]): SearchAnswer => ({ results, indexing: this.contentSearch?.indexing ?? false, contentSearch: this.contentSearch?.mode ?? "off" });
+    if (!query) return answer([]);
     const results: { type: string; file: string; label: string }[] = [];
 
-    function collectStringLeaves(value: unknown): string[] {
-      if (typeof value === "string") return [value];
-      if (value && typeof value === "object" && !(value as any).source && !(value as any).tool) return Object.values(value as object).flatMap(collectStringLeaves);
-      return [];
-    }
     const normalizedScope = (scope || "all").toLowerCase();
     const groups = normalizedScope === "all" ? Object.entries(navigation || {}) : Object.entries(navigation || {}).filter(([label]) => label.toLowerCase().replace(/\s+/g, "-") === normalizedScope); // "MDE Docs" is scope "mde-docs"
     const searchIn = groups.length ? groups : Object.entries(navigation || {});
@@ -225,6 +248,14 @@ export class NavigationService {
     for (const [name, file] of useCases.sourceFiles || []) {
       if (results.length < MAX_SEARCH_RESULTS && name.toLowerCase().includes(query)) results.push({ type: "file", file: path.relative(appConfigDir, file).split(path.sep).join("/"), label: name });
     }
-    return results.slice(0, MAX_SEARCH_RESULTS);
+    const named = results.slice(0, MAX_SEARCH_RESULTS);
+    // Content hits in the same folders, after the name matches, leaving out files already listed.
+    const folders = searchIn.flatMap(([, value]) => collectStringLeaves(value))
+      .map((leaf) => path.relative(appConfigDir, path.resolve(appConfigDir, leaf)).split(path.sep).join("/"));
+    const listed = new Set(named.map((row) => row.file.replace(/^\.\//, "")));
+    const content = (this.contentSearch?.search(q, folders, MAX_SEARCH_RESULTS) ?? [])
+      .filter((hit) => !listed.has(hit.file))
+      .slice(0, MAX_SEARCH_RESULTS - named.length);
+    return answer([...named, ...content]);
   }
 }

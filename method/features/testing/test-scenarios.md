@@ -21,9 +21,8 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Impact on testing
 
-- Derive scenarios from the requirements and design, not from the code, and write them before it: in the Design stage, as the design of their scope settles ([Design](../../strategy/stages/design.md)), so the build is done against them. Each records its fixtures, actor and context, actions, expected outcome, and assertions; it covers the relevant normal, boundary, and failure cases, and its fixtures reset controlled fictional data repeatably and isolate it.
-
-- A business rule needs satisfying and violating cases, including boundaries, and its rejection asserts on the rule's id in the structured error ([API](../api/business-rule-responses.md)), not a generic status. Rules may be exercised through use cases or a dedicated suite; do not require duplicates.
+- Scenarios come from the requirements and the design, never from the code, and are written before it, with each capability's design ([Capabilities](../../strategy/stages/capabilities.md)): each use case's flow, alternatives and outcomes; each business rule where it holds and where it is refused (asserting the rule's id, [API](../api/business-rule-responses.md)), at its boundaries; the refusals the Specs name (by role, a stale version, an invalid state). Fixtures reset fictional data repeatably.
+- **Each business rule is also unit-tested on the domain type or rule unit that holds it**, at its boundaries, without the database ([rules on the domain](../server/engineering-for-reuse.md)).
 
 ## Verify
 
@@ -31,6 +30,7 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
   ```check
   Then every requirement the API realizes must be tested
   ```
+- `rules-unit-tested` [testing · ask] Is every business rule unit-tested on the domain type or rule unit that holds it, at its boundaries (just inside and just outside), without the database?
 
 ## Audit
 

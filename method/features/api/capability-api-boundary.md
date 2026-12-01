@@ -29,12 +29,9 @@ External standards are background references, not a declaration of compliance.
 
 ## Impact on api
 
-- Each implemented capability exposes its own API boundary; its endpoints map to its use cases and entity operations, not to arbitrary database operations. Cross-capability access goes through APIs or defined interfaces, never another capability's internals. APIs do not expose persistence details.
-- **Every entity operation has an endpoint**: each operation a role may perform, create, read, update, delete and lifecycle (submit, approve, close, cancel), is implemented by a route handler that declares it with the inline marker `// MDE: <entity>.<op>` ([source trace](../server/source-trace-header.md)). An operation with no marked route is not implemented. The same operation set must also have a test scenario ([testing](../../targets/app/testing.md)): requiring only one lets an operation be implemented with no test, or tested with no endpoint.
-
-A route that exists is not an API that works.
-
-- **Endpoints**: for each declared operation, call the running application. Mutate, then read the record back with a separate request (or the database); the change must be there. The server log should show the request reach the data store (route, service, repository, query). Send an invalid call; it must be rejected with a sane status. An endpoint that responds but persists nothing, or serves canned data, is hollow.
+- Each capability's endpoints map to its use cases and entity operations, never to arbitrary database operations, and expose no persistence details.
+- **Every entity operation a role may perform has an endpoint** (create, read, update, delete, and each lifecycle operation), whose handler declares it with the marker `// MDE: <entity>.<op>` ([source trace](../server/source-trace-header.md)): `mde verify` counts the operations built by it. The same operations have scenarios ([testing](../../targets/app/testing.md)).
+- Call each endpoint on the running application: a mutation is read back by a separate request (or from the database), an invalid call is refused with the right status, and the log shows the request reach the database. One that responds but persists nothing is hollow.
 
 ## Rationale
 
@@ -80,5 +77,5 @@ The fuller guidance behind what the Targets compile from this Feature, with exam
 
 ### Impact on architecture
 
-The API boundary is the only sanctioned cross-capability edge (see the architecture's layering ([overview](../../architecture/overview.md#12-layering-and-dependency-boundaries))); its
+The API boundary is the only sanctioned cross-capability edge (see the architecture's layering ([overview](../../architecture/overview.md#1-each-capabilitys-code-can-be-found))); its
 existence also flips that capability's pages to the real API (see `data-source-switch`).

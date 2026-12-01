@@ -2,26 +2,25 @@
 type: feature
 kind: build
 id: architecture-resolve-selections-into-specs
-title: Resolve selections into Specs
+title: Propose and confirm
 origin: mde
 impacts:
   - architecture
 ---
 
-# Resolve selections into Specs
+# Propose and confirm
 
 ## Purpose
 
-The "Resolve selections into Specs" rules of the architecture Target that no other Feature supplies.
+The architecture is proposed for the application in front of it, in its stack's idiom, and confirmed by the user, rather than resolved from a preset.
 
 ## Impact on architecture
 
-A preset name records a selection, not a complete architecture. During architecture work, read the selected architecture (`architecture/overview.md` and its relevant topic documents) and the selected stack preset, through the manifest's Method path. Record in the application's Specs the applicable layers, dependency direction, constraints, concrete technology choices, the Targets in scope, and intentional exceptions, with enough meaning to design, build, and verify the affected scope without reopening the preset. Recording a default does not imply the user confirmed it; the Strategy decides when confirmation is needed.
+The architecture is proposed for this application and confirmed by the user before anything is built on it ([MDE application contract](../../architecture/overview.md#the-proposal)).
 
-- Entries `mde init` writes, such as `Selected architecture: mdex-application` and `Selected stack: nest-carbon`, are inputs to this resolution. Expand them before treating the decisions as resolved. For a small scope, extend the existing overview; do not create documents just to record a selection.
-- Record the adopted meaning once, in its owning topic, adapted to the application rather than copying the catalog. A source reference says where a decision came from; it does not import unstated rules. Approval, alternatives, and open questions stay in Work.
-- During ordinary work, use the resolved Specs. Later changes to the Method's architecture or stacks do not change the application's decisions; consult them again only to resolve a missing decision or a requested change.
-- Language, runtime, frameworks, database products, UI frameworks, build tools, hosting, and protocols are application decisions, recorded with the architecture or in a technology topic. `mde.json` only locates areas; it never holds these decisions.
+- The selections `mde init` writes (`Selected architecture: mdex-application`, `Selected stack: nest-carbon`) are inputs: the stack is taken or proposed, and the architecture written for this application, never copied from the Method.
+- Language, runtime, frameworks, database, UI framework, build tools, hosting and protocols are the application's decisions, recorded in its architecture; `mde.json` only locates areas.
+- Recording a proposal does not mean the user confirmed it; the confirmation is recorded in Work. Later changes to the Method's contract or stacks do not change the application's decisions; consult them again only for a missing decision or a requested change.
 
 ## Verify
 
@@ -33,5 +32,5 @@ A preset name records a selection, not a complete architecture. During architect
 
 ## Audit
 
-- Are the selections from `mde init` resolved into decisions, and are the Targets in scope recorded?
-- Does the architecture diagram show the components and dependencies the specifications decide, and agree with them?
+- Was the architecture proposed for this application (its stack, structure, and decisions) and confirmed by the user, with the Targets in scope recorded?
+- Does the architecture diagram show the components and dependencies the architecture decides, and agree with the code built on it?

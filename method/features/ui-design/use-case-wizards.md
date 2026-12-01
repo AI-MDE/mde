@@ -18,27 +18,17 @@ A user should be able to start from what they want to do, not from where the dat
 
 ## Impact on ui-design
 
-- The page set has a **use-case launcher** for each role (a page, or a panel of the role's start page or dashboard): the use cases whose actors include the role, grouped by capability, each with its goal in plain words. The launcher is on the role's landing page.
-- Each use case a user performs is a **wizard**: a shell with the use case's steps, derived from its Spec, and, for the current step, the application's own working page embedded in it.
-  - **Choose** the subject: the existing list, filtered to records that meet the preconditions (a Submitted request); picking one is the step's result. Skipped when the use case creates its subject.
-  - **Each step of the flow** embeds the page where that work is done: the form that creates the record, the record's page where its parties are added, the action that activates it. The page is the same one used outside the wizard, shown without the application's own menus.
-  - **Outcome**: the record in its new state, as the use case states it, with a link to the record's own page.
-
-  A step with nothing to do is skipped; an alternative flow is a branch the wizard offers where the Spec has it.
-- **The words are the user's.** Steps, the goal, and the outcome are named as the Spec names them for a person ("Record parties and terms"), never as operation ids. The wizard does not list the operations it invokes.
-- A step that needs a page the application does not have is a gap in the page set, built as a page of its own (and reachable outside the wizard), not drawn into the wizard alone.
-- A use case also remains reachable where its subject is shown: the operation's action on the record's own page. The wizard is the guided way to it, not the only way.
+- Each role's landing page has a **use-case launcher**: the use cases the role is an actor of, by capability, each with its goal in plain words.
+- Each use case is a **wizard**: its steps from its Spec, named as the Spec names them for a person (never operation ids), each embedding the application's own page for that step (the same page used outside the wizard, without the application's menus): **Choose** the subject (the list, filtered by the preconditions; skipped when the use case creates it), **each step of the flow**, then the **Outcome** (the record in its new state, linked). An alternative flow is a branch; a step with nothing to do is skipped.
+- A step that needs a page the application lacks is a gap in the page set, built as a page of its own. The use case stays reachable from its record's page too.
 
 ## Impact on web-ui
 
-- **The shell and the embedded page.** The shell shows the steps and the current one, the subject chosen so far, and Back, Next, and Cancel. The current step's page is embedded as a nested view of the same application (a child route rendered in the shell, in an embedded mode without the application's navigation), not opened elsewhere. An `<iframe>` is used only when the page belongs to another application, on the same origin.
-- **Context in, completion out.** The shell gives the page what the step needs through its address (the subject, values from earlier steps: `?subject=…&step=…`), so the page opens already focused on it. The page tells the shell when its part is done, with the result (the record saved, its id; the operation performed), by an event (or `postMessage` from an `<iframe>`); only then is Next enabled, and the shell carries the result into the next step.
-- **Never "go there and come back".** A wizard never sends the user to another page to do a step, and never asks the user to type, choose, or confirm what a step's page did (no "step outcome" field, no "I did it" checkbox): the page's own completion is the step's result. A page that cannot signal its completion is not yet a wizard step; fix the page.
-- **Writes happen where the page makes them,** as they would outside the wizard; the shell writes nothing itself. Back returns to an earlier step with what it recorded; Cancel stops the wizard and shows which steps were already saved, leaving them in place, never pretending nothing happened. When the use case's Spec makes the whole flow one transaction (all or nothing), its inputs are gathered across the steps and written in one final step that invokes its operations in order, instead.
-- **A failed operation** is shown on its step, in the page, with the server's message; the user corrects it there and continues.
-- **From the Specs, not copied.** The launcher's use cases, their actors, and their steps come from the use-case Specs: read at run time (from the MDE runtime's `GET /use-cases`) or generated from the Specs at build time. A hand-written list of use cases in the page is not allowed: it drifts from the Specs.
-- **Filtered by role.** The launcher shows the use cases the current user's role may perform, and updates when the role changes (a role switch in a prototype, a sign-in in the application). Each step enforces the same authorization as the page it embeds; the server is the authority, the filter is a convenience.
-- **Tested as walked.** Each wizard is walked by a passing end-to-end scenario in the browser, through every step's embedded page, with a screenshot of each step ([end-to-end tests](../testing/end-to-end-tests.md)).
+- **The shell** shows the steps, the current one and the subject chosen, with Back, Next and Cancel, and renders the step's page as a nested view of the same application (an `<iframe>` only for another application's page, on the same origin).
+- **Context in, completion out.** The shell passes what the step needs in the address (`?subject=...&step=...`); the page signals its completion with its result (an event, or `postMessage` from an `<iframe>`), and only then is Next enabled. Never send the user elsewhere to do a step, and never ask them to confirm what a page did.
+- **Writes happen in the pages**, as outside the wizard; the shell writes nothing. Cancel stops and shows which steps were already saved. When the use case's Spec makes the flow one transaction, its inputs are gathered across the steps and written in one final step. A failed operation is shown on its step.
+- **From the Specs, filtered by role.** The launcher's use cases and steps come from the Specs (the runtime's `GET /use-cases`, or generated at build time), never a hand-written list, and show only what the current role may perform; the server stays the authority.
+- Each wizard is walked by a passing browser scenario, with a screenshot of each step.
 
 ## Impact on prototype
 

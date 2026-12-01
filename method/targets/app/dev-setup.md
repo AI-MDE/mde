@@ -45,18 +45,7 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 ### Readiness logs  `[feature: dev-setup-readiness-logs]`
 
-Each step writes the real captured output of what it ran, timestamped, while it runs; never a summary typed afterwards. A missing log means the step did not run; a log showing a non-zero exit or an error means it failed. Either is a blocker, never a pass.
-
-| Log | Proves | Passes when it shows |
-|---|---|---|
-| `env-check.log` | configuration resolved | the resolved connection target (host, port, database; never the password) |
-| `db-connect.log` | the database is reachable | a real connection and a trivial round trip (`SELECT 1` or equivalent) |
-| `migrate.log` | migrations apply | the migrate operation ran to completion, exit 0 |
-| `health.log` | the application started and identifies itself | the health check passed, with the expected application name |
-| `smoke.log` | the smoke test passed | exit 0 |
-| `teardown.log` | what was started was stopped | the application's ports were freed |
-
-`db-connect.log` proves the database is reachable; it is distinct from the schema report the [persistence](persistence.md) Target requires. Once it shows a live connection the environment is proven capable, and any later check in the same work that needs the environment must run; deferring it for "no environment" is a defect.
+Each step writes its real captured output, timestamped, under `evidence/tests/logs/`: `env-check.log` (the resolved connection target, never the password), `db-connect.log` (a real connection and a `SELECT 1` round trip), `migrate.log` (exit 0), `health.log` (the expected application name), `smoke.log` (exit 0), `teardown.log` (the ports freed). A missing log means the step did not run; a non-zero exit means it failed; either blocks. Once `db-connect.log` shows a live connection, no later check may be deferred for "no environment".
 
 ### Application configuration contract  `[feature: env-contract]`
 
@@ -64,19 +53,12 @@ Each step writes the real captured output of what it ran, timestamped, while it 
 - Bind addresses, ports, and external URLs come from configuration; missing required configuration is reported clearly.
 - **Every port is set in one place: the `.env` at the project root**, next to `mde.json`, with `.env.example` committed listing each one with its default (`.env` itself is not committed). That covers each port the application listens on or connects to (on the MDE runtime, its one port, `MDE_RUNTIME_PORT`, for its API and its pages; on a full stack, `WEB_PORT` for the pages' server and `API_PORT` for the API; the database's, in `DB_PORT` or its connection URL) and the Workbench's own (`MDE_WORKBENCH_PORT`). Source, scripts, and tool configuration (a Vite config, a proxy target, a container file, `package.json`'s `"mde": { "url" }`, which may say `http://localhost:${WEB_PORT}`) read these and never hard-code a port, and an address one tier uses to reach another is built from them (a proxy target `http://localhost:${API_PORT}`). A tier in its own folder loads the project-root `.env` (a Vite app sets `envDir` to it), not a `.env` of its own. A server whose port is busy fails with that error; it never moves to another port (a Vite app sets `strictPort`), so the address the Workbench opens is the one the server runs on. In production the same names come from whatever configuration the deployment provides.
 - **Where the pages get their data is set in `.env` too, spelled out:** `SERVER_SOURCE=api` (the application's own backend) or `SERVER_SOURCE=runtime` (the MDE runtime, for a prototype only), and `API_BASE` (the backend's path prefix, such as `/api`, proxied to `API_PORT`). The frontend reads its data only through its one data-access module ([configured data sources](../../features/prototyping/data-source-switch.md)): with `api`, through `API_BASE`; with `runtime`, at `MDE_RUNTIME_URL` (the runtime's own server, `MDE_RUNTIME_PORT`). Once the application has its own backend, the module serves both, and `SERVER_SOURCE` alone chooses: no other frontend code calls the MDE runtime (`/api/<entity>` on its port, `/model`).
-- **Authentication is set in `.env` too** ([authentication](../../architecture/domain-and-access.md#authentication)): `AUTH_MODE` (`none` or `local`), `AUTH_SECRET` (the session key, a secret: in `.env.example` with an empty value), `AUTH_SESSION_HOURS`, `AUTH_ADMIN_ROLE`, and, in development only, `AUTH_BYPASS` and `AUTH_DEV_PASSWORD`. None of them reaches the browser.
+- **Authentication is set in `.env` too** ([authentication](../../stacks/README.md#authentication-on-node-ai-mdeauth)): `AUTH_MODE` (`none` or `local`), `AUTH_SECRET` (the session key, a secret: in `.env.example` with an empty value), `AUTH_SESSION_HOURS`, `AUTH_ADMIN_ROLE`, and, in development only, `AUTH_BYPASS` and `AUTH_DEV_PASSWORD`. None of them reaches the browser.
 - Secrets never appear in source, browser payloads, or logs. The browser receives only browser-safe configuration; privileged credentials stay on the server.
 
 ### Dev environment setup (install-dev)  `[feature: install-dev]`
 
-One documented script brings the development environment up from nothing, so a new machine or a verification run goes from clone to a working, testable application without undocumented steps:
-
-- **Configuration**: create `.env` from the committed `.env.example` if absent, never overwriting an existing one, and fill machine-specific values.
-- **Dependencies**: run `mde:install`, and make sure the stack's required tools are present, or report exactly what is missing and how to get it. Every import in the source resolves to a dependency declared in the project manifest (`package.json`, `pyproject.toml`, …); an undeclared package is a failure, never deferred.
-- **Database**: check the database from the configuration is installed and reachable, and that migrations apply to it.
-- **Smoke test**: start the application (`mde:start`), call its health check and confirm its identity, run a small smoke test, and stop what it started.
-
-The script is idempotent and reports blockers clearly (a missing tool, an unreachable database, a busy port) rather than failing opaquely or carrying on with a broken environment. On a connection or authentication failure it reports the exact connection it tried (host, port, database, never the password), directs the user to fix the configuration, and stops; it never skips or defers.
+One idempotent script brings the development environment up from a clone: it creates `.env` from `.env.example` when absent (never overwriting it), runs `mde:install` and checks the stack's tools (every import resolving to a declared dependency), checks the database is reachable and migrations apply, then starts the application (`mde:start`), checks its health and identity, runs a smoke test, and stops what it started. A blocker (a missing tool, an unreachable database, a busy port) is reported with what was tried (host, port, database, never the password), and the script stops.
 
 ## Verify and Audit
 

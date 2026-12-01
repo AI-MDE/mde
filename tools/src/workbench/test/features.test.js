@@ -67,7 +67,7 @@ test("a Feature in the unified catalog form reads its meaning from the Method; t
   assert.match((await design()).join("\n"), /`optimistic-concurrency` applies to entity, not operation/);
 });
 
-test("Features check: each promise proven on each object; one entity's proof does not stand for another", async () => {
+test("Features check: each promise proven once, on any object that applies the Feature; a tag without a promise proves none", async () => {
   const feature = [
     "Feature: Orders", "",
     "  @feature:optimistic-concurrency/stale-rejected @feature:optimistic-concurrency/increments @order.update", "  Scenario: Order versions",
@@ -91,9 +91,9 @@ test("Features check: each promise proven on each object; one entity's proof doe
   const proven = await check(root, "features-proven");
   assert.equal(proven.status, "partial", "promises not proven yet are short, not failed");
   const text = proven.failures.join("\n");
-  assert.match(text, /`optimistic-concurrency` on Order: `no-silent-overwrite` is proven by no scenario yet/);
-  assert.doesNotMatch(text, /on Order: `(increments|stale-rejected)`/, "the Order's two tagged promises are proven");
-  for (const p of ["increments", "stale-rejected", "no-silent-overwrite"]) assert.match(text, new RegExp(`on Invoice: \`${p}\` is proven by no scenario`), "the Order's proof is not the Invoice's; a tag without a promise proves none");
+  assert.match(text, /`optimistic-concurrency` \(on any of Invoice, Order\): `no-silent-overwrite` is proven by no scenario yet/, "a promise no scenario names is short");
+  assert.doesNotMatch(text, /`(increments|stale-rejected)` is proven by no scenario/, "the Order's two tagged promises prove the Feature for the Invoice too: it is implemented once");
+  assert.equal(proven.failures.length, 1, "one promise short, once for the Feature, not once per object");
 });
 
 test("Features check: the retired forms are reported, not read: ## Aspects, former names, @term and @check tags", async () => {

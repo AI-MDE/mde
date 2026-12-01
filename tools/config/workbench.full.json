@@ -1,11 +1,20 @@
 {
-  "$comment": "Workbench configuration: full. Every plugin on, every project allowed. Port 3091; --port overrides it. Use: mde workbench <project> --config <this file>. See src/workbench/src/server/workbench-config.ts.",
+  "$comment": "Workbench configuration: full. Every plugin and every plugin family on, every project allowed. Port 3091; --port overrides it. Use: mde workbench <project> --config <this file>. \"families\" switches a plugin family (src/workbench/families.json) off with false; the core (\"shell\") cannot be. \"searchIndex\" is content search: \"memory\", \"disk\" (kept in ~/.mdex/cache across restarts) or \"off\" (names only). See src/workbench/src/server/workbench-config.ts.",
   "port": 3091,
   "site": false,
   "plugins": {
     "changedFiles": true,
     "edit": true,
     "aiAssist": "live",
-    "logs": true
+    "logs": true,
+    "searchIndex": "memory"
+  },
+  "families": {
+    "annotations": true,
+    "review": true,
+    "ai-assist": true,
+    "running-app": true,
+    "engineering-views": true,
+    "entity-data": true
   }
 }

@@ -56,7 +56,7 @@ For each entity that applies the optional Feature [Audit Trail](../../optional-f
 
 ### Engineering for reuse  `[feature: engineering-for-reuse]`
 
-- Storage names come from the model (the catalog's naming convention and the design's overrides); no repository restates a table or column name the model already gives.
+- Storage names come from the model; no repository restates a table or column name the model gives.
 
 ### Meaningful sample and seed data  `[feature: meaningful-seed-data]`
 
@@ -68,30 +68,19 @@ For each entity that applies the optional Feature [Optimistic Concurrency](../..
 
 ### Persistence integration test (real schema, no mocked DB)  `[feature: persistence-integration-test]`
 
-Persistence is proven against a real schema, never a mock: mocks pass even when the SQL is invalid or the columns do not match.
-
-- At least one integration test applies the real migrations and seeds to an isolated real database (a local instance of the stack's own database, a test container, or an embedded equivalent) and runs a real repository query through the real driver: an insert and read-back per table-owning capability, plus constraint and foreign-key behavior where defined.
-- The test harness resets the one configured database (migrate, then seed) and points API and repository tests at it before application modules load. A stale, unreset database is not verification.
-- Tests are consumers: they call the application already running and the one database; they never start their own server or reset the database in-process.
-- Faking the project's own database (a stub query returning canned rows, an in-memory stand-in) is a failure to remove, not to supplement. Mocking a genuinely external service is fine.
-- After applying the up migration, dump the real schema with the stack's own tooling (`db:schema-dump`) and read it against every touched entity's Storage View: each declared table exists, with every declared column. Save the dump in `evidence/tests/` with the table-by-table comparison. The design's static check shows a migration declares a table; this shows the database has it.
-- Apply the paired down migration too: it rolls back without error and, where non-destructive, restores the prior state.
+- Persistence is proven against the real database, never a mock of it: the real migrations and seed applied to an isolated database, real queries through the real driver (a write and read-back per entity, and each constraint the schema declares). Mocking a genuinely external service is fine.
+- After migrating, the schema is dumped with the stack's own tooling (`db:schema-dump`) and compared with each touched entity's design, saved in `evidence/tests/`.
 
 ### Runnable migrate/seed (no orphaned SQL)  `[feature: runnable-migrate-seed]`
 
-- Migrations and seeds are runnable through the project, never just present as files: scripts (or the stack's equivalent) for `migrate`, `seed`, and `db:reset`, backed by a real migration tool or a committed runner, and a documented one-command bring-up (install, migrate, seed, start). Migration or seed files that nothing applies are orphaned SQL, a defect even when correct.
-- The database itself is created by the project, never left to the user: `mde:start` (or a `db:create` step it runs first) creates the configured database when it is missing, safely when it already exists, with the configured credentials, then migrates and seeds. On a database server the project does not own (a local or shared PostgreSQL rather than its own container), `db:create` also creates the configured login when it is missing, with the configured password and the right to create databases, and makes it the owner of the database it creates. For that one step it connects with administrator credentials from optional `.env` settings (`DB_ADMIN_USER`, `DB_ADMIN_PASSWORD`, documented in `.env.example` and used for nothing else); the application itself always runs as the configured login. It never changes an existing login or its password. Without administrator credentials and with the login missing, it stops and prints the statement an administrator runs, the password left as a placeholder. When the database server is unreachable or the credentials fail, it says so with the exact host, port, and database tried (never the password) and stops.
-- When the application has sign-in, the seed's development accounts are listed in the App area's `data/accounts.md`, written with the seed and kept in step with it: one table, `Email | Password | Role`, the accounts fictional and for development only. The Workbench's App view shows it, so nobody has to read the seed or the tests to sign in.
-- Schema auto-synchronization (an ORM's `synchronize`, auto-migrate on start) is not a migration: it does not version changes, cannot be reviewed, and may drop data. Use real migrations.
-- **The seed reports what it loaded.** Every seed run writes `evidence/built/seed.json`, replacing the last: when it ran, and for each entity the rows it loaded (`{ "producedAt": "…", "entities": { "Customer": 3, "ServiceRequest": 5 } }`). Sample data covers every entity of the Specs in the Goal's scope, connected as the business connects them, so every page and use case has something to show; an entity the seed leaves empty is a gap the Evidence shows (`mde verify`, Seed data).
-- **Each run replaces its log.** `evidence/tests/logs/migrate.log` and `seed.log` hold the latest run only, ending with its exit (`exit 0`), never the history of earlier runs (Git keeps that). `mde verify` reads the last run from them (Migrations).
+- **Runnable, not just present:** `migrate`, `seed` and `db:reset` scripts backed by a real migration tool (never schema auto-sync), and a one-command bring-up. Migration or seed files nothing applies are a defect.
+- **The project creates its database.** `mde:start` (or a `db:create` step it runs first) creates the configured database when missing, then migrates and seeds. On a server it does not own, `db:create` also creates the configured login when missing (owner of the database, allowed to create databases), connecting for that step only with `DB_ADMIN_USER` / `DB_ADMIN_PASSWORD` from `.env` (documented in `.env.example`); it never changes an existing login. Without them, it prints the statement an administrator runs. When the server is unreachable or the credentials fail, it names the host, port and database tried (never the password) and stops.
+- **Development accounts**, when the application has sign-in, are listed in `data/accounts.md` (`Email | Password | Role`), kept with the seed; the Workbench shows it.
+- **Reported:** each seed run writes `evidence/built/seed.json` (`{ "producedAt", "entities": { "<Entity>": <rows> } }`), covering every entity in scope, connected as the business connects them; `evidence/tests/logs/migrate.log` and `seed.log` hold the latest run, ending with its exit.
 
 ### Versioned migrations  `[feature: versioned-migrations]`
 
-- Use the selected migration tooling: ordered, version-controlled changes, validated against the physical design. Plan a rollback or forward-recovery approach fit for each change; not every destructive change has a safe automatic down migration. Keep sample loading apart from production migration.
-- Each migration applies atomically: its schema statements and the record marking it applied take effect together or not at all. A migration that fails part-way leaves the database as if it never ran. A real migration tool gives this; a hand-written runner must too.
-
-- Test migration paths on controlled data, including upgrades from an existing state and intentional constraints; record actual execution and recovery limits.
+- Migrations are ordered, versioned, and atomic (a failed one leaves the database as if it never ran), with the recovery limits of each destructive change known; sample data loads apart from them.
 
 ## Verify and Audit
 

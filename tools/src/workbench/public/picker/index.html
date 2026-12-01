@@ -25,6 +25,15 @@
       <p id="open-error" class="error" hidden></p>
       <p class="hint">You can also edit the folder in the address bar: <code>/?folder=C:/mde/ws/samples/newApp</code></p>
     </section>
+    <section id="github-section" hidden>
+      <h2>Open from GitHub</h2>
+      <form id="github-form" class="open-form">
+        <input id="github-repo" type="text" placeholder="owner/repo or https://github.com/owner/repo/tree/main/folder" autocomplete="off" />
+        <button type="submit">Open read-only</button>
+      </form>
+      <p id="github-error" class="error" hidden></p>
+      <p id="github-hint" class="hint">A shallow, read-only copy (the latest commit), fetched with your own git credentials and refreshed each time you open it here.</p>
+    </section>
     <section id="new-section">
       <h2>New project</h2>
       <form id="new-form" class="open-form">

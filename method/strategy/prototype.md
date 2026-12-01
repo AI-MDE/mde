@@ -33,7 +33,7 @@ When the user chooses a full stack instead (for example to try the real technolo
 
 ## Stages in a prototype
 
-A prototype takes the [stages](guided.md#stages) of the build, each named by its outcome; on the runtime, the runtime stands in for most of them:
+A prototype takes the outcomes the build's [steps](guided.md#the-work) produce; on the runtime, the runtime stands in for most of them:
 
 | Stage | On the runtime | On a full stack |
 |---|---|---|
@@ -72,4 +72,4 @@ The verification of the whole is optional: no Evidence Package, coverage report,
 
 ## Completing the Goal
 
-Demonstrate the result (on the runtime, the four steps in the Workbench; on a full stack, the running application) and ask the user to judge whether it meets the Prototype Goal. Record that decision and material limitations in Work. If the next Goal is to build the application, select the [Guided](guided.md) Strategy: the prototype's Specs (requirements, data profiles, page set) and its pages carry over as the starting point, the recorded page set preserving the agreed navigation even when no frontend was generated. Follow the [transition assessment](guided.md#transition-from-prototype): the requirements and UI design already meet their Targets, so it is about the rest of the build (the architecture and full stack, the application, API, and persistence designs, the frontend's move from the runtime); prior approval covers only what the user saw, and nothing the prototype showed is verified Evidence.
+Demonstrate the result (on the runtime, the four steps in the Workbench; on a full stack, the running application) and ask the user to judge whether it meets the Prototype Goal. Record that decision and material limitations in Work. If the next Goal is to build the application, select the [Guided](guided.md) Strategy: the prototype's Specs (requirements, data profiles, page set) and its pages carry over as the starting point, the recorded page set preserving the agreed navigation even when no frontend was generated. Follow the [transition assessment](guided.md#from-a-prototype): the requirements and UI design already meet their Targets, so it is about the rest of the build (the architecture and full stack, the application, API, and persistence designs, the frontend's move from the runtime); prior approval covers only what the user saw, and nothing the prototype showed is verified Evidence.

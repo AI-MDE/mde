@@ -116,16 +116,9 @@ MDE decides page purpose, pattern, canvas intent, panel sources, selection, rela
 
 ### Use-case wizards  `[feature: use-case-wizards]`
 
-- The page set has a **use-case launcher** for each role (a page, or a panel of the role's start page or dashboard): the use cases whose actors include the role, grouped by capability, each with its goal in plain words. The launcher is on the role's landing page.
-- Each use case a user performs is a **wizard**: a shell with the use case's steps, derived from its Spec, and, for the current step, the application's own working page embedded in it.
-  - **Choose** the subject: the existing list, filtered to records that meet the preconditions (a Submitted request); picking one is the step's result. Skipped when the use case creates its subject.
-  - **Each step of the flow** embeds the page where that work is done: the form that creates the record, the record's page where its parties are added, the action that activates it. The page is the same one used outside the wizard, shown without the application's own menus.
-  - **Outcome**: the record in its new state, as the use case states it, with a link to the record's own page.
-
-  A step with nothing to do is skipped; an alternative flow is a branch the wizard offers where the Spec has it.
-- **The words are the user's.** Steps, the goal, and the outcome are named as the Spec names them for a person ("Record parties and terms"), never as operation ids. The wizard does not list the operations it invokes.
-- A step that needs a page the application does not have is a gap in the page set, built as a page of its own (and reachable outside the wizard), not drawn into the wizard alone.
-- A use case also remains reachable where its subject is shown: the operation's action on the record's own page. The wizard is the guided way to it, not the only way.
+- Each role's landing page has a **use-case launcher**: the use cases the role is an actor of, by capability, each with its goal in plain words.
+- Each use case is a **wizard**: its steps from its Spec, named as the Spec names them for a person (never operation ids), each embedding the application's own page for that step (the same page used outside the wizard, without the application's menus): **Choose** the subject (the list, filtered by the preconditions; skipped when the use case creates it), **each step of the flow**, then the **Outcome** (the record in its new state, linked). An alternative flow is a branch; a step with nothing to do is skipped.
+- A step that needs a page the application lacks is a gap in the page set, built as a page of its own. The use case stays reachable from its record's page too.
 
 ## Verify and Audit
 

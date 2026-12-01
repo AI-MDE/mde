@@ -2,6 +2,264 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-01 — 0.4.24 — Workbench: the Timeline says "reviewed" only of what a finished review covered.
+
+- **The bug:** a review of the working tree (no target commit) was read as baseline..HEAD, so every commit made after the review, today's included, showed "reviewed". And any commit in a review's range was "reviewed", though nobody had assessed a page.
+- **Now** (`TimelineService` release statuses): **reviewed** is a commit in the range of a review that is done, closed or with every page assessed; **in review** (new) one in the range of a review still open; **pending** neither; **released** in the latest release. A working-tree review covers only the commits after its baseline made before the review was created.
+- The status chip has a space before it, a tooltip saying what it means, and "in review" its own dashed style.
+- **Test:** `test/timeline.test.js` covers an open review, a done one, and a commit made after a working-tree review.
+
+2026-12-01 — 0.4.23 — Workbench: a Timeline commit shows its files in the right panel; every entry names its kind.
+
+- **Click a commit** (or a release, or the uncommitted changes) in the Timeline: the right panel's Details shows it: its message, author and date, and the project's files it changed, each with its status (modified, added, deleted, renamed from …). Click a file to open it with what that commit changed in it marked (the commit diff of 0.4.22). The chosen commit stays marked, and stays shown when the Timeline redraws. `GET /api/timeline/commit?hash=` (`TimelineService.commit`: against the first parent; the first commit against nothing; `uncommitted`: the working tree's changes), paths relative to the project.
+- **Every entry names its kind** before its title, as a small label: Commit, Release, Review, Work, Uncommitted. Before, only an icon said it.
+
+2026-12-01 — 0.4.22 — Workbench: a commit's changes from the file history; Types, Tags, Graph and Settings as one row of buttons.
+
+- **What a commit changed:** each row of the open file's Git history (the right panel's Details tab) opens, above the page, what that commit changed in the file: the review's "Changes" banner (section by section, words removed and added), titled by the commit, with a close button. A commit that added or removed the file, or left its text as it was, says so. `GET /api/reviews/commit-diff?path=&commit=` (`ReviewsService.commitDiff`: the commit's parent against the commit); `views/review.js` `showCommitDiff`, handed to the core's document viewer late-bound. With the review family off, the history stays a list.
+- **Large sections no longer run the server out of memory.** The word diff compared every word of a section with every word of its other version; a long section (a changelog with no headings is one section) needed gigabytes, and the server crashed. It now sets aside the unchanged start and end first, and shows a middle still too large as removed and added whole. Reviews' diffs share it. The banner shows long unchanged stretches as their edges and "…".
+- **One row of buttons below the tree:** Types, Tags, Graph and Settings, alike, each an icon over its label (`.panel-buttons`). Settings left the footer, which keeps the version and the theme. The row was also tied to the old Knowledge/Work menu (`data-menu-scope="knowledge"`), so a browser that had last chosen Work never showed Types, Tags or Graph; it no longer is.
+
+2026-12-01 — 0.4.21 — Workbench: the Timeline loads ("Failed to load timeline: Not found").
+
+- **The bug:** the Timeline view has always asked the server for `GET /api/timeline`, and no server answered it (the route was never carried over from the reference Workbench). It went unnoticed while the Timeline button could not be reached (0.4.19).
+- **`GET /api/timeline`** (`services/TimelineService.ts`, `routes/timeline.ts`, new, review family): the project's feed, newest first, as the view reads it.
+  - **Commits** touching the project's folder, the latest 200 on every branch, each with its author, parents, the local branches whose tip it is, and its column in the branch graph (a commit takes the column waiting for it, its first parent continues there, another parent takes a free one). A tagged commit is a **release**. Each commit's status: released (in the latest release), reviewed (in a review's baseline..target), or pending.
+  - **Uncommitted changes** in the project, as one entry at the top, on the current branch.
+  - **Reviews**, by when they were created, with their scope and how many pages are assessed.
+  - **Work files**: files under `work/` named by their date (`2026-12-01-notes.md`), titled by their first heading.
+  - Not a git repository: reviews and work files only.
+- **Test:** `test/timeline.test.js` (a release, a branch and its merge, uncommitted changes, a review, a dated work file; and no git).
+
+2026-12-01 — 0.4.20 — Workbench: an Activity tab for Timeline, Reviews, Releases and Git Issues.
+
+- **Activity**, the third tab (`components/tree-tabs.js`): Timeline, Reviews, Releases and Git Issues, moved there from above the Application tab's tree (0.4.19). It holds no tree: on it, the tree and its filters give way to them (`body[data-tree-tab]`). It is there only while the review family is on.
+- Opening a page in the Application or Method tree from Activity (a review's page) switches to that tab, as from any other.
+
+2026-12-01 — 0.4.19 — Workbench: the left panel's tabs, Application and Method; Timeline, Reviews, Releases and Git Issues shown again.
+
+- **Tabs above the tree** (`components/tree-tabs.js`, new, core): **Application** shows the project's own sections (Specs, Docs, App, Work, Evidence, …), **Method** the Method and MDE Docs. Until `navigation.yaml` says which section is in which tab, a section goes by its label: "Method" and "MDE Docs" are Method's. The tab bar shows only when both tabs have sections; the active tab is remembered per project; opening a page in the other tab's tree (a link, a search result, back/forward) switches to it. The filters (name, type, status) work within the active tab.
+- **The Work section shows again**, on the Application tab: Timeline, Reviews, Releases, Git Issues. It was scoped to the old Knowledge/Work menu, whose switch had left the page, so it could never show.
+- **Current is no longer a button** (its view stays, at `__current__`): the status filter's "Changed since the last package" covers it. Settings no longer offers the Current button as a navigation control.
+
+2026-12-01 — 0.4.18 — Workbench: filter the tree by review or history status.
+
+- **A status filter** beside the type filter, above the tree: it narrows the tree to the files with one status, and combines with "Find by name" and the type. Each status is offered only while it applies, with how many of the tree's files have it:
+  - **History:** Not committed, and Changed since the last package (git, from `/api/vcs/status`, as the Current view; absent without git or with the review family off); Changed while open (the files changed on disk this session).
+  - **Review**, while a review is open: Changed in the review, Not reviewed, Looks correct, Needs change, Needs clarification, Not applicable.
+  - **Plan**, while a plan impacts files: Impacted by plan.
+- A status that stops applying (the review closed) is dropped; while one is chosen, the tree follows the review's answers as they change. Git's statuses are read beside the tree, after it shows, so the tree is not slower to appear.
+- `components/tree-status-filter.js` (new, core): `TreeStatusFilter`, `TreeStatus`; `components/tree-nav.js` uses it.
+
+2026-12-01 — 0.4.17 — Workbench: view and edit a folder view's page from Settings.
+
+- **Open**, on each folder view of Settings' project part, shows its page in the document viewer, whose Edit button edits it.
+- **Copy to edit**, on a built-in folder view: a built-in page is the Workbench's own, shared by every project, so it is not edited in place. This copies it into the project's `views/` (under a name not yet taken), makes the copy the folder's view in `workbench.json`, and opens it. `POST /api/folder-views/copy { folder }` (`FolderViews.copyBuiltIn`), refused when editing is off.
+- **Test:** `test/folder-views.test.js` covers the copy.
+
+2026-12-01 — 0.4.16 — Workbench: a page that takes a moment shows "Loading…"; Settings adds navigation controls, views, and the project's folder views.
+
+- **Loading (`views/doc-viewer.js`, `DocumentLoading`):** opening another page, the previous one stayed on screen until the new one arrived, and a slow page looked like an ignored click. Once 150 ms pass without the page, the previous one is cleared and "Loading <name>…" shown; a faster page replaces it directly, without a flash. Refreshing the page already open never clears it.
+- **Settings, Workbench part (`workbench.config.json`), applied when saved, without a restart:**
+  - **Navigation controls:** show or hide each one: the project switcher, review picker, search box and current user at the top; Timeline, Current, Reviews, Releases, Git Issues, the notes count and the tree filter above the tree; Types, Tags, Graph below it; the theme selector. Saved as `"navigation": { "<control>": false }`.
+  - **Views:** turn off Types, Tags, Graph, Timeline, Current changes, Releases, Annotations, Roles or Notes. Its buttons and tree entries go with it; opened from a link or bookmark, it says it is off, with a link to Settings. Saved as `"views": { "<view>": false }`.
+  - The file keeps only what is hidden. The catalogue (`NAV_CONTROLS`, `VIEW_SETTINGS` in `src/server/workbench-settings.ts`) names each control's elements; the client hides them with one stylesheet (`services/nav-preferences.js`, new, core), read on every page load, and the view registry turns the views off (`ViewRegistry.turnOff`).
+- **Settings, project part (the project's `workbench.json`):** its folder views, the page a tree folder opens: add, change, remove, or replace a built-in one for the same folder. Folders and pages are relative to the project and inside it; a page is a Markdown file; one that does not exist is marked "not found". Applied at once: the tree reads them on every request (`NavigationService` now reads `ctx.views` fresh), and the watcher re-reads them when `workbench.json` is edited by hand. Refused when editing is off or the project is a read-only clone.
+  - `src/server/folder-views.ts` (new): `FolderViews`, `GET`/`PUT /api/folder-views`; `context.ts` keeps the built-in views on the context (`builtInViews`) and uses its key rule.
+- **Tests:** `test/folder-views.test.js` (new); `test/workbench-settings.test.js` covers navigation and views.
+
+2026-12-01 — 0.4.15 — Workbench: links inside a Meta-model page open again.
+
+- **The bug:** opening a type from a spec header (🧩 Entity) shows `method/metamodel/requirements/entity.md`, which lies outside the project (`../../…/method/metamodel/…`). Its relative links (`abe.md`, `../design/authorization.md`) were resolved against that path, and a path above the project was given up on. The link kept its raw `href`, which the browser fetched as a Workbench URL: a 404.
+- **The fix (`views/doc-viewer.js`, `resolveRelativePath`):** leading `..` segments are kept, so the link names the real file and opens in the viewer; the server's access rules decide whether it may be read.
+
+2026-12-01 — 0.4.14 — Workbench: a Settings page for the Workbench's own configuration, opened from a ⚙ Settings button in the left panel's footer, beside the theme.
+
+- **`views/settings-view.js` (new, core, loaded on first use):** the page at `__settings__`.
+  - **Plugins:** Editing, File watching, AI Assist (Live/Demo/Off), Content search (Memory/Disk/Off), Log files, each with what it does.
+  - **Plugin families:** each one on or off.
+  - Save and Revert buttons. It shows which file it saves to.
+  - A setting saved but not yet running shows "running: …", and the page says a restart is needed.
+  - On a read-only site it shows the settings without letting them be changed.
+- **`src/server/workbench-settings.ts` (new):** `GET /api/workbench-settings` answers the file's settings, what the process runs with, whether they differ, and the settings to offer. `PUT` merges `{ plugins, families }` into the file and keeps every other key (port, host, accessRoot, folders, comments).
+  - **Checks:** values are checked as startup checks them, so a refused value (400) leaves the file untouched. An unknown plugin is refused too. The file is written by rename.
+  - **Where it saves:** `--config` or `MDE_WORKBENCH_CONFIG`, else `workbench.config.json` in the folder the Workbench was started for, created when missing.
+  - **Refusals:** a read-only site refuses to save (403), and a file that is not JSON is never overwritten (409).
+  - **Routing:** answered in `main.ts` before a project resolves, since the settings are for every project.
+- **`workbench-config.ts`:** `settingsFrom(raw, site, file)` reads the plugins and families from a file's contents, shared by startup and the Settings page. `configTargetFor()` names the file, existing or not.
+- **`services/shell-modules.js`:** Settings is declared lazily.
+- **`index.html`, `style.css`:** the footer button and the page's styles.
+- **`families.json`:** `views/settings-view.js` is in the shell.
+- **`test/workbench-settings.test.js` (new):**
+  - with no file
+  - saving: other keys kept, a restart needed
+  - refused values: a bad choice, an unknown plugin, an unknown family, the core switched off; the file is left untouched
+  - a site saves nothing
+
+2026-12-01 — 0.4.13 — Workbench: a content search result opens its file with the text marked and scrolled to (it opened the file only).
+
+- **`services/document-find.js` (new, core):** `DocumentFind.apply(root, { text, snippet })` marks each occurrence of the text in the rendered document (`<mark class="search-hit">`) and scrolls to the one the result was for. A rendered document has no line numbers, so that one is the occurrence whose block (paragraph, list item, cell, heading, code) shares the most words with the result's line. It scrolls again after diagrams have rendered. Diagrams, scripts and the editor are left alone. A match split by formatting is not found. `DocumentFind.clear(root)` removes the marks.
+- **`views/doc-viewer.js`:** `loadFile(path, { find })` applies it once the document has rendered, or at once when the same document is already shown. Opening the same document again without `find` clears the marks, except on a live refresh, which keeps them.
+- **`components/search.js`:** a content hit opens with `find: { text, line, snippet }`.
+- **`style.css`:** the marks: every occurrence in light yellow, the current one in amber.
+- **`families.json`:** `services/document-find.js` is in the shell.
+
+2026-12-01 — 0.4.12 — Workbench: search finds text inside files, not only their names. The project's text is indexed in memory in the background and kept current. A new option, `plugins.searchIndex`, chooses how: `"memory"` (the default), `"disk"` (also kept on this machine across restarts) or `"off"` (names only, as before).
+
+- **`src/services/ContentSearch.ts` (new):**
+  - **`SearchIndex`:** the text by project-relative path. A case-insensitive substring query returns one hit per file with its line and a snippet. Hits in a heading or a `title`/`name` field rank first.
+  - **`SearchIndexBuilder`:**
+    - Walks the navigation's folders and skips what the tree skips: dot folders, the `exclude` names, what git ignores.
+    - Reads text files only (`TEXT_EXTENSIONS`), at most 1 MB each and 50 MB in all. Files with a NUL byte are skipped.
+    - Re-reads a file only when its modified time or size changed, and drops files that are gone.
+    - Applies the watcher's named changes one file at a time.
+  - **`SearchIndexSnapshot`:** the `"disk"` snapshot, `~/.mdex/cache/search/<project>-<hash>.json.gz` (`MDEX_CACHE_DIR` overrides it). It is outside the project, so never in git, a read-only clone or a site. It is written by rename, and one for another project or of another format is ignored.
+  - **`ContentSearch`:** runs them for one project.
+    - The first build starts 1.5 seconds after the project loads, or at the first search, whichever comes first. No request waits for it.
+    - In `"disk"` mode the build starts from the snapshot.
+    - The watcher's changes refresh it; an unnamed change re-syncs it fully.
+    - A search more than a minute after the last full sync starts another in the background, which covers a Workbench without file watching.
+    - The snapshot is saved 5 seconds after changes settle, and when the project closes.
+- **`NavigationService`:** `search()` answers `{ results, indexing, contentSearch }`. Results are name matches as before, then content hits (`type: "content"`, with `line` and `snippet`) for queries of 3 characters or more, in the same scope, without repeating a file already listed. `searchRoots()` and `skipsFolder()` are shared with the builder.
+- **`workbench-config.ts`:** `plugins.searchIndex` defaults to `"memory"`, and the site preset uses `"memory"`. Any value other than `"memory"`, `"disk"` or `"off"` is an error. It is also in `ctx.uiModes.searchIndex`.
+- **`dispatch.ts` and `project-bundle.ts`:** create and start content search per project, feed it the watcher's changes, and close it with the project.
+- **`components/search.js`:** shows content hits as file name and line, the matching line with the query in bold, and the path. While the first build runs it notes that some matches may be missing. It still accepts the older array answer.
+- **`config/workbench.full.json`:** `"searchIndex": "memory"`.
+- **Tests:**
+  - New `content-search.test.js` covers:
+    - ranking, snippets, folders
+    - what is read and skipped
+    - watcher changes and the full re-sync
+    - off mode
+    - the disk snapshot: saved outside the project, loaded, brought in line on restart; a corrupt one is ignored
+    - the search answer: names first, then content, no file twice, scope applied
+  - `workbench-config.test.js` covers the new option.
+
+2026-12-01 — 0.4.11 — Workbench: a workspace opened from GitHub is a shallow, read-only copy, refreshed each time it is opened from GitHub again.
+
+- **`GitHubCloner`:**
+  - Clones with `--depth 1`, so it fetches the latest commit only.
+  - Marks the clone with `.git/mde-read-only-clone.json`. The marker is inside `.git`, so it is never part of the project's files.
+  - Opening a marked clone again refreshes it: `fetch --depth 1 origin`, then `reset --hard @{upstream}`. Tracked files end up as on the branch, and untracked ones (a reader's annotations, notes, reviews) are kept.
+  - A refresh that fails (offline, the repository gone) opens the copy from its last refresh, with a warning.
+  - A clone without the marker (made by hand, or by 0.4.10) is someone's own: it opens as it is, editable, and is never refreshed.
+  - Outcomes: `cloned`, `refreshed`, `stale` (refresh failed), `reused` (someone's own clone).
+  - `GitHubCloner.isReadOnly(dir)` looks up from a project folder to its clone for the marker.
+- **`server/context.ts`:** a project in a read-only clone has the edit plugin off: no edit icon, and every write except annotations, notes, reviews and AI Assist is refused. This applies to that project alone; the others the Workbench serves keep the configured setting.
+- **`POST /picker/github`:** also answers `readOnly`, and `warning` when the copy is stale.
+- **Picker and project switcher:** the button reads "Open read-only" and shows "Fetching…" while it runs. A stale copy asks before opening.
+- **`github-workspace.test.js`:** new tests for the marker (a folder anywhere in a marked clone is read-only; an unmarked clone is not), a refresh from a local origin repository (tracked file updated, untracked file kept, still one commit deep), and a stale copy opening with a warning.
+
+2026-12-01 — 0.4.10 — Workbench: open a workspace from GitHub. The picker page and the header project switcher take `owner/repo`, a `github.com` URL, a `/tree/<branch>/<folder>` URL or `git@github.com:owner/repo.git`. The Workbench clones the repository and opens the project in it, the same way as opening a folder by path.
+
+- **`src/services/GitHubWorkspace.ts` (new):** `GitHubReference.parse()` reads a reference into owner, repository, branch, folder in the repository, and protocol. Anything that is not a github.com repository is refused (400) before git runs; owner, repository, branch and folder are checked against strict patterns, so none can be taken as a git option or step outside the clone.
+- **`GitHubCloner`:**
+  - Clones into `<clones root>/<owner>/<repo>`, or `<repo>@<branch>` for a named branch.
+  - The clones root is `<accessRoot>/github` when the Workbench configuration has an access root, so the clone is a project it allows. Otherwise it is `~/.mdex/clones`, which `MDEX_CLONES_DIR` overrides.
+  - A repository already cloned there is opened as it is, never pulled.
+  - Git runs with the person's own credentials and never prompts (`GIT_TERMINAL_PROMPT=0`). A clone that fails or takes longer than 5 minutes is an error.
+  - A clone goes to a temporary folder and is renamed into place, so a failure leaves nothing behind.
+- **`routes/picker.ts`:**
+  - `POST /picker/github` `{ repository }` clones or finds the repository, then registers and opens the project like `/picker/open`. It answers `{ project, outcome: "cloned" | "reused", clone }`.
+  - Errors answer as JSON with their status: 400 for a bad reference, 403 when not allowed, 404 for a missing folder, 409 when the clone folder is not a clone, 502 when git fails.
+  - `GET /picker/projects` adds `canClone` and `clonesRoot`. A read-only site never clones, and neither does a configuration that names its `folders`.
+- **`public/picker/`:** a new "Open from GitHub" section, shown when the server can clone.
+- **`components/project-switcher.js`:** a new "From GitHub…" action.
+- **`test/github-workspace.test.js` (new, offline):** covers which references are read and which are refused, the clone URL and folder, the clones root, a clone already in place opened as it is (including a folder in it), and the errors for a folder that is not a clone and for a folder the repository lacks.
+
+2026-11-30 — 0.4.9 — Workbench: views load on first use; Types, Tags and Graph are the first (WB-33, section 5.9: "a registered view that is never opened is never loaded"). No behavior change intended, except that `views/concepts-view.js` is no longer loaded at startup. (The vendored Cytoscape is still a `<script>` in `index.html`, loaded at startup; loading it with the Graph view is a later step.)
+
+- **`services/view-registry.js`:** a view may be declared without its module: `{ id, scheme, ids, title, load }`, where `load()` imports the module and its `VIEWS` holds the view with that id. Addresses resolve against the declaration; the module is imported the first time the view is opened, once (`loaded()`, `isLoaded()`); a failed load is forgotten, so the next open tries again; a module without the view is an error that names it. `ViewRegistry.shared` (`createShared()`, called by `app.js`) is the Workbench's one registry.
+- **`services/shell-modules.js`:** the concepts contract is gone. `SHELL_LAZY_VIEWS` declares Types, Tags and Graph with one `import("../views/concepts-view.js")`; `ShellModules.loadViews` registers them.
+- **`views/concepts-view.js`:** exports `VIEWS` (was `CONCEPT_VIEWS`) and needs no `init`; `loadTypesView`, `loadTagsView` and `loadGraphView` open through `ViewRegistry.shared`, so a caller that imports the module directly (a browser test) still works.
+- **`view-registry.test.js`:** a lazily declared view resolves without loading, loads once on first open, is never loaded when never opened; a module without the view is an error; a failed load is tried again; `shell-modules.js` declares the three lazily and has no eager contract for them.
+
+2026-11-30 — 0.4.8 — Workbench: the view contract, with Types, Tags and Graph as its first views (WB-33, section 5.9 item 3). No behavior change intended.
+
+- **`services/view-host.js` (new, core):** `ViewHost`, the shell's side of the contract. A view is `{ id, scheme, ids?, title?, mount(host, context) }`; `mount` draws only inside `host` (the document panel) and returns a handle `{ title?, ready?, canReload?(), dispose?() }`. The context is all a view gets: `{ address, signal, isCurrent(), fetchJson(url), open(location), bindFileLinks(element) }`, with the signal and `isCurrent()` following the router. `ViewHost.show()` does the chrome every view repeated: the route and browser history, the breadcrumb, the right panel's details, the toolbar title (from the handle), the tree's selection, and the handle's `dispose` when the page is left.
+- **`services/view-registry.js`:** a view either mounts (shown through the host attached with `attachHost`) or still opens by itself (`open(address, options)`). `show()` does either; `doc-viewer.js`'s `loadFile` uses it. Views are kept as registered, so a class instance keeps its methods; a missing priority counts as 0.
+- **`views/concepts-view.js`:** Types and Tags are one class, `ConceptGroupsView`, Graph is `ConceptGraphView`; `CONCEPT_VIEWS` is what the shell registers. They reach nothing of the shell: no `document.getElementById`, router, history, breadcrumb, details or tree calls; the graph's elements are found inside its host, its diagram is the mount's own (no module-wide `_graphCy`) and destroyed by the handle's `dispose`, and a pending search is cleared when the page is left. `loadTypesView`, `loadTagsView` and `loadGraphView` remain, opening the view through the registry.
+- **`services/shell-modules.js`:** the document viewer's contract attaches the `ViewHost`; the concepts contract needs only the registry and registers `CONCEPT_VIEWS`.
+- **`families.json`:** `services/view-host.js` is in the shell.
+- **`view-registry.test.js`:** a mounting view is shown through the host, and needs one; an opening view opens by itself; a class instance keeps its methods; Types, Tags and Graph mount and resolve from their addresses; `concepts-view.js` reaches nothing of the shell.
+
+2026-11-30 — 0.4.7 — Workbench: the plugin views register in their families; the shell names no view (refactor step 3b). No behavior change intended with every family on.
+
+- **`services/plugins.js`:** each plugin view registers itself when its module is applied: the App view (`app`) and prototypes (`prototype/<id>`) from the running application; Timeline, Current, Releases and a work item's detail (`__work-item__<kind>__<id>__`) from review; the annotations list (`__annotations__`) from annotations. Their `load…View` and `openWorkTreeItemDetail` bindings are no longer put on the shell.
+- **`app.js`:** `openUnregisteredPluginView` is gone: `openAddress()` is Home, else the registry. The App, Timeline, Current, Releases, annotations-list and work-item bindings are gone; `app.js` names no view.
+- **Git Issues:** the call to `loadGitIssuesView`, defined nowhere, is gone. `__git-issues__` never had a view and nothing navigates to it; opened by hand it is now an unknown location (the file view) instead of a script error.
+- **With a family off:** its addresses are not registered, so they open as unknown locations (the file view answers not found) instead of a blank page.
+- **`view-registry.test.js`:** the table of addresses and their expected views covers every registered view; `app.js` is checked to name no view at all (no `__name__`, `app`, `prototype/`, view loaders or work items).
+
+2026-11-30 — 0.4.6 — Workbench: addresses and the view registry; the core views and Roles/Notes are registered views (refactor step 3a, WB-33 migration steps 1 and 2). No behavior change intended.
+
+- **`services/address.js` (new, core):** `Address.parse()` reads the Workbench's location strings as addresses, `scheme:id#fragment`, unchanged: a path is `file:`, `__name__` and `app` are `view:name`, `__work-item__kind__id__` is `work-item:kind/id`, `prototype/x` is `prototype:x`, `roles:`, `entity:X` and `page:id#f` are their own schemes. A scheme has two characters at least, so `C:/x` is a file. URLs, history and saved tabs keep their strings. `Address.same()` compares two locations by scheme and id.
+- **`services/view-registry.js` (new, core):** `ViewRegistry`: a view registers its scheme (and ids), a priority and `open(address, options)`; one view is the fallback. `find()` answers the registered view, `resolve()` falls back, `open()` shows the address.
+- **Registered views:** the document viewer is the fallback file view (every address no other view shows: files, `entity:`, `page:`); Types, Tags and Graph register as `view:types|tags|graph` (`shell-modules.js`); Roles and Notes as `roles:` and `notes:` from their own plugin (`plugins.js`, engineering views); the retired Live addresses `entity-data:` and `use-case-run:` open Home (`app.js`). A family that is off registers nothing.
+- **The shell names these views no more.** `doc-viewer.js`'s `loadFile` hands any address another view is registered for to that view (its `roles:`/`notes:` special case is gone), so a link or search result to `__types__` now opens Types instead of asking the server for a file. `app.js`: `reloadCurrentView` is `openAddress()`: Home, then the plugin views not registered yet (`openUnregisteredPluginView`, until step 3b), then the registry; the Types/Tags/Graph/Roles/Notes bindings are gone. The left panel's shortcuts carry `data-address` and open it through `openAddress`; `tree-nav.js` selects a shortcut by comparing addresses instead of a list of names.
+- **Found:** `reloadCurrentView` called `loadGitIssuesView`, defined nowhere; nothing navigates to `__git-issues__`, so it never ran. Kept as it was in `openUnregisteredPluginView`; step 3b removes it with the review views.
+- **`families.json`:** `services/address.js` and `services/view-registry.js` are in the shell.
+- **`view-registry.test.js` (new):** the table of locations and their addresses; `Address.same`; the table of addresses and their expected views with today's registrations; priority, a view registered twice, two fallbacks; and that `app.js`, `doc-viewer.js` and `tree-nav.js` no longer name these views.
+- **Not yet (section 5.9):** a registered view still loads with its family at startup, not on first use; views do not yet use `mount(host, context)`; NavigationService's dynamic sources are not providers yet.
+
+2026-11-30 — 0.4.5 — Workbench: the two gaps in switching a family off are closed. With every family on, no behavior change intended, except that the review form now also reloads on navigation itself.
+
+- **A family that is off cannot be opened by its URL.** `families.json` lists each family's HTML pages (`pages`: `index.html` for the shell, `entity-data.html` for the Entity Data window). `FamilySwitches.isPublicPathOff()` says whether a request path (`/x` or `/workbench/x`) names a page or client module of a family that is off; `dispatch.ts` answers such a request 404 before serving files, so neither it nor the runtime serves it. The Entity Data window with entity-data off, or a plugin's script with its family off, is now not found.
+- **The review form follows navigation by itself.** `views/review.js` listens to the router's `workbench:navigate` and reloads the open page's answer while a review is open, so it works with the annotations family off. Annotations still reloads it when the live app's route changes (no navigation); on a navigation with both on, the form is filled twice with the same answer, and the page's diff is fetched once (its cache key is unchanged).
+- **Tests:** `plugin-boundary.test.js`: every page in `public/workbench/` belongs to a family and every listed page exists; the manifest reports a page in two families. `family-switches.test.js`: the pages and scripts of a family that is off are not served (also under `/workbench/` and escaped), the core's page and a family that is on are.
+
+2026-11-30 — 0.4.4 — Workbench: each plugin family can be switched off, client and server (refactor step 4). With every family on (the default), no behavior change intended.
+
+- **`workbench.config.json` `"families"`:** `{ "review": false, … }` switches a plugin family (`families.json`) off; true or absent leaves it on. The core (`shell`) cannot be switched off; an unknown family, a value that is not a boolean, or the core switched off is an error in the file. `"aiAssist": "off"` and `"families": { "ai-assist": false }` are one switch. The `site` preset does not change the families. `config/workbench.full.json` lists every family as on.
+- **`families.ts`:** `FamilySwitches`: which families are on, read from the configuration, and what `/api/families` answers (each family's id, class, label, client modules and whether it is on). It is on the context as `ctx.families`.
+- **Server:** `FamilyServerPlugins` builds only the families that are on, from one list (`FAMILY_SERVER_PLUGINS`); its `runningApp` is null when that family is off. `plugins.ts` builds only the runtime plugins whose family is on (annotations with notes; design and diagram pages for the engineering views). A family that is off answers its paths as any unknown path. New core route: `/api/families`.
+- **Client:** `services/families.js` (`ClientFamilies`, core) reads `/api/families` before any module loads, and marks `<body data-families-off="…">`. The plugin loaders in `services/plugins.js` skip the modules of a family that is off (review and work-tree together). `app.js` writes back only what a module handed back (`handedBack`): every binding of a family that is off keeps its no-op default, and a seeded lazy wrapper is never copied into the binding it wraps (it would call itself). `reviewState` starts as a state with no review open. When `/api/families` cannot be read, every family is on.
+- **Across families:** review reads the open page's path from annotations when that family is on and from the router when not; annotations reads the live app's frame from the running application when that family is on and nothing when not.
+- **Chrome:** `index.html` tags each plugin family's chrome `data-family="<id>"`: the review picker, review header bar, Work section and page review (review); the AI Assist toggle and panel (ai-assist); the System tab (engineering-views); the Live button (entity-data). Annotations' chrome keeps its `data-annotations-ui`. `style.css` hides a family's chrome when it is off.
+- **Tests:** `family-switches.test.js` (new): every family on by default; `false` switches one off; the core, an unknown family and a non-boolean are refused; the AI Assist switches are one; the preset leaves families alone; `/api/families`; a family that is off builds no server plugin. `plugin-boundary.test.js`: every `data-family` names a plugin family and `style.css` hides each; every family with a server module is in the registry's switchable list.
+- **Not yet switchable:** `entity-data.html` (the Entity Data window) is still served when its family is off: only the Live button that opens it is hidden. With annotations off, the review form no longer follows navigation by itself (annotations' render loop is what reloads it). Both closed in 0.4.5.
+
+2026-11-30 — 0.4.3 — Workbench: the shell loads its own modules; the client plugin list holds plugins only (refactor step 3). No behavior change intended.
+
+- **`public/workbench/services/shell-modules.js` (new):** the contracts for the nine core modules (theme, layout controls, object links and Mermaid, tree, file details, search, UI modes, document viewer, Types/Tags/Graph views), and `ShellModules`, which loads them. Where a core module uses something a plugin supplies (plan-impact's badges, page-spec's panel inventory, the System tab's record, AI Assist's context), its deps hold a late-bound wrapper, `ShellModules.optional()`: the plugin's function once it is on the shell, a neutral value (`""`, `null`, nothing) until then or without the plugin. The core no longer needs any plugin to be loaded.
+- **`services/plugins.js`:** the nine core contracts are gone; it lists plugin modules only.
+- **`app.js`:** each loading phase loads the shell's modules first, then the plugins. The load order changes: theme, layout controls, object links, tree, file details, search and UI modes now load before AI Assist, the System tab, plan-impact and the pull-request package; the document viewer and Types/Tags/Graph views before every view plugin. The tree and document viewer call plan-impact, page-spec, the System tab and AI Assist through the late-bound wrappers, so they get the same functions as before.
+- **`families.json`:** `services/shell-modules.js` is in the shell family.
+- **`plugin-boundary.test.js`:** the last debt list is gone. Two rules replace it: `services/plugins.js` lists plugin modules only, and `services/shell-modules.js` lists core modules only.
+
+2026-11-30 — 0.4.2 — Workbench: the core dispatcher serves only core routes (refactor step 2). No behavior change intended.
+
+- **`src/server/family-plugins/`:** each plugin family's server half that needs no model is a class behind one contract, `FamilyServerPlugin` (`server-plugin.ts`): `AiAssistServerPlugin` (`/ai/*`), `ReviewServerPlugin` (`/api/reviews*` and `/api/vcs/*`), `RunningAppServerPlugin` (`/api/app-run*`) and `AnnotationsServerPlugin` (`/api/annotation*`, without notes). The core offers each only its context and `FileService` (`CoreServices`). `FamilyServerPlugins` (`index.ts`) holds them in order and offers each request to them in turn.
+- **`dispatch.ts`:** no longer imports the AI, review, version-control, application-run or annotation routes and services. It builds `FamilyServerPlugins` and tries it where those five route groups were: after the core's metadata routes, before its navigation and file routes. The version-control routes are now tried before the application-run routes; their paths are disjoint, so no request is answered differently. `handleDesignRequest.appRun` is still exposed.
+- **`families.ts`:** `FamilyId`, the family ids as a const object, and `serverModule`, each family's module in `family-plugins/`. `families.json` lists `serverModule` for the four families that have one.
+- **`plugin-boundary.test.js`:** the core-dispatcher debt list is gone and the rule is now a plain test: `dispatch.ts` imports only core routes. New: `FamilyId` matches the manifest; every file in `family-plugins/` is a listed server module or the contract and registry; a family server module imports only its own family's routes or the core's; the registry imports no routes. One debt list remains: the nine core modules still listed as plugins in `services/plugins.js`.
+
+2026-11-30 — 0.4.1 — Workbench: the core/plugin boundary is defined (branch `workbench-core-plugins`, step 1 of the refactor). No behavior change.
+
+- **`src/workbench/families.json`:** one manifest of seven families, each with a class (`core`, `plugin` or `method-plugin`), its client modules, its server routes and server plugins, and its switch. Shell and navigation is core; Annotations, Review and change management, and AI Assist are plugins; Running application, Design and engineering views, and Entity data window are method plugins (they need the MDE method and model).
+- **`src/server/families.ts`:** `FamilyManifest` reads the manifest and answers which family owns a client module, route or server plugin. Nothing in the running Workbench uses it yet.
+- **`test/plugin-boundary.test.js`:** every client module, route file and server plugin belongs to exactly one family; the core never imports a plugin module; a plugin imports only the core or its own family. Two rules not yet met are held as debt lists that can only shrink: nine core modules are still listed as plugins in `services/plugins.js`, and the core dispatcher still serves the AI, annotation, review, version-control and application-run routes.
+- The plan is `work/workbench enhancements.md`, sections 3.1 and 5.9.
+
+2026-11-16 — 0.4.0 — The acceptance probe, and counts from the test runners' own output (Method 0.5.0).
+
+- **`probe.mjs` and `mde probe`:** the running application checked against its requirements, from outside. From `deriveAuthorization` (the use cases and roles alone, no design needed), for every operation: exposed in the application's operations map; each role let through (anything but 401, 403 or a 5xx) or refused (403) as the use cases grant; an anonymous caller refused (401); every 4xx of one JSON shape. Calls carry an empty body and an unknown id. Routes from `{api}/__mde/operations` or `mde-probe.json`; a session per role from `{api}/__mde/session` or the file's login recipe. Report: `evidence/probe/authorization.md`.
+- **`mde verify` runs the probe** after the tests. A probe that runs is counted: a failure fails the verdict. When the application is not running or exposes no operations map, it is shown as not run, not counted. A new group, "Acceptance probe", on the Testing Target.
+- **`MDE_RESULTS_DIR`:** `mde verify` empties `evidence/tests/runs/latest/` and passes it to `mde:build` and `mde:test`. **`native-results.mjs`** reads TRX, Cobertura and LCOV from it; `testCounts` counts TRX suites and JSON reports from it first, marked as this run's; `analyzeCodeCoverage` computes coverage from its raw Cobertura and LCOV first; `latestReport` takes a Cucumber report from it first. The tests row says whether its counts come from this run's runner output or are reported by the application.
+- **Tests:** `probe-and-native-results.test.js`: the expectations from the requirements; an application enforcing the grants passes; one with no authorization fails, naming what was let through; a missing operation fails and no operations map is "not run"; `mde-probe.json`'s login recipe; TRX, Cobertura and LCOV parsing; this run's folder counted first and marked fresh.
+
+2026-11-13 — 0.3.235 — `mde init`: the agent instructions follow Method 0.4.
+
+- `app-scaffold.mjs`: the `AGENTS.md` and `CLAUDE.md` `mde init` writes said to run `mde verify --current` each time a Target's output changes, until it passes: the per-edit loop Method 0.3.166 and 0.4.0 retired. They now say what the Method does: verify when a piece of work is done, fix everything, run once more, and a failure left after one fix is a Finding.
+
+2026-11-13 — 0.3.234 — Tests follow Method 0.4.1: a Feature's promise is proven once.
+
+- `features.test.js`: the Features check reports a promise short once per Feature, on any of the objects that apply it; one object's proof stands for the others (Method 0.4.1, `verification/steps.mjs`).
+
+2026-11-13 — 0.3.233 — `mde verify`: the interaction diagram is optional (Method 0.4.0).
+
+- `evidence-facts.mjs`: the architecture's interaction diagram (`specs/architecture/diagrams/interactions.md`) is required only when it exists, and then checked current like the others; the architecture diagram stays required. The Method 0.4.0 draws one only where a flow is not plain from the architecture diagram.
+
 2026-10-30 — 0.3.232 — Workbench: Garden theme, link previews and stacked pages, after Quartz.
 
 - `themes/garden.css`: a new Garden theme (Theme → Garden), after Quartz's look (MIT): one quiet background for the header, panels and page, panels without borders, a slate accent, Schibsted Grotesk / Source Sans 3 / IBM Plex Mono (loaded from Google Fonts only while Garden is chosen; system faces offline), the page in one centred 780px column (its right edge drags wider), internal links as highlighted chips, lighter tables and code. Follows the system's light or dark setting; in dark it keeps the default dark status and diff colours.

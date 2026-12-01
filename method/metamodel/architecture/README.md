@@ -49,11 +49,11 @@ Each decision or topic:
 
 ## Relationships
 
-- It is resolved from the architecture the project chose (the Method's [`architecture/`](../../architecture/README.md)) and its selected [stack](../../stacks/README.md).
+- It is proposed for the application, on its selected [stack](../../stacks/README.md), and meets the [MDE application contract](../../architecture/overview.md); the user confirms it.
 - These [Diagrams](../diagram.md) depict it and the concepts it structures:
   - [Architecture diagram](architecture-diagram.md) — components or layers and their dependencies.
   - [Use-case diagram](../requirements/use-case-diagram.md) — actors and the use cases they perform.
   - [Logical data model](../requirements/logical-data-model-diagram.md) — business entities and relationships.
   - [Physical data model](../design/physical-data-model-diagram.md) — the persisted representation.
-  - [Interaction diagrams](interaction-diagram.md) — how the layers and components communicate.
+  - [Interaction diagrams](interaction-diagram.md) — how the layers and components communicate, where a flow is not plain from the architecture diagram.
   - [State-transition diagrams](../requirements/state-transition-diagram.md) — lifecycles of entities or workflows.

@@ -48,6 +48,21 @@ export function scenariosIn(file) {
 export function latestReport(project, manifest = {}) {
   const evidence = path.resolve(project, typeof manifest.evidence === 'string' ? manifest.evidence : 'evidence');
   const found = [];
+  // This run's runner output (evidence/tests/runs/latest, MDE_RESULTS_DIR) comes first, whatever its age.
+  const latest = path.join(evidence, 'tests', 'runs', 'latest');
+  (function walkLatest(d, depth) {
+    if (depth > 2 || !fs.existsSync(d)) return;
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walkLatest(p, depth + 1);
+      else if (e.name.endsWith('.json')) {
+        let report = null;
+        try { report = JSON.parse(fs.readFileSync(p, 'utf8')); } catch { continue; }
+        if (Array.isArray(report) && report.some((f) => typeof f?.uri === 'string' && Array.isArray(f.elements))) found.push({ file: p, at: fs.statSync(p).mtime, report, fresh: true });
+      }
+    }
+  })(latest, 0);
+  if (found.length) return found.sort((a, b) => b.at - a.at)[0];
   (function walk(d, depth) {
     if (depth > 2 || !fs.existsSync(d)) return;
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {

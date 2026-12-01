@@ -44,7 +44,7 @@ One file, `specs/design/catalog.json`.
   - An **application Feature** (an id the Method does not have) is defined here in full: **appliesTo** (`application`, `entity`, `attribute`, `relation`, or `operation`), **description** (what it gives, in plain words), **means** (the precise contract), **realization**, **options**, and **promises** (id → text). Add one only when no Method Feature fits.
 - **defaults**: the Features that hold unless a design says otherwise, for the application and every entity. There is no operation default: what every operation does the same way (one transaction, inputs checked against the model, the standard errors) is the architecture's, stated once, not a Feature applied to each operation. A default is recorded under `features` like any other, with its realization, and never repeated in a design.
 - **Design only.** The catalog says what the application chose, never where it is built: no file, component, or path. Where a Feature is implemented is the code's; that it is implemented once is the Reuse row's and the Audit's; that it holds, its promises proven.
-- **Verification** is by scenario: every promise of every Feature the application applies is proven, on each object that applies it, by a passing scenario tagged `@feature:<id>/<promise>` with the operation it performs ([Feature](../feature.md#promises-and-checks)). A structural Feature (`storage-naming`, `foreign-key-indexes`) is proven against the real, migrated test database.
+- **Verification** is by scenario: every promise of every Feature the application applies is proven once, on an object that applies it, by a passing scenario tagged `@feature:<id>/<promise>` with the operation it performs ([Feature](../feature.md#promises-and-checks)). A structural Feature (`storage-naming`, `foreign-key-indexes`) is proven against the real, migrated test database.
 
 ### The design vocabulary
 
@@ -63,5 +63,5 @@ The older catalog form is retired: `terms` (dotted ids such as `concurrency.vers
 
 - [Capability Designs](capability-design.md) apply its Features and the design vocabulary.
 - Its storage Features (`storage-naming`, a Feature's `adds`) give each entity's storage: the [Data Model](data-model.md).
-- `mde verify` checks that every applied Feature is known, valid where it is applied, and its promises proven on each object that applies it (Features row); that it is implemented once, the Reuse row.
+- `mde verify` checks that every applied Feature is known, valid where it is applied, and its promises proven (Features row); that it is implemented once, the Reuse row.
 - It draws on the Method's [optional Feature catalog](../../optional-features/index.md).

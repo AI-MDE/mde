@@ -22,7 +22,7 @@ The requirements may apply an optional Feature, with its options; the design say
 - the implementation mechanism and its owning component, including how the application reaches it;
 - configuration and defaults, required model or storage contributions (`adds`), and where it is invoked in the operations;
 - API and UI behavior, authorization, failure handling, and its stated constraints with the operation and with other Features (*Before*, *After*, *Atomic*, *After commit*);
-- the scenarios that prove each of its promises, on each object that applies it.
+- the scenarios that prove each of its promises, once, on an object that applies it (the shared implementation is what they prove).
 
 A design may apply an optional Feature the requirements did not ask for, as a technical choice, when its `appliedIn` includes `design`; that is recorded in the capability design, not in the requirements. Reference an existing shared implementation rather than duplicating it per entity. Check actual support in the selected runtime or stack: a catalog entry or a checkbox is not support. Where support is missing, specify the reusable capability or application implementation needed. Known gaps and evidence of support are tracked in Work. A design for future implementation is not evidence that the Feature works.
 
@@ -46,10 +46,10 @@ When the stack's Architecture declares an invocation convention (where an entity
   ```check
   Then the requirements and the tests must use no retired form of a Feature
   ```
-- `features-proven` [application-design · check] With a backend: is every promise of every applied Feature proven on its object by a passing scenario tagged `@feature:<id>/<promise>` that performs one of the object's operations (`mde verify`, Features row)?
+- `features-proven` [application-design · check] With a backend: is every promise of every applied Feature proven by a passing scenario tagged `@feature:<id>/<promise>` that performs an operation of an object applying it (`mde verify`, Features row)?
   ```check
   Given the application has a backend
-  Then every promise of every applied Feature must be proven on its object by a passing scenario
+  Then every promise of every applied Feature must be proven by a passing scenario
   ```
 - `features-marked` [application-design · lint] When the architecture declares an invocation convention, does each entity's implementation mark a call for each Feature it applies, and none it does not?
 

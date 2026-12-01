@@ -1,0 +1,38 @@
+name: dotnet10
+
+description: .NET 10 full-stack application using ASP.NET Core, PostgreSQL, EF Core, and React. Generated application owns its business code; no MDEX runtime dependency.
+
+language: csharp
+runtime: native
+backend: aspnet-core
+api: rest-json
+database: postgres
+orm: ef-core
+frontend: react
+build: dotnet
+auth: aspnet-core-jwt
+
+testing:
+  unit: xunit
+  integration: xunit
+  browser: playwright
+
+features: []
+
+targets:
+  - business-requirements
+  - architecture
+  - application-design
+  - api-design
+  - ui-design
+  - persistence-design
+  - api
+  - persistence
+  - server
+  - web-ui
+  - testing
+  - evidence
+  - documentation
+  - deployment
+  - dev-setup
+  - run-app

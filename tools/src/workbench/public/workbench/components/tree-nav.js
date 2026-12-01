@@ -6,6 +6,9 @@
 import { getJson } from "../services/api-client.js";
 import { el } from "../services/dom.js";
 import { getCurrentPath } from "../services/router.js";
+import { Address } from "../services/address.js";
+import { TreeStatusFilter } from "./tree-status-filter.js";
+import { TreeTabs } from "./tree-tabs.js";
 
 let getActiveMenu = () => "";
 let projectStorageScope = () => "default";
@@ -23,7 +26,18 @@ let getReviewState = () => ({ activeReview: null });
 
 export function init(deps) {
   ({ getActiveMenu, projectStorageScope, setIndexStatus, getChangedFiles, showChanges, setPlanImpacts, impactStatusForPath, impactDetailForPath, impactStatusLabel, impactChangeSummary, loadFile, loadPrototype, getReviewState } = deps);
+  statusFilter = new TreeStatusFilter({ getReviewState, getChangedFiles, impactStatusForPath: (p) => impactStatusForPath(p) });
+  treeTabs = new TreeTabs({ onChange: () => renderTreeRoot({ reveal: false }) });
 }
+
+// The left panel's tabs (components/tree-tabs.js): the tree shows the active tab's sections.
+let treeTabs = null;
+const tabTree = () => (treeTabs ? treeTabs.select(currentTree) : currentTree);
+
+// The status filter (components/tree-status-filter.js): which statuses apply, and which files have one.
+let statusFilter = null;
+// The test of the chosen status, made once per render of the tree (renderTreeRoot).
+let statusTest = () => true;
 
 const TREE_VIEWPORT_KEY = "mde-workbench:tree-viewport";
 
@@ -35,8 +49,8 @@ let currentTreeTypes = [];    // the concept types present in the tree: [{type, 
 // The tree filter (the name box and type list above the tree). While it is active the tree shows
 // only the matching files and their folders, all open; the user's own open folders are neither
 // shown nor overwritten, and come back when the filter is cleared.
-const treeFilter = { text: "", type: "" };
-const treeFilterActive = () => Boolean(treeFilter.text || treeFilter.type);
+const treeFilter = { text: "", type: "", status: "" };
+const treeFilterActive = () => Boolean(treeFilter.text || treeFilter.type || treeFilter.status);
 
 function getTreeScrollContainer() {
   return document.querySelector(".left-scroll-section") || document.getElementById("tree");
@@ -160,7 +174,13 @@ async function loadTree() {
   currentTreeTypes = (payload && payload.types) || [];
   initTreeFilter();
   renderTreeFilterTypes();
+  renderTreeFilterStatus();
   renderTreeRoot();
+  // Git's statuses are read beside the tree, after it is shown: the filter offers them once read.
+  statusFilter?.refresh().then(() => {
+    renderTreeFilterStatus();
+    if (treeFilter.status) renderTreeRoot({ reveal: false });
+  });
   if (treeFilterActive()) return; // a filtered tree's scroll is not the user's
   pendingViewport = viewport;
   requestAnimationFrame(() => {
@@ -284,26 +304,11 @@ function applyNavSelection({ reveal = true } = {}) {
     el.classList.remove("selected");
   });
 
+  // A shortcut is selected while its address (data-address, or a file's data-path) is the page shown.
   document.querySelectorAll(".nav-shortcut").forEach((el) => {
     const kind = (el.dataset.navKind || "").toLowerCase();
-    const targetPath = normalizeNavPath(el.dataset.path || "");
-    const isSelected = kind === "home"
-      ? !current
-      : kind === "types"
-      ? current === "__types__"
-      : kind === "tags"
-      ? current === "__tags__"
-      : kind === "graph"
-      ? current === "__graph__"
-      : kind === "current"
-      ? current === "__current__"
-      : kind === "releases"
-      ? current === "__releases__"
-      : kind === "git-issues"
-      ? current === "__git-issues__"
-      : kind === "timeline"
-      ? current === "__timeline__"
-      : !!targetPath && current === targetPath;
+    const target = normalizeNavPath(el.dataset.address || el.dataset.path || "");
+    const isSelected = kind === "home" ? !current : !!target && !!current && Address.same(current, target);
     el.classList.toggle("selected", isSelected);
   });
 
@@ -324,6 +329,9 @@ function applyNavSelection({ reveal = true } = {}) {
   // link, a link in a document, back/forward). Not the landing page, which opens by itself: on a
   // first visit every folder stays collapsed.
   if (!reveal) return;
+  // A page in the other tab's tree switches to that tab, then shows it there.
+  const holder = treeTabs?.tabHolding(currentTree, current);
+  if (holder && treeTabs.set(holder, { quiet: true })) { renderTreeRoot({ reveal: true }); return; }
   if (revealSuppressed) revealSuppressed = false;
   else revealSelectedTreePath();
 }
@@ -347,7 +355,10 @@ function renderTreeRoot({ reveal = true } = {}) {
   const root = document.getElementById("tree");
   if (!root) return;
   const filtering = treeFilterActive();
-  const nodes = filtering ? filterTreeNodes(currentTree) : currentTree;
+  statusTest = statusFilter ? statusFilter.tester(treeFilter.status) : () => true;
+  treeTabs?.render(document.getElementById("treeTabs"), currentTree);
+  renderTreeFilterStatus();
+  const nodes = filtering ? filterTreeNodes(tabTree()) : tabTree();
   root.innerHTML = "";
   for (const item of nodes) root.appendChild(renderTreeNode(item, ""));
   const count = document.getElementById("treeFilterCount");
@@ -357,7 +368,8 @@ function renderTreeRoot({ reveal = true } = {}) {
     count.textContent = n ? `${n} match${n === 1 ? "" : "es"}` : "No matches";
   }
   applyNavSelection({ reveal: !filtering && reveal });
-  updateTreeReviewIcons();
+  renderingTree = true;
+  try { updateTreeReviewIcons(); } finally { renderingTree = false; }
   // Keep the selected file/plan visible after auto-refresh by expanding its ancestor folders in
   // the rebuilt tree (not while filtering: that would save the filter's open folders as the user's).
   if (!filtering && reveal) revealSelectedTreePath();
@@ -365,17 +377,18 @@ function renderTreeRoot({ reveal = true } = {}) {
 
 function treeFileMatches(file) {
   if (treeFilter.type && file.type !== treeFilter.type) return false;
+  if (treeFilter.status && !statusTest(file.path)) return false;
   if (!treeFilter.text) return true;
   const q = treeFilter.text.toLowerCase();
   return [file.title, file.label, file.path].some((v) => String(v || "").toLowerCase().includes(q));
 }
 
-// The matching files and the folders that lead to them. With no type chosen, a folder whose own
-// name matches keeps everything inside it.
+// The matching files and the folders that lead to them. With no type or status chosen, a folder
+// whose own name matches keeps everything inside it.
 function filterTreeNodes(nodes) {
   const out = [];
   for (const node of nodes || []) {
-    const nameMatch = !treeFilter.type && treeFilter.text && String(node.label || node.name || "").toLowerCase().includes(treeFilter.text.toLowerCase());
+    const nameMatch = !treeFilter.type && !treeFilter.status && treeFilter.text && String(node.label || node.name || "").toLowerCase().includes(treeFilter.text.toLowerCase());
     if (nameMatch) { out.push(node); continue; }
     const files = (node.files || []).filter(treeFileMatches);
     const folders = filterTreeNodes(node.folders || []);
@@ -417,6 +430,19 @@ function renderTreeFilterTypes() {
   button.innerHTML = "";
   button.append(treeTypeRow(current.icon, current.label, current.count), el("span", { class: "tree-type-caret", text: "▾" }));
   picker.hidden = !currentTreeTypes.length;
+}
+
+// The status list: the statuses that apply now, with their counts among the tree's files. A status
+// chosen that no longer applies (the review closed, the plan cleared) is dropped.
+function renderTreeFilterStatus() {
+  const select = document.getElementById("treeFilterStatus");
+  if (!select || !statusFilter) return;
+  const offered = statusFilter.render(select, treeFilePaths(tabTree()), treeFilter.status);
+  if (!offered) queueMicrotask(() => setTreeFilter({ status: "" }));
+}
+
+function treeFilePaths(nodes) {
+  return (nodes || []).flatMap((node) => [...(node.files || []).map((f) => f.path), ...treeFilePaths(node.folders)]);
 }
 
 function closeTreeTypeList({ focusButton = false } = {}) {
@@ -485,7 +511,14 @@ function initTreeFilter() {
   if (!input || input.dataset.bound) return;
   input.dataset.bound = "1";
   initTreeTypePicker();
-  const reset = () => { input.value = ""; setTreeFilter({ text: "", type: "" }); renderTreeFilterTypes(); };
+  const statusSelect = document.getElementById("treeFilterStatus");
+  statusSelect?.addEventListener("change", () => setTreeFilter({ status: statusSelect.value }));
+  const reset = () => {
+    input.value = "";
+    setTreeFilter({ text: "", type: "", status: "" });
+    renderTreeFilterTypes();
+    renderTreeFilterStatus();
+  };
   input.addEventListener("input", () => {
     clearTimeout(treeFilterTimer);
     treeFilterTimer = setTimeout(() => setTreeFilter({ text: input.value.trim() }), 120);
@@ -685,8 +718,12 @@ function renderFileLink(file) {
 // Refresh the review-status icon on every tree file link from the active
 // review session's pages map. Called after loading/saving a review, and
 // after a tree rebuild, so the nav reflects the latest saved status without
-// needing a full tree re-render.
+// needing a full tree re-render. The status filter follows the review too: its statuses and counts,
+// and, while a status is chosen, the tree itself (which calls back here, while renderingTree).
+let renderingTree = false;
 function updateTreeReviewIcons() {
+  if (!renderingTree && treeFilter.status) { renderTreeRoot({ reveal: false }); return; }
+  if (!renderingTree) renderTreeFilterStatus();
   const reviewState = getReviewState();
   // Badges are scoped to actually having a review's detail open, not merely
   // to a review existing in the background or being highlighted in the list

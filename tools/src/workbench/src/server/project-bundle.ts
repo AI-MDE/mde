@@ -83,7 +83,7 @@ export async function getOrBuildBundle(appConfigPath: string, cliArgs: CliArgs, 
       handleDesignRequest.liveReload.close();
       for (const res of responses) res.destroy();
       responses.clear();
-      await Promise.allSettled([...requests]);
+      await Promise.allSettled([...requests, handleDesignRequest.contentSearch.close()]);
       await runtime.dispose();
     })();
     return { ctx, runtime, handleDesignRequest, handleRequest, dispose };

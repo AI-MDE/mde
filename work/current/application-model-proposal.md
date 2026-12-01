@@ -8,6 +8,22 @@ MDE keeps **one authoritative application model**. Requirements and Architecture
 
 > Requirements say what is needed. Architecture sets the technical structure. The Method governs the engineering and defines the Meta-model. Design turns them into the Model. The Model defines the application. The Application realizes the Model and describes itself from it. Evidence shows whether it all holds.
 
+## Revision, 2026-11-16
+
+The [MDE generation approach](mde-generation-approach.md), approved on 2026-11-16 after four benchmark builds, changes how the Model is produced and used. What changes here:
+
+| Before (2026-10-16) | Now |
+|---|---|
+| Design is a recurring **AI** process that writes the Model (§1, §5) | **A tool, `mde design`, compiles the Model from the Requirements**, deterministically, plus a small **overlay** for what the Requirements can't say (for example a physical name or a page's grouping), authored by the agent or a person. The agent never writes the Model itself. Writing it by hand was the largest cost of the Method builds (hr-dot-net, hr-dot-net3) and pushed hr-dot-net's code toward an untyped generic pipeline |
+| Design reads the existing Model because the AI is not deterministic (§2) | The compiler is deterministic, so the Model is reproducible from the Requirements and the overlay. The overlay is what is kept and built on |
+| Code is generated from the Model only; the coder never opens a requirement (§6) | On a full stack the agent builds the code its own way, from the Requirements and the Architecture. What is generated from the Model is the domain-specific part of the domain-free skeleton (the roles, the baseline grants, which entity a role's person is), and later more. The Model's main readers are the Workbench, the runtime's `/meta`, the authorization, and `mde verify`'s acceptance probe |
+| Until the compiler exists | A full-stack build keeps a **thin** Model: the authorization and the page set, which `mde authorization` and the page inventory already produce |
+| Evidence: Requirements → Model checks, Model → Application conformance, acceptance tests (§10) | Add: `mde verify` runs the tests itself and reads only runner output, and an **acceptance probe** derived from the Requirements checks the running Application: every role allowed or refused on every operation, anonymous refused ([verify design](verify-independence-design.md)). Requirements → Model checks hold by construction once the Model is compiled |
+
+**A conflict to resolve: configurable authorization.** Decision 16 makes authorization configurable at run time, so it must be model-driven, never compiled in (§9, rule 2). The plan generates the grants as typed code (`Grants.g.cs`). Both hold if the **roles** are generated as typed code, while the **baseline grants** are generated as data packaged read-only with the Application (part of the packaged Model, §8), and the authorization check reads the effective grants (baseline plus configuration). That keeps the contract's item 2 (no Specs read at run time) and §9. The plan is amended to say so.
+
+Unchanged: one Model, the Meta-model in the Method, stable IDs, `/meta`, the three layers and their rules (§9), the page set in the Requirements, and decision 17 (the Model is the only source the runtime reads), now with the Model compiled rather than authored.
+
 ## 1. Responsibilities
 
 | Part | Responsibility | Read by |
@@ -16,7 +32,7 @@ MDE keeps **one authoritative application model**. Requirements and Architecture
 | **Architecture** | Technical structure and choices: tiers, modularity, access model, conventions, and the stack profile (languages, frameworks, libraries) | People, and the Design process; code generation reads the stack profile only |
 | **Method** | Engineering knowledge: Strategies, Targets compiled from Features, verification, and the Meta-model | The AI, by role: the designer reads the requirements and design Targets, the coder the app Targets |
 | **Meta-model** | Within the Method: the modeling language, the concepts and their relationships (Entity, Operation, Rule, Workflow, Page…) | The tools and the AI |
-| **Design** | A recurring AI process, not a store: reads Requirements, Architecture, Method, and the existing Model; writes the Model | — |
+| **Design** | A process, not a store. Revised 2026-11-16: the tool `mde design` compiles the Model from the Requirements and a small overlay; the AI writes only the overlay | — |
 | **Model** | The single, machine-readable, concrete specification of the application | The AI coder, the tools, the running Application, external agents through `/meta`; people through generated views |
 | **Configuration** | What administrators change at run time, within bounds the Model sets: custom attributes, role grants, state machines (§9) | The running Application; administrators through its admin functions |
 | **Application** | Realizes the Model in generated code, and model-driven behavior where chosen; serves its metadata from the effective model (Model plus configuration) | Users, integrations, agents |
@@ -90,9 +106,13 @@ Example: the Requirements say Employee's Display label is `employeeNumber fullNa
 3. **Redesign:** revise it when requirements or architecture change.
 4. **Design validation:** check the Model's conformance and completeness without changing it.
 
+*Revised 2026-11-16: each of these is now a run of `mde design`, the compiler; the AI changes only the overlay. See the revision at the top.*
+
 Design is done by the AI and is not a human review step. Its output is **concrete and self-contained per slice**: everything the code for that slice needs (names, types, constraints, operations with inputs and failures, endpoints, page fields and labels, the messages users see), so the coder never has to open a requirement to finish.
 
 ## 6. Generation reads the Model only
+
+*Revised 2026-11-16: on a full stack the agent builds from the Requirements and the Architecture; generated from the Model are the skeleton's domain-specific parts (roles, baseline grants, the role-to-entity link). See the revision at the top.*
 
 - **Code is generated from the Model and the stack profile**, never from the Requirements or the rest of the Architecture. This keeps the Model the real source, makes every gap in it visible, and keeps the coder's context small: it carries the app Targets and its slice, not the requirements and design Targets.
 - **A gap in the Model is fixed in the Model**, then coded; never coded around.
@@ -181,7 +201,7 @@ Taken:
 5. **Derive** behavior, code, and metadata from the Model wherever feasible.
 6. **Git** for history and release provenance, not a version store of our own.
 7. **Validate** the Model against the Requirements, Architecture, and Method; record results in `evidence/`.
-8. **Code is generated from the Model and the stack profile only; acceptance tests are written from the Requirements.**
+8. **Code is generated from the Model and the stack profile only; acceptance tests are written from the Requirements.** *Revised 2026-11-16 (decisions 18 to 21): on a full stack the agent builds from the Requirements and the Architecture; only the skeleton's domain-specific parts are generated from the Model.*
 9. **The Model links to the Requirements by stable ID and never restates them.**
 10. **Every Model element has a stable ID; `/meta` is versioned and published with a schema.**
 11. **Requirements keep the conceptual model**; the Model holds the concrete one (§4).
@@ -190,7 +210,14 @@ Taken:
 14. **Three layers, one owner each:** designed (`specs/model/`), configured (the application's store), generated (`app/`); none writes another's (§9).
 15. **Whatever is configurable is model-driven at run time, never generated**, and the Model declares its extension points and bounds.
 16. **Configurable from the start:** custom attributes, authorization, and state machines (states and transitions); the baseline is designed, the changes are configured.
-17. **The design is the source of truth, and the only source the runtime reads** (decided 2026-10-16). Everything the running application and `/meta` need is compiled into `specs/design/` (to become `specs/model/`): labels, descriptions, business types and values, rule wording and its executable condition, use case steps, role names, dashboard measures. The duplication with the Requirements is accepted for now; removing it (the Model linking instead of carrying) is a later step. Until then the checks prove the two agree.
+17. **The design is the source of truth, and the only source the runtime reads** (decided 2026-10-16). Everything the running application and `/meta` need is compiled into `specs/design/` (to become `specs/model/`): labels, descriptions, business types and values, rule wording and its executable condition, use case steps, role names, dashboard measures. The duplication with the Requirements is accepted for now; removing it (the Model linking instead of carrying) is a later step. Until then the checks prove the two agree. *Revised 2026-11-16: the Model is compiled by `mde design`, not authored (decision 18).*
+
+Taken on 2026-11-16 (the [plan](mde-generation-approach.md)):
+
+18. **The Model is compiled by a tool (`mde design`) from the Requirements and an overlay**; the agent never writes the Model, only the overlay. Revises decision 2's "AI process".
+19. **Until the compiler exists, a full-stack build keeps a thin Model:** the authorization and the page set.
+20. **The roles are generated as typed code; the baseline grants as packaged data** the authorization check reads, so authorization stays configurable (§9).
+21. **`mde verify` checks the running Application against the Requirements** with an acceptance probe, and reads only test-runner output.
 
 ## 12. Open issues
 

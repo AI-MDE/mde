@@ -22,8 +22,7 @@ Applies to required verification for the scope. Strategy sets rigor and gate pol
 
 ## Impact on testing
 
-- Reports come from the real current run: scenario, the obligation it proves, layer, inputs, expected and actual results, assertions, and evidence references, with pass, fail, and not-executed counted separately. Use the runner's machine and human reports, or a designed aggregation; failed runs are reported too.
-- Produce a Cucumber HTML report per category under `evidence/tests/`.
+- Reports come from the current run, with pass, fail and not-executed counted apart; each suite's runner writes its own report into `$MDE_RESULTS_DIR` ([what MDE's tools read](../../architecture/formats.md)).
 
 ## Impact on evidence
 

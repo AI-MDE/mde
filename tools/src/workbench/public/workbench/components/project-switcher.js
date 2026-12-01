@@ -2,6 +2,9 @@
 // "Open folder…" / "New folder…". Uses the same picker endpoints as the standalone /picker page
 // (GET /picker/projects, POST /picker/open, /new?folder=), which are reachable from a resolved
 // project too. A browser can't choose an absolute folder path, so both actions take a typed path.
+// "From GitHub…" takes owner/repo or a github.com URL (POST /picker/github makes or refreshes a
+// shallow, read-only clone first, see src/services/GitHubWorkspace.ts); offered only when the
+// server says it can clone (canClone).
 // A read-only Workbench (the site preset) offers neither: with an access root, it lists only the
 // project folders under it.
 import { escapeHtml } from "../services/dom.js";
@@ -28,12 +31,13 @@ function close() {
 }
 
 async function renderMenu() {
-  let projects = [], canOpen = true, canCreate = true;
+  let projects = [], canOpen = true, canCreate = true, canClone = false;
   try {
     const data = await (await fetch("/picker/projects")).json();
     projects = data.projects || [];
     canOpen = data.canOpen !== false;
     canCreate = data.canCreate !== false;
+    canClone = data.canClone === true;
   } catch { /* list stays empty */ }
   const here = normalize(currentRoot());
   menu.innerHTML = `
@@ -41,8 +45,9 @@ async function renderMenu() {
       ? projects.map((p) => `<a class="project-switcher-item${normalize(p.path) === here ? " current" : ""}" href="${escapeHtml(folderUrl(p.path))}" title="${escapeHtml(p.path)}">
           <span class="project-switcher-name">${escapeHtml(p.name)}</span><span class="project-switcher-path">${escapeHtml(p.path)}</span></a>`).join("")
       : `<div class="project-switcher-empty">${canOpen ? "No registered projects yet." : "No projects here."}</div>`}</div>
-    ${canOpen || canCreate ? `<div class="project-switcher-actions">
+    ${canOpen || canCreate || canClone ? `<div class="project-switcher-actions">
       ${canOpen ? '<button type="button" data-switcher-action="open">Open folder…</button>' : ""}
+      ${canClone ? '<button type="button" data-switcher-action="github">From GitHub…</button>' : ""}
       ${canCreate ? '<button type="button" data-switcher-action="new">New folder…</button>' : ""}
     </div>
     <form class="project-switcher-form" hidden>
@@ -54,10 +59,16 @@ async function renderMenu() {
   if (!form) return;
   const input = form.querySelector("input");
   const error = form.querySelector(".project-switcher-error");
+  const submit = form.querySelector("button[type=submit]");
+  const placeholders = {
+    open: "Path of an existing project folder",
+    new: "Path of a new or empty folder",
+    github: "owner/repo or a github.com URL (opens read-only)",
+  };
   let mode = "open";
   menu.querySelectorAll("[data-switcher-action]").forEach((b) => b.addEventListener("click", () => {
     mode = b.dataset.switcherAction;
-    input.placeholder = mode === "open" ? "Path of an existing project folder" : "Path of a new or empty folder";
+    input.placeholder = placeholders[mode];
     error.hidden = true;
     form.hidden = false;
     input.focus();
@@ -67,14 +78,22 @@ async function renderMenu() {
     const value = input.value.trim();
     if (!value) return;
     if (mode === "new") { window.location.href = `/new?folder=${encodeURIComponent(value)}`; return; }
+    // Open folder: /picker/open; From GitHub: /picker/github clones it (or finds the clone) first.
+    const [endpoint, payload] = mode === "github" ? ["/picker/github", { repository: value }] : ["/picker/open", { path: value }];
+    submit.disabled = true;
+    if (mode === "github") submit.textContent = "Fetching…";
     try {
-      const res = await fetch("/picker/open", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: value }) });
+      const res = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
       const data = await res.json();
-      if (!res.ok) { error.textContent = data.error || "Could not open that path."; error.hidden = false; return; }
+      if (!res.ok) { error.textContent = data.error || "Could not open that."; error.hidden = false; return; }
+      if (data.warning && !window.confirm(`${data.warning}\n\nOpen it anyway?`)) return;
       window.location.href = folderUrl(data.project.path);
     } catch {
       error.textContent = "Could not reach the server.";
       error.hidden = false;
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "Go";
     }
   });
 }

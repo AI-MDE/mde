@@ -53,10 +53,10 @@ title: Verification — testing
   ```check
   Then every `use-case` and every business rule must be proven by a scenario
   ```
-- `readable-test-data/terms-verified` [testing · check] Does every promise of every Feature the application applies have a passing scenario tagged `@feature:<id>/<promise>` on each object that applies it (`mde verify`, Features row)?
+- `readable-test-data/terms-verified` [testing · check] Does every promise of every Feature the application applies have a passing scenario tagged `@feature:<id>/<promise>`, on an object that applies it (`mde verify`, Features row)?
   ```check
   Given the application has a backend
-  Then every promise of every applied Feature must be proven on its object by a passing scenario
+  Then every promise of every applied Feature must be proven by a passing scenario
   ```
 - `readable-test-data/storage-checked` [testing · check] With a database: is every entity's storage checked against the migrated database by a passing scenario (`mde verify`, Storage tested row: every entity, not some)?
   ```check
@@ -78,6 +78,7 @@ title: Verification — testing
   ```check
   Then every requirement the API realizes must be tested
   ```
+- `test-scenarios/rules-unit-tested` [testing · ask] Is every business rule unit-tested on the domain type or rule unit that holds it, at its boundaries (just inside and just outside), without the database?
 
 ### Running the tests  `[feature: testing-running-the-tests]`
 

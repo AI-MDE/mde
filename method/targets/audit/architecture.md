@@ -35,16 +35,15 @@ filled" is never a genuine verdict on its own.
 
 ### Content  `[feature: architecture-content]`
 
-- Does the architecture reference the selected stack and keep its concerns separate?
-- Is each decision traceable to business needs, and is each technology choice resolved, supported, and consistent with it?
+- Is each decision made for this application, with its reason and the alternative turned down, and does the code built on it bear it out?
+- Is each item of the MDE application contract met as the architecture says?
 
 ### Diagrams  `[feature: architecture-diagrams]`
 
-- Does the architecture diagram show every layer and component the architecture decides, and only those?
-- Does the interaction diagram show every layer of the architecture diagram, communicating as the architecture decides (the calls, requests, events, and order), including the paths that change the outcome? Whether the code does the same is judged on the server and the web UI ([conformance](../../features/architecture/conformance.md)).
-- Does each diagram live in the `diagrams/` folder of the section it depicts, and agree with the Specs it shows?
+- Does the architecture diagram show every component and dependency the architecture decides, and only those?
+- Where an interaction diagram exists, does it show the flow as the architecture decides and the code does it?
 
-### Resolve selections into Specs  `[feature: architecture-resolve-selections-into-specs]`
+### Propose and confirm  `[feature: architecture-resolve-selections-into-specs]`
 
-- Are the selections from `mde init` resolved into decisions, and are the Targets in scope recorded?
-- Does the architecture diagram show the components and dependencies the specifications decide, and agree with them?
+- Was the architecture proposed for this application (its stack, structure, and decisions) and confirmed by the user, with the Targets in scope recorded?
+- Does the architecture diagram show the components and dependencies the architecture decides, and agree with the code built on it?

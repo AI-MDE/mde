@@ -58,15 +58,9 @@ Committed, declarative manifests (Kubernetes YAML, a Helm chart, or equivalent) 
 
 ### Production runtime baseline  `[feature: production-runtime]`
 
-- The design selects its deployment mechanisms explicitly and records them in the technology Specs (artifact, mechanisms, runtime topology, configuration and secrets boundary, database jobs, backup and restore, deploy verification). Unselected mechanisms create no obligations.
-- Every mechanism builds and runs through the standard install, build, and start operations and deploys the same immutable artifact to every environment; no separate, divergent build path.
-- The runtime uses a pinned base, a non-root application user, a read-only application filesystem where supported, external configuration and secrets (never baked into an artifact or committed), persistent database storage, health and readiness probes wired to the application's health check, resource and restart policy, graceful shutdown, structured logs, and development facilities disabled in production.
-- Database migration, and any data conversion, run as explicit one-shot jobs, never hidden in every replica's startup. Backup is verified before a destructive change; restore and deployment rollback are executable and tested.
-- No deployment claims success until health and a real smoke transaction pass; evaluation environments are then torn down.
-- The deployment view names the published surface, the application process, persistence, the one-shot jobs, health, logs, and backup storage, and separates build-time, deploy-time, and runtime responsibilities.
-- The operations guide is executable alongside the shipped deployment: prerequisites, configuration, secret creation, build, migrate, conversion, start and stop, health, smoke, logs, backup, restore, upgrade, rollback, troubleshooting, and where evidence is kept.
-
-Static checks reject floating base images, a root runtime, baked secrets, missing health checks, unbounded restart or resource behavior, and divergent build paths. When the selected runtime is available, a production-like test builds and starts it, migrates, checks health and runs a smoke transaction, exercises backup, restore, and rollback, and tears it down.
+- The deployment mechanisms are selected explicitly and recorded with the architecture; an unselected one creates no obligations. Every mechanism deploys the one artifact the standard build makes.
+- Production holds what the user expects of it: configuration and secrets from the environment, never in the artifact; health and readiness wired to the health check; development facilities (the login picker, the bypass) off; migrations and data conversion as explicit one-shot jobs; backup, restore and rollback that work.
+- No deployment claims success until health and a real smoke transaction pass. The operator guide covers it end to end.
 
 ## Verify and Audit
 

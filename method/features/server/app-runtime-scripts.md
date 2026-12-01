@@ -27,7 +27,7 @@ The application declares its operations as scripts named by role, which callers,
 |---|---|---|
 | `mde:install` | install every dependency | exit 0 |
 | `mde:build` | typecheck and build every tier, and say what it built in `evidence/tests/raw/build.json`: `{ "parts": [{ "name": "backend", "output": "app/backend/dist", "files": 64 }] }` | exit 0 |
-| `mde:test` | run the full test suite (starts nothing; the application is already running if tests need it), each suite leaving its raw results in `evidence/tests/raw/<suite>.json` (Cucumber, Playwright or Vitest JSON) | exit 0 |
+| `mde:test` | run the full test suite (starts nothing; the application is already running if tests need it), its test runners and coverage tools writing their own output (TRX, Playwright or Cucumber JSON, Cobertura, LCOV) into `$MDE_RESULTS_DIR`, which `mde verify` sets ([what MDE's tools read](../../architecture/formats.md)); results written anywhere else are shown as reported by the application | exit 0 |
 | `mde:test:<suite>` | run one suite only: `api` (the API scenarios, including those that read the database back), `ui` (the browser), `unit`; each leaves its raw results as `mde:test` does. Optional: `mde verify --current` runs only the suites of the Targets it checks when they are declared (API, persistence, run-app: `api`; server: `unit` and `api`; web UI: `ui`), and the full `mde:test` otherwise | exit 0 |
 | `mde:start` | stop the application's own previous run, if any, then start every tier on its configured ports | the application answers its health check |
 | `mde:health` | check that the running application identifies itself and its dependencies | reports healthy |

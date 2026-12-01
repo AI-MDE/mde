@@ -12,6 +12,10 @@ async function loadProjects() {
     if (data.canOpen === false) document.getElementById("open-section").hidden = true;
     if (data.canCreate === false) document.getElementById("new-section").hidden = true;
     if (data.canOpen === false) document.querySelector(".lede").textContent = "Choose a project to open.";
+    if (data.canClone) {
+      document.getElementById("github-section").hidden = false;
+      if (data.clonesRoot) document.getElementById("github-hint").textContent += ` Clones go to ${data.clonesRoot}.`;
+    }
     if (!projects.length) {
       list.innerHTML = data.canOpen === false ? '<li class="empty">No projects here.</li>' : '<li class="empty">No projects yet — open one by path below.</li>';
       return;
@@ -53,6 +57,38 @@ document.getElementById("open-form").addEventListener("submit", async (event) =>
   } catch (err) {
     errorEl.textContent = "Could not reach the server.";
     errorEl.hidden = false;
+  }
+});
+
+// Open from GitHub (POST /picker/github): the server clones the repository, or finds it already
+// cloned, and answers with the project to open, as /picker/open does for a path.
+document.getElementById("github-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = document.getElementById("github-repo");
+  const button = event.target.querySelector("button");
+  const errorEl = document.getElementById("github-error");
+  errorEl.hidden = true;
+  const repository = input.value.trim();
+  if (!repository) return;
+  button.disabled = true;
+  button.textContent = "Fetching…";
+  try {
+    const res = await fetch("/picker/github", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ repository }),
+    });
+    const data = await res.json();
+    if (!res.ok) { errorEl.textContent = data.error || "Could not open that repository."; errorEl.hidden = false; return; }
+    // A refresh that failed: the copy from the last refresh opens, if the person wants it.
+    if (data.warning && !window.confirm(`${data.warning}\n\nOpen it anyway?`)) return;
+    window.location.href = `/?folder=${encodeURIComponent(data.project.path.replace(/\\/g, "/").replace(/\/mde\.json$/, ""))}`;
+  } catch (err) {
+    errorEl.textContent = "Could not reach the server.";
+    errorEl.hidden = false;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Open read-only";
   }
 });
 

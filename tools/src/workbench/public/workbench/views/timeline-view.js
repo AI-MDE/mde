@@ -17,9 +17,67 @@ let openReview = async () => {};
 let setRightTab = () => {};
 let showPrPackageDialog = async () => {};
 let showReviewCreateForm = async () => {};
+let loadFile = async () => {};
+let showCommitDiff = async () => {};
 
 export function init(deps) {
-  ({ hideAppHost, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, setDocTabState, applyNavSelection, bindWorkbenchFileLinks, openReview, setRightTab, showPrPackageDialog, showReviewCreateForm } = deps);
+  ({ hideAppHost, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, setDocTabState, applyNavSelection, bindWorkbenchFileLinks, openReview, setRightTab, showPrPackageDialog, showReviewCreateForm, loadFile, showCommitDiff } = deps);
+}
+
+// The commit chosen in the Timeline: shown in the right panel (CommitDetails), kept across the
+// Timeline's redraws (a live refresh), so the panel follows it.
+let selectedCommit = null;
+
+// One commit in the right panel's Details: its message, author, date, and the project's files it
+// changed (GET /api/timeline/commit). A file opens with what the commit changed in it, marked
+// (review.js showCommitDiff); a deleted file is listed, not opened.
+class CommitDetails {
+  static async show(ref) {
+    selectedCommit = ref;
+    // Details first: switching to it redraws the panel with the (empty) file details.
+    await setRightTab("details");
+    const panel = document.getElementById("detailsPanel");
+    if (!panel) return;
+    panel.innerHTML = `<p class="details-loading" role="status">Loading the commit…</p>`;
+    let commit;
+    try {
+      commit = await getJson(`/api/timeline/commit?hash=${encodeURIComponent(ref)}`);
+    } catch (err) {
+      if (selectedCommit === ref) panel.innerHTML = `<p class="empty-state">Could not load the commit: ${escapeHtml(String(err.message || err))}</p>`;
+      return;
+    }
+    if (selectedCommit !== ref || getCurrentPath() !== "__timeline__") return;
+    panel.innerHTML = CommitDetails.html(commit);
+    panel.querySelectorAll("[data-commit-file]").forEach((link) => link.addEventListener("click", async (e) => {
+      e.preventDefault();
+      const path = link.dataset.commitFile;
+      await loadFile(path);
+      if (!commit.uncommitted) await showCommitDiff(path, commit.shortHash || commit.hash);
+    }));
+  }
+
+  static html(commit) {
+    const when = commit.at && !commit.uncommitted ? new Date(commit.at).toLocaleString() : "";
+    const files = commit.files || [];
+    const rows = files.map((f) => {
+      const name = f.status === "D"
+        ? `<span class="commit-file-path">${escapeHtml(f.path)}</span>`
+        : `<a href="#" class="commit-file-path" data-commit-file="${escapeHtml(f.path)}" title="Open ${escapeHtml(f.path)}${commit.uncommitted ? "" : ", with what this commit changed in it"}">${escapeHtml(f.path)}</a>`;
+      return `<li class="commit-file commit-file-${escapeHtml(f.status)}">
+        <span class="commit-file-status" title="${escapeHtml(f.label)}">${escapeHtml(f.label)}</span>
+        ${name}${f.from ? `<span class="commit-file-from">from ${escapeHtml(f.from)}</span>` : ""}
+      </li>`;
+    }).join("");
+    return `<div class="commit-details">
+      <h3 class="commit-details-title">${commit.uncommitted ? "Uncommitted changes" : `Commit <code>${escapeHtml(commit.shortHash)}</code>`}</h3>
+      ${commit.uncommitted ? "" : `<p class="commit-details-subject">${escapeHtml(commit.subject)}</p>`}
+      ${commit.body ? `<p class="commit-details-body">${escapeHtml(commit.body)}</p>` : ""}
+      ${commit.uncommitted ? "" : `<p class="commit-details-meta">${escapeHtml(commit.author)}${when ? ` · ${escapeHtml(when)}` : ""}</p>`}
+      <h4 class="commit-details-count">${files.length} file${files.length === 1 ? "" : "s"} changed in this project</h4>
+      ${files.length ? `<ul class="commit-files">${rows}</ul>` : `<p class="empty-state">No file of this project changed.</p>`}
+      ${files.length && !commit.uncommitted ? `<p class="commit-details-hint">Click a file to open it with this commit's changes marked.</p>` : ""}
+    </div>`;
+  }
 }
 
 const TIMELINE_KIND_META = {
@@ -29,12 +87,21 @@ const TIMELINE_KIND_META = {
   work: { icon: "📝", label: "Work" },
 };
 
+// A commit's status (TimelineService's ReleaseStatus), as shown and as explained on hover.
+const RELEASE_STATUS_LABEL = { released: "released", reviewed: "reviewed", "in-review": "in review", pending: "pending" };
+const RELEASE_STATUS_HELP = {
+  released: "In the latest release",
+  reviewed: "In the range of a review that is done: closed, or every page assessed",
+  "in-review": "In the range of a review still open, not every page assessed",
+  pending: "Neither released nor in a review",
+};
+
 function timelineEntryDetailHtml(entry) {
   if (entry.kind === "commit" || entry.kind === "release") {
     const d = entry.detail || {};
     const tags = (d.tags || []).map((t) => `<span class="timeline-tag-chip">${escapeHtml(t)}</span>`).join("");
     const statusChip = entry.kind === "commit" && d.releaseStatus
-      ? `<span class="timeline-status-chip timeline-status-chip-${escapeHtml(d.releaseStatus)}">${escapeHtml(d.releaseStatus)}</span>`
+      ? ` <span class="timeline-status-chip timeline-status-chip-${escapeHtml(d.releaseStatus)}" title="${escapeHtml(RELEASE_STATUS_HELP[d.releaseStatus] || "")}">${escapeHtml(RELEASE_STATUS_LABEL[d.releaseStatus] || d.releaseStatus)}</span>`
       : "";
     // Only a commit that IS some branch's tip (or the synthetic
     // uncommitted-changes row) shows branch-name chip(s) — repeating them on
@@ -323,7 +390,10 @@ async function loadTimelinePanel() {
             }
             const entry = row.entry;
             const meta = TIMELINE_KIND_META[entry.kind] || { icon: "•", label: entry.kind };
-            const clickable = entry.kind === "review" || entry.kind === "work";
+            // Every entry opens something: a commit its files (right panel), a review, a work file.
+            const commitRef = entry.kind === "commit" || entry.kind === "release" ? (entry.detail?.isUncommitted ? "uncommitted" : entry.detail?.hash) : null;
+            const clickable = Boolean(commitRef) || entry.kind === "review" || entry.kind === "work";
+            const kindLabel = entry.detail?.isUncommitted ? "Uncommitted" : meta.label;
             // Only plain commits get a release-status color (released /
             // reviewed / pending, relative to the nearest release tag) —
             // a "release" entry IS the release point, and review/work
@@ -350,13 +420,14 @@ async function loadTimelinePanel() {
               <label class="timeline-select" title="Select for Review">
                 <input type="checkbox" class="timeline-select-checkbox" data-timeline-commit="${escapeHtml(commitHash || "")}" data-timeline-commit-title="${escapeHtml(entry.title)}">
               </label>` : `<span class="timeline-select-spacer"></span>`}
-              <div class="timeline-entry-clickzone${clickable ? " timeline-entry-clickable" : ""}"
+              <div class="timeline-entry-clickzone${clickable ? " timeline-entry-clickable" : ""}${commitRef && commitRef === selectedCommit ? " selected" : ""}"
+                   ${commitRef ? `data-timeline-commit-open="${escapeHtml(commitRef)}" title="Show this commit's files in the right panel"` : ""}
                    ${entry.kind === "review" ? `data-timeline-review="${escapeHtml(entry.id)}"` : ""}
                    ${entry.kind === "work" ? `data-workbench-file="${escapeHtml(entry.detail?.path || "")}"` : ""}>
                 <span class="timeline-entry-icon" title="${escapeHtml(releaseStatus ? `${meta.label} · ${releaseStatus}` : meta.label)}">${meta.icon}</span>
                 <div class="timeline-entry-body">
                   ${branchOriginBanner}
-                  <div class="timeline-entry-title">${escapeHtml(entry.title)}${packageLink}</div>
+                  <div class="timeline-entry-title"><span class="timeline-kind timeline-kind-${escapeHtml(entry.detail?.isUncommitted ? "uncommitted" : entry.kind)}">${escapeHtml(kindLabel)}</span> ${escapeHtml(entry.title)}${packageLink}</div>
                   ${timelineEntryDetailHtml(entry)}
                 </div>
               </div>
@@ -373,6 +444,18 @@ async function loadTimelinePanel() {
       await setRightTab("details");
     });
   });
+
+  // A commit opens its files in the right panel; the chosen one stays marked, and is shown again
+  // after a redraw.
+  panel.querySelectorAll("[data-timeline-commit-open]").forEach((zone) => {
+    zone.addEventListener("click", (e) => {
+      if (e.target.closest("button, input, a")) return;
+      panel.querySelectorAll(".timeline-entry-clickzone.selected").forEach((z) => z.classList.remove("selected"));
+      zone.classList.add("selected");
+      CommitDetails.show(zone.dataset.timelineCommitOpen);
+    });
+  });
+  if (selectedCommit && panel.querySelector(`[data-timeline-commit-open="${CSS.escape(selectedCommit)}"]`)) CommitDetails.show(selectedCommit);
 
   panel.querySelectorAll("[data-timeline-package]").forEach((btn) => {
     btn.addEventListener("click", async (e) => {

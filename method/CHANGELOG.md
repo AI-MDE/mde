@@ -2,6 +2,46 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-11-16 — 0.5.0 — What MDE's tools read, and the acceptance probe: the evidence comes from the test runners and from the running application, not from files the build writes.
+
+- **[What MDE's tools read](architecture/formats.md)**, a new page: the exact formats `mde verify` and the probe read, each with an example. Where the scripts are; the test runners' own output in `$MDE_RESULTS_DIR` (TRX, Playwright or Cucumber JSON, Cobertura, LCOV), with coverage under `backend/` and `frontend/`; the probe's two development endpoints and `mde-probe.json`; the error body. In samples/hr-dot-net4 the build wrote its own scenario report and coverage summary, and `mde verify` counted them; an agent building hr-dot-net3's skeleton read the tools' source 24 times to learn these formats.
+- **The [contract](architecture/overview.md)** gains three things, for the probe: in development the application lists the route of each operation at `{api}/__mde/operations` (item 3) and signs in a seeded person of a role at `{api}/__mde/session` (item 6); and the server decides authorization before it validates input or looks the record up (item 6). Item 3 says the runners write into `$MDE_RESULTS_DIR`.
+- **[Runtime scripts](features/server/app-runtime-scripts.md):** `mde:test`'s runners write their own output into `$MDE_RESULTS_DIR`; results written anywhere else are shown as reported by the application. **[Gherkin traceability](features/testing/gherkin-traceability.md):** scenarios are run by the stack's own Gherkin runner (cucumber-js on Node, Reqnroll on .NET), no longer "by Cucumber". **[Use-case execution report](features/testing/use-case-execution-report.md):** each suite's runner writes its report into `$MDE_RESULTS_DIR`.
+- **Why:** the MDE generation approach (`work/current/mde-generation-approach.md` in the MDE repository), phase 1. MDE checks the work instead of teaching the agent how to do it; the checks must not rest on files the builder writes.
+- **For an application:** `mde update`. Then, so `mde verify` counts from the runners and the probe can run: have `mde:test`'s runners write into `$MDE_RESULTS_DIR`, and add `{api}/__mde/operations` and `{api}/__mde/session` in development (or an `mde-probe.json`). Until then nothing fails that passed before: results are shown as reported by the application, and the probe as not run.
+
+2026-11-13 — 0.4.3 — The .NET 10 stack.
+
+- [`dotnet10`](stacks/dotnet10.yaml) joins the [stacks](stacks/README.md): C#, .NET 10, ASP.NET Core, REST/JSON, PostgreSQL with EF Core, React, xUnit and Playwright, with ASP.NET Core authentication meeting the [contract's identity](architecture/overview.md#6-identity). samples/hr-dot-net carried it in its own Method copy; it is now the Method's, so `mde init --stack dotnet10` offers it.
+- **For an application:** `mde update`. No migration.
+
+2026-11-13 — 0.4.2 — The enhanced use case (preview) is off.
+
+- [Enhanced use case](features/business-requirements/enhanced-use-case.md) is set to `status: off`: it is left out of every Target, and use cases are written in the standard form ([Use case](metamodel/requirements/use-case.md)). In samples/hr-dot-net, use cases not in the enhanced form were most of the business-requirements audit's Findings, each a round of rewriting. The tools read both forms, so a use case already written in the enhanced form keeps working.
+- **For an application:** `mde update`. No migration.
+
+2026-11-13 — 0.4.1 — A Feature is proven once; structural Checks are judged by the audit; the largest Targets condensed.
+
+- **A Feature is proven once, on its shared implementation.** Every promise of an applied Feature is proven by a passing scenario tagged `@feature:<id>/<promise>` on any object that applies it, no longer on every object: the Feature is implemented once ([Engineering for reuse](features/server/engineering-for-reuse.md)), so its implementation is what is proven, and one object's proof stands for the others. The Features row reports each promise once per Feature (`verification/steps.mjs`: *every promise of every applied Feature must be proven by a passing scenario*). [Optional Feature realization](features/application-design/aspect-realization.md), [Readable test data](features/testing/readable-test-data.md), the [Design Catalog](metamodel/design/design-catalog.md) and the [Evidence Package](metamodel/evidence/evidence-package.md) say so.
+- **Structural Checks are judged by the audit, not by a linter the application writes.** `layers-kept`, `shared-independent`, `slices-isolated`, `typed-boundaries`, `rules-in-domain` and `no-runtime-specs` are `ask` Checks now: a second agent answers them reading the code, as it judges the architecture. An application no longer writes a bespoke SARIF rule for each. The lint Checks behind a measured `mde verify` row (configuration, imports, logging, operation markers, placeholders, base path, reuse) stay.
+- **Condensed**, with every name, file and field kept: [Complete design in JSON](features/application-design/complete-design-json.md), [Use-case wizards](features/ui-design/use-case-wizards.md), [Runnable migrate and seed](features/persistence/runnable-migrate-seed.md), [Install dev](features/server/install-dev.md), [Readiness logs](features/server/readiness-logs.md), [Operations against data](features/web-ui/operations-against-data.md). Compiled app Targets: about 16,500 words to 15,600 (18,600 before 0.4.0); design Targets 6,900 to 6,600.
+- **For an application:** `mde update`. No migration. Scenarios proving a Feature on several objects still pass; the extra ones may stay.
+
+2026-11-13 — 0.4.0 — A leaner Method for current models: an application contract instead of a prescribed architecture; one Capabilities step instead of five stages; tests specified by their outcomes.
+
+From the review in `work/current/method-modernization-review.md`, `architecture-review.md` and `testing-docs-review.md`: built through the Method, samples/hr-dot-net took 900 steps and about $261; samples/hr-dot-net2, built in one prompt, took 73 steps and about $18, chose a better architecture on its own (a framework-free domain, rules on the entities, database safeguards), and tested the rules more sharply, but had no browser tests, no measured coverage, no diagrams, and none of the contracts MDE's tools need. The Method now prescribes what the model cannot know or does not do unasked, and leaves the rest to it.
+
+- **[MDE application contract](architecture/overview.md)** replaces the prescribed `mdex-application` layering (the name stays, for `mde init`): eleven things every application provides whatever its architecture, because the tools, the Workbench, the tests or the audit depend on them (each capability's code can be found; the model is typed code and the Specs are not read at runtime; the `mde:*` scripts and the start contract; the root `.env`; the base path; identity; one request context in the logs; one error body with `error.rule`; what the UI exposes to tests and annotations; business events recorded; seed data). The builder **proposes the architecture** for the application, in the stack's idiom, with the decisions it needs (each with its reason and the alternative turned down), and the user confirms it ([Architecture](strategy/stages/architecture.md)). The general advice of `architecture/` (`api`, `deployment`, `domain-and-access`, `business-events`, `governance`, `observability-and-identity`, `persistence`, `testing`, `validation`) is removed: models apply it unprompted, and the audit still judges it. `@ai-mde/auth` moves to [stacks](stacks/README.md#authentication-on-node-ai-mdeauth); `architecture/ui.md` keeps the UI conventions and the page vocabulary, without the generic advice.
+- **[Guided](strategy/guided.md)** is rewritten, at about half its length: the rules that never relax, stated once; Requirements, Architecture, **[Capabilities](strategy/stages/capabilities.md)**, Docs. Capabilities replaces the Design, App skeleton, Backend, Frontend and Testing stages: the skeleton, then each capability designed, built and tested together (its shared implementations first, its scenarios from the Specs before its code), verified when done. **The audit moves to where it pays:** the requirements when done; the architecture and the first capability before the next is built, since its patterns are the ones the others copy; the rest when the Goal is claimed. The Targets keep their `stage` labels, which the tools use to order them.
+- **Said once.** The verify loop (one fix, then a Finding) and "never ask the user to run it" are stated in the Strategy, with a pointer from [bootstrap](bootstrap.md) and the commands; [`mde go`](commands/go.md) and [`mde proceed`](commands/proceed.md) are rewritten around steps and capabilities. Advice on how to use tools (read whole files, write files together, read the output once) is removed: the cost is controlled by fresh contexts per step and capability.
+- **Architecture Features:** *Resolve selections into Specs* becomes *Propose and confirm*; *Content* asks for this application's decisions, never a restatement; the **interaction diagram is optional**, drawn where a flow is not plain from the architecture diagram (the architecture diagram stays required). `context-propagation`, `user-identity`, `shared-access-enforcer` and `cross-cutting-concerns`, which compiled into no Target, are removed: the contract states them.
+- **Capability vertical slices** no longer prescribe route, service and repository folders: each capability's code can be found, shared code is its own module, and capabilities meet through services; `layers-kept` is reworded so (an application's lint rule for it may relax). **Engineering for reuse**, **Capability API boundary**, **Production runtime**, **Logging**, **OpenAPI contract**, **Versioned migrations** and **Persistence integration test** are condensed to what they require.
+- **Testing by outcome.** The Testing baseline gains **Domain**: every business rule unit-tested on the domain type that holds it, at its boundaries, without the database (new `ask` Check `test-scenarios/rules-unit-tested`), where hr-dot-net2's tests were strongest. *End-to-end tests* and *Readable test data* are condensed; screenshots, tags and UI coverage, stated three times, are stated once, and *Gherkin traceability*, *Required-operation UI coverage*, *UI screenshots*, *Use-case execution report*, *Behavior test adapters*, *Check classification* and *Test correlation* are one line each. The outcomes `mde verify` measures are unchanged (every page and operation in a browser with screenshots, every rule both ways, storage read back, measured code coverage).
+- **Docs** names its deliverables: a user guide by role and task, an operator guide, and a developer README saying where each business rule lives.
+- **Not in this version** (they need tools work, and the review sequences them after a benchmark): a thin design on full stacks, a Feature proven once on its shared implementation rather than on every object, structural diagrams generated by a tool, and the integration contracts as per-stack templates.
+- Compiled app Targets: about 18,600 words to 16,500; the Strategy and its pages 6,800 to 4,400; `architecture/` 5,900 to 2,600; the commands 3,400 to 2,700.
+- **For an application:** `mde update`. No migration: an application's resolved architecture stays authoritative, and a Goal under way continues; its next step is named by the new step pages (Design, Skeleton, Backend, Frontend and Testing are now Capabilities).
+
 2026-10-29 — 0.3.166 — Verify a piece once it is written; write a piece's files together.
 
 - **Verify once a piece is written, not after each file** ([How a stage runs](strategy/guided.md#how-a-stage-runs), step 4). A piece is a stage's output, or, in Backend and Frontend, one capability's: `mde verify --current` once it is written, everything it reports fixed, then once more. What a run prints is read once, never searched again in the Evidence or rerun to read it. The full `mde verify` runs once as the stage completes, and once more after its fixes. Each stage page's **Verify in the loop** is now **Verify**, saying so; [bootstrap](bootstrap.md), [`mde verify`](commands/verify.md), [`mde proceed`](commands/proceed.md), [`mde go`](commands/go.md), [Strategy](metamodel/work/strategy.md), [Targets](metamodel/work/targets.md) and [Prototype](strategy/prototype.md) agree.
@@ -42,10 +82,10 @@ Changes to the Method (`method/`), newest first. The version is in [VERSION.md](
 
 2026-10-28 — 0.3.160 — Shared implementations first; scenarios written in Design.
 
-- **[Backend](strategy/stages/build-backend.md):** the shared implementations come first: before the entities' code, each Feature the design applies to the scope that the stack does not provide (error responses, validation, audit, locking, events, authorization), proven by its promises before an entity relies on it. Only what the design applies; a Feature a later capability brings is built first within that capability. An operation is built against the scenarios Design wrote, and done when they pass.
-- **[Frontend](strategy/stages/build-frontend.md):** the shared controls come first (the related-record display and picker, the lifecycle transition control, the loading, empty and error states, the header controls), used by every page, only those the pages in scope use.
-- **[Design](strategy/stages/design.md):** when the Goal keeps the Testing Target, the behavior scenarios of the scope are written here, before the code, from the Specs: each use case's flow, alternatives and outcomes; each rule's satisfying and violating cases; each promise of each applied Feature on each object. Gherkin in `tests/`, tagged; their step adapters come with the code; until they run they prove nothing.
-- **[Testing](strategy/stages/testing.md):** no longer where the first tests are written: it completes the coverage, runs the whole suite, and keeps the evidence. **[Test scenarios](features/testing/test-scenarios.md)** (testing Target): written before the code, in Design.
+- **Backend:** the shared implementations come first: before the entities' code, each Feature the design applies to the scope that the stack does not provide (error responses, validation, audit, locking, events, authorization), proven by its promises before an entity relies on it. Only what the design applies; a Feature a later capability brings is built first within that capability. An operation is built against the scenarios Design wrote, and done when they pass.
+- **Frontend:** the shared controls come first (the related-record display and picker, the lifecycle transition control, the loading, empty and error states, the header controls), used by every page, only those the pages in scope use.
+- **Design:** when the Goal keeps the Testing Target, the behavior scenarios of the scope are written here, before the code, from the Specs: each use case's flow, alternatives and outcomes; each rule's satisfying and violating cases; each promise of each applied Feature on each object. Gherkin in `tests/`, tagged; their step adapters come with the code; until they run they prove nothing.
+- **Testing:** no longer where the first tests are written: it completes the coverage, runs the whole suite, and keeps the evidence. **[Test scenarios](features/testing/test-scenarios.md)** (testing Target): written before the code, in Design.
 - **For an application:** `mde update`. Work already past Design keeps its tests; the order applies to the next scope designed. No migration.
 
 2026-10-28 — 0.3.159 — Every Feature the code keeps is implemented once, where the architecture says.
@@ -73,12 +113,12 @@ Changes to the Method (`method/`), newest first. The version is in [VERSION.md](
 
 2026-10-22 — 0.3.155 — Executable workflows: the AI writes the BPMN process, and verify proves it (preview).
 
-- **[Executable workflow](features/business-requirements/executable-workflow.md)** (new, `status: preview`), one Feature across the stages:
+- **Executable workflow** (new, `status: preview`), one Feature across the stages:
   - **Requirements:** a workflow says `executable: true`; its Trigger names the business event that starts it; every Step is a person's (a Role, the use case they run), the system's (`System`, the entity operation), or a **Waits** step (the business event, a deadline); Outcomes and alternatives are named; a step names what it reports.
   - **Architecture:** an ADR names the process engine (on the MDE runtime, BPMN Server through @ai-mde/process-bpmn); it acts only through the application's API, as its own principal; its state is in the application's database.
   - **Design:** the designer writes `specs/design/capabilities/<capability>/processes/<key>.bpmn` from the workflow, element for element (a user task per person's step with the role as its candidate group, a service task per system step naming `<Entity>.<operation>`, a message catch per wait named after the event, a timer per deadline, an exclusive gateway per alternative with a default, an end event per outcome, a throw per reported event), with no scripts and no diagram interchange; `design.json`'s new `processes` (realizes, title, version, file); and the subscriptions that start, advance and wake it. `mde authorization` grants the engine's role (`processEngine`) what it does.
   - **Prototype:** `MDE_PROCESSES=bpmn`; the runtime deploys the design's processes.
-  - **Verify:** six checks (`processes-realize-workflows`, `-deploy`, `-match-workflows`, `-reference-design`, `-complete`, `-wired`), their steps in [verification/process-steps.mjs](verification/process-steps.mjs).
+  - **Verify:** six checks (`processes-realize-workflows`, `-deploy`, `-match-workflows`, `-reference-design`, `-complete`, `-wired`), their steps in verification/process-steps.mjs.
 - **[Capability design](metamodel/design/capability-design.md)** and its schema: `processes`. **[Workflow](metamodel/requirements/workflow.md):** may be executable.
 - **For an application:** `mde update`, with MDE tools 0.3.224 and @ai-mde/runtime 0.13.0. An application with an executable workflow writes its process in Design, then `mde authorization` and `mde verify`.
 
@@ -114,7 +154,7 @@ Changes to the Method (`method/`), newest first. The version is in [VERSION.md](
 
 2026-10-20 — 0.3.149 — The checks read the requirements on a Feature's concepts (HR-Prototypex F-010).
 
-- **A contributed concept in the requirements** ([Feature](metamodel/feature.md#a-feature-that-contributes-concepts), [Use Case](metamodel/requirements/use-case.md)): a use case invokes its operations by linking the Feature's file with the concept's name (`- [WorkItem](…/optional-features/collaboration/work-items.md) — Create, Complete`); a rule on it is linked from the capability's `### Extends <Concept>`; a page may be for it.
+- **A contributed concept in the requirements** ([Feature](metamodel/feature.md#a-feature-that-contributes-concepts), [Use Case](metamodel/requirements/use-case.md)): a use case invokes its operations by linking the Feature's file with the concept's name (`- WorkItem — Create, Complete`); a rule on it is linked from the capability's `### Extends <Concept>`; a page may be for it.
 - **The checks** (`verification/`): `rule-ids` accepts a rule linked from an `### Extends <Concept>`; `design-pages` knows the contributed concepts, their attributes and operations; the design catalog may record a Feature that applies to a `capability`; `database-matches-mapping` reads a `target` as its six columns, a reference as the type of the key it refers to (a list entry's text `code`), and PostgreSQL's type names as the design's short ones (`timestamp with time zone` is `timestamptz`).
 - **For an application:** `mde update`, with MDE tools 0.3.217 (`mde authorization` derives the grants for a contributed concept). A use case that names its concepts only in its Flow adds them to `## Invoked Entity Operations`, then runs `mde authorization`.
 
@@ -192,7 +232,7 @@ Changes to the Method (`method/`), newest first. The version is in [VERSION.md](
 
 2026-10-18 — 0.3.141 — Authentication on a NestJS backend.
 
-- [Authentication](architecture/domain-and-access.md#authentication): a NestJS backend imports `AuthModule.forRoot({ auth, publicPaths })` from `@ai-mde/auth/nest` (the `/auth` routes, and `401` for a request with no login), reads `@CurrentPrincipal()` in its handlers, keeps the users with `PgUserStore` from `@ai-mde/auth/pg` (its table from `PgUserStore.migration()`, in the migrations), and calls `auth.provisioner` in the services that change an entity applying User Account, in the same transaction. An Express backend uses `NodeAuthRoutes` from `@ai-mde/auth/node`.
+- Authentication: a NestJS backend imports `AuthModule.forRoot({ auth, publicPaths })` from `@ai-mde/auth/nest` (the `/auth` routes, and `401` for a request with no login), reads `@CurrentPrincipal()` in its handlers, keeps the users with `PgUserStore` from `@ai-mde/auth/pg` (its table from `PgUserStore.migration()`, in the migrations), and calls `auth.provisioner` in the services that change an entity applying User Account, in the same transaction. An Express backend uses `NodeAuthRoutes` from `@ai-mde/auth/node`.
 - [nest-carbon stack](stacks/nest-carbon.yaml): its `auth` names them.
 
 2026-10-18 — 0.3.140 — Users who log in: the User Account Feature, and authentication with `@ai-mde/auth`.
@@ -202,7 +242,7 @@ Changes to the Method (`method/`), newest first. The version is in [VERSION.md](
   - **One person, one user:** the same email in two records, of one entity or two, is one user holding both records' roles.
   - **Inactive:** a changed email moves the link; a deleted, soft-deleted or no-longer-`active` record keeps its link, inactive.
   - **Proven by** four promises: `linked`, `one-person-one-user`, `email-moves`, `inactive-loses-roles`.
-- [Authentication](architecture/domain-and-access.md#authentication): on a Node stack, the mechanism is `@ai-mde/auth`.
+- Authentication: on a Node stack, the mechanism is `@ai-mde/auth`.
   - **Login:** email and password, scrypt hashes, a signed session cookie, and the `/auth` routes.
   - **Settings:** `.env`'s `AUTH_MODE` (`none`, the role the caller names; `local`, logins, the default once an entity applies User Account), `AUTH_SECRET`, `AUTH_SESSION_HOURS`, `AUTH_ADMIN_ROLE`.
   - **In development:** `AUTH_BYPASS` (pick a user, and get the same session a login gives) and `AUTH_DEV_PASSWORD`, both refused in production.
@@ -312,7 +352,7 @@ Upgrading: an existing design is no longer valid until it is regenerated with th
 
 - **[`mde verify`](commands/verify.md), said to the agent, runs the tool, fixes, and reports; it no longer starts an audit.** The audit stays its own command, [`mde audit`](commands/audit.md), run when the user asks for it or the Strategy calls for it (Controlled: at the end of each stage; Guided: when the user asks, and before a release). The report states the audit's state as the Evidence shows it. Before, saying `mde verify` also started a second agent's audit, which made it much slower than the tool run from a terminal.
 - **[`mde audit`](commands/audit.md) also judges the Target's `ask` Checks** and records each verdict in `evidence/checks/answers.json` (`verdict`, `reasons`, `witness`, `by`, `at`); one that does not hold is a Finding. Before, nothing wrote those answers, so an `ask` Check stayed missing after an audit.
-- [Controlled](strategy/controlled.md) names `mde audit` for its stage-end audit; the [Targets README](targets/README.md) says the audit is its own command.
+- Controlled names `mde audit` for its stage-end audit; the [Targets README](targets/README.md) says the audit is its own command.
 
 2026-10-16 — 0.3.125 — Every Check has a route, and every Evidence row is measured by the Features' checks (branch `design-json`).
 
@@ -370,7 +410,7 @@ The first step of feature-based verification (MDE's `work/current/feature-verifi
 
 2026-10-15 — 0.3.120 — Enhanced use case, a preview Feature; a release can switch a Feature off.
 
-- **[Enhanced use case](features/business-requirements/enhanced-use-case.md)** (`status: preview`), in the business-requirements and Prototype Targets, on trial in this release. A Flow step is one business interaction (the actor acts, the system responds) and lists, indented under it, the operations it runs, in the Invoked Entity Operations line form; Invoked Entity Operations is then read from the steps, not written. A pause is a `**Waits**` step naming its business event, actor, and deadline. Outcome names each ending (`- **Assigned** — …`); each alternative names the step it branches from and where it ends (`- **At 3, …** — … → back to 3, or **Refused**.`); Related Use Cases may say `Preceded by [X](x.md), outcome **Prepared**`. The prototype's wizard follows the steps exactly. From the proposal in `work/current/use-case-revision-proposal.md`.
+- **[Enhanced use case](features/business-requirements/enhanced-use-case.md)** (`status: preview`), in the business-requirements and Prototype Targets, on trial in this release. A Flow step is one business interaction (the actor acts, the system responds) and lists, indented under it, the operations it runs, in the Invoked Entity Operations line form; Invoked Entity Operations is then read from the steps, not written. A pause is a `**Waits**` step naming its business event, actor, and deadline. Outcome names each ending (`- **Assigned** — …`); each alternative names the step it branches from and where it ends (`- **At 3, …** — … → back to 3, or **Refused**.`); Related Use Cases may say `Preceded by X, outcome **Prepared**`. The prototype's wizard follows the steps exactly. From the proposal in `work/current/use-case-revision-proposal.md`.
 - **A Feature's `status`**, a product-level switch per release: `preview` ships it on trial (its Targets mark it "(preview)"); `off` keeps the file but compiles it into no Target. To drop a preview for good, delete its file and recompile.
 - **For an application:** use cases written or changed from now on take the enhanced form; those written before keep working, and move to it when next changed.
 
@@ -445,7 +485,7 @@ From the agents' last sessions: each `mde verify --target` rebuilt and re-ran ev
 2026-10-13 — 0.3.108 — The agent verifies its own work, in every Strategy; it never asks the user to run verify.
 
 - **[Bootstrap](bootstrap.md)**: a rule of its own, *Verify your own work, in every Strategy*: each time a Target's output is produced or changed, the agent runs `mde verify --target <id>` itself, fixes what it reports, and verifies again; it never asks the user to run `mde verify`, or any check, test, or build it can run. Only when its environment cannot run commands does it say so. Its item 5 had told Guided agents to verify "at the activity its Strategy requires" and "not turn every work step into a verification gate", the opposite of the loop; an agent on 0.3.105 asked the user to run verify.
-- **"Delayed verification" now means the whole, not the loop:** the [Strategy](metamodel/work/strategy.md)'s `verification` decides when the whole is verified and audited, never whether the agent checks its own work. Said so in [Guided](strategy/guided.md) (its description and body), [Controlled](strategy/controlled.md), [Prototype](strategy/prototype.md) (its Targets are verified in the loop too), the [Testing stage](strategy/stages/testing.md), the [Goal](metamodel/work/goal.md) example, the Method [README](README.md), [`mde verify`](commands/verify.md), and [`mde proceed`](commands/proceed.md).
+- **"Delayed verification" now means the whole, not the loop:** the [Strategy](metamodel/work/strategy.md)'s `verification` decides when the whole is verified and audited, never whether the agent checks its own work. Said so in [Guided](strategy/guided.md) (its description and body), Controlled, [Prototype](strategy/prototype.md) (its Targets are verified in the loop too), the Testing stage, the [Goal](metamodel/work/goal.md) example, the Method [README](README.md), [`mde verify`](commands/verify.md), and [`mde proceed`](commands/proceed.md).
 - **Every stage page** ends with *Verify in the loop*, where the agent reads it during the stage.
 
 2026-10-13 — 0.3.107 — Industry patterns as the catalog now is: common models by subject, patterns that select from them.
@@ -642,7 +682,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 
 - **Strategy owns workflow controls; Targets own quality criteria.** [Strategy](metamodel/work/strategy.md) gains "Who owns what": a Strategy refers to a Target's criteria and never copies them; a Target creates no gate by itself; a Feature contributes Checks without activating a Target.
 - **The testing baseline moves into the Testing Target.** A new authored section, [Baseline](targets/app/testing.md#baseline), carried through compile. It covers Behavior, API, UI, Persistence, Security and concurrency, Coverage (80% unless `mde.json` sets another) and Artifacts. Each obligation states the application fact it applies on; one whose condition does not hold is *not applicable*, never passed. Relaxing one that applies is the user's recorded decision.
-  - [Guided](strategy/guided.md) and the stage pages ([Testing](strategy/stages/testing.md), [Backend](strategy/stages/build-backend.md), [Frontend](strategy/stages/build-frontend.md)) refer to it and keep only timing, gates, and waivers.
+  - [Guided](strategy/guided.md) and the stage pages (Testing, Backend, Frontend) refer to it and keep only timing, gates, and waivers.
 - **Each Check is a claim, reported on its own.** `compile-targets.mjs` gives every Verify Check an id, `<feature>.<n>`, shown in `targets/verification/<target>.md`. `targets/catalogue.json` lists each Target's `checks`: id, text, `needs` (from a leading "With a database:" and the like), and the `mde verify` rows it names (`measures`).
   - The [Evidence Package](metamodel/evidence/evidence-package.md) reports each Check as passed or failed (by the row it names, or by scenarios tagged `@check:<id>`), not run, not applicable, or waived, each with its witness.
   - A not-run Check keeps the Evidence from passing.
@@ -660,7 +700,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 - **[Strategy](metamodel/work/strategy.md#which-targets-how-rigorously):** each Strategy's front matter states its Target logic (`targets: architecture`, or a list) and its rigor (`verification: optional | delayed | immediate`).
   - [Prototype](strategy/prototype.md): `[prototype, business-requirements]`, optional.
   - [Guided](strategy/guided.md): architecture, delayed.
-  - [Controlled](strategy/controlled.md): architecture, immediate.
+  - Controlled: architecture, immediate.
 - **[Targets](targets/README.md): each states its `stage` and `needs`** (`ui`, `database`, `backend`, `integration`, `deployment`), read by tools, alongside `applies_when`, which agents read. The compiler carries them into each Target and `catalogue.json`.
 - **[Architecture](metamodel/architecture/README.md):** the overview's front matter names the `stack` and its candidate `targets`.
 - **[Current Work](metamodel/work/current-work.md):**
@@ -706,7 +746,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 - **[data-source-switch](features/prototyping/data-source-switch.md): every page moves to the backend together** when the application gets its own. Never one entity at a time, and no page keeps reading the runtime's sample data behind the backend's back.
 - **The inventory of what's built is `evidence/built/inventory.json`** (formerly `evidence/coverage/raw/implementation.json`, which is still read).
   - Each page's data source is found from what its code calls, never written as a constant ([code-coverage-matrix](features/documentation/code-coverage-matrix.md)).
-  - Updated in [Coverage](metamodel/evidence/coverage.md), the [Evidence layout](metamodel/evidence/README.md), the [evidence](targets/app/evidence.md) Target and [Testing](strategy/stages/testing.md).
+  - Updated in [Coverage](metamodel/evidence/coverage.md), the [Evidence layout](metamodel/evidence/README.md), the [evidence](targets/app/evidence.md) Target and Testing.
 - **[Evidence Package](metamodel/evidence/evidence-package.md):** new items **Server source** (Conformance) and **Page set** (the intended pages, recorded in `specs/architecture/ui.md`). Pages built no longer credits a page whose code reaches the runtime.
 
 2026-10-08 — 0.3.76 — The navigation diagram belongs to Design.
@@ -721,7 +761,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 
 2026-10-07 — 0.3.75 — A testing baseline in every Strategy; the architecture, interaction and navigation diagrams required.
 
-- **[Testing](strategy/stages/testing.md#control) states what every application must prove, in every Strategy.** These are not chosen by risk, and a manual check or smoke test doesn't stand in for any of them:
+- **Testing states what every application must prove, in every Strategy.** These are not chosen by risk, and a manual check or smoke test doesn't stand in for any of them:
   - every operation through the API;
   - every page operation in a real browser against the real backend and database, with a screenshot of each step;
   - every create, update and delete checked in the database itself;
@@ -731,7 +771,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 
   "Test what matters for the risk" now applies only beyond this baseline.
 - **[Guided](strategy/guided.md): the testing baseline isn't advisory.** Guided delays when it's verified, not whether it's built.
-- **[Frontend](strategy/stages/build-frontend.md) and [Backend](strategy/stages/build-backend.md): done means proven.**
+- **Frontend and Backend: done means proven.**
   - A page needs its inventory entry, a passing browser scenario performing every operation it offers (with screenshots), and its place in the navigation diagram.
   - An operation needs its scenario and, for a write, its database check.
 - **Features say it in so many words:**
@@ -755,7 +795,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
   - `## Verify`: the Checks a script or test run settles. They compile into `targets/verification/<target>.md` for each Target the Feature impacts.
   - `## Audit`: what needs judgment. It compiles into `targets/audit/<target>.md` under the Feature's first Target, with any audit guidance the Feature already had.
   - The 231 existing Checks were sorted: 47 to Verify, 184 to Audit. Most requirements, design and UI questions need judgment.
-- **[`/verify`](commands/verify.md) runs both.** First `mde verify`, then an audit by a second agent of the Targets in scope. The audit writes `evidence/audit/<target>.md`. Status reports the verification and the audit separately. The Strategies ([Guided](strategy/guided.md), [Controlled](strategy/controlled.md), [release](strategy/stages/release.md)), [bootstrap](bootstrap.md) and [Targets](targets/README.md) say the same.
+- **[`/verify`](commands/verify.md) runs both.** First `mde verify`, then an audit by a second agent of the Targets in scope. The audit writes `evidence/audit/<target>.md`. Status reports the verification and the audit separately. The Strategies ([Guided](strategy/guided.md), Controlled, [release](strategy/stages/release.md)), [bootstrap](bootstrap.md) and [Targets](targets/README.md) say the same.
 - **Evidence concepts.**
   - New: [Audit Report](metamodel/evidence/audit-report.md) (`evidence/audit/<target>.md`). It gives a verdict, a witness and a fix per concern, ending with *N genuine · M fake · K not-exercised*.
   - Renamed: Architecture Review is now [Architecture Audit](metamodel/evidence/architecture-audit.md) (`evidence/audit/architecture.md`, formerly `evidence/architecture/review.md`). Its Feature is now [evidence-architecture-audit](features/evidence/architecture-audit.md).
@@ -1092,7 +1132,7 @@ _Two changes were released under 0.3.68: this one, and the one above (2026-10-07
 
 2026-10-04 — 0.3.41 — Every link in the Method stays inside the Method.
 
-An application gets its own copy of `method/` and nothing beside it, so a link out of `method/` (to the MDE repository's docs, its tools, or a work file of its own) was dead in every application, and two links pointed at files that no longer exist. Fixed: the Cucumber profile link in [architecture/testing](architecture/testing.md) now names the Gherkin traceability Feature; requirements visualization in the Requirements stage points at the Prototype Strategy; the Markdown DSL library, the features cleanup record, and two changelog entries are named, not linked. The Method's contract test now fails on any link that leaves `method/` or leads nowhere.
+An application gets its own copy of `method/` and nothing beside it, so a link out of `method/` (to the MDE repository's docs, its tools, or a work file of its own) was dead in every application, and two links pointed at files that no longer exist. Fixed: the Cucumber profile link in architecture/testing now names the Gherkin traceability Feature; requirements visualization in the Requirements stage points at the Prototype Strategy; the Markdown DSL library, the features cleanup record, and two changelog entries are named, not linked. The Method's contract test now fails on any link that leaves `method/` or leads nowhere.
 
 2026-10-03 — 0.3.40 — Development sign-in accounts are listed beside the seed.
 
@@ -1104,7 +1144,7 @@ The [Use Case](metamodel/requirements/use-case.md) concept gives the Invoked Ent
 
 2026-10-03 — 0.3.38 — One flow for every Strategy: stages in order, verified once-fixed, moved on by the user.
 
-- Every Strategy works through a default sequence of stages: Requirements, Architecture, Design, App skeleton and tooling, Backend, Frontend, Testing, Docs. The AI takes those the Goal needs and says which it skips. Two new stage pages: [App skeleton and tooling](strategy/stages/skeleton.md) (dev setup and run app, moved from Backend) and [Docs](strategy/stages/docs.md) (documentation, moved from Release). Release follows the sequence when the user asks for one.
+- Every Strategy works through a default sequence of stages: Requirements, Architecture, Design, App skeleton and tooling, Backend, Frontend, Testing, Docs. The AI takes those the Goal needs and says which it skips. Two new stage pages: App skeleton and tooling (dev setup and run app, moved from Backend) and [Docs](strategy/stages/docs.md) (documentation, moved from Release). Release follows the sequence when the user asks for one.
 - [How a stage runs](strategy/guided.md#how-a-stage-runs) replaces the step loop: read Work, Specs, and App; plan; produce, guided by Targets and shaped by the Meta-model; record and trace; verify; report status (passed, failed, or blocked on a question) with the recommended next step.
 - A failed verification gets one fix and one more verification; if it still fails, the work stops and the user decides.
 - Moving to the next stage is the user's decision, and is the approval of the stage before.
@@ -1210,7 +1250,7 @@ The Feature catalog (`features/`), removed in 0.3.3 through 0.3.19 as its Featur
 
 - **[Prototype](strategy/prototype.md)**: discover and demonstrate; no Targets or Evidence required. Unchanged.
 - **[Guided](strategy/guided.md)** (formerly Guided at soft rigor): the stages, the step loop, questions, findings, review, and user authority, with advisory controls. The Architecture choice and the release still block.
-- **[Controlled](strategy/controlled.md)** (formerly Guided at strong rigor): Guided plus what changes. Controls block until satisfied or waived, open questions wait for an answer, proposed defaults need confirming, consequential work is reviewed, and a release is verified.
+- **Controlled** (formerly Guided at strong rigor): Guided plus what changes. Controls block until satisfied or waived, open questions wait for an answer, proposed defaults need confirming, consequential work is reviewed, and a release is verified.
 
 The stage pages moved to `strategy/stages/`. Each states Guided's behavior, with a **Controlled** line where Controlled differs, instead of soft and strong pairs. The README is gone. What `work/` may hold, which applies whatever the Strategy, moved to [Current Work](metamodel/work/current-work.md#location), including the list of what never goes there. Current Work links the Strategy file and no longer records a rigor.
 

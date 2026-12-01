@@ -1,6 +1,6 @@
 # Requirements
 
-What the application means, needs, allows, constrains, and expects, captured in Specs as the [Requirements](../../metamodel/requirements/README.md) concepts define. A stage of the [Guided](../guided.md) Strategy.
+What the application means, needs, allows, constrains, and expects, captured in Specs as the [Requirements](../../metamodel/requirements/README.md) concepts define. A step of the [Guided](../guided.md) Strategy.
 
 **Targets:** [business requirements](../../targets/requirements/business-requirements.md).
 
@@ -30,6 +30,4 @@ When Requirements are sufficiently defined for the current Goal, the user may ch
 
 **Say only what exists.** At the end of this stage, point the user to what they can review now: the Specs, their diagrams, the workflows. Entities have no live data until sample data is written (the Prototype's data step, or the application's seed); never offer live data that does not exist. If the user wants to see the entities with data, offer to write the sample data first.
 
-## Verify
-
-Verify the stage's work once it is written, not after each file: `mde verify --current`, fix everything it reports, and verify once more ([How a stage runs](../guided.md#how-a-stage-runs), step 4). Run it yourself, as part of the stage; never ask the user to. Report the stage only when its Targets pass, or with the Finding a repeated failure left.
+The requirements are audited when this step is done: everything is built on them ([Verifying and auditing](../guided.md#verifying-and-auditing)).

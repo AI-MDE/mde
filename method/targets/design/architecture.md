@@ -18,9 +18,9 @@ stage: architecture
 
 ## Purpose
 
-What a good application architecture specification looks like, and how to check that it, and the code, hold to it. Its shape is defined by the [Architecture](../../metamodel/architecture/README.md) concept; the architecture a project chooses, and its technology-independent rules, are in the Method's [`architecture/`](../../architecture/README.md); technology choices are in the [stacks](../../stacks/README.md).
+What a good application architecture specification looks like, and how to check that it, and the code, hold to it. Its shape is defined by the [Architecture](../../metamodel/architecture/README.md) concept. The architecture is proposed for each application, in its stack's idiom, and meets the [MDE application contract](../../architecture/overview.md); technology choices are in the [stacks](../../stacks/README.md).
 
-It governs: [Architecture](../../metamodel/architecture/README.md) specifications the [Architecture Diagram](../../metamodel/architecture/architecture-diagram.md), and the [Interaction Diagram](../../metamodel/architecture/interaction-diagram.md).
+It governs: [Architecture](../../metamodel/architecture/README.md) specifications the [Architecture Diagram](../../metamodel/architecture/architecture-diagram.md), and, where one is drawn, the [Interaction Diagram](../../metamodel/architecture/interaction-diagram.md).
 
 ## Outputs
 
@@ -48,26 +48,22 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 ### Content  `[feature: architecture-content]`
 
-- The overview records layers, boundaries, request flow, and integration points, references the selected stack, and keeps UI, API, service or domain, persistence, and integration concerns separate.
-- Each decision states its rationale, constraints, and consequences, and traces to the business needs it serves. It does not restate business requirements or low-level code structure.
-- A small application may keep all decisions in the overview plus diagrams; split a topic into its own file only when it becomes substantial.
-- **Where the Features are implemented.** The Features the code keeps, build and optional, that the stack does not provide (its `features:`) are each implemented once ([Engineering for reuse](../../features/server/engineering-for-reuse.md)). The overview says, in a few lines, where those shared implementations live and how an entity's code reaches them, so the design and the build use them rather than each capability inventing its own. Which of them are components and which are conventions the code keeps is the architect's judgment.
+- The overview states the stack, the structure in the stack's idiom with its dependency direction, the decisions this application needs (each with its reason, the alternative turned down, and the business need it serves), where each shared implementation of a Feature lives and how an entity's code reaches it ([Engineering for reuse](../../features/server/engineering-for-reuse.md)), and how each item of the [MDE application contract](../../architecture/overview.md) is met.
+- It records decisions, not a restatement of the contract, of general practice, of the requirements, or of the code's file layout. A small application keeps it all in the overview; a topic gets its own file only when it outgrows it.
 
 ### Diagrams  `[feature: architecture-diagrams]`
 
-- Create the architecture diagram with the first specification that introduces a component or layer, and the interaction diagram with it: how the layers communicate on the main request path, and in each key scenario that crosses another boundary (an integration, an event). Create the other diagrams the work relies on (use-case, logical and physical data model, state-transition, navigation) with the first specifications they depict. Update each whenever a change alters what it shows.
-- **These two are required, in every Strategy,** with the architecture's overview: the [architecture diagram](../../metamodel/architecture/architecture-diagram.md) (`specs/architecture/diagrams/architecture.md`) and the [interaction diagram](../../metamodel/architecture/interaction-diagram.md) (`specs/architecture/diagrams/interactions.md`). `mde verify` counts them with the other required diagrams, and a missing one keeps the Evidence from passing.
-- Each diagram lives with the section whose knowledge it shows, in that section's `diagrams/` folder ([Diagram](../../metamodel/diagram.md)): requirements, architecture, or design.
-- When a diagram disagrees with the specifications or the code, resolve it in the owning concept rather than only editing the diagram.
+- The [architecture diagram](../../metamodel/architecture/architecture-diagram.md) (`specs/architecture/diagrams/architecture.md`) is drawn with the architecture: its components, layers, and dependencies, as decided. `mde verify` requires it.
+- An [interaction diagram](../../metamodel/architecture/interaction-diagram.md) (`specs/architecture/diagrams/interactions.md`) is drawn only where a flow is not plain from the architecture diagram (a concurrency decision, an integration, an event); when it exists it is checked like the others.
+- Each diagram lives in the `diagrams/` folder of the section it shows, and changes when what it shows changes; a disagreement is resolved in the owning concept, never only in the diagram.
 
-### Resolve selections into Specs  `[feature: architecture-resolve-selections-into-specs]`
+### Propose and confirm  `[feature: architecture-resolve-selections-into-specs]`
 
-A preset name records a selection, not a complete architecture. During architecture work, read the selected architecture (`architecture/overview.md` and its relevant topic documents) and the selected stack preset, through the manifest's Method path. Record in the application's Specs the applicable layers, dependency direction, constraints, concrete technology choices, the Targets in scope, and intentional exceptions, with enough meaning to design, build, and verify the affected scope without reopening the preset. Recording a default does not imply the user confirmed it; the Strategy decides when confirmation is needed.
+The architecture is proposed for this application and confirmed by the user before anything is built on it ([MDE application contract](../../architecture/overview.md#the-proposal)).
 
-- Entries `mde init` writes, such as `Selected architecture: mdex-application` and `Selected stack: nest-carbon`, are inputs to this resolution. Expand them before treating the decisions as resolved. For a small scope, extend the existing overview; do not create documents just to record a selection.
-- Record the adopted meaning once, in its owning topic, adapted to the application rather than copying the catalog. A source reference says where a decision came from; it does not import unstated rules. Approval, alternatives, and open questions stay in Work.
-- During ordinary work, use the resolved Specs. Later changes to the Method's architecture or stacks do not change the application's decisions; consult them again only to resolve a missing decision or a requested change.
-- Language, runtime, frameworks, database products, UI frameworks, build tools, hosting, and protocols are application decisions, recorded with the architecture or in a technology topic. `mde.json` only locates areas; it never holds these decisions.
+- The selections `mde init` writes (`Selected architecture: mdex-application`, `Selected stack: nest-carbon`) are inputs: the stack is taken or proposed, and the architecture written for this application, never copied from the Method.
+- Language, runtime, frameworks, database, UI framework, build tools, hosting and protocols are the application's decisions, recorded in its architecture; `mde.json` only locates areas.
+- Recording a proposal does not mean the user confirmed it; the confirmation is recorded in Work. Later changes to the Method's contract or stacks do not change the application's decisions; consult them again only for a missing decision or a requested change.
 
 ### OKF compliance  `[feature: okf-compliance]`
 
