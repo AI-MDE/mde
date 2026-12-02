@@ -253,7 +253,7 @@ test("a spec's header links to its type definition in the Meta-model's area fold
   try {
     const page = await (await fetch(`${server.baseUrl}/api/file?path=${encodeURIComponent("specs/requirements/entities/widget.md")}`)).json();
     const link = /class="spec-header-icon-type" href="[^"]*" data-workbench-file="([^"]+)"/.exec(page.specHeaderHtml || page.html)?.[1];
-    assert.ok(link?.endsWith("method/metamodel/requirements/entity.md"), `header links to the definition in its folder, got ${link}`);
+    assert.ok(link?.endsWith("method/metamodel/requirements/model/entity.md"), `header links to the definition in its folder, got ${link}`);
     assert.ok(fs.existsSync(path.resolve(project, link)), "and that definition exists");
   } finally { await server.close(); }
 });

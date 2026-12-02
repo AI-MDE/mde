@@ -6,5 +6,5 @@
 
 ---
 
-See `method/bootstrap.md` and `method/metamodel/work/current-work.md`
+See `method/bootstrap.md` and `method/metamodel/work/progress/current-work.md`
 for the current `work/` layout.

@@ -13,7 +13,7 @@ impacts:
 
 ## Purpose
 
-Model the entities in [ABEs](../../metamodel/requirements/abe.md): cohesive groups around one primary business concept, each under the capability that is its home. An ABE is the unit people and the AI reason about first (what are the big things, and how do they connect?) before going inside one; it keeps each diagram small, and lets an application take an ABE at the level of detail it needs.
+Model the entities in [ABEs](../../metamodel/requirements/model/abe.md): cohesive groups around one primary business concept, each under the capability that is its home. An ABE is the unit people and the AI reason about first (what are the big things, and how do they connect?) before going inside one; it keeps each diagram small, and lets an application take an ABE at the level of detail it needs.
 
 ## Impact on business-requirements
 
@@ -21,7 +21,7 @@ Model the entities in [ABEs](../../metamodel/requirements/abe.md): cohesive grou
 - **One home.** An ABE lives under one capability, the one whose work it mostly serves. Another capability that uses it lists it in its overview's `## ABEs` and links to its entities where they are; it never gets a copy.
 - **The Primary Entity carries the ABE.** Its spec (named after the folder) states the ABE's Purpose, the Rules that span the ABE's entities, and its `## Levels`. Entity names are unique across the application.
 - **Levels of detail.** When an ABE has more detail than every application needs, list in `## Levels` which supporting entities belong to `Standard` and to `Enterprise`; the rest is `Simple`. Specify and build only the entities at the level the Goal needs (Simple for a prototype), and list the others there for later.
-- **Relationships as a table.** Every relationship is a row of the entity's Relationships table, with its Role, Cardinality, Kind, and Cascade ([Entity](../../metamodel/requirements/entity.md)). A supporting entity is normally a `composition` of its Primary Entity, and a link to another ABE a `reference` or `association`. A relationship that crosses into another ABE is what links two ABEs in the [Conceptual Data Model Diagram](../../metamodel/requirements/conceptual-data-model-diagram.md).
+- **Relationships as a table.** Every relationship is a row of the entity's Relationships table, with its Role, Cardinality, Kind, and Cascade ([Entity](../../metamodel/requirements/model/entity.md)). A supporting entity is normally a `composition` of its Primary Entity, and a link to another ABE a `reference` or `association`. A relationship that crosses into another ABE is what links two ABEs in the [Conceptual Data Model Diagram](../../metamodel/requirements/diagrams/conceptual-data-model-diagram.md).
 
 ## Impact on prototype
 

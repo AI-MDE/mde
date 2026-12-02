@@ -16,8 +16,8 @@ The architecture is drawn: its components and their dependencies, and, where a f
 
 ## Impact on architecture
 
-- The [architecture diagram](../../metamodel/architecture/architecture-diagram.md) (`specs/architecture/diagrams/architecture.md`) is drawn with the architecture: its components, layers, and dependencies, as decided. `mde verify` requires it.
-- An [interaction diagram](../../metamodel/architecture/interaction-diagram.md) (`specs/architecture/diagrams/interactions.md`) is drawn only where a flow is not plain from the architecture diagram (a concurrency decision, an integration, an event); when it exists it is checked like the others.
+- The [architecture diagram](../../metamodel/architecture/diagrams/architecture-diagram.md) (`specs/architecture/diagrams/architecture.md`) is drawn with the architecture: its components, layers, and dependencies, as decided. `mde verify` requires it.
+- An [interaction diagram](../../metamodel/architecture/diagrams/interaction-diagram.md) (`specs/architecture/diagrams/interactions.md`) is drawn only where a flow is not plain from the architecture diagram (a concurrency decision, an integration, an event); when it exists it is checked like the others.
 - Each diagram lives in the `diagrams/` folder of the section it shows, and changes when what it shows changes; a disagreement is resolved in the owning concept, never only in the diagram.
 
 ## Verify

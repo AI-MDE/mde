@@ -345,7 +345,7 @@ export class FileService {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
-  // Reads work/status.jsonl: one JSON object per line, per metamodel/work/status.md
+  // Reads work/status.jsonl: one JSON object per line, per metamodel/work/progress/status.md
   // section. Returns null when the file is missing/unreadable (distinct from an empty array,
   // which means the file exists but has no records yet). A line that fails to parse as JSON is
   // skipped rather than aborting the whole read.
@@ -400,7 +400,7 @@ export class FileService {
         : `<p class="workstatus-goal">${heading}</p>`);
     }
 
-    // Questions (method/metamodel/work/questions.md, mde proceed): <work>/current/questions.md, with the older
+    // Questions (method/metamodel/work/progress/questions.md, mde proceed): <work>/current/questions.md, with the older
     // <work>/questions.md still honored. Only surfaced while a question is genuinely still open.
     const questionsPath = [`${folder}/current/questions.md`, `${folder}/questions.md`]
       .find((candidate) => this.safeProjectText(candidate) !== null) ?? `${folder}/current/questions.md`;
@@ -518,7 +518,7 @@ export class FileService {
   }
 
   // A capability overview links its workflows and its data model rather than containing them
-  // (method/metamodel/requirements/capability.md); shown, it draws them under those headings: each
+  // (method/metamodel/requirements/model/capability.md); shown, it draws them under those headings: each
   // workflow from its Steps table, and the data model page's Mermaid diagram. Nothing is copied
   // into the overview's file, so reading it stays cheap.
   private capabilityDiagrams(raw: string, requested: string, html: string): string {

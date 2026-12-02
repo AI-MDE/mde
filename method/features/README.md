@@ -1,6 +1,6 @@
 # Method Features
 
-A Feature brings together the required result, reusable design guidance, implementation obligations and acceptance checks for an engineering concern. This folder holds the **build Features** (`kind: build`): the rules every build follows wherever their Targets apply, and the source the [Targets](../targets/README.md) are compiled from. The **optional Features**, which apply only where a Spec chooses them, have their own catalog, [optional-features/](../optional-features/index.md), and are never compiled into Targets ([Feature](../metamodel/feature.md)).
+A Feature brings together the required result, reusable design guidance, implementation obligations and acceptance checks for an engineering concern. This folder holds the **build Features** (`kind: build`): the rules every build follows wherever their Targets apply, and the source the [Targets](../targets/README.md) are compiled from. The **optional Features**, which apply only where a Spec chooses them, have their own catalog, [optional-features/](../optional-features/index.md), and are never compiled into Targets ([Feature](../metamodel/shared/feature.md)).
 
 ## Compiled into Targets
 

@@ -1,8 +1,10 @@
 # The Workbench navigation model
 
-Status: agreed 2026-12-01, not yet built. An interim version of the panel is in the Workbench
-(tools 0.4.18 to 0.4.22: tabs chosen by section label, the Activity tab, the status filter, the
-button row); building this model replaces it.
+Status: agreed 2026-12-01. Built in tools 0.4.29 (`src/services/navigation/`), edited on Settings >
+Navigation. Built: the panel parts, tabs (tree tabs and the activity tab), folder and file items
+and groups of them, `@` locations, `order`, buttons. Not yet: `concepts` and `link` items (read,
+checked, not shown), `pages`, `groupBy`, `types`, folder `items`, `icon`, `after`, the user layer
+(`hide`), and merging by id: a project's file replaces the default whole.
 
 ## 1. Why
 
@@ -62,7 +64,10 @@ off is not shown.
 ## 5. Tabs and items
 
 ```yaml
-panel: [notes, find, type-filter, status-filter, tabs, buttons]
+# each key is a part of the panel; leave one out to hide it
+notes:
+find:
+filters: [type, status]      # one row
 tabs:
   - id: application          # a tab with items
     label: Application
@@ -169,7 +174,9 @@ The Settings page's navigation controls become the item ids: hiding an item writ
 ## 10. The defaults
 
 ```yaml
-panel: [notes, find, type-filter, status-filter, tabs, buttons]
+notes:
+find:
+filters: [type, status]
 
 tabs:
   - id: application

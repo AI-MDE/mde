@@ -12,11 +12,11 @@ impacts:
 
 ## Purpose
 
-The rules of the application-design Target for realizing [optional Features](../../metamodel/feature.md): those the requirements apply, and those the design chooses itself.
+The rules of the application-design Target for realizing [optional Features](../../metamodel/shared/feature.md): those the requirements apply, and those the design chooses itself.
 
 ## Impact on application-design
 
-The requirements may apply an optional Feature, with its options; the design says how the chosen runtime or stack realizes it. The Method's [catalog](../../optional-features/index.md) defines each Feature's meaning, parameters, known realizations and promises; it does not promise that every Feature has an implementation. For each optional Feature in scope, record in the application's [catalog](../../metamodel/design/design-catalog.md) the realization chosen and the one component that implements it, and identify:
+The requirements may apply an optional Feature, with its options; the design says how the chosen runtime or stack realizes it. The Method's [catalog](../../optional-features/index.md) defines each Feature's meaning, parameters, known realizations and promises; it does not promise that every Feature has an implementation. For each optional Feature in scope, record in the application's [catalog](../../metamodel/design/model/design-catalog.md) the realization chosen and the one component that implements it, and identify:
 
 - the requirement and the concepts or operations it applies to;
 - the implementation mechanism and its owning component, including how the application reaches it;

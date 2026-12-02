@@ -90,7 +90,7 @@ const DESIGNED = {
 };
 
 /**
- * The concepts each capability's Features contribute (metamodel/feature.md, A Feature that
+ * The concepts each capability's Features contribute (metamodel/shared/feature.md, A Feature that
  * contributes concepts): [{ concept, feature, capability, definition, where }], with those of the
  * Features they use (work-items brings comments' Comment).
  */

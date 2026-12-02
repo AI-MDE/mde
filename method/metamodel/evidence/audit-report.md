@@ -16,8 +16,8 @@ Audit is distinct from verification and from review: `mde verify` proves the Che
 - The scope audited, and the Targets' audit views it judged against.
 - One row per concern: the **concern** (the artifact, control, or operation, named), the **verdict** (genuine, fake, or not-exercised, with why it could not be driven), the **witness** (what was observed: a server-log line, a read-back after a mutation, the text quoted), the **severity**, and the **fix**.
 - A summary line, *N genuine · M fake · K not-exercised*, then the fakes, most severe first, with their fix.
-- For an output that realizes the architecture (the server, the web UI), a *Conformance* section: one row per architecture decision it realizes, with where it is realized (paths or modules), how it is checked, and its status (conforms, violates, or not checked); and a diagram of the code's actual dependencies (Graphviz DOT rendered to SVG with `mde render-diagrams`) next to the intended [Architecture Diagram](../architecture/architecture-diagram.md), when the stack can produce one.
+- For an output that realizes the architecture (the server, the web UI), a *Conformance* section: one row per architecture decision it realizes, with where it is realized (paths or modules), how it is checked, and its status (conforms, violates, or not checked); and a diagram of the code's actual dependencies (Graphviz DOT rendered to SVG with `mde render-diagrams`) next to the intended [Architecture Diagram](../architecture/diagrams/architecture-diagram.md), when the stack can produce one.
 
-Each fake on an in-scope concern is also recorded as a [Finding](../work/finding.md).
+Each fake on an in-scope concern is also recorded as a [Finding](../work/feedback/finding.md).
 
 Its rules and checks are in the [evidence](../../targets/app/evidence.md) Target.

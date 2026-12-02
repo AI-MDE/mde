@@ -1,4 +1,4 @@
-// The application's Business Rules, from the requirements (method/metamodel/requirements/business-rule.md):
+// The application's Business Rules, from the requirements (method/metamodel/requirements/behavior/business-rule.md):
 // each rule with its id, as the scenarios that prove it are tagged (`@rule:<id>`) and a refusal names
 // it (`error.rule`). A rule lives with its entity when it can, in the entity's `## Rules` (or its ABE's
 // Primary Entity's), written `- **Team membership** — …` (its id: `team-membership`); only a rule that

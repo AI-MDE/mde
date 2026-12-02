@@ -29,7 +29,7 @@ It governs: the application's pages and their navigation, and its UI conventions
 
 | Output | Where | When |
 |---|---|---|
-| The page designs | the `pages` of each capability's `specs/design/capabilities/<capability>/design.json`: route, kind, entity or use case, roles, fields, actions, links, one per page of the page set ([Capability Design](../../metamodel/design/capability-design.md)) | with the page set, before the pages are built |
+| The page designs | the `pages` of each capability's `specs/design/capabilities/<capability>/design.json`: route, kind, entity or use case, roles, fields, actions, links, one per page of the page set ([Capability Design](../../metamodel/design/model/capability-design.md)) | with the page set, before the pages are built |
 | The pages | the application's frontend (for example `app/frontend/`), built from the page designs | per ABE, use case, and role |
 | UI conventions that differ from the Method's | the application's architecture (`specs/architecture/`) | when one differs |
 | A decision for one page | its line in the page set, `specs/design/page-set.md`, with its reason | when the conventions do not make it |
@@ -88,7 +88,7 @@ Generate the pages by the conventions: a list and a detail page per ABE, a flow 
 
 ### Navigation diagram  `[feature: ui-design-navigation-diagram]`
 
-- **The navigation diagram is required, in every Strategy, once the application has a user interface:** the [navigation diagram](../../metamodel/design/navigation-diagram.md) (`specs/design/diagrams/navigation.md`), drawn from the agreed page set (`specs/design/page-set.md`). Whether the pages built follow it is the web UI's ([architecture conformance](../../features/web-ui/architecture-conformance.md)).
+- **The navigation diagram is required, in every Strategy, once the application has a user interface:** the [navigation diagram](../../metamodel/design/diagrams/navigation-diagram.md) (`specs/design/diagrams/navigation.md`), drawn from the agreed page set (`specs/design/page-set.md`). Whether the pages built follow it is the web UI's ([architecture conformance](../../features/web-ui/architecture-conformance.md)).
 
 ### Operation coverage  `[feature: ui-design-operation-coverage]`
 

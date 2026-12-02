@@ -2,7 +2,7 @@
 
 The Evidence area (`evidence/`) shows what the application is: the result of building it, testing it, measuring coverage, checking it against its design (`mde verify`), and the judgment of a second agent that audited it. A reviewer reads one page, the [Evidence Package](evidence-package.md), instead of reading the code; everything else in the folder is the detail that page links to.
 
-Evidence is distinct from Work and from the product's own documents: open [Findings](../work/finding.md) are kept in Work, and the user, administrator, and operations guides ([Documentation](../documentation.md)) in the App area's `docs/` folder. The Evidence Package links to both.
+Evidence is distinct from Work and from the product's own documents: open [Findings](../work/feedback/finding.md) are kept in Work, and the user, administrator, and operations guides ([Documentation](../shared/documentation.md)) in the App area's `docs/` folder. The Evidence Package links to both.
 
 ## Layout
 

@@ -16,9 +16,9 @@ Coverage answers two questions a reviewer asks of each surface of the applicatio
 | ✅ Tested | Built, and proven by passing tests. A requirement a passing test proves is built. |
 | ⚠️ Built, not tested | The code exists (the implementation map says where), but no passing test proves it: a gap in the tests. |
 | 🗓️ Deferred | Not built, and the current work's scope defers it to a later slice, with a reason. Intentional. |
-| ❌ Missed | Not built, and in scope: a gap in the application, and a [Finding](../work/finding.md). |
+| ❌ Missed | Not built, and in scope: a gap in the application, and a [Finding](../work/feedback/finding.md). |
 
-Tests failing on a requirement are shown as such. What is deferred comes only from the work's records ([`work/targets.json`](../work/targets.md): outside the slice they name, or `delayed`); without either, everything the Specs state in the Goal's scope is in scope, and nothing is deferred.
+Tests failing on a requirement are shown as such. What is deferred comes only from the work's records ([`work/targets.json`](../work/progress/targets.md): outside the slice they name, or `delayed`); without either, everything the Specs state in the Goal's scope is in scope, and nothing is deferred.
 
 ## API — `evidence/coverage/api.md`
 

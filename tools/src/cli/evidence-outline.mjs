@@ -1,5 +1,5 @@
 // The Evidence page's outline: what must be proven for the current Goal, before any run
-// (method/metamodel/evidence/evidence-package.md, "Outline, Want, and Have"; metamodel/work/goal.md).
+// (method/metamodel/evidence/evidence-package.md, "Outline, Want, and Have"; metamodel/work/progress/goal.md).
 //
 //   architecture (specs/architecture/overview.md: stack, targets)  — the candidate Targets
 //   Goal (work/goal.md: strategy)                                    — its Strategy

@@ -84,7 +84,7 @@ export function planMethodUpdate(localDir, canonicalDir, baseline) {
   }
   for (const rel of local) if (!upstream.has(rel) && base && rel in base) plan.removedUpstream.push(rel);
   // Moves: a definition gone from one path that reappears at exactly one new upstream path with the
-  // same type id (e.g. metamodel/entity.md -> metamodel/requirements/entity.md). Without this, the
+  // same type id (e.g. metamodel/entity.md -> metamodel/requirements/model/entity.md). Without this, the
   // application would keep the old file and gain the new one: two definitions of the same type.
   plan.moved = []; plan.movedChanged = [];
   const groupById = (list) => {
@@ -239,7 +239,7 @@ function planLayout(project, manifest) {
     });
   }
   // The Goal's Targets and what has been done to each move into work/targets.json, a record per
-  // Target and scope (method/metamodel/work/targets.md): from work/goal.md's front matter (targets,
+  // Target and scope (method/metamodel/work/progress/targets.md): from work/goal.md's front matter (targets,
   // leftOut), work/current/README.md's stage, and work/current/scope.json, which are then removed;
   // or from the file's first shape ({ targets, leftOut, scope, slices }). The Goal's scope stays in,
   // or goes back to, work/goal.md.

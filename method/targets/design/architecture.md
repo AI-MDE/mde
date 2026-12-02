@@ -20,7 +20,7 @@ stage: architecture
 
 What a good application architecture specification looks like, and how to check that it, and the code, hold to it. Its shape is defined by the [Architecture](../../metamodel/architecture/README.md) concept. The architecture is proposed for each application, in its stack's idiom, and meets the [MDE application contract](../../architecture/overview.md); technology choices are in the [stacks](../../stacks/README.md).
 
-It governs: [Architecture](../../metamodel/architecture/README.md) specifications the [Architecture Diagram](../../metamodel/architecture/architecture-diagram.md), and, where one is drawn, the [Interaction Diagram](../../metamodel/architecture/interaction-diagram.md).
+It governs: [Architecture](../../metamodel/architecture/README.md) specifications the [Architecture Diagram](../../metamodel/architecture/diagrams/architecture-diagram.md), and, where one is drawn, the [Interaction Diagram](../../metamodel/architecture/diagrams/interaction-diagram.md).
 
 ## Outputs
 
@@ -53,8 +53,8 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 ### Diagrams  `[feature: architecture-diagrams]`
 
-- The [architecture diagram](../../metamodel/architecture/architecture-diagram.md) (`specs/architecture/diagrams/architecture.md`) is drawn with the architecture: its components, layers, and dependencies, as decided. `mde verify` requires it.
-- An [interaction diagram](../../metamodel/architecture/interaction-diagram.md) (`specs/architecture/diagrams/interactions.md`) is drawn only where a flow is not plain from the architecture diagram (a concurrency decision, an integration, an event); when it exists it is checked like the others.
+- The [architecture diagram](../../metamodel/architecture/diagrams/architecture-diagram.md) (`specs/architecture/diagrams/architecture.md`) is drawn with the architecture: its components, layers, and dependencies, as decided. `mde verify` requires it.
+- An [interaction diagram](../../metamodel/architecture/diagrams/interaction-diagram.md) (`specs/architecture/diagrams/interactions.md`) is drawn only where a flow is not plain from the architecture diagram (a concurrency decision, an integration, an event); when it exists it is checked like the others.
 - Each diagram lives in the `diagrams/` folder of the section it shows, and changes when what it shows changes; a disagreement is resolved in the owning concept, never only in the diagram.
 
 ### Propose and confirm  `[feature: architecture-resolve-selections-into-specs]`

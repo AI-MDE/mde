@@ -31,7 +31,7 @@ The Method's Strategy for building the application; [Prototype](prototype.md) sh
 
 Take what the Goal needs, skip the rest, and say which: a Goal to fix a page starts at that capability. Revisit an earlier step when the work finds a gap in it. A step names an outcome, not a kind of code: what the runtime or the stack already provides is not built again.
 
-**The Targets' records.** `work/targets.json` holds a record per Target and scope ([Work Targets](../metamodel/work/targets.md)): set `started` when its work begins, and `completed` when that work is done and its verification passes. `verified` and `audited` are written by the tools.
+**The Targets' records.** `work/targets.json` holds a record per Target and scope ([Work Targets](../metamodel/work/progress/targets.md)): set `started` when its work begins, and `completed` when that work is done and its verification passes. `verified` and `audited` are written by the tools.
 
 ## Verifying and auditing
 
@@ -52,21 +52,21 @@ Only `mde verify` writes the Evidence. A capability is done when its Targets pas
 
 ## Questions
 
-When the work depends on something only the user knows, record a [Question](../metamodel/work/questions.md) with the default you take, and go on with it. Stop only for a decision no default can make: one that costs money, reaches outside the project (an account, a credential, a service), cannot be undone, or contradicts the Goal. Never invent business policy silently. When the user answers, put the knowledge in the owning Spec and move the entry under `## Resolved`.
+When the work depends on something only the user knows, record a [Question](../metamodel/work/progress/questions.md) with the default you take, and go on with it. Stop only for a decision no default can make: one that costs money, reaches outside the project (an account, a credential, a service), cannot be undone, or contradicts the Goal. Never invent business policy silently. When the user answers, put the knowledge in the owning Spec and move the entry under `## Resolved`.
 
 ## Findings
 
-[Findings](../metamodel/work/finding.md) (`work/current/findings.md`) hold what verification, the audit, or the user's review found and the work could not fix. One stays open until it is fixed and verified, or the user accepts it, saying why. A release needs every applicable Check passed or waived and every blocking Finding fixed or accepted.
+[Findings](../metamodel/work/feedback/finding.md) (`work/current/findings.md`) hold what verification, the audit, or the user's review found and the work could not fix. One stays open until it is fixed and verified, or the user accepts it, saying why. A release needs every applicable Check passed or waived and every blocking Finding fixed or accepted.
 
 ## Status and moving on
 
-At the end of each step and each capability, write [Status](../metamodel/work/status.md): what was done, what passed, the Questions and Findings, and the next step. It is the hand-off: under [`mde go`](../commands/go.md) each step and each capability runs in a fresh context from it. Moving on is the user's decision: they say so, or use [`mde proceed`](../commands/proceed.md) (one step) or [`mde go`](../commands/go.md) (to the Goal), and Status records it under **Approved**. Never infer it from silence or from being able to continue.
+At the end of each step and each capability, write [Status](../metamodel/work/progress/status.md): what was done, what passed, the Questions and Findings, and the next step. It is the hand-off: under [`mde go`](../commands/go.md) each step and each capability runs in a fresh context from it. Moving on is the user's decision: they say so, or use [`mde proceed`](../commands/proceed.md) (one step) or [`mde go`](../commands/go.md) (to the Goal), and Status records it under **Approved**. Never infer it from silence or from being able to continue.
 
 When the code disagrees with the Specs or the Targets, the code is what changes. Fix a failure in the concept or code that owns it; never hide it with compensating metadata.
 
 ## Review
 
-The user's feedback in the Workbench ([reviews](../metamodel/work/review.md) and [annotations](../metamodel/work/annotation.md)) never holds the work up unless they set it to. Read the open ones, make the changes in the Specs, answer clarifications, record what you could not resolve as Findings, and mark annotations done with where the change went. You never write them.
+The user's feedback in the Workbench ([reviews](../metamodel/work/feedback/review.md) and [annotations](../metamodel/work/feedback/annotation.md)) never holds the work up unless they set it to. Read the open ones, make the changes in the Specs, answer clarifications, record what you could not resolve as Findings, and mark annotations done with where the change went. You never write them.
 
 ## From a prototype
 

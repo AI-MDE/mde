@@ -53,7 +53,7 @@ has templates for an item, use them rather than writing it again.
    - The people who log in are the records that apply [User Account](../optional-features/security/user-account.md),
      plus the seed's `$users`.
    - The server resolves the acting principal once, at its request boundary, and enforces the
-     [Authorization](../metamodel/design/authorization.md) derived from the use cases there; the UI
+     [Authorization](../metamodel/design/model/authorization.md) derived from the use cases there; the UI
      only reflects it.
    - The login follows the mode the server reports: a picker of the seeded people (no
      authentication, or a development bypass that issues a real session), or a sign-in form

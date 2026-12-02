@@ -19,9 +19,9 @@ needs:
 
 ## Purpose
 
-What a good API design looks like, and how to check it: a capability's operations, the access that governs them, and the standard root operations, as the design the real API is built from. Its shape is defined by the [Entity](../../metamodel/requirements/entity.md) operations and, for operations exposed to outside consumers, the [API Contract](../../metamodel/design/api-contract.md); the built API is checked by the [API](../app/api.md) Target.
+What a good API design looks like, and how to check it: a capability's operations, the access that governs them, and the standard root operations, as the design the real API is built from. Its shape is defined by the [Entity](../../metamodel/requirements/model/entity.md) operations and, for operations exposed to outside consumers, the [API Contract](../../metamodel/design/interfaces/api-contract.md); the built API is checked by the [API](../app/api.md) Target.
 
-It governs: Entity operations and their access, as designed; [API Contract](../../metamodel/design/api-contract.md).
+It governs: Entity operations and their access, as designed; [API Contract](../../metamodel/design/interfaces/api-contract.md).
 
 ## Outputs
 

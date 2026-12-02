@@ -1,4 +1,4 @@
-// Authorization, derived from the use cases (method/metamodel/design/authorization.md): a role may
+// Authorization, derived from the use cases (method/metamodel/design/model/authorization.md): a role may
 // run an operation when it is an actor of a use case that invokes that operation, and may read an
 // entity when it is an actor of any use case that invokes one of the entity's operations. The
 // result is specs/design/authorization.json, which the runtime enforces; nobody edits it by hand.

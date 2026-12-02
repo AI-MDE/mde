@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { knowledgeRoot, packageRoot } from "../../paths.mjs";
 import { createApp } from "../../cli/app-scaffold.mjs";
 
@@ -50,8 +51,21 @@ test("type definitions live in area folders and their ids are unique across the 
   assert.ok(Object.keys(typeDefs).length > 20, "the model defines its concept types");
   assert.deepEqual(duplicates, [], "two definitions share a type id");
   for (const area of ["requirements", "architecture", "design", "work", "evidence"]) assert.ok(subfolders.includes(area), `area folder ${area}/ exists`);
-  assert.equal(typeDefs.entity.rel, "requirements/entity.md");
+  assert.equal(typeDefs.entity.rel, "requirements/model/entity.md", "an area's types sit in its groups by purpose");
   assert.equal(typeDefs.requirements.rel, "requirements/README.md", "a folder README defines the folder's type");
+});
+
+test("every type has its own icon", () => {
+  const byIcon = {};
+  for (const [id, fm] of Object.entries(typeDefs)) (byIcon[fm.icon] ||= []).push(id);
+  const shared = Object.entries(byIcon).filter(([, ids]) => ids.length > 1).map(([icon, ids]) => `${icon}: ${ids.join(", ")}`);
+  assert.deepEqual(shared, [], "two types share an icon");
+});
+
+test("the index and the groups' pages are as method/scripts/metamodel-index.mjs generates them", () => {
+  const script = path.join(knowledgeRoot, "method", "scripts", "metamodel-index.mjs");
+  const run = spawnSync(process.execPath, [script, "--check"], { encoding: "utf8" });
+  assert.equal(run.status, 0, `${run.stderr}Run: node method/scripts/metamodel-index.mjs`);
 });
 
 test("every type definition has a title, a description, and an emoji icon, and is named in kebab-case", () => {

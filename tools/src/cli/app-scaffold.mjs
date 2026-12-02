@@ -213,11 +213,11 @@ function goalMdContents(name, requirements, goalText) {
   return lines.join('\n');
 }
 
-// work/targets.json: the Goal's Targets, a record per Target and scope (method/metamodel/work/targets.md),
+// work/targets.json: the Goal's Targets, a record per Target and scope (method/metamodel/work/progress/targets.md),
 // empty until the architecture is settled. Each record's dates are added as its work is started and
 // completed (the agent), verified (`mde verify`) and audited (`mde audit`).
 export function workTargetsContents() {
-  // No Target yet: the agent lists the Goal's once the architecture is settled (method/metamodel/work/targets.md).
+  // No Target yet: the agent lists the Goal's once the architecture is settled (method/metamodel/work/progress/targets.md).
   return '{}\n';
 }
 
@@ -242,7 +242,7 @@ export function evidencePackageContents() {
   return `---\ntype: evidence-package\n---\n\n# Evidence\n\nNothing verified yet. After building the application, run \`mde verify\`: it replaces this page with the verdict, a status table that links to the details (test reports, coverage, the audits, the guides in \`app/docs/\`), and the open findings from \`work/current/findings.md\`.\n`;
 }
 
-// work/current/findings.md: what verification found (metamodel/work/finding.md). `mde verify` reads
+// work/current/findings.md: what verification found (metamodel/work/feedback/finding.md). `mde verify` reads
 // its summary table to list the open findings on the Evidence Package.
 export function findingsMdContents() {
   return `---\ntype: finding\n---\n\n# Findings\n\n| ID | Topic | Severity | Disposition |\n|---|---|---|---|\n\nNo findings yet. Add one row per finding, then a \`## F-NNN\` section for each with what was found and a link to the evidence.\n`;

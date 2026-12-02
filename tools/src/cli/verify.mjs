@@ -322,7 +322,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
   const blockingOpen = findings.open.filter((f) => f.blocking);
   let verdict = !ok ? 'Failed' : blockingOpen.length || partialChecks.length ? 'Partial' : 'Passed'; // final once every item is known, below
   const byCheck = Object.fromEntries(checks.map((c) => [c.check, c]));
-  const docsDir = path.resolve(project, manifest.app || 'app', 'docs'); // the guides ship with the product (metamodel/documentation.md)
+  const docsDir = path.resolve(project, manifest.app || 'app', 'docs'); // the guides ship with the product (metamodel/shared/documentation.md)
   const guides = isDir(docsDir) ? fs.readdirSync(docsDir).filter((n) => /guide.*\.md$/i.test(n)).sort() : [];
   const inEvidence = (relPath) => (fs.existsSync(path.join(evidenceDir, ...relPath.split('/'))) ? rel(path.join(evidenceDir, ...relPath.split('/'))) : null);
   // Test suite reports the application's runs write (tests/<suite>.md: api, e2e), besides this run's own.
@@ -551,7 +551,7 @@ function hasUncommittedChanges(project) {
 }
 
 /**
- * Findings from the summary table of work/current/findings.md (metamodel/work/finding.md): a table
+ * Findings from the summary table of work/current/findings.md (metamodel/work/feedback/finding.md): a table
  * whose header has an ID column and a Disposition (or Status) column. A finding is closed when its
  * disposition starts with fixed, resolved, accepted, or closed; anything else is open.
  */

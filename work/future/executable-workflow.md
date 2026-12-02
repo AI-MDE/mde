@@ -20,7 +20,7 @@ impacts:
 
 ## Purpose
 
-A [Workflow](../../metamodel/requirements/workflow.md) the application runs, not only describes. In the requirements, each of its steps says who acts (a person, in a role; or the system), what runs, and where it waits, and its outcomes and alternatives are named. The architecture names the process engine. The design realizes it as a BPMN process, written by the designer (the AI) from the workflow as `design.json` is written from the requirements, and proven to realize it. The application's process engine runs it on its work items: each person's step a task in their work, each system step an operation of the application, each wait a business event.
+A [Workflow](../../metamodel/requirements/behavior/workflow.md) the application runs, not only describes. In the requirements, each of its steps says who acts (a person, in a role; or the system), what runs, and where it waits, and its outcomes and alternatives are named. The architecture names the process engine. The design realizes it as a BPMN process, written by the designer (the AI) from the workflow as `design.json` is written from the requirements, and proven to realize it. The application's process engine runs it on its work items: each person's step a task in their work, each system step an operation of the application, each wait a business event.
 
 A **preview**, on trial in this release (`status: preview`). A workflow without it is described and drawn, as before.
 
@@ -33,7 +33,7 @@ Applies to a workflow whose front matter says `executable: true`, and, through i
 - **Say that it runs:** `executable: true` in the workflow's front matter. Its process is known by the workflow's file name (`track-claim.md` runs as `track-claim`).
 - **Its Trigger names the business event that starts it** (a link to the event, as the capability's requirements declare it): what happens in the application that makes the process begin ("a claim is submitted").
 - **Every row of Steps is one of three kinds**, by its Role:
-  - **a person's step:** Role links the [Role](../../metamodel/requirements/role.md) whose members do it; Does links the use case they run (or the operation, `entity.md#operations`, when no more is involved). It becomes a task in the work of whoever holds the role.
+  - **a person's step:** Role links the [Role](../../metamodel/requirements/model/role.md) whose members do it; Does links the use case they run (or the operation, `entity.md#operations`, when no more is involved). It becomes a task in the work of whoever holds the role.
   - **the system's step:** Role is `System`; Does links the entity operation the application runs (`[Claim — Verify coverage](../claim/claim.md#operations)`). It runs without anyone, as the operation's own authorization allows the process.
   - **a wait:** Step begins with **Waits** and names the business event it waits for, and the deadline if there is one (`**Waits** for Payment Confirmed, at most 30 days`); Role is who makes it happen, or blank. The event is one the requirements declare.
 - **Outcomes** names each ending, one bullet each, with what is then true (`- **Settled** — the claim is paid and closed.`), as a use case's do. The Steps end in the first.

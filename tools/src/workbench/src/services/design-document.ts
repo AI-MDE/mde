@@ -1,4 +1,4 @@
-// The application's design, readable (method/metamodel/design/design-catalog.md,
+// The application's design, readable (method/metamodel/design/model/design-catalog.md,
 // capability-design.md): the design catalog as the optional Features the application selected, each
 // with what it gives and what the application chose for it (realization, parameters, the columns it
 // adds) and where it is applied; and a capability design as its entities, each with the Features and

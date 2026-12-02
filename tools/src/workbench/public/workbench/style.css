@@ -564,8 +564,24 @@ body > header p {
 .settings-actions .settings-save { background: var(--accent, #4f7cff); border-color: transparent; color: #fff; }
 .settings-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
 .settings-status { font-size: 12px; color: var(--muted); }
-.settings-part + .settings-part { margin-top: 32px; padding-top: 8px; border-top: 1px solid var(--border); }
-.settings-part h2 { margin: 8px 0 4px; font-size: 18px; }
+/* The page's tabs: Navigation, Views, Plugins, This project. */
+.settings-tabs { display: flex; gap: 2px; margin: 0 0 12px; border-bottom: 1px solid var(--border); }
+.settings-tab { padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); background: transparent; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.settings-tab:hover { color: var(--text); }
+.settings-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent, #4f7cff); }
+.settings-panel-help { margin: 0 0 8px; }
+.settings-part-title { margin: 4px 0 4px; font-size: 15px; }
+.settings-part[data-part="navigation-file"] + .settings-part { margin-top: 24px; }
+/* The left panel's navigation.yaml, edited as text (views/settings-view.js NavigationFileForm). */
+.navigation-yaml { width: 100%; box-sizing: border-box; padding: 10px 12px; font-family: var(--font-mono, ui-monospace, "Cascadia Code", Consolas, monospace); font-size: 12.5px; line-height: 1.5; tab-size: 2; color: var(--text); background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; resize: vertical; white-space: pre; }
+.navigation-yaml:focus { outline: 2px solid var(--accent, #4f7cff); outline-offset: -1px; }
+.navigation-file-form .settings-actions { margin-top: 8px; }
+.navigation-errors, .navigation-warnings { margin: 0 0 8px; padding: 8px 12px 8px 28px; border-radius: 8px; font-size: 12.5px; }
+.navigation-errors { background: rgba(192, 57, 43, 0.08); border: 1px solid rgba(192, 57, 43, 0.4); color: #a93226; }
+.navigation-warnings { background: rgba(183, 121, 0, 0.08); border: 1px solid rgba(183, 121, 0, 0.35); color: #8a5c00; }
+.navigation-preview, .navigation-reference { margin-top: 10px; font-size: 12.5px; }
+.navigation-preview summary, .navigation-reference summary { cursor: pointer; font-weight: 600; }
+.navigation-preview ul, .navigation-reference ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
 /* Folder views: one row per folder, its page, and its notes and actions. */
 .folder-views { display: grid; gap: 6px; margin: 8px 0; }
 .folder-views-head, .folder-views-row { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(180px, 1.4fr) auto; gap: 8px; align-items: center; }

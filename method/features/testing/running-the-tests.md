@@ -17,7 +17,7 @@ The "Running the tests" rules of the testing Target that no other Feature suppli
 ## Impact on testing
 
 - `mde:test` runs every suite (setup such as a database included), so a person, an agent, or `mde verify` runs them without asking; the commands are in the developer README.
-- A failing, skipped, or missing required test is a [Finding](../../metamodel/work/finding.md): fix it or record it; never delete, skip, or weaken one. Each Evidence item below its Want is work: close it, or delay it in `work/targets.json` with a reason; never lower a Want.
+- A failing, skipped, or missing required test is a [Finding](../../metamodel/work/feedback/finding.md): fix it or record it; never delete, skip, or weaken one. Each Evidence item below its Want is work: close it, or delay it in `work/targets.json` with a reason; never lower a Want.
 
 ## Verify
 

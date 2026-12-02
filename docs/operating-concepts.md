@@ -101,7 +101,7 @@ A **Target** is a kind of output and what it must satisfy: business requirements
 
 A **Feature** is a unit of reusable engineering knowledge: what the output must do, how it is verified, and what an audit should judge. Every Feature compiles into the Targets it affects. **Optional Features** (soft delete, audit trail, optimistic concurrency, …) are applied by name to the entities or operations that need them, in the requirements, and the design says how each is realized.
 
-The architecture lists its Targets; the Strategy keeps those the Goal needs; the Goal records them in [`work/targets.json`](../method/metamodel/work/targets.md).
+The architecture lists its Targets; the Strategy keeps those the Goal needs; the Goal records them in [`work/targets.json`](../method/metamodel/work/progress/targets.md).
 
 ## Work — the execution record
 

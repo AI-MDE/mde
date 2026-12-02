@@ -56,7 +56,7 @@ test("Features split their checks into Verify (by script) and Audit (by a second
   }
 });
 
-// The unified Feature (method/metamodel/feature.md): build Features compile into Targets; optional
+// The unified Feature (method/metamodel/shared/feature.md): build Features compile into Targets; optional
 // Features have their own catalog and never do.
 test("every build Feature says it is one, and gives each Verify Check an id of its own", () => {
   for (const rel of files(path.join(METHOD, "features")).filter((f) => f.endsWith(".md") && !/(README|index)\.md$/.test(f))) {

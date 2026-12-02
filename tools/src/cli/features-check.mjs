@@ -1,4 +1,4 @@
-// Where the optional Features are applied (method/metamodel/feature.md): in the requirements (an
+// Where the optional Features are applied (method/metamodel/shared/feature.md): in the requirements (an
 // entity's, use case's, or the Domain's `## Features` section; an attribute table's Features column),
 // in the capability designs (an entity's or an operation's map), or as a catalog default. A fact the
 // Features' checks read (check-facts.mjs); the rules about them are the checks of

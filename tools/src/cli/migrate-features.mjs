@@ -1,5 +1,5 @@
 // `mde migrate-features`: moves an application from Aspects and Design Terms to the unified Feature
-// (method/metamodel/feature.md), through the aliases of the optional Feature catalog. Tools read the
+// (method/metamodel/shared/feature.md), through the aliases of the optional Feature catalog. Tools read the
 // older forms unchanged; this makes the application say what they now mean:
 //
 //   - requirement specs: `## Aspects` -> `## Features`, an attribute table's Aspects column -> Features,

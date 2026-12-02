@@ -10,15 +10,15 @@
 
 | Concept | Stays (shape) | Moves |
 |---|---|---|
-| [Domain](../../method/metamodel/requirements/domain.md) | Structure | Guidance, Checks |
-| [Capability](../../method/metamodel/requirements/capability.md) | Structure | Guidance, Checks |
-| [Entity](../../method/metamodel/requirements/entity.md) | Structure | Behavior, Guidance, Checks |
-| [Use Case](../../method/metamodel/requirements/use-case.md) | Structure | Guidance, Business transaction, Checks |
-| [Business Rule](../../method/metamodel/requirements/business-rule.md) | Structure | Guidance, Checks |
-| [Role](../../method/metamodel/requirements/role.md) | Structure | Guidance, Checks |
-| [Workflow](../../method/metamodel/requirements/workflow.md) | Structure | — |
-| [Business Event](../../method/metamodel/requirements/business-event.md) | Structure | "A state change is not an event" (selection criteria) |
-| [Glossary](../../method/metamodel/requirements/glossary.md) | Entries | Scope (what to include) |
+| [Domain](../../method/metamodel/requirements/model/domain.md) | Structure | Guidance, Checks |
+| [Capability](../../method/metamodel/requirements/model/capability.md) | Structure | Guidance, Checks |
+| [Entity](../../method/metamodel/requirements/model/entity.md) | Structure | Behavior, Guidance, Checks |
+| [Use Case](../../method/metamodel/requirements/behavior/use-case.md) | Structure | Guidance, Business transaction, Checks |
+| [Business Rule](../../method/metamodel/requirements/behavior/business-rule.md) | Structure | Guidance, Checks |
+| [Role](../../method/metamodel/requirements/model/role.md) | Structure | Guidance, Checks |
+| [Workflow](../../method/metamodel/requirements/behavior/workflow.md) | Structure | — |
+| [Business Event](../../method/metamodel/requirements/behavior/business-event.md) | Structure | "A state change is not an event" (selection criteria) |
+| [Glossary](../../method/metamodel/requirements/model/glossary.md) | Entries | Scope (what to include) |
 | Use-case, use-case behavior, logical data model, state-transition diagrams | Owner and location, Content, Representation | Maintain |
 | [Requirements README](../../method/metamodel/requirements/README.md) | all (area description) | — |
 
@@ -27,7 +27,7 @@
 | Concept | Stays | Moves |
 |---|---|---|
 | [Architecture](../../method/metamodel/architecture/README.md) | definition, Diagrams (which kinds exist) | "Framework architecture guidance" (how to resolve selections), Guidance, Checks |
-| [Architecture Diagram](../../method/metamodel/architecture/architecture-diagram.md) | Owner and location, Content, Representation | Maintain |
+| [Architecture Diagram](../../method/metamodel/architecture/diagrams/architecture-diagram.md) | Owner and location, Content, Representation | Maintain |
 
 ## Design → Targets `application-design`, `ui-design`, `api-design`, `persistence-design` ✅ done (0.3.16)
 
@@ -35,9 +35,9 @@
 |---|---|---|---|
 | [Design](../../method/metamodel/design/README.md) | definition, Independent Design concepts (list), Capability design index (location and structure) | Design knowledge and boundaries, Design activity, Aspect realization, Sample data, Use-case realization, Checks | application-design |
 | [Page](../../method/metamodel/design/page.md) | Structure, Composition (Page, Canvas, Panel model) | Guidance, Checks | ui-design |
-| [API Contract](../../method/metamodel/design/api-contract.md) | Structure | — | |
-| [Integration](../../method/metamodel/design/integration.md) | Structure | — | |
-| [Data Model](../../method/metamodel/design/data-model.md) | Structure | Guidance, Checks | persistence-design |
+| [API Contract](../../method/metamodel/design/interfaces/api-contract.md) | Structure | — | |
+| [Integration](../../method/metamodel/design/interfaces/integration.md) | Structure | — | |
+| [Data Model](../../method/metamodel/design/model/data-model.md) | Structure | Guidance, Checks | persistence-design |
 | Interaction, navigation diagrams | Owner and location, Content, Representation | Maintain | application-design, ui-design |
 | Physical data model diagram | Owner and location, Content, Representation | Maintain | persistence-design |
 
@@ -55,15 +55,15 @@
 
 | Concept | Stays | Moves |
 |---|---|---|
-| [Documentation](../../method/metamodel/documentation.md) | definition, Location, User guide / Operations guide / Admin guide (what each contains) | Rules, Checks |
-| [Release Notes](../../method/metamodel/work/release-notes.md) | Content | Guidance, Checks |
+| [Documentation](../../method/metamodel/shared/documentation.md) | definition, Location, User guide / Operations guide / Admin guide (what each contains) | Rules, Checks |
+| [Release Notes](../../method/metamodel/work/progress/release-notes.md) | Content | Guidance, Checks |
 
 ## Work → Strategy core ✅ done (0.3.18)
 
 | Concept | Stays | Moves |
 |---|---|---|
-| [Finding](../../method/metamodel/work/finding.md) | Form (summary table, sections, severity, disposition) | Rules |
-| [Questions](../../method/metamodel/work/questions.md) | Format, its example | Use |
+| [Finding](../../method/metamodel/work/feedback/finding.md) | Form (summary table, sections, severity, disposition) | Rules |
+| [Questions](../../method/metamodel/work/progress/questions.md) | Format, its example | Use |
 | [Verification](../../method/metamodel/work/verification.md) | — (removed: it is all judgment) | Rule verification, Use-case verification, Gap handling → Target `application-design` (they check that requirements and design are complete) |
 | Goal, Current Work, Status, Strategy | all | — |
 

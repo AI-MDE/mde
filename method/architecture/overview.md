@@ -37,7 +37,7 @@ The pages and the API run under a configurable folder (`/<app>/`, `/<app>/api/`)
 ### 6. Identity
 
 - The people who log in are the records that apply [User Account](../optional-features/security/user-account.md), and the seed's `$users` (a user who is no record, such as an administrator).
-- The server resolves the acting principal once, at its request boundary (who is acting: id, roles, tenant, and the scope attributes the operations need), and enforces the [Authorization](../metamodel/design/authorization.md) derived from the use cases there, at every entry point, through one mechanism. The UI reflects what is permitted; it is never the only check.
+- The server resolves the acting principal once, at its request boundary (who is acting: id, roles, tenant, and the scope attributes the operations need), and enforces the [Authorization](../metamodel/design/model/authorization.md) derived from the use cases there, at every entry point, through one mechanism. The UI reflects what is permitted; it is never the only check.
 - The server decides whether the caller may run an operation before it validates the input or looks the record up. In development, `{api}/__mde/session` signs in a seeded person of a given role, for the acceptance probe ([formats](formats.md#the-acceptance-probe)), and answers 404 otherwise.
 - The login follows the mode the server reports: a picker of the seeded people (no authentication, or a development bypass that still issues a real session), or a sign-in form ([login page](../features/web-ui/dev-login-page.md)). A development bypass is off in production, and that is tested.
 - On a Node stack, [`@ai-mde/auth`](../stacks/README.md#authentication-on-node-ai-mdeauth) provides all of it.
@@ -56,7 +56,7 @@ Controls have accessible names; each section of a page is a named region; each r
 
 ### 10. Business events are recorded
 
-When the requirements declare [Business Events](../metamodel/requirements/business-event.md), each accepted occurrence is recorded in an append-only journal, atomically with the change that caused it (or by a mechanism that cannot lose a committed fact, such as a transactional outbox), with its type, contract version, subject, time, actor, correlation id, and data. Delivery to anything else is separate, and never rewrites the record; recording does not imply event sourcing. The mechanism is yours. The journal is the event's evidence: a test of an event reads it there.
+When the requirements declare [Business Events](../metamodel/requirements/behavior/business-event.md), each accepted occurrence is recorded in an append-only journal, atomically with the change that caused it (or by a mechanism that cannot lose a committed fact, such as a transactional outbox), with its type, contract version, subject, time, actor, correlation id, and data. Delivery to anything else is separate, and never rewrites the record; recording does not imply event sourcing. The mechanism is yours. The journal is the event's evidence: a test of an event reads it there.
 
 ### 11. Seed data loads repeatably
 

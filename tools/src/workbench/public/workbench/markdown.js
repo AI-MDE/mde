@@ -233,30 +233,30 @@ ${bullets(actions)}
 // location (paths.mjs) — see that function's own comment for why resolving it there, once, in
 // the one place that already knows both real absolute paths, is correct regardless of nesting.
 
-registerArtifactViewer("entity", entityArtifactMarkdown, "🧩", { path: "method/metamodel/requirements/entity.md", anchor: null });
-registerArtifactViewer("use-case", useCaseArtifactMarkdown, "▶️", { path: "method/metamodel/requirements/use-case.md", anchor: null });
+registerArtifactViewer("entity", entityArtifactMarkdown, "🧩", { path: "method/metamodel/requirements/model/entity.md", anchor: null });
+registerArtifactViewer("use-case", useCaseArtifactMarkdown, "▶️", { path: "method/metamodel/requirements/behavior/use-case.md", anchor: null });
 registerArtifactViewer("page", pageArtifactMarkdown, "🖥️", { path: "method/metamodel/design/page.md", anchor: null });
 // Per-role files (see loadRoles' directory form) are already plain markdown with frontmatter —
 // nothing to convert — so this only needs to register the icon/metamodel-link half of the
 // viewer registry (specHeaderFor in routes.js), not a toMarkdown converter. isArtifactJson()
 // only gets called on parsed JSON, and role files here are .md, so a no-op converter is never
 // actually invoked; it exists purely to satisfy registerArtifactViewer's shape.
-registerArtifactViewer("role", (r, name) => "", "🎭", { path: "method/metamodel/requirements/role.md", anchor: null });
+registerArtifactViewer("role", (r, name) => "", "🎭", { path: "method/metamodel/requirements/model/role.md", anchor: null });
 // Remaining meta-model vocabulary that, in practice, is authored as markdown+frontmatter rather
 // than JSON (no structured toMarkdown conversion needed — same no-op shape as "role" above,
 // since routes.js's real-file .md branch renders these through markdownToHtml directly and only
 // needs the icon/metamodelRef half of this registry to badge them).
-registerArtifactViewer("capability", (r, name) => "", "🧭", { path: "method/metamodel/requirements/capability.md", anchor: null });
-registerArtifactViewer("domain", (r, name) => "", "🌐", { path: "method/metamodel/requirements/domain.md", anchor: null });
-registerArtifactViewer("business-rule", (r, name) => "", "⚖️", { path: "method/metamodel/requirements/business-rule.md", anchor: null });
-registerArtifactViewer("api-contract", (r, name) => "", "🔌", { path: "method/metamodel/design/api-contract.md", anchor: null });
-registerArtifactViewer("data-model", (r, name) => "", "🗄️", { path: "method/metamodel/design/data-model.md", anchor: null });
+registerArtifactViewer("capability", (r, name) => "", "🧭", { path: "method/metamodel/requirements/model/capability.md", anchor: null });
+registerArtifactViewer("domain", (r, name) => "", "🌐", { path: "method/metamodel/requirements/model/domain.md", anchor: null });
+registerArtifactViewer("business-rule", (r, name) => "", "⚖️", { path: "method/metamodel/requirements/behavior/business-rule.md", anchor: null });
+registerArtifactViewer("api-contract", (r, name) => "", "🔌", { path: "method/metamodel/design/interfaces/api-contract.md", anchor: null });
+registerArtifactViewer("data-model", (r, name) => "", "🗄️", { path: "method/metamodel/design/model/data-model.md", anchor: null });
 // "architecture" has no dedicated ## Architecture heading in the metamodel docs the way
 // Entity/Role/Capability do — it's documented as a whole-file concept (this project's single,
 // per-app architecture.json/.md), not a repeatable per-instance type — so this links to the
 // file itself with no anchor rather than guessing at a nonexistent fragment.
 registerArtifactViewer("architecture", (r, name) => "", "🏛️", { path: "method/metamodel/architecture/README.md", anchor: null });
-registerArtifactViewer("diagram", (r, name) => "", "📊", { path: "method/metamodel/diagram.md", anchor: null });
+registerArtifactViewer("diagram", (r, name) => "", "📊", { path: "method/metamodel/shared/diagram.md", anchor: null });
 
 const HEADER_FRONTMATTER = new Set(["type", "title", "id"]);
 

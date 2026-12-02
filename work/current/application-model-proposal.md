@@ -247,7 +247,7 @@ Before new concepts are added, review the current Meta-model for:
 - operations, rules, events, workflows, and their semantics;
 - the concrete concepts the Model needs: storage (tables, keys, indexes), service operations with inputs, outputs, and failures, endpoints, page fields and labels, user-facing messages;
 - authorization and externally exposed capabilities;
-- extension points and their bounds (§9): `extensible` entities, fixed and configurable states, grants that may never be added or removed. Today's [state transition diagram](../../method/metamodel/requirements/state-transition-diagram.md) is a requirements concept; under §9 the Requirements keep the business lifecycle and the Model holds the baseline machine the state engine runs;
+- extension points and their bounds (§9): `extensible` entities, fixed and configurable states, grants that may never be added or removed. Today's [state transition diagram](../../method/metamodel/requirements/diagrams/state-transition-diagram.md) is a requirements concept; under §9 the Requirements keep the business lifecycle and the Model holds the baseline machine the state engine runs;
 - traceability to Requirements, Architecture, implementation, and Evidence (issue A);
 - extension through imported concepts and aliases.
 

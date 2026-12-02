@@ -12,7 +12,7 @@ log: app/logs/runtime.log  # MDE_LOG_LEVEL: error, warn (refusals, with code and
 auth: mde-auth          # @ai-mde/auth: AUTH_MODE none (x-role, before users) or local (logins, once an entity applies user-account); AUTH_SECRET, AUTH_BYPASS, AUTH_ADMIN_ROLE; /auth routes
 help: mde-help         # @ai-mde/help: the runtime serves /help/route?path= (the user guide's section, and the design's facts for the caller); <HelpPanel> from @ai-mde/help/react beside the page
 frontend: react        # step 4 only, optional; plain pages when none is wanted
-app-code: app/backend/app.ts  # the application's code for the runtime: its Entity Classes (metamodel/design/entity-class.md)
+app-code: app/backend/app.ts  # the application's code for the runtime: its Entity Classes (metamodel/design/model/entity-class.md)
 build: vite
 
 # The Targets in scope for a prototype on this stack (method/targets/).

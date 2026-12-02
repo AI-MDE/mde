@@ -18,7 +18,7 @@ To release (`mde release`):
 
 1. Make sure every step is committed and the working tree is clean.
 2. Invoke the dedicated verification activity for the release scope; run `mde verify` for the Targets' Checks and have a second agent audit every Target in scope whose audit is older than its last change (see [`mde verify`](../../commands/verify.md) and [Verifying and auditing](../guided.md#verifying-and-auditing)). Read the resulting Evidence Package (`evidence/README.md`), including unexecuted checks and open findings. Every applicable check passed and the audit is clean, or each was explicitly waived, and any review the user set is complete. An earlier run does not verify later changes.
-3. Prepare the [Release Notes](../../metamodel/work/release-notes.md) in `work/current/release-notes.md`, and make sure the guides in the App area's `docs/` match what ships ([Documentation](../../metamodel/documentation.md)).
+3. Prepare the [Release Notes](../../metamodel/work/progress/release-notes.md) in `work/current/release-notes.md`, and make sure the guides in the App area's `docs/` match what ships ([Documentation](../../metamodel/shared/documentation.md)).
 4. Show the user what is shipping, what changed since the last release and anything known to be broken, and get their explicit go. Never infer it.
 5. Tag the released commit in Git with the version, with the release notes as its message. The tag is the record.
 6. Tell the user what was released and under which tag. Completed Current Work worth keeping may then move to `work/history/`.

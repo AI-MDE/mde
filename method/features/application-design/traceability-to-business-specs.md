@@ -71,7 +71,7 @@ Design is the bridge from requirements to code, not a new source of truth.
 - A "traces to" line is not traceability: the artifact must actually mirror what it cites (names, fields, operations, behavior).
 
 **Use-case trace.** The use case's ```usecase DSL block is the behavioural source of truth
-(the [Use Case](../../metamodel/requirements/use-case.md) concept), and the trace runs out of it:
+(the [Use Case](../../metamodel/requirements/behavior/use-case.md) concept), and the trace runs out of it:
 
 - a **step** joins to everything that attaches to it by its **step id** — never by its sequence
   number, which is derived narrative and shifts whenever a step is inserted;

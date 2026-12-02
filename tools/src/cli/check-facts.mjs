@@ -76,7 +76,7 @@ function statesOf(text) {
   return values.length || transitions.length ? { values, transitions } : null;
 }
 
-// The business types an attribute's Type may be (method/metamodel/requirements/entity.md); any other Type is a reference.
+// The business types an attribute's Type may be (method/metamodel/requirements/model/entity.md); any other Type is a reference.
 const BUSINESS_TYPES = ['uuid', 'string', 'text', 'number', 'integer', 'decimal', 'boolean', 'date', 'datetime', 'enum'];
 
 /**
@@ -129,7 +129,9 @@ export async function loadFacts({ project, manifest = {}, methodDir }) {
   const designs = fs.existsSync(capRoot) ? fs.readdirSync(capRoot, { withFileTypes: true }).filter((d) => d.isDirectory())
     .map((d) => path.join(capRoot, d.name, 'design.json')).filter((f) => fs.existsSync(f))
     .map((f) => ({ capability: path.basename(path.dirname(f)), file: rel(f), json: readJson(f) })) : [];
-  const schemaFile = [methodDir && path.join(methodDir, 'metamodel', 'design', 'capability-design.schema.json')].find((f) => f && fs.existsSync(f));
+  // The Meta-model's folders by purpose (Method 0.6.0) put it in design/model/; an application's
+  // older copy of the Method has it in design/.
+  const schemaFile = methodDir && [path.join(methodDir, 'metamodel', 'design', 'model', 'capability-design.schema.json'), path.join(methodDir, 'metamodel', 'design', 'capability-design.schema.json')].find((f) => fs.existsSync(f));
   const pageSetFile = path.join(specs, 'design', 'page-set.md');
   const pageSet = fs.existsSync(pageSetFile) ? [...read(pageSetFile).matchAll(/<a id="([a-z0-9-]+)"><\/a>/g)].map((m) => m[1]) : [];
 

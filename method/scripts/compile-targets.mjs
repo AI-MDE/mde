@@ -192,7 +192,7 @@ const caps = [];
 for (const file of walk(capsDir)) {
   const text = fs.readFileSync(file, 'utf8');
   const { fm, body } = parseFrontmatter(text, file);
-  // Only build Features compile into Targets (metamodel/feature.md). An optional Feature belongs in
+  // Only build Features compile into Targets (metamodel/shared/feature.md). An optional Feature belongs in
   // optional-features/, which compile-optional-features.mjs indexes and checks for leaks.
   if (fm.kind === 'optional') { console.warn(`! ${path.relative(methodDir, file)} is kind: optional; not compiled (move it to optional-features/)`); continue; }
   // A product-level switch, per release: `status: preview` ships a Feature on trial (compiled,
@@ -261,7 +261,7 @@ function skeleton(target) {
     inputs: Array.isArray(fm.inputs) ? fm.inputs : [],
     // stage and needs: when the Target is due (the Strategy stage it belongs to) and the conditions
     // of the application it needs (ui, database, backend, integration, deployment), read by tools
-    // where applies_when is read by agents (metamodel/work/strategy.md).
+    // where applies_when is read by agents (metamodel/work/progress/strategy.md).
     stage: typeof fm.stage === 'string' ? fm.stage : null,
     needs: Array.isArray(fm.needs) ? fm.needs : [],
     purpose: section(body, /Purpose/i) || '',
@@ -270,7 +270,7 @@ function skeleton(target) {
     // reads this to check the plan's manifest produced each mandated output.
     outputs: section(body, /Outputs/i) || '',
     // Baseline: what this target always requires where it applies, authored on the target (the
-    // testing baseline lives here, not in a Strategy: metamodel/work/strategy.md).
+    // testing baseline lives here, not in a Strategy: metamodel/work/progress/strategy.md).
     baseline: section(body, /^## Baseline$/) || '',
     // Evidence: the rows of the Evidence Package this Target owns (id, title, what it proves, the
     // condition it needs), authored on the target; tools take a row's title and meaning from here.

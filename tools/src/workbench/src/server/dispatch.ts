@@ -24,6 +24,8 @@ import { FileService } from "../services/FileService.ts";
 import { NavigationService, gitIgnoredFolders } from "../services/NavigationService.ts";
 import { ContentSearch } from "../services/ContentSearch.ts";
 import { FolderViews } from "./folder-views.ts";
+import { NavigationModel } from "../services/navigation/NavigationModel.ts";
+import { workbenchRoot } from "../../../paths.mjs";
 import { ConceptService } from "../services/ConceptService.ts";
 import { ProjectIndex } from "../services/ProjectIndex.ts";
 import { LiveReloadService } from "../services/LiveReloadService.ts";
@@ -50,12 +52,15 @@ export function createDesignRoutes(ctx: Ctx) {
       sourceFiles: new Map(entries.map(entry => [entry.name, path.join(ctx.appConfigDir, entry.path)])),
     });
   };
+  // The left panel's navigation file (navigation.yaml): it draws the tree, and Settings edits it.
+  const navigationModel = new NavigationModel({ appConfigDir: ctx.appConfigDir, workbenchRoot, areas: ctx.areas, customNavigation: ctx.customNavigation, uiModes: ctx.uiModes });
   let typeIcons: Map<string, string> | undefined;
   let typeDescriptions: Map<string, string> | undefined;
   const navigationService = new NavigationService({ ...core,
     get navigation() { return ctx.navigation; },
     // Folder views change while running (the Settings page, or workbench.json edited): read fresh.
     get views() { return ctx.views; },
+    navigationModel,
     get entities() { return sourceEntries("entity"); }, get useCases() { return sourceEntries("use-case"); },
     get pages() { return { pages: [...sourceEntries("page").values()].map(entry => ({ id: entry.id || entry.name, title: entry.name })) }; },
     get roles() { const entries = sourceEntries("role"); return entries.size ? { actors: [...entries.keys()], sourceFiles: entries.sourceFiles } : undefined; },
@@ -148,6 +153,7 @@ export function createDesignRoutes(ctx: Ctx) {
     if (url.pathname === "/api/app/view") { send(res, 200, { available: ctx.workbenchMode === "execution", url: `${url.protocol}//${req.headers.host}/` }); return true; }
     if (await familyPlugins.handle(req, res, url)) return true;
     if (await folderViews.handle(req, res, url)) return true;
+    if (await navigationModel.handle(req, res, url)) return true;
 
     if (await handleNavigationRoutes(req, res, url, navigationService, conceptService)) return true;
     if (await handleFileRoutes(req, res, url, fileService)) { if (req.method === "PUT") conceptScanner.invalidate(); return true; }

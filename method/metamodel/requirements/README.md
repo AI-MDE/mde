@@ -11,16 +11,16 @@ Requirements describe what the application means, needs, allows, constrains, and
 
 Each independently meaningful Requirements concept has its own meta-model page:
 
-- [Domain](domain.md)
-- [Diagram](../diagram.md)
-- [Capability](capability.md)
-- [ABE](abe.md)
-- [Entity](entity.md)
-- [Use Case](use-case.md)
-- [Workflow](workflow.md)
-- [Business Rule](business-rule.md)
-- [Role](role.md)
-- [Business Event](business-event.md)
-- [Glossary](glossary.md)
+- [Domain](model/domain.md)
+- [Diagram](../shared/diagram.md)
+- [Capability](model/capability.md)
+- [ABE](model/abe.md)
+- [Entity](model/entity.md)
+- [Use Case](behavior/use-case.md)
+- [Workflow](behavior/workflow.md)
+- [Business Rule](behavior/business-rule.md)
+- [Role](model/role.md)
+- [Business Event](behavior/business-event.md)
+- [Glossary](model/glossary.md)
 
 Application specifications use one file per independently meaningful modeled concept. The active Strategy controls when gaps are resolved; this meta-model does not impose an additional workflow or approval sequence.

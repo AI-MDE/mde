@@ -17,12 +17,12 @@ A role exists to achieve something. Its Critical Success Factors (CSFs) say what
 
 ## Impact on business-requirements
 
-- For each role that owns outcomes (not one that only supplies information), elicit its Critical Success Factors in the role's `## Critical Success Factors` section ([Role](../../metamodel/requirements/role.md)): few (three to five), each stated as the outcome in the business's words.
+- For each role that owns outcomes (not one that only supplies information), elicit its Critical Success Factors in the role's `## Critical Success Factors` section ([Role](../../metamodel/requirements/model/role.md)): few (three to five), each stated as the outcome in the business's words.
 - Give each factor:
   - **Measure:** the indicator that shows it, defined from the model: what is counted, summed, averaged, or timed, over which entity, in which states, and over what period (for example the share of urgent Service Requests assigned within 60 minutes of being raised, this week). Every entity, attribute, state, and event a measure names exists in the requirements; when it needs one that does not (the time a request was assigned), add it to the model, or the factor cannot be measured.
   - **Target:** the value that means success, and the threshold at which the role is in trouble (for example 95%, at risk below 90%).
   - **Action:** what the role does when the factor is at risk, and the use case it does it with (assign the waiting requests: Schedule and Assign Service Request). A factor the role cannot act on belongs to another role.
-- A factor whose target the business has not stated is an open question with the default assumed meanwhile ([Questions](../../metamodel/work/questions.md)).
+- A factor whose target the business has not stated is an open question with the default assumed meanwhile ([Questions](../../metamodel/work/progress/questions.md)).
 
 ## Impact on ui-design
 

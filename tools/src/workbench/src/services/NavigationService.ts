@@ -11,6 +11,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { isArtifactJson } from "../../public/workbench/markdown.js";
 import type { ContentSearch, ContentHit } from "./ContentSearch.ts";
+import { NavigationModel, ItemKind, type NavModel, type TreeSection } from "./navigation/NavigationModel.ts";
 
 interface Entity { tags?: string[]; }
 interface UseCase { tags?: string[]; }
@@ -33,10 +34,14 @@ export interface NavigationServiceContext {
   typeDescriptions?: () => Map<string, string>;
   views: Record<string, string>;
   featureCatalog?: unknown;
+  // The left panel's navigation file (navigation.yaml): when in force, it draws the tree.
+  navigationModel?: NavigationModel;
 }
 
 type TreeFile = { path: string; label: string; type?: string; title?: string; description?: string; icon?: string; typeDescription?: string; primary?: boolean };
-type TreeNode = { name: string; label: string; path?: string; files: TreeFile[]; folders: TreeNode[]; type?: string; icon?: string };
+// `tab`: the navigation file's tab it is in (absent when workbench.json's own navigation draws the
+// tree); `leaf_file`: a section that is one file.
+type TreeNode = { name: string; label: string; path?: string; files: TreeFile[]; folders: TreeNode[]; type?: string; icon?: string; tab?: string; leaf_file?: boolean };
 
 const MAX_TREE_DEPTH = 6;
 const MAX_SEARCH_DEPTH = 8;
@@ -82,7 +87,11 @@ export class NavigationService {
 
   /** Every folder the navigation names (absolute): what search, by name or content, covers. */
   searchRoots(): string[] {
-    return collectStringLeaves(this.context.navigation || {}).map((leaf) => path.resolve(this.context.appConfigDir, leaf));
+    const model = this.modelInForce();
+    const leaves = model
+      ? this.context.navigationModel!.treeSections(model).filter((s) => s.kind === ItemKind.Folder).map((s) => s.path)
+      : collectStringLeaves(this.context.navigation || {});
+    return leaves.map((leaf) => path.resolve(this.context.appConfigDir, leaf));
   }
 
   /** The tree's rule for a folder it does not show: dot folders, "exclude" names, git-ignored. */
@@ -150,9 +159,32 @@ export class NavigationService {
     return { name: label, label, files: [], folders };
   }
 
+  // The navigation file's model when it draws the tree (not a workbench.json "navigation"), else null.
+  private modelInForce(): NavModel | null {
+    const model = this.context.navigationModel;
+    return model?.active ? model.read().model : null;
+  }
+
+  // One section of the navigation file: a folder read from disk, its children in its `order`, or
+  // one file; tagged with its tab.
+  private sectionNode(section: TreeSection): TreeNode {
+    if (section.kind === ItemKind.File) {
+      const file = { path: section.path, label: section.label };
+      return { name: section.id, label: section.label, files: [file], folders: [], leaf_file: true, tab: section.tab };
+    }
+    const node = this.buildNode(section.label, section.path) as TreeNode;
+    node.folders = NavigationModel.ordered(node.folders, (f) => f.name, section.order);
+    node.files = NavigationModel.ordered(node.files, (f) => path.posix.basename(f.path), section.order);
+    node.tab = section.tab;
+    return node;
+  }
+
   tree() {
     const { appConfigDir, navigation, views } = this.context;
-    const tree = Object.entries(navigation || {}).map(([label, value]) => this.buildNode(label, value)).filter((n): n is TreeNode => Boolean(n));
+    const model = this.modelInForce();
+    const tree = model
+      ? this.context.navigationModel!.treeSections(model).map((section) => this.sectionNode(section))
+      : Object.entries(navigation || {}).map(([label, value]) => this.buildNode(label, value)).filter((n): n is TreeNode => Boolean(n));
     // Only entries whose target actually exists become real — a stale/typo'd app.json "views"
     // entry silently drops the feature for that label rather than 404ing when clicked, same
     // behavior as the reference Workbench's project_views().
@@ -206,7 +238,9 @@ export class NavigationService {
     };
     tree.forEach(annotate);
     const types = [...present].sort(([a], [b]) => a.localeCompare(b)).map(([type, count]) => ({ type, count, icon: icons.get(type) || null }));
-    return { version: 1, indexing: false, tree, views: resolvedViews, types };
+    // The panel's parts, tabs and buttons, when the navigation file draws the tree.
+    const layout = model ? this.context.navigationModel!.clientLayout(model) : null;
+    return { version: 1, indexing: false, tree, views: resolvedViews, types, ...(layout ? { layout } : {}) };
   }
 
   private walkForSearch(absPath: string, relPath: string, depth: number, q: string, results: { type: string; file: string; label: string }[]) {

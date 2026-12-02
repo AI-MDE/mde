@@ -42,6 +42,11 @@ export function init(deps) {
   window.addEventListener("workbench:navigate", () => {
     if (reviewState.activeReview) queueMicrotask(loadPageReviewIntoForm);
   });
+  // The header bar names the page by its title, which is set only once the page has come
+  // (views/doc-viewer.js): drawn on navigation alone, it kept the previous page's title.
+  window.addEventListener("workbench:page-shown", () => {
+    if (reviewState.activeReview) renderReviewChrome();
+  });
 }
 
 export const reviewState = {
@@ -388,16 +393,29 @@ export function hideActiveReview() {
   renderReviewChrome();
 }
 
+// Where the reviewer is and how far they are, counted once, over the pages being walked (the
+// review's reading order, only the changed ones under "Show only modified"): the header bar and the
+// right panel both show these, so they cannot disagree. `position` is 0 on a page outside the walk.
+function reviewProgress() {
+  const review = reviewState.activeReview;
+  const order = review ? reviewPageOrder() : [];
+  const pages = order.map((p) => review.pages[p]);
+  return {
+    total: order.length,
+    position: order.indexOf(annotationPagePath()) + 1,
+    done: pages.filter((p) => p?.status && p.status !== "Not reviewed").length,
+    changed: pages.filter((p) => p?.changed).length,
+  };
+}
+
+// The right panel's line: the page, then the progress, in the header bar's words.
 function updateReviewProgress() {
   const progressEl = document.getElementById("reviewProgress");
   if (!progressEl || !reviewState.activeReview) return;
-  const pages = reviewState.activeReview.pages || {};
-  const entries = Object.values(pages);
-  const done = entries.filter((p) => p && p.status && p.status !== "Not reviewed").length;
-  const changed = entries.filter((p) => p && p.changed).length;
-  progressEl.textContent = entries.length
-    ? (changed ? `${done} / ${entries.length} pages assessed · ${changed} changed` : `${done} / ${entries.length} pages assessed`)
-    : "No pages in scope";
+  const { total, position, done, changed } = reviewProgress();
+  const text = !total ? "No pages in scope"
+    : [position ? `Page ${position} of ${total}` : "Not part of this review", `${done} of ${total} assessed`, changed ? `${changed} changed` : ""].filter(Boolean).join(" · ");
+  if (progressEl.textContent !== text) progressEl.textContent = text;
 }
 
 export function loadPageReviewIntoForm() {
@@ -931,7 +949,7 @@ export function renderReviewChrome({ saved = false } = {}) {
       setText(bar.querySelector(".review-bar-title"), document.getElementById("docTitle")?.textContent?.trim() || "");
       setText(bar.querySelector(".review-bar-context"), path ? "Not part of this review" : "");
       bar.querySelectorAll("[data-review-step]").forEach((b) => { if (b.disabled) b.disabled = false; });
-      updateBarProgress(bar, review, order);
+      updateBarProgress(bar);
     }
     return;
   }
@@ -954,7 +972,7 @@ export function renderReviewChrome({ saved = false } = {}) {
   });
   setText(bar.querySelector(".review-bar-title"), document.getElementById("docTitle")?.textContent?.trim() || path.split("/").pop());
   setText(bar.querySelector(".review-bar-context"), pageContext(path));
-  updateBarProgress(bar, review, order);
+  updateBarProgress(bar);
   // The last page's Next ends the review: Finish review opens its summary.
   const next = document.getElementById("pageReviewNextPage");
   const finish = index >= 0 && index === order.length - 1;
@@ -966,13 +984,14 @@ export function renderReviewChrome({ saved = false } = {}) {
   }
 }
 
-function updateBarProgress(bar, review, order) {
-  const readable = order.map((p) => review.pages[p]);
-  const done = readable.filter((p) => p?.status && p.status !== "Not reviewed").length;
+function updateBarProgress(bar) {
+  const { total, done } = reviewProgress();
   const fill = bar.querySelector(".review-bar-progress-fill");
-  const width = `${readable.length ? Math.round((100 * done) / readable.length) : 0}%`;
+  const width = `${total ? Math.round((100 * done) / total) : 0}%`;
   if (fill && fill.style.width !== width) fill.style.width = width;
-  setText(bar.querySelector(".review-bar-progress-text"), `${done} of ${readable.length} assessed`);
+  setText(bar.querySelector(".review-bar-progress-text"), `${done} of ${total} assessed`);
+  // The right panel says the same, from the same count.
+  updateReviewProgress();
 }
 
 // The review's own page: the feedback listed by answer, and Mark review complete.

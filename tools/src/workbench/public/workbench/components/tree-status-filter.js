@@ -4,10 +4,12 @@
 //
 // Each status comes from data the Workbench already has, and is offered only while it applies:
 //   git           /api/vcs/status (the review family's; absent when it is off, or not a git
-//                 repository): files not committed, and files changed since the last package
+//                 repository): files not committed, and, once there is a package, files changed
+//                 since the last one
 //   this session  the files changed on disk while the Workbench is open (the Changes list)
-//   the review    while a review is open: changed between its baseline and target, and each
-//                 page's answer (Looks correct, Needs change, …, Not reviewed)
+//   the review    while a review is open: its pages that changed between its baseline and
+//                 target, and each page's answer (Looks correct, Needs change, …, Not reviewed);
+//                 the counts match the review's own ("0 of 56 assessed · 56 changed")
 //   the plan      while a plan is selected: the files it impacts
 // Every status is offered with how many of the tree's files have it.
 
@@ -50,10 +52,11 @@ export class TreeStatusFilter {
       .then((data) => {
         if (!data?.available) { this.vcs = null; return; }
         const files = data.files || [];
+        // "Since the last package" only when there is one: without, git's status holds only the
+        // uncommitted files, and the option would offer "since the repository started" with none.
         this.vcs = {
           uncommitted: new Set(files.filter((f) => !f.alreadyCommitted).map((f) => key(f.path))),
-          sincePackage: new Set(files.map((f) => key(f.path))),
-          since: data.lastPackage ? "since the last package" : "since the repository started",
+          sincePackage: data.lastPackage ? new Set(files.map((f) => key(f.path))) : null,
         };
       })
       .catch(() => { this.vcs = null; });
@@ -64,16 +67,16 @@ export class TreeStatusFilter {
   review() {
     const state = this.deps.getReviewState?.() || {};
     if (!state.detailOpen || !state.activeReview) return null;
-    return { pages: state.activeReview.pages || {}, changed: new Set(state.activeReview.changedFiles || []) };
+    return { pages: state.activeReview.pages || {} };
   }
 
   // The statuses that apply now: [{ id, label, group, has(path) }].
   statuses() {
     const out = [];
     if (this.vcs) {
-      const { uncommitted, sincePackage, since } = this.vcs;
+      const { uncommitted, sincePackage } = this.vcs;
       out.push({ id: TreeStatus.NotCommitted, label: "Not committed", group: "History", has: (p) => uncommitted.has(key(p)) });
-      out.push({ id: TreeStatus.SincePackage, label: `Changed ${since}`, group: "History", has: (p) => sincePackage.has(key(p)) });
+      if (sincePackage) out.push({ id: TreeStatus.SincePackage, label: "Changed since the last package", group: "History", has: (p) => sincePackage.has(key(p)) });
     }
     const changed = this.deps.getChangedFiles?.() || new Set();
     if (changed.size) {
@@ -83,7 +86,9 @@ export class TreeStatusFilter {
     const review = this.review();
     if (review) {
       const page = (p) => review.pages[key(p)];
-      out.push({ id: TreeStatus.ChangedInReview, label: "Changed in the review", group: "Review", has: (p) => Boolean(page(p)?.changed) || review.changed.has(key(p)) });
+      // The review's own pages that changed, the review's "N changed": not every file changed
+      // between its commits (.gitignore, AGENTS.md, …), which the tree's ● badge also marks.
+      out.push({ id: TreeStatus.ChangedInReview, label: "Changed in the review", group: "Review", has: (p) => Boolean(page(p)?.changed) });
       out.push({ id: TreeStatus.NotReviewed, label: "Not reviewed", group: "Review", has: (p) => Boolean(page(p)) && !Object.values(REVIEW_ANSWERS).includes(page(p).status) });
       for (const [id, answer] of Object.entries(REVIEW_ANSWERS)) out.push({ id, label: answer, group: "Review", has: (p) => page(p)?.status === answer });
     }

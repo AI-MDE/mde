@@ -13,7 +13,7 @@ MDE is an application of OKF, not a fork of it. A file is valid OKF when it has 
 | # | Extension | The rule | Status |
 |---|-----------|----------|--------|
 | 1 | Models | A bundle may declare its governing model with `model:` in its root `README.md` frontmatter. A concept's `type` resolves to the type definition with that id in that model. | Contract. `mde init` writes `model:`; the Workbench does not read it yet and uses the installed model. |
-| 2 | Type definitions | A model defines each concept type in its own file, organized in area folders: `type: concept-type` with `title`, `description`, and an emoji `icon`. Type ids are the filenames and are unique across the model. | Enforced by test; read by the Workbench for titles and icons. |
+| 2 | Type definitions | A model defines each concept type in its own file, in a tree of area and group folders: `type: concept-type` with `title`, `description`, and an emoji `icon`. Type ids are the filenames and are unique across the model. | Enforced by test; read by the Workbench for titles and icons. |
 | 3 | `extends` | A type definition may name one base type it specializes; a model may name one model it builds on. See [Extension](#extension). | Contract, informational: no tool resolves it yet. A test checks that each base exists and chains do not cycle. |
 | 4 | Directory semantics | `README.md` gives a directory its meaning; `index.md` is navigation only. | Contract; `index.md` rules enforced by the OKF profile. |
 | 5 | Profile conventions | Lowercase-kebab-case types, one modeled object per file, `title` required for Markdown DSL concepts. | Defined in the [OKF profile](okf.md). |
@@ -55,9 +55,9 @@ Meta-model concepts use ordinary Markdown with YAML frontmatter for machine-read
 
 ## Type definitions and discovery
 
-Type definitions live in the model directory, organized in folders by area: `requirements/`, `architecture/`, `design/`, `work/`, and `evidence/`, with shared definitions such as `diagram.md` at the root. The folders are for people; they do not change type identity:
+Type definitions live in the model directory as a tree: areas (`requirements/`, `architecture/`, `design/`, `work/`, `evidence/`, and `shared/` for the types every area uses), and in each area, groups by purpose (`requirements/model/`, `requirements/behavior/`, `requirements/diagrams/`, …). [index.md](index.md) is the entry: the whole tree, each type with its icon and description; each group's `README.md` lists its own. Both are generated from the definitions (`method/scripts/metamodel-index.mjs`). The folders are for people; they do not change type identity:
 
-- A type id is the definition's filename without `.md`, wherever it sits in the tree. A concept declaring `type: entity` resolves to `requirements/entity.md`.
+- A type id is the definition's filename without `.md`, wherever it sits in the tree. A concept declaring `type: entity` resolves to `requirements/model/entity.md`.
 - A folder's `README.md` that declares `type: concept-type` defines the type named after the folder: `requirements/README.md` defines `requirements`. A folder README without it only describes the folder.
 - Type ids are unique across the whole model. Two definitions with the same id are an error, not an override.
 

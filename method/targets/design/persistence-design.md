@@ -19,9 +19,9 @@ needs:
 
 ## Purpose
 
-What a good physical data design looks like, and how to check it: how the business entities are stored, as the design persistence is built from. Its shape is defined by the [Data Model](../../metamodel/design/data-model.md) concept and each entity's Storage View; the built schema is checked by the [persistence](../app/persistence.md) Target.
+What a good physical data design looks like, and how to check it: how the business entities are stored, as the design persistence is built from. Its shape is defined by the [Data Model](../../metamodel/design/model/data-model.md) concept and each entity's Storage View; the built schema is checked by the [persistence](../app/persistence.md) Target.
 
-It governs: [Data Model](../../metamodel/design/data-model.md), each [Entity](../../metamodel/requirements/entity.md)'s storage (the [Design Catalog](../../metamodel/design/design-catalog.md)'s naming convention and terms, and its [Capability Design](../../metamodel/design/capability-design.md)'s overrides), and the [Physical Data Model Diagram](../../metamodel/design/physical-data-model-diagram.md).
+It governs: [Data Model](../../metamodel/design/model/data-model.md), each [Entity](../../metamodel/requirements/model/entity.md)'s storage (the [Design Catalog](../../metamodel/design/model/design-catalog.md)'s naming convention and terms, and its [Capability Design](../../metamodel/design/model/capability-design.md)'s overrides), and the [Physical Data Model Diagram](../../metamodel/design/diagrams/physical-data-model-diagram.md).
 
 ## Outputs
 
@@ -55,7 +55,7 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 ### Optimistic locking  `[feature: optimistic-locking]`
 
-- **Optimistic locking** is opt-in per entity: a concurrently editable entity applies the optional Feature [Optimistic Concurrency](../../optional-features/data/optimistic-concurrency.md), with the realization the [design catalog](../../metamodel/design/design-catalog.md) records (`version-column`: an integer `version`; or `etag`; or a row version or timestamp used as a concurrency token, which it adds to the Storage View). The capability design records which entities apply it; the others apply the catalog's default ([Last Write Wins](../../optional-features/data/last-write-wins.md), say), so no entity is left unexplained.
+- **Optimistic locking** is opt-in per entity: a concurrently editable entity applies the optional Feature [Optimistic Concurrency](../../optional-features/data/optimistic-concurrency.md), with the realization the [design catalog](../../metamodel/design/model/design-catalog.md) records (`version-column`: an integer `version`; or `etag`; or a row version or timestamp used as a concurrency token, which it adds to the Storage View). The capability design records which entities apply it; the others apply the catalog's default ([Last Write Wins](../../optional-features/data/last-write-wins.md), say), so no entity is left unexplained.
 
 ### persistence-design rules  `[feature: persistence-design-rules]`
 
@@ -72,7 +72,7 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 - Storage follows the confirmed entity model, not the other way around. Derive it from the entities and their capability's design, resolving keys, columns or documents, constraints, relationships, deletion and retention, audit, and concurrency where they apply.
 
-- Storage follows a naming convention the [Design Catalog](../../metamodel/design/design-catalog.md) states once (a table per entity, a column per attribute), plus the columns the applied Features add; the [Capability Design](../../metamodel/design/capability-design.md) names a table or column only where it differs. Never list tables and columns that follow from the convention, and never create another physical model: the business view and its storage cannot drift apart, and the requirements carry no storage.
+- Storage follows a naming convention the [Design Catalog](../../metamodel/design/model/design-catalog.md) states once (a table per entity, a column per attribute), plus the columns the applied Features add; the [Capability Design](../../metamodel/design/model/capability-design.md) names a table or column only where it differs. Never list tables and columns that follow from the convention, and never create another physical model: the business view and its storage cannot drift apart, and the requirements carry no storage.
 
 - Surrogate identity is one choice, not a mandatory aspect. A business identifier the business actually uses remains a requirement, whatever the key.
 

@@ -4,7 +4,7 @@
 
 Status: proposal, being implemented · Method 0.3.62 · tools 0.3.97 · 2026-10-06
 
-> **Since Method 0.3.82, the design catalog's terms are Features.** What this page calls a *term* is now an [optional Feature](../../method/metamodel/feature.md) applied by id (`optimistic-concurrency` where it says `concurrency.version`, `status-history` for `history.status`), recorded in the catalog's `features` with its realization and `implementedBy`, and proven by scenarios tagged `@feature:<id>/<promise>` on each object that applies it. The operation verbs (`guard`, `sets`, `delegates`…) and model properties (`unique`, `index`, `label`) are the Method's design vocabulary. The old `terms` form and `@term:` tags are retired (0.3.84); `mde migrate-features` converts an application.
+> **Since Method 0.3.82, the design catalog's terms are Features.** What this page calls a *term* is now an [optional Feature](../../method/metamodel/shared/feature.md) applied by id (`optimistic-concurrency` where it says `concurrency.version`, `status-history` for `history.status`), recorded in the catalog's `features` with its realization and `implementedBy`, and proven by scenarios tagged `@feature:<id>/<promise>` on each object that applies it. The operation verbs (`guard`, `sets`, `delegates`…) and model properties (`unique`, `index`, `label`) are the Method's design vocabulary. The old `terms` form and `@term:` tags are retired (0.3.84); `mde migrate-features` converts an application.
 
 ## Summary
 

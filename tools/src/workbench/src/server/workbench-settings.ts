@@ -5,8 +5,11 @@
 //   GET /api/workbench-settings   what the file says, what this process runs with, and the settings
 //   PUT /api/workbench-settings   { plugins?, families?, navigation?, views? } (each { <key>: … }): saved
 //
-// Plugins and families apply when the Workbench restarts: they are read once, at startup, into
-// every project it serves; the answer says when what is saved differs from what runs
+// Plugins and families are read into every project the Workbench serves when the project is
+// built. Given an `apply` hook (main.ts), saving them applies them at once: the running
+// configuration takes the saved values and the hook drops the built projects, so each is built
+// again, with them, on its next request (the page reloads). Without one (tests), they apply when
+// the Workbench restarts, and the answer says when what is saved differs from what runs
 // (`restartNeeded`). Navigation and views are the client's: it reads them (`display`) on every
 // page load (services/nav-preferences.js), and the Settings page applies them on save.
 // The file keeps only what is hidden: "navigation": { "graph": false }, "views": { "timeline": false }.
@@ -32,6 +35,12 @@ export interface PluginSetting {
   description: string;
   kind: SettingKind;
   choices?: { value: string; label: string }[];
+  /**
+   * The plugin family this setting is the switch of, when it is one: the page shows the two as one
+   * row (AI Assist: "off" and the family off are one switch, settingsFrom). Absent: the
+   * Workbench's own.
+   */
+  family?: string;
 }
 
 /** The plugins the page offers, in its order, with what each does. */
@@ -40,8 +49,8 @@ export const PLUGIN_SETTINGS: PluginSetting[] = [
     description: "The edit icon and every write. Off, the Workbench is read-only, except annotations, notes, reviews and AI Assist." },
   { key: "changedFiles", label: "File watching", kind: SettingKind.Boolean,
     description: "Watches the project for changes: the changed-files list and live refresh of the tree and open page." },
-  { key: "aiAssist", label: "AI Assist", kind: SettingKind.Choice,
-    description: "Live calls the configured AI; Demo answers with the prompt it would send; Off hides AI Assist (and switches its family off).",
+  { key: "aiAssist", label: "AI Assist", kind: SettingKind.Choice, family: "ai-assist",
+    description: "Live calls the configured AI; Demo answers with the prompt it would send; Off switches AI Assist off.",
     choices: [{ value: "live", label: "Live" }, { value: "demo", label: "Demo" }, { value: "off", label: "Off" }] },
   { key: "searchIndex", label: "Content search", kind: SettingKind.Choice,
     description: "Search inside files. Memory builds the index in the background on load; Disk also keeps it on this machine so a restart re-reads only what changed; Off searches names only.",
@@ -54,30 +63,26 @@ export const PLUGIN_SETTINGS: PluginSetting[] = [
  * A control of the Workbench's chrome that may be hidden: `selector` names its elements in
  * public/workbench/index.html (the client hides them with a stylesheet, services/nav-preferences.js).
  */
-export interface NavControlSetting { key: string; label: string; description: string; family: string; selector: string; }
+export interface NavControlSetting { key: string; label: string; description: string; family: string; place: string; selector: string; }
 
-/** The navigation controls the page offers, in their order on the screen. */
+/**
+ * The controls outside the left panel the page offers, by where they are: the header, the
+ * footer, and the right panel. The left panel (its parts, tabs, sections and buttons) is the project's navigation.yaml
+ * (services/navigation/NavigationModel.ts), edited on the same Settings tab. A control that opens
+ * a view is not one of them: turning its view off (VIEW_SETTINGS) hides it.
+ */
 export const NAV_CONTROLS: NavControlSetting[] = [
-  { key: "projectSwitcher", label: "Project switcher", family: "shell", selector: ".project-switcher",
-    description: "The folder button at the top left: switch project, open a folder or a GitHub repository." },
-  { key: "reviewPicker", label: "Review picker", family: "review", selector: ".review-picker-wrap",
-    description: "The active review, at the top." },
-  { key: "search", label: "Search box", family: "shell", selector: ".header-search",
-    description: "Search names and contents, at the top." },
-  { key: "currentUser", label: "Current user", family: "shell", selector: ".current-user-wrap",
-    description: "The user and role you act as, at the top right." },
-  { key: "timeline", label: "Timeline button", family: "review", selector: "#timelineNav", description: "Above the tree." },
-  { key: "reviews", label: "Reviews list", family: "review", selector: "#reviewsNav, #reviewsNavChildren", description: "Above the tree." },
-  { key: "releases", label: "Releases list", family: "review", selector: "#releasesNav, #releasesNavChildren", description: "Above the tree." },
-  { key: "gitIssues", label: "Git Issues list", family: "review", selector: "#gitIssuesNav, #gitIssuesNavChildren", description: "Above the tree." },
-  { key: "notesCount", label: "Notes count", family: "annotations", selector: "#annotationCountBtn",
-    description: "The page annotations count above the tree." },
-  { key: "treeFilter", label: "Tree filter", family: "shell", selector: ".tree-filter",
-    description: "Find by name and filter by type, above the tree." },
-  { key: "types", label: "Types button", family: "shell", selector: "#typesNav", description: "In the buttons below the tree." },
-  { key: "tags", label: "Tags button", family: "shell", selector: "#tagsNav", description: "In the buttons below the tree." },
-  { key: "graph", label: "Graph button", family: "shell", selector: "#graphNav", description: "In the buttons below the tree." },
-  { key: "theme", label: "Theme selector", family: "shell", selector: ".theme-toggle", description: "In the footer." },
+  { key: "projectSwitcher", label: "Project switcher", family: "shell", place: "Header", selector: ".project-switcher",
+    description: "Switch project, open a folder or a GitHub repository." },
+  { key: "reviewPicker", label: "Review picker", family: "review", place: "Header", selector: ".review-picker-wrap",
+    description: "The active review." },
+  { key: "search", label: "Search box", family: "shell", place: "Header", selector: ".header-search",
+    description: "Search names and contents, every tab." },
+  { key: "currentUser", label: "Current user", family: "shell", place: "Header", selector: ".current-user-wrap",
+    description: "The user and role you act as." },
+  { key: "theme", label: "Theme selector", family: "shell", place: "Footer", selector: ".theme-toggle", description: "The colour theme." },
+  { key: "changedFilesList", label: "Changed files", family: "shell", place: "Right panel", selector: "#changes-section",
+    description: "The files changed while the page is open, newest first (needs file watching)." },
 ];
 
 /**
@@ -92,10 +97,9 @@ export const VIEW_SETTINGS: ViewSetting[] = [
   { key: "types", label: "Types", family: "shell", links: "#typesNav", description: "Every concept type in the project, with its concepts." },
   { key: "tags", label: "Tags", family: "shell", links: "#tagsNav", description: "The concepts by tag." },
   { key: "graph", label: "Graph", family: "shell", links: "#graphNav", description: "The concepts and their links, as a graph." },
-  { key: "timeline", label: "Timeline", family: "review", links: "#timelineNav", description: "The project's history: commits, reviews, releases, work." },
-  { key: "current", label: "Current changes", family: "review", links: "#currentNav", description: "What changed since the last release." },
-  { key: "releases", label: "Releases", family: "review", links: "#releasesNav, #releasesNavChildren", description: "The project's releases." },
-  { key: "annotations", label: "Annotations", family: "annotations", links: "#annotationCountBtn", description: "Every page annotation, in one list." },
+  { key: "timeline", label: "Timeline", family: "review", links: "#timelineNav", description: "The project's history: commits, releases, reviews, work. In the Activity tab." },
+  { key: "releases", label: "Releases", family: "review", links: "#releasesNav, #releasesNavChildren", description: "The project's releases. In the Activity tab." },
+  { key: "annotations", label: "Annotations", family: "annotations", links: "#annotationCountBtn", description: "Every page annotation, in one list; the notes count above the tree opens it." },
   { key: "roles", label: "Roles", family: "engineering-views", links: ".file-row[data-review-file-row^=\"roles:\"]", description: "The application's roles, from the tree." },
   { key: "notes", label: "Notes", family: "engineering-views", links: ".file-row[data-review-file-row=\"notes:\"]", description: "The project's notes, from the tree." },
 ];
@@ -110,11 +114,17 @@ function badRequest(message: string) { return Object.assign(new Error(message), 
 export class WorkbenchSettings {
   private readonly config: WorkbenchConfig;
   private readonly file: string;
+  private readonly apply: (() => Promise<void>) | null;
+  private applying: Promise<void> | null = null;
 
-  /** `config`: what this process runs with; `cliArgs`: how it was started (where its file is). */
-  constructor(config: WorkbenchConfig, cliArgs: { config?: unknown; project?: unknown }) {
+  /**
+   * `config`: what this process runs with; `cliArgs`: how it was started (where its file is);
+   * `apply`: called after plugins or families are saved and put in `config`, to rebuild what read them.
+   */
+  constructor(config: WorkbenchConfig, cliArgs: { config?: unknown; project?: unknown }, apply: (() => Promise<void>) | null = null) {
     this.config = config;
     this.file = config.file ?? configTargetFor(cliArgs).file;
+    this.apply = apply;
   }
 
   get canSave(): boolean { return !this.config.site; }
@@ -158,16 +168,24 @@ export class WorkbenchSettings {
       ...raw,
       plugins: { ...(raw.plugins || {}), ...(change.plugins || {}) },
       families: { ...(raw.families || {}), ...(change.families || {}) },
-      ...WorkbenchSettings.switchesOf("navigation", raw.navigation, change.navigation),
-      ...WorkbenchSettings.switchesOf("views", raw.views, change.views),
+      ...WorkbenchSettings.switchesOf("navigation", raw.navigation, change.navigation, NAV_CONTROLS),
+      ...WorkbenchSettings.switchesOf("views", raw.views, change.views, VIEW_SETTINGS),
     };
-    try { settingsFrom(next, false, this.file); }
+    let settings: ReturnType<typeof settingsFrom>;
+    try { settings = settingsFrom(next, false, this.file); }
     catch (error) { throw badRequest((error as Error).message); }
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     const tmp = `${this.file}.${process.pid}.${Date.now()}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(next, null, 2) + "\n");
     fs.renameSync(tmp, this.file);
-    return this.describe();
+    const differs = JSON.stringify(WorkbenchSettings.valuesOf(settings)) !== JSON.stringify(WorkbenchSettings.valuesOf(this.config));
+    if (this.apply && differs) {
+      // Applied at once: the running configuration is the saved one, and what read it is rebuilt.
+      this.config.plugins = settings.plugins;
+      this.config.families = settings.families;
+      this.applying = this.apply();
+    }
+    return { ...this.describe(), applied: Boolean(this.applying) };
   }
 
   /** GET and PUT /api/workbench-settings; false for any other request. */
@@ -175,7 +193,13 @@ export class WorkbenchSettings {
     if (url.pathname !== "/api/workbench-settings") return false;
     try {
       if (req.method === "GET") { send(res, 200, this.describe()); return true; }
-      if (req.method === "PUT") { send(res, 200, this.save(await body(req))); return true; }
+      if (req.method === "PUT") {
+        const saved = this.save(await body(req));
+        // The projects are dropped before the answer, so the page's reload builds them anew.
+        if (this.applying) { const applying = this.applying; this.applying = null; await applying; }
+        send(res, 200, saved);
+        return true;
+      }
       send(res, 405, { error: "GET or PUT" });
     } catch (error) {
       send(res, (error as { status?: number }).status || 500, { error: (error as Error).message });
@@ -213,9 +237,12 @@ export class WorkbenchSettings {
 
   // The file keeps only what is hidden ({ <key>: false }): shown is the default. Nothing hidden, no
   // key (undefined is left out when the file is written).
-  private static switchesOf(name: string, saved: unknown, change: Record<string, unknown> | undefined) {
+  // Only keys still offered are kept: one a release stopped offering (0.4.27's Types button, now
+  // the Types view's) is dropped on the next save.
+  private static switchesOf(name: string, saved: unknown, change: Record<string, unknown> | undefined, offered: { key: string }[]) {
+    const keys = new Set(offered.map((item) => item.key));
     const merged = { ...(saved && typeof saved === "object" ? saved as Record<string, unknown> : {}), ...(change || {}) };
-    const hidden = Object.fromEntries(Object.entries(merged).filter(([, value]) => value === false));
+    const hidden = Object.fromEntries(Object.entries(merged).filter(([key, value]) => value === false && keys.has(key)));
     return { [name]: Object.keys(hidden).length ? hidden : undefined };
   }
 

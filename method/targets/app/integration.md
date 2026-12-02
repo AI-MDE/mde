@@ -19,9 +19,9 @@ needs:
 
 ## Purpose
 
-What a good integration with an external system looks like, and how to check it. Integrations are explicit application boundaries: the application owns its domain model, and an adapter translates between that model and the external system's contract. Their shape is defined by the [Integration](../../metamodel/design/integration.md) concept.
+What a good integration with an external system looks like, and how to check it. Integrations are explicit application boundaries: the application owns its domain model, and an adapter translates between that model and the external system's contract. Their shape is defined by the [Integration](../../metamodel/design/interfaces/integration.md) concept.
 
-It governs: [Integration](../../metamodel/design/integration.md) specifications, their adapters and tests, and data conversion jobs.
+It governs: [Integration](../../metamodel/design/interfaces/integration.md) specifications, their adapters and tests, and data conversion jobs.
 
 ## Outputs
 

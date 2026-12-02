@@ -14,7 +14,7 @@ default: n/a
 
 ## Purpose
 
-Design is technical, brief, and stated once: the reusable [Features](../../metamodel/feature.md) an entity or operation applies, recorded in the application's [Design Catalog](../../metamodel/design/design-catalog.md) with the realization chosen and applied by id in each [Capability Design](../../metamodel/design/capability-design.md), the complete design in JSON (see [Complete design in JSON](complete-design-json.md)).
+Design is technical, brief, and stated once: the reusable [Features](../../metamodel/shared/feature.md) an entity or operation applies, recorded in the application's [Design Catalog](../../metamodel/design/model/design-catalog.md) with the realization chosen and applied by id in each [Capability Design](../../metamodel/design/model/capability-design.md), the complete design in JSON (see [Complete design in JSON](complete-design-json.md)).
 
 ## Applicability
 
@@ -24,10 +24,10 @@ Applies to every application design: entity and operation realization (Features,
 
 - Write the catalog as you design: start it with the first design work, add a Feature the first time a design applies it, and reuse it from then on. Use the Method's [optional Features](../../optional-features/index.md) by id, with this application's realization, rather than inventing a synonym; define an application Feature only when none fits.
 - Apply a Feature for a reusable behavior with promises worth proving; the design vocabulary (`sets`, `delegates`, `locks`… for operations; `unique`, `index`, `check`, `label` for entities) for how an operation is composed. Never invent a Feature to hold one operation's own design.
-- An operation's own design (its inputs and outputs, what it records, the operations it calls, what it locks, the rules it enforces, how it fails) is its entry in the `operations` of its [Capability Design](../../metamodel/design/capability-design.md). A choice that needs a reason gets one `why` line there; a choice across the application is an architecture decision.
+- An operation's own design (its inputs and outputs, what it records, the operations it calls, what it locks, the rules it enforces, how it fails) is its entry in the `operations` of its [Capability Design](../../metamodel/design/model/capability-design.md). A choice that needs a reason gets one `why` line there; a choice across the application is an architecture decision.
 - What every operation does the same way (one transaction, inputs checked against the model, the standard errors) is the architecture's, stated once: neither a Feature applied to each operation nor a default.
 - For Features, write nothing that is absent: no Feature means the default, or none. A default (for the application or every entity) is in the catalog's `defaults`, never repeated in a design. Everything else about an entity, operation, use case, or page is stated in full ([Complete design in JSON](complete-design-json.md)).
-- Business meaning is stated once, at its source: a cascade in the entity's Relationships, a business rule in the requirements, who may do what in the [Authorization](../../metamodel/design/authorization.md). The design realizes them (the `onDelete` of a relationship, the `enforces` of an operation), linked by `realizes`, never reworded.
+- Business meaning is stated once, at its source: a cascade in the entity's Relationships, a business rule in the requirements, who may do what in the [Authorization](../../metamodel/design/model/authorization.md). The design realizes them (the `onDelete` of a relationship, the `enforces` of an operation), linked by `realizes`, never reworded.
 - One Feature per meaning: two ids for one meaning, or one id for two, is a defect.
 - Realize every optional Feature the requirements apply to an entity, by the capability design or a default; never apply one whose `appliedIn` is `[requirements]` that the requirements did not ask for.
 

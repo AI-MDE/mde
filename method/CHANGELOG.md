@@ -2,6 +2,14 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-12-01 — 0.6.0 — The Meta-model is a tree: areas, groups by purpose, types; index.md is its entry.
+
+- **Groups by purpose** inside each area: Requirements › Model (domain, capability, entity, role, glossary), Behavior (use case, workflow, business rule, business event), Diagrams; Architecture › Diagrams; Design › Model (capability design and its schema, design catalog and its vocabulary, entity design, entity class, authorization, data model), Interfaces (API contract, integration), Diagrams; Work › Progress (goal, strategy, targets, current work, status, questions, release notes), Feedback (review, annotation, finding). The types every area uses (Feature, Diagram, Documentation) are in `shared/`. The conventions and tool files stay at the root.
+- **[index.md](metamodel/index.md) is the entry:** the whole tree, each type with its icon and description; each group has a README listing its types. Both are generated from the definitions by `scripts/metamodel-index.mjs`, so they cannot drift from them (the contract test runs it with `--check`).
+- **Every type has its own icon.** Twelve shared one: Capability 🧭, Entity Class 🧬, Goal 🏁, Work Targets ✅, Strategy ♟️, Use-Case Diagram 👥, Conceptual Data Model Diagram 🗺️, Logical Data Model Diagram ⛓️, Navigation Diagram 🚦, Physical Data Model Diagram 💾, Capability Design ⚙️, Architecture Diagram 🏛️, Design Catalog 🗃️.
+- **Why:** the areas mixed concept types, diagram types and JSON schemas in one flat folder, and the index was a flat list per area.
+- **For an application:** `mde update`. No migration: a type id is still its file name, wherever the file sits, so every `type:` in the Specs keeps resolving. Links into the Meta-model were rewritten throughout the Method; an application's own Specs that link to a Meta-model page by path (rare) point at the old place until updated. MDE's tools read the capability design schema and the design vocabulary from either place, so an application not yet updated still verifies.
+
 2026-11-16 — 0.5.0 — What MDE's tools read, and the acceptance probe: the evidence comes from the test runners and from the running application, not from files the build writes.
 
 - **[What MDE's tools read](architecture/formats.md)**, a new page: the exact formats `mde verify` and the probe read, each with an example. Where the scripts are; the test runners' own output in `$MDE_RESULTS_DIR` (TRX, Playwright or Cucumber JSON, Cobertura, LCOV), with coverage under `backend/` and `frontend/`; the probe's two development endpoints and `mde-probe.json`; the error body. In samples/hr-dot-net4 the build wrote its own scenario report and coverage summary, and `mde verify` counted them; an agent building hr-dot-net3's skeleton read the tools' source 24 times to learn these formats.
@@ -17,12 +25,12 @@ Changes to the Method (`method/`), newest first. The version is in [VERSION.md](
 
 2026-11-13 — 0.4.2 — The enhanced use case (preview) is off.
 
-- [Enhanced use case](features/business-requirements/enhanced-use-case.md) is set to `status: off`: it is left out of every Target, and use cases are written in the standard form ([Use case](metamodel/requirements/use-case.md)). In samples/hr-dot-net, use cases not in the enhanced form were most of the business-requirements audit's Findings, each a round of rewriting. The tools read both forms, so a use case already written in the enhanced form keeps working.
+- [Enhanced use case](features/business-requirements/enhanced-use-case.md) is set to `status: off`: it is left out of every Target, and use cases are written in the standard form ([Use case](metamodel/requirements/behavior/use-case.md)). In samples/hr-dot-net, use cases not in the enhanced form were most of the business-requirements audit's Findings, each a round of rewriting. The tools read both forms, so a use case already written in the enhanced form keeps working.
 - **For an application:** `mde update`. No migration.
 
 2026-11-13 — 0.4.1 — A Feature is proven once; structural Checks are judged by the audit; the largest Targets condensed.
 
-- **A Feature is proven once, on its shared implementation.** Every promise of an applied Feature is proven by a passing scenario tagged `@feature:<id>/<promise>` on any object that applies it, no longer on every object: the Feature is implemented once ([Engineering for reuse](features/server/engineering-for-reuse.md)), so its implementation is what is proven, and one object's proof stands for the others. The Features row reports each promise once per Feature (`verification/steps.mjs`: *every promise of every applied Feature must be proven by a passing scenario*). [Optional Feature realization](features/application-design/aspect-realization.md), [Readable test data](features/testing/readable-test-data.md), the [Design Catalog](metamodel/design/design-catalog.md) and the [Evidence Package](metamodel/evidence/evidence-package.md) say so.
+- **A Feature is proven once, on its shared implementation.** Every promise of an applied Feature is proven by a passing scenario tagged `@feature:<id>/<promise>` on any object that applies it, no longer on every object: the Feature is implemented once ([Engineering for reuse](features/server/engineering-for-reuse.md)), so its implementation is what is proven, and one object's proof stands for the others. The Features row reports each promise once per Feature (`verification/steps.mjs`: *every promise of every applied Feature must be proven by a passing scenario*). [Optional Feature realization](features/application-design/aspect-realization.md), [Readable test data](features/testing/readable-test-data.md), the [Design Catalog](metamodel/design/model/design-catalog.md) and the [Evidence Package](metamodel/evidence/evidence-package.md) say so.
 - **Structural Checks are judged by the audit, not by a linter the application writes.** `layers-kept`, `shared-independent`, `slices-isolated`, `typed-boundaries`, `rules-in-domain` and `no-runtime-specs` are `ask` Checks now: a second agent answers them reading the code, as it judges the architecture. An application no longer writes a bespoke SARIF rule for each. The lint Checks behind a measured `mde verify` row (configuration, imports, logging, operation markers, placeholders, base path, reuse) stay.
 - **Condensed**, with every name, file and field kept: [Complete design in JSON](features/application-design/complete-design-json.md), [Use-case wizards](features/ui-design/use-case-wizards.md), [Runnable migrate and seed](features/persistence/runnable-migrate-seed.md), [Install dev](features/server/install-dev.md), [Readiness logs](features/server/readiness-logs.md), [Operations against data](features/web-ui/operations-against-data.md). Compiled app Targets: about 16,500 words to 15,600 (18,600 before 0.4.0); design Targets 6,900 to 6,600.
 - **For an application:** `mde update`. No migration. Scenarios proving a Feature on several objects still pass; the extra ones may stay.
@@ -44,21 +52,21 @@ From the review in `work/current/method-modernization-review.md`, `architecture-
 
 2026-10-29 — 0.3.166 — Verify a piece once it is written; write a piece's files together.
 
-- **Verify once a piece is written, not after each file** ([How a stage runs](strategy/guided.md#how-a-stage-runs), step 4). A piece is a stage's output, or, in Backend and Frontend, one capability's: `mde verify --current` once it is written, everything it reports fixed, then once more. What a run prints is read once, never searched again in the Evidence or rerun to read it. The full `mde verify` runs once as the stage completes, and once more after its fixes. Each stage page's **Verify in the loop** is now **Verify**, saying so; [bootstrap](bootstrap.md), [`mde verify`](commands/verify.md), [`mde proceed`](commands/proceed.md), [`mde go`](commands/go.md), [Strategy](metamodel/work/strategy.md), [Targets](metamodel/work/targets.md) and [Prototype](strategy/prototype.md) agree.
+- **Verify once a piece is written, not after each file** ([How a stage runs](strategy/guided.md#how-a-stage-runs), step 4). A piece is a stage's output, or, in Backend and Frontend, one capability's: `mde verify --current` once it is written, everything it reports fixed, then once more. What a run prints is read once, never searched again in the Evidence or rerun to read it. The full `mde verify` runs once as the stage completes, and once more after its fixes. Each stage page's **Verify in the loop** is now **Verify**, saying so; [bootstrap](bootstrap.md), [`mde verify`](commands/verify.md), [`mde proceed`](commands/proceed.md), [`mde go`](commands/go.md), [Strategy](metamodel/work/progress/strategy.md), [Targets](metamodel/work/progress/targets.md) and [Prototype](strategy/prototype.md) agree.
 - **Write a piece's files together** (step 3): read what the piece needs once, whole and together, then write its files each whole, several in one step when the tool can, rather than a file or a fragment per step.
 - Why: every step re-reads the whole context. In samples/hr-dot-net the main session took 900 steps at a 434K average context ($261), against 73 at 194K ($18) for samples/hr-dot-net2, built in one prompt in the same model and window. 144 steps ran verify, check and evidence (32 of them a full `mde verify`, about four times what the stages need); about 300 read code or Specs a fragment at a time (`grep`, `sed -n`); code was written at 1.25 tool calls a step, against 2.26.
 - **For an application:** `mde update`. No migration.
 
 2026-10-29 — 0.3.165 — One Strategy to build; audits when they pay; `mde go` a stage per context.
 
-- **Controlled is retired into [Guided](strategy/guided.md)**, the Method's one Strategy for building; [Prototype](strategy/prototype.md) stays, for a Goal that shows the application before it is built. The Strategy follows the Goal. How closely the user follows is the command, not a Strategy: `mde proceed` stops after each stage, `mde go` goes on to the Goal. What Controlled added is Guided's now: the whole verified as each stage completes, the Architecture and stack confirmed by the user before the skeleton ([Architecture](strategy/stages/architecture.md)), and releases verified (every applicable Check passed or waived, the audit clean, blocking Findings fixed or accepted). Its "questions wait" and "choices confirmed" were `mde proceed`'s by another name. Every stage page's **Controlled:** line is folded in or dropped; [Strategy](metamodel/work/strategy.md): `verification: optional | staged` (`delayed` and `immediate` read as `staged`).
+- **Controlled is retired into [Guided](strategy/guided.md)**, the Method's one Strategy for building; [Prototype](strategy/prototype.md) stays, for a Goal that shows the application before it is built. The Strategy follows the Goal. How closely the user follows is the command, not a Strategy: `mde proceed` stops after each stage, `mde go` goes on to the Goal. What Controlled added is Guided's now: the whole verified as each stage completes, the Architecture and stack confirmed by the user before the skeleton ([Architecture](strategy/stages/architecture.md)), and releases verified (every applicable Check passed or waived, the audit clean, blocking Findings fixed or accepted). Its "questions wait" and "choices confirmed" were `mde proceed`'s by another name. Every stage page's **Controlled:** line is folded in or dropped; [Strategy](metamodel/work/progress/strategy.md): `verification: optional | staged` (`delayed` and `immediate` read as `staged`).
 - **[Verify and audit](strategy/guided.md#verify-and-audit)**, one table: the whole verified as each stage completes; the Targets later stages build on (the requirements, the architecture, the designs, the API, server, persistence and integration) audited as their stage completes, the rest (dev setup, run app, web UI, testing, evidence, documentation, deployment) once when the Goal is claimed; after a fix, a **focused re-audit** of the fixed Findings only ([`mde audit F-019 F-020`](commands/audit.md)), which keeps the Targets' `audited` dates; before a release, the audit of every Target whose audit is older than its last change. In samples/hr-dot-net (Controlled) 15 audits cost about a third of the run, nine of them whole re-audits at $8–18 each against $1.50 for a focused one; the Design audit, waived at Design, found 15 Findings after the Backend was built on it.
 - **[`mde go`](commands/go.md) runs each stage in a fresh context**: a stage agent per stage (per capability for Backend and Frontend), given the pages, the Goal and Status; the agent running `mde go` keeps only the hand-offs. Without sub-agents, a hand-off in Status at each stage's end, for a new session's `mde go`. In samples/hr-dot-net one context grew to 965K tokens and was re-read on every step: the `mde go` phase cost $99 at a 762K average, against $12 for as many steps after a compaction. It waits for the stack confirmation as for the Strategy, and audits what nothing builds on when the Goal is claimed.
 - **For an application:** `mde update`, with MDE tools 0.3.231. A Goal or Current Work that names Controlled is rewritten to Guided (`strategy: guided`, the links); its stricter gates are Guided's now. No other migration.
 
 2026-10-28 — 0.3.164 — An operation's `failures` are only its own.
 
-- **[Capability Design](metamodel/design/capability-design.md)** and **[Complete design in JSON](features/application-design/complete-design-json.md)** (application-design): an operation's `failures` lists only the ways that operation fails; the ways every operation fails (signed out 401, not granted 403, its record not found 404, invalid input 400, a stale version 409 where optimistic concurrency applies) are stated once by the [standard errors](optional-features/behavior/standard-errors.md) and the architecture, never per operation. An operation with no failure of its own has no `failures`. In samples/hr-dot-net the repeated standard failures were about a tenth of the design JSON; no tool reads them. The compiled meaning (titles, descriptions, rule wording and conditions, use cases) stays: the MDE runtime and `/meta` read only the design, the Authorization is derived from its use cases, and its removal is the later move to one model.
+- **[Capability Design](metamodel/design/model/capability-design.md)** and **[Complete design in JSON](features/application-design/complete-design-json.md)** (application-design): an operation's `failures` lists only the ways that operation fails; the ways every operation fails (signed out 401, not granted 403, its record not found 404, invalid input 400, a stale version 409 where optimistic concurrency applies) are stated once by the [standard errors](optional-features/behavior/standard-errors.md) and the architecture, never per operation. An operation with no failure of its own has no `failures`. In samples/hr-dot-net the repeated standard failures were about a tenth of the design JSON; no tool reads them. The compiled meaning (titles, descriptions, rule wording and conditions, use cases) stays: the MDE runtime and `/meta` read only the design, the Authorization is derived from its use cases, and its removal is the later move to one model.
 - **For an application:** `mde update`. Remove the standard failures from each operation's `failures` when the design is next regenerated; the schema already allows an operation without them. No migration.
 
 2026-10-28 — 0.3.163 — Typed boundaries; behavior on the domain types; idiomatic code.
@@ -97,7 +105,7 @@ From the review in `work/current/method-modernization-review.md`, `architecture-
 2026-10-27 — 0.3.158 — `mde go`: on to the Goal without stopping.
 
 - **[`mde go [goal]`](commands/go.md)** (new): proceed, verify, fix, stage after stage, to the Goal. It is the user's standing approval to move from stage to stage without waiting at each: each stage's work is done and verified in the loop as before; then the whole is verified (`mde verify`, whatever the Strategy, so the Evidence proves what is approved; the audit where the Strategy calls for it) and what it reports fixed, once each; a stage that passes is recorded under **Approved** *by `mde go`* and the next started. A question takes its default and is recorded as a Question; it stops only for a decision no default can make (money, something outside the project, what cannot be undone, a contradiction of the Goal), for a stage that does not pass once nothing else in it is left (never a waiver), or at the Goal's last stage. Where it stops, it says once what was done, the defaults taken, the Findings, and why. The Strategy is still the user's choice, and a new instruction ends it.
-- Named beside `mde proceed` in the [bootstrap](bootstrap.md), the [README](README.md), [Proceed](commands/proceed.md), [Guided](strategy/guided.md#how-a-stage-runs), and [Status](metamodel/work/status.md).
+- Named beside `mde proceed` in the [bootstrap](bootstrap.md), the [README](README.md), [Proceed](commands/proceed.md), [Guided](strategy/guided.md#how-a-stage-runs), and [Status](metamodel/work/progress/status.md).
 - **For an application:** `mde update`, with MDE tools 0.3.229 (a new application's `AGENTS.md` names it). An existing `AGENTS.md` lists the commands without it; the bootstrap is what the agent reads, so `mde go` works without changing it. No migration.
 
 2026-10-27 — 0.3.157 — Executable workflows are on hold.
@@ -119,12 +127,12 @@ From the review in `work/current/method-modernization-review.md`, `architecture-
   - **Design:** the designer writes `specs/design/capabilities/<capability>/processes/<key>.bpmn` from the workflow, element for element (a user task per person's step with the role as its candidate group, a service task per system step naming `<Entity>.<operation>`, a message catch per wait named after the event, a timer per deadline, an exclusive gateway per alternative with a default, an end event per outcome, a throw per reported event), with no scripts and no diagram interchange; `design.json`'s new `processes` (realizes, title, version, file); and the subscriptions that start, advance and wake it. `mde authorization` grants the engine's role (`processEngine`) what it does.
   - **Prototype:** `MDE_PROCESSES=bpmn`; the runtime deploys the design's processes.
   - **Verify:** six checks (`processes-realize-workflows`, `-deploy`, `-match-workflows`, `-reference-design`, `-complete`, `-wired`), their steps in verification/process-steps.mjs.
-- **[Capability design](metamodel/design/capability-design.md)** and its schema: `processes`. **[Workflow](metamodel/requirements/workflow.md):** may be executable.
+- **[Capability design](metamodel/design/model/capability-design.md)** and its schema: `processes`. **[Workflow](metamodel/requirements/behavior/workflow.md):** may be executable.
 - **For an application:** `mde update`, with MDE tools 0.3.224 and @ai-mde/runtime 0.13.0. An application with an executable workflow writes its process in Design, then `mde authorization` and `mde verify`.
 
 2026-10-22 — 0.3.154 — A process reports business events.
 
-- **[Capability design](metamodel/design/capability-design.md):** an event's `on` may name a process (`process:<key>`): the process reports it, from a throw event (a message or signal) named after the event's id, so the event is `source: external` (capability-design.schema.json's pattern). On the MDE runtime, the process engine reports it through `POST /api/business-events`, about the process's business reference of the event's subject; a throw named otherwise stays between processes.
+- **[Capability design](metamodel/design/model/capability-design.md):** an event's `on` may name a process (`process:<key>`): the process reports it, from a throw event (a message or signal) named after the event's id, so the event is `source: external` (capability-design.schema.json's pattern). On the MDE runtime, the process engine reports it through `POST /api/business-events`, about the process's business reference of the event's subject; a throw named otherwise stays between processes.
 - **For an application:** `mde update`, with @ai-mde/runtime 0.12.0 and @ai-mde/process-bpmn 0.3.0.
 
 2026-10-21 — 0.3.153 — One process, one port, and nothing built to start (on the MDE runtime).
@@ -154,23 +162,23 @@ From the review in `work/current/method-modernization-review.md`, `architecture-
 
 2026-10-20 — 0.3.149 — The checks read the requirements on a Feature's concepts (HR-Prototypex F-010).
 
-- **A contributed concept in the requirements** ([Feature](metamodel/feature.md#a-feature-that-contributes-concepts), [Use Case](metamodel/requirements/use-case.md)): a use case invokes its operations by linking the Feature's file with the concept's name (`- WorkItem — Create, Complete`); a rule on it is linked from the capability's `### Extends <Concept>`; a page may be for it.
+- **A contributed concept in the requirements** ([Feature](metamodel/shared/feature.md#a-feature-that-contributes-concepts), [Use Case](metamodel/requirements/behavior/use-case.md)): a use case invokes its operations by linking the Feature's file with the concept's name (`- WorkItem — Create, Complete`); a rule on it is linked from the capability's `### Extends <Concept>`; a page may be for it.
 - **The checks** (`verification/`): `rule-ids` accepts a rule linked from an `### Extends <Concept>`; `design-pages` knows the contributed concepts, their attributes and operations; the design catalog may record a Feature that applies to a `capability`; `database-matches-mapping` reads a `target` as its six columns, a reference as the type of the key it refers to (a list entry's text `code`), and PostgreSQL's type names as the design's short ones (`timestamp with time zone` is `timestamptz`).
 - **For an application:** `mde update`, with MDE tools 0.3.217 (`mde authorization` derives the grants for a contributed concept). A use case that names its concepts only in its Flow adds them to `## Invoked Entity Operations`, then runs `mde authorization`.
 
 2026-10-19 — 0.3.148 — Work items realized by the runtime.
 
 - **The runtime realizes `work-items` and `comments`** (@ai-mde/runtime 0.7.0, `src/work/`): its Entity Classes for the contributed concepts, bound to the design's entities by `provider` (an application's own class for one extends the runtime's: `class WorkItem extends WorkItemClass`, calling `super` in each hook); the target type (six columns on PostgreSQL); the fixed rules (no cycle, the depth counting the moved subtree, grants on both parents of a move, active list entries, nothing deleted, a linked record restricted while its work item is open, comments deleted with their record, a child read by its own grants); "my work" (`GET /work`); history always kept.
-- **[Schema](metamodel/design/capability-design.schema.json): `provider.options`**, the parameters the capability applied the Feature with (the runtime reads them: `about`, `workItems.maxDepth`, `comments`, `assignees`), and **`provider.concept`**, when the entity's name is not the concept's (a prefix). [Complete design in JSON](features/application-design/complete-design-json.md) says so, and that the Feature's events realize the overview too.
-- **The target type** ([Feature](metamodel/feature.md#a-feature-that-contributes-concepts)): an assignee may also be a `user`, a `role` or an `agent`, by id.
+- **[Schema](metamodel/design/model/capability-design.schema.json): `provider.options`**, the parameters the capability applied the Feature with (the runtime reads them: `about`, `workItems.maxDepth`, `comments`, `assignees`), and **`provider.concept`**, when the entity's name is not the concept's (a prefix). [Complete design in JSON](features/application-design/complete-design-json.md) says so, and that the Feature's events realize the overview too.
+- **The target type** ([Feature](metamodel/shared/feature.md#a-feature-that-contributes-concepts)): an assignee may also be a `user`, a `role` or an `agent`, by id.
 - [Comments](optional-features/collaboration/comments.md): its read operation is `read` (a comment, or those about a target: `?about=Entity:id`), not `list`.
 - **For an application:** `mde update`; a capability that applies `work-items` regenerates its design with `provider.options`.
 
 2026-10-19 — 0.3.147 — Compiling a Feature's concepts into the design, and checking them.
 
 - **[Complete design in JSON](features/application-design/complete-design-json.md): the concepts a Feature contributes.** A capability that applies `work-items` (or `comments`) has each contributed concept, and those of the Features it uses, as an entity of its `design.json`: the Feature's attributes, operations, states and fixed rules; `realizes` the capability's overview; **`provider`** `{ feature, version }` (the Method version it was compiled at); storage named apart (`wi_`); the Feature's events in its `events`; the capability's `### Extends <Concept>` additions in the same entity. New check **`design-contributed`**: each contributed concept designed in the capability that applies it, as the Feature defines it, at the Method's version (an older one is work to do, not a failure); nothing added that neither the Feature nor the capability's extension declares; no contributed entity a capability does not apply; no clash with an entity of the requirements. `design-complete` no longer reports a contributed entity as undeclared.
-- **[Schema](metamodel/design/capability-design.schema.json):** an entity's `provider`; the business types `object` and `target` (stored as `<column>_kind`, `_entity`, `_meta`, `_id`, `_anchor`, `_title`).
-- **Scope `capability`:** a Feature applied by a capability, in its overview's `## Features` ([Capability](metamodel/requirements/capability.md): its parameters as JSON, `### Extends <Concept>`, and `### Lists` for the initial entries); `work-items` and `comments` are applied there.
+- **[Schema](metamodel/design/model/capability-design.schema.json):** an entity's `provider`; the business types `object` and `target` (stored as `<column>_kind`, `_entity`, `_meta`, `_id`, `_anchor`, `_title`).
+- **Scope `capability`:** a Feature applied by a capability, in its overview's `## Features` ([Capability](metamodel/requirements/model/capability.md): its parameters as JSON, `### Extends <Concept>`, and `### Lists` for the initial entries); `work-items` and `comments` are applied there.
 - **[work-items](optional-features/collaboration/work-items.md):** every concept as a table (its key: `id`, or a list's `code`), the operations each has, WorkItem's states. `compile-optional-features.mjs` carries each contributed concept's attributes (type, required) and operations into the catalog.
 - **For an application:** `mde update`, with MDE tools 0.3.216 (they read the capability's Features and extensions for the check). Then regenerate the design of a capability that applies `work-items`.
 
@@ -178,24 +186,24 @@ From the review in `work/current/method-modernization-review.md`, `architecture-
 
 - **New optional Feature [`work-items`](optional-features/collaboration/work-items.md)** (case work, renamed): a hierarchy of work items (a case is one with children) that people and agents classify, break down, move, assign and complete. It contributes WorkItem, WorkItemType, Assignment (many, typed: Responsible, Approver, Candidate …), AssignmentType and Link; uses `comments` and `hierarchy`; its parameters (`about`, `workItems`, `comments`, `assignees`, `lists`), fixed rules, nine business events (*Work Item Created*, *Reclassified*, *Moved*, *Completed*, *Cancelled*, *Reopened*, *Assigned*, *Unassigned*, *Comment Added*), glossary and nine promises. Decided: one type per work item (tags for more); a child is read by its own grants, not its parent's; a record's comments are deleted with it.
 - **[Comments](optional-features/collaboration/comments.md)** contributes the Comment concept: about one target (a record or a design element), immutable, read by what it is about, deleted with its record, promoted into a work item; two new promises (`immutable`, `deleted-with-record`).
-- **[Feature](metamodel/feature.md#a-feature-that-contributes-concepts): a Feature that contributes concepts** (`contributes`, `uses`, and the *Concepts*, *Events* and *Glossary* sections): defined in the Method, applied in the requirements with its parameters, compiled into the design as entities with `provider`, realized by the runtime; nothing added at run time. Extending a contributed concept (`### Extends <Concept>` in the capability's requirements), and the **`target`** type (a record, a design element, or a passage), also in [Entity](metamodel/requirements/entity.md).
-- [Capability](metamodel/requirements/capability.md): a *Features* section for the Features that contribute concepts, their extensions and initial lists.
+- **[Feature](metamodel/shared/feature.md#a-feature-that-contributes-concepts): a Feature that contributes concepts** (`contributes`, `uses`, and the *Concepts*, *Events* and *Glossary* sections): defined in the Method, applied in the requirements with its parameters, compiled into the design as entities with `provider`, realized by the runtime; nothing added at run time. Extending a contributed concept (`### Extends <Concept>` in the capability's requirements), and the **`target`** type (a record, a design element, or a passage), also in [Entity](metamodel/requirements/model/entity.md).
+- [Capability](metamodel/requirements/model/capability.md): a *Features* section for the Features that contribute concepts, their extensions and initial lists.
 - [Hierarchy](optional-features/data/hierarchy.md): the root and descendants; the depth counts a moved subtree (promise `descendants`). [Assignment](optional-features/collaboration/assignment.md) points to `work-items` for typed, many assignments.
-- **Condition `filled`** (present and not only spaces), in the [Capability Design](metamodel/design/capability-design.md) and its schema; the runtime evaluates it.
+- **Condition `filled`** (present and not only spaces), in the [Capability Design](metamodel/design/model/capability-design.md) and its schema; the runtime evaluates it.
 - `scripts/compile-optional-features.mjs` carries `contributes`, `uses` and `events` into the catalog and checks them: each contributed concept defined, one contributor per concept, each event on a concept of the Feature or of one it uses.
 - **For an application:** `mde update`. Nothing changes until a capability applies `work-items`; the compilation that expands it into the design is next.
 
 2026-10-19 — 0.3.145 — Business events in the design: what happened, and what happens next.
 
-- [Capability Design](metamodel/design/capability-design.md#events): two new sections, in the [schema](metamodel/design/capability-design.schema.json) too:
-  - **`events`**, what happened, compiled from the requirements' [Business Events](metamodel/requirements/business-event.md): `subject`, `on` (an operation, a transition, a custom operation, or `use-case:<id>`), `when`, `changed`, `raisedBy` (`detected`, or `code` for one the operation's method raises by name), `facts`, `version`, `source`. Nothing about who reacts.
+- [Capability Design](metamodel/design/model/capability-design.md#events): two new sections, in the [schema](metamodel/design/model/capability-design.schema.json) too:
+  - **`events`**, what happened, compiled from the requirements' [Business Events](metamodel/requirements/behavior/business-event.md): `subject`, `on` (an operation, a transition, a custom operation, or `use-case:<id>`), `when`, `changed`, `raisedBy` (`detected`, or `code` for one the operation's method raises by name), `facts`, `version`, `source`. Nothing about who reacts.
   - **`subscriptions`**, what happens next, in the capability that reacts: `on` (events by id), `when` (on the facts), exactly one `do` (`handler`, `webhook`; `notify`, `process` and `case` as they are realized), `from`, `active`.
 - [Complete design in JSON](features/application-design/complete-design-json.md): each Business Event is in the design's `events`, each reaction in the reacting capability's `subscriptions`, and an event the code raises is declared on the operation that raises it.
 - The runtime records and delivers them (`@ai-mde/runtime`'s `src/events/`; mdex `docs/business-events.md`): recorded in the transaction that produced them into an append-only outbox, delivered after commit by subscription, one sender per delivery, at least once, in order per subject, retried, dead after the last attempt.
 
 2026-10-19 — 0.3.144 — The application as a class, and Own Records Only realized.
 
-- [Entity Class](metamodel/design/entity-class.md): `app/backend/app.ts` may export the application itself, a class extending the runtime's `Application` (`@ai-mde/runtime` 0.5.0), when it needs more than its Entity Classes:
+- [Entity Class](metamodel/design/model/entity-class.md): `app/backend/app.ts` may export the application itself, a class extending the runtime's `Application` (`@ai-mde/runtime` 0.5.0), when it needs more than its Entity Classes:
   - a component of its own, or one replaced in `configure(c)` (an authorizer that adds a decision after the grants, never instead of them);
   - something to do once started (`onStart`);
   - a hook on every transaction (`beforeTransaction` … `afterTransaction`, before each Entity Class's).
@@ -224,7 +232,7 @@ From the review in `work/current/method-modernization-review.md`, `architecture-
 
 2026-10-18 — 0.3.142 — Custom operations are generated in the Entity Class.
 
-- [Entity Class](metamodel/design/entity-class.md), a new section, Custom operations. An operation of an entity's design that is neither create, read, update, delete nor a transition (`approve`, `assignSkill`) has no default, so the AI generates it in the entity's Entity Class, as a method of the same name, `(record, ctx)`.
+- [Entity Class](metamodel/design/model/entity-class.md), a new section, Custom operations. An operation of an entity's design that is neither create, read, update, delete nor a transition (`approve`, `assignSkill`) has no default, so the AI generates it in the entity's Entity Class, as a method of the same name, `(record, ctx)`.
   - **How it runs:** the runtime authorizes it by its own name, checks the rules its design enforces, then calls it for `POST /api/<Entity>/<operation>`.
   - **What it may do:** it changes records only through `ctx.tx.run`, so each change is authorized and checked, and all of them are one transaction.
   - **When the method is missing,** the model does not load. Before, such an operation was silently left out of the runtime's model.
@@ -250,7 +258,7 @@ From the review in `work/current/method-modernization-review.md`, `architecture-
 - [Prototype](targets/app/prototype.md): with users, the entities that are people apply User Account in their design. `/login` uses `/auth` (`settings`, `users` and `login-as` with the bypass, `login`, `me`, `logout`), and calls carry the session cookie (`credentials: "include"`), not role headers. Before users, the role headers as before. Scenarios run the runtime without users.
 - [Login page](features/web-ui/dev-login-page.md) and [user profile in the header](features/web-ui/user-profile-header.md): their `@ai-mde/auth` routes. [Configuration](features/server/env-contract.md): the `AUTH_*` keys.
 - Stacks: [mde-runtime](stacks/mde-runtime.yaml) realizes `user-account` and has `auth: mde-auth`; [nest-carbon](stacks/nest-carbon.yaml) has `auth: mde-auth`, through the package's NestJS adapter.
-- [Feature](metamodel/feature.md) parameters may also be a `list` or an `object` (a condition).
+- [Feature](metamodel/shared/feature.md) parameters may also be a `list` or an `object` (a condition).
 
 2026-10-17 — 0.3.139 — Scenarios for every operation, use case, rule and page, in the runtime's steps.
 
@@ -270,7 +278,7 @@ From the review in `work/current/method-modernization-review.md`, `architecture-
 
 2026-10-17 — 0.3.137 — The application's code for the runtime is one module: `app/backend/app.ts`.
 
-- [Entity Class](metamodel/design/entity-class.md): an application gives its Entity Classes to the runtime in one module, `app/backend/app.ts`, whose `entityClasses` export names each entity's class; each Entity Class is in its own file beside it. An `entityClasses` entry for an entity the design does not have is a problem in the model. The per-file `app/classes/<Entity>.ts` of earlier applications still loads.
+- [Entity Class](metamodel/design/model/entity-class.md): an application gives its Entity Classes to the runtime in one module, `app/backend/app.ts`, whose `entityClasses` export names each entity's class; each Entity Class is in its own file beside it. An `entityClasses` entry for an entity the design does not have is a problem in the model. The per-file `app/classes/<Entity>.ts` of earlier applications still loads.
 - [mde-runtime stack](stacks/mde-runtime.yaml): `app-code: app/backend/app.ts`.
 
 2026-10-17 — 0.3.136 — A use case's changes must be offered by its pages.
@@ -302,48 +310,48 @@ From the review in `work/current/method-modernization-review.md`, `architecture-
 
 2026-10-17 — 0.3.131 — App Class is now Entity Class.
 
-- The concept is renamed [Entity Class](metamodel/design/entity-class.md) (`metamodel/design/entity-class.md`, formerly `app-class.md`): it holds one entity's functions, for the rules of that entity no condition can say. It still lives in `app/classes/<Entity>.ts`. The [mde-runtime stack](stacks/mde-runtime.yaml)'s key is `entity-classes`.
+- The concept is renamed [Entity Class](metamodel/design/model/entity-class.md) (`metamodel/design/model/entity-class.md`, formerly `app-class.md`): it holds one entity's functions, for the rules of that entity no condition can say. It still lives in `app/classes/<Entity>.ts`. The [mde-runtime stack](stacks/mde-runtime.yaml)'s key is `entity-classes`.
 
 2026-10-17 — 0.3.130 — App Class, said plainly.
 
-- [App Class](metamodel/design/entity-class.md): its description and opening say what it is. It is code the application writes for a business rule too complex for a condition in the design; the design names the function, and the runtime calls it to decide whether a change is allowed. An example of each kind of rule is given.
+- [App Class](metamodel/design/model/entity-class.md): its description and opening say what it is. It is code the application writes for a business rule too complex for a condition in the design; the design names the function, and the runtime calls it to decide whether a change is allowed. An example of each kind of rule is given.
 
 2026-10-17 — 0.3.129 — Rules the runtime can enforce, App Classes, and the Features the runtime realizes.
 
-- **[Capability Design](metamodel/design/capability-design.md) rule kinds:**
+- **[Capability Design](metamodel/design/model/capability-design.md) rule kinds:**
   - `precondition` (`when`);
   - `constraint` (`forbid`, with an optional `when`; always without one);
   - **`unique`** (`attributes`: no two records share their values);
   - `code`, which may name its **App Class** function (`method`). Without a `method`, a `code` rule is the application's own code, as before.
 - **Conditions compare:** `less`, `atMost`, `greater`, `atLeast`, with a `value` or another attribute of the record (`field`). An optional end date not before the start is `"forbid": { "endDate": { "condition": "less", "field": "startDate" } }`. A comparison holds only when both sides are present. The design writes the condition whenever one can say the rule; `code` is for what none can.
 - **Refusals:** a broken rule is refused with the refusal its operation's `enforces` gives, naming the rule. A constraint or uniqueness rule holds on every change. An operation may enforce a rule evaluated on another entity.
-- **[App Class](metamodel/design/entity-class.md)**, a new concept: the application's own functions for what no condition can say. They live in `app/classes/<Entity>.ts`, one exported function per `code` rule, and are called with the record, the input and a context that reads the records and says which entity's operation is running.
+- **[App Class](metamodel/design/model/entity-class.md)**, a new concept: the application's own functions for what no condition can say. They live in `app/classes/<Entity>.ts`, one exported function per `code` rule, and are called with the record, the input and a context that reads the records and says which entity's operation is running.
 - [The design README](metamodel/design/README.md): a Business Rule is compiled into the design's `rules`, no longer "never restated".
 - [mde-runtime stack](stacks/mde-runtime.yaml): `app-classes: app/classes`, and the optional Features the runtime realizes (`features`).
 
 2026-10-16 — 0.3.128 — A rule of its own file is designed with the entity it is evaluated on.
 
-- [Capability Design](metamodel/design/capability-design.md): a Business Rule with its own file (one that spans entities) is designed in the capability of the entity it is evaluated on (its `entity`). Before, it was the capability of the first entity it applies to, which could put the rule in a capability other than the one whose entity it governs (HR-prototype's assignment commitment applies to Employee first, but is evaluated on ProjectAssignment).
+- [Capability Design](metamodel/design/model/capability-design.md): a Business Rule with its own file (one that spans entities) is designed in the capability of the entity it is evaluated on (its `entity`). Before, it was the capability of the first entity it applies to, which could put the rule in a capability other than the one whose entity it governs (HR-prototype's assignment commitment applies to Employee first, but is evaluated on ProjectAssignment).
 
 2026-10-16 — 0.3.127 — The design carries the application's meaning, compiled from the requirements (branch `design-json`).
 
 The design is the application's model: the only source the running application (the MDE runtime, and later `/meta`) reads. So it carries what the application shows and enforces, not only how it is built. Requirements and design overlap for now; removing that is a later step, and until then the checks prove they agree.
 
-- **[Capability Design](metamodel/design/capability-design.md): "Compiled in, never edited by hand"** replaces "Realizes, never redefines … no descriptions, no rule wording". Each element still names what it realizes, and now carries the meaning compiled from it. A requirement's change reaches the application by regenerating its design.
-- **New in the design, and in its [schema](metamodel/design/capability-design.schema.json):**
+- **[Capability Design](metamodel/design/model/capability-design.md): "Compiled in, never edited by hand"** replaces "Realizes, never redefines … no descriptions, no rule wording". Each element still names what it realizes, and now carries the meaning compiled from it. A requirement's change reaches the application by regenerating its design.
+- **New in the design, and in its [schema](metamodel/design/model/capability-design.schema.json):**
   - an entity's `title`, `plural`, `description`;
   - an attribute's `title`, `description`, `businessType`, and an enum's `values`;
   - a relationship's and an operation's optional `title` and `description`;
   - **`rules`**: each Business Rule once, by its id, with its `title`, `text`, the `entity` it is evaluated on, its `kind` (`precondition` with `when`, `constraint` with `when` and `forbid`, or `code` when no condition can say it), and its `message`. Conditions are the runtime's: a value, or `present`, `absent`, `equals`, `notEquals`, `in`, `notIn`. An operation's `enforces` names the rule by id, not by file;
   - a use case's `title`, `goal`, `steps`, `alternatives`;
   - a page's `title`, `description`, and a dashboard's `measures` (`title`, `entity`, `aggregate`, `attribute`, `where`, `by`).
-- **[Authorization](metamodel/design/authorization.md)** has `roles`: each role's `title`, `description`, and `reads: all`, compiled from the Roles.
+- **[Authorization](metamodel/design/model/authorization.md)** has `roles`: each role's `title`, `description`, and `reads: all`, compiled from the Roles.
 - **[Complete design in JSON](features/application-design/complete-design-json.md):**
   - `design-complete` also requires every Business Rule to be designed, once;
   - a new `design-meaning` check: each attribute carries its requirement's business type and values, and each rule its requirement's name, on a designed entity;
   - `design-realizes` checks that every rule an operation enforces is designed;
   - the audit asks whether the compiled meaning is faithful.
-- [Business Rule](metamodel/requirements/business-rule.md): its design carries it compiled, instead of "no design restates it".
+- [Business Rule](metamodel/requirements/behavior/business-rule.md): its design carries it compiled, instead of "no design restates it".
 - Step vocabulary ([steps.mjs](verification/steps.mjs)): the `rule` concept for "must be designed", and two new steps. The Authorization comparison ignores `roles`.
 
 Upgrading: an existing design is no longer valid until it is regenerated with the new fields.
@@ -397,9 +405,9 @@ Step 2 of feature-based verification (MDE's `work/current/feature-verification-p
 
 The first step of feature-based verification (MDE's `work/current/feature-verification-proposal.md`): the design holds, in JSON, everything verification reads, so checks can be written against it instead of in the tools.
 
-- **[Capability Design](metamodel/design/capability-design.md)** is the complete, concrete design of a capability, valid against the new [capability-design.schema.json](metamodel/design/capability-design.schema.json): every entity as stored (table; each attribute's column, type, nullability, key; relationships with their foreign-key column and `onDelete`; `extra` columns; `label`; `states` with transitions), every operation as carried out (by its camelCase name: `inputs`, `outputs`, `writes`, `calls`, `locks`, `enforces` with `where` and the `refusal`, `failures`, a `why` where needed), every use case (`actors`, `operations`, `pages`), and every page of the page set (route, kind, entity or use case, roles, fields, actions, links). Each element's `realizes` links the requirement, never reworded. Before, `design.json` held only what differed from the defaults.
-- **[Entity Design](metamodel/design/entity-design.md) Markdown is retired:** an operation's design, and its reason, are in the Capability Design's `operations`.
-- **New build Feature [Complete design in JSON](features/application-design/complete-design-json.md)** (application-design, persistence-design, ui-design), with seven Verify checks; [Design in Features](features/application-design/design-in-catalog-terms.md), the [design README](metamodel/design/README.md), the [Data Model](metamodel/design/data-model.md), the [UI conventions](architecture/ui.md), and the application-design and UI design Targets' Outputs follow.
+- **[Capability Design](metamodel/design/model/capability-design.md)** is the complete, concrete design of a capability, valid against the new [capability-design.schema.json](metamodel/design/model/capability-design.schema.json): every entity as stored (table; each attribute's column, type, nullability, key; relationships with their foreign-key column and `onDelete`; `extra` columns; `label`; `states` with transitions), every operation as carried out (by its camelCase name: `inputs`, `outputs`, `writes`, `calls`, `locks`, `enforces` with `where` and the `refusal`, `failures`, a `why` where needed), every use case (`actors`, `operations`, `pages`), and every page of the page set (route, kind, entity or use case, roles, fields, actions, links). Each element's `realizes` links the requirement, never reworded. Before, `design.json` held only what differed from the defaults.
+- **[Entity Design](metamodel/design/model/entity-design.md) Markdown is retired:** an operation's design, and its reason, are in the Capability Design's `operations`.
+- **New build Feature [Complete design in JSON](features/application-design/complete-design-json.md)** (application-design, persistence-design, ui-design), with seven Verify checks; [Design in Features](features/application-design/design-in-catalog-terms.md), the [design README](metamodel/design/README.md), the [Data Model](metamodel/design/model/data-model.md), the [UI conventions](architecture/ui.md), and the application-design and UI design Targets' Outputs follow.
 - Needs tools 0.3.191, whose Design check reads the complete design.
 - **For an application:** regenerate the design. For each capability, write its complete `specs/design/capabilities/<capability>/design.json` from the requirements, the architecture, the existing design (keep its decisions: Features, locks, storage names, page-set pages), and the migrations as they stand; name operations in camelCase, as the requirements' operations are read; move each Entity Design file's content into its `operations` and delete the file; check each file against the schema; then run `mde authorization`. Design only: change no requirement, migration, or code. Where the requirements, the existing design, and the code disagree, the design follows the requirements, and the disagreement is a Finding.
 
@@ -416,7 +424,7 @@ The first step of feature-based verification (MDE's `work/current/feature-verifi
 
 2026-10-15 — 0.3.119 — Every entity declares its Display label again.
 
-- **[Entity](metamodel/requirements/entity.md): `**Display label:** fullName`**, a line under the Attributes table naming the attribute people recognize a record by (or several, `firstName lastName`), in lists, lookups, and wherever a related record is shown. It is the record's business-facing identity: never the technical id, and a code or number only when people really know the record by it. It was the `display-label` property role of the entity model until the Feature cleanup of 0.3.x dropped it; [related-entity display](features/web-ui/reference-display.md) kept referring to it.
+- **[Entity](metamodel/requirements/model/entity.md): `**Display label:** fullName`**, a line under the Attributes table naming the attribute people recognize a record by (or several, `firstName lastName`), in lists, lookups, and wherever a related record is shown. It is the record's business-facing identity: never the technical id, and a code or number only when people really know the record by it. It was the `display-label` property role of the entity model until the Feature cleanup of 0.3.x dropped it; [related-entity display](features/web-ui/reference-display.md) kept referring to it.
 - **[business-requirements](features/business-requirements/entity.md)**: every entity has one; an entity with no attribute people would recognize gets one (a name, a title) rather than being labelled by its id. `mde verify` (Entity model row) and the audit check it.
 - The MDE runtime labels records by it (lists, references, the prototype's pickers); without one it still guesses.
 - **For an application:** add `**Display label:** …` under each entity's Attributes table; until then the Entity model row reports it.
@@ -447,8 +455,8 @@ The first step of feature-based verification (MDE's `work/current/feature-verifi
 
 2026-10-14 — 0.3.115 — Changing the Strategy, in any direction.
 
-- **[Changing the Strategy](metamodel/work/strategy.md#changing-the-strategy)**: the user says so in plain words; there is no command. The agent records it in the Goal's front matter and *Strategy* section and in Current Work's link together, and logs it in Status; proposes the Goal's Targets anew (in `work/targets.json`, added ones `{ "*": {} }`, dropped ones `leftOut` with the reason, records of work done kept); and brings the work up to the new rigor. Stricter: from Prototype, Guided's transition assessment; to Controlled, a full verify and an audit of every completed Target not verified or audited since its completion, before the next stage. Looser: nothing redone, the gates relax from now on.
-- [Goal](metamodel/work/goal.md#keeping-the-goal-in-step) and the [bootstrap](bootstrap.md) point to it; before, only Prototype to Guided or Controlled was described.
+- **[Changing the Strategy](metamodel/work/progress/strategy.md#changing-the-strategy)**: the user says so in plain words; there is no command. The agent records it in the Goal's front matter and *Strategy* section and in Current Work's link together, and logs it in Status; proposes the Goal's Targets anew (in `work/targets.json`, added ones `{ "*": {} }`, dropped ones `leftOut` with the reason, records of work done kept); and brings the work up to the new rigor. Stricter: from Prototype, Guided's transition assessment; to Controlled, a full verify and an audit of every completed Target not verified or audited since its completion, before the next stage. Looser: nothing redone, the gates relax from now on.
+- [Goal](metamodel/work/progress/goal.md#keeping-the-goal-in-step) and the [bootstrap](bootstrap.md) point to it; before, only Prototype to Guided or Controlled was described.
 
 2026-10-14 — 0.3.114 — A faster, shorter loop.
 
@@ -463,15 +471,15 @@ From the agents' last sessions: each `mde verify --target` rebuilt and re-ran ev
 
 2026-10-13 — 0.3.112 — `work/targets.json` is a record per Target and scope.
 
-- **[Work Targets](metamodel/work/targets.md)** is a log of the work: the first level is the Target, the second a scope of its work (`*` for the whole Goal, a capability for a slice, or one requirement such as `use-case:<name>` or `page:<name>`), and the value that scope's record: `started`, `completed`, `verified`, `audited` (dates), `waived`, `delayed` (until when, and why), or `leftOut` (on `*`). No more `targets`, `leftOut`, `scope`, and `slices` at the top, nor a slice's `stage`: a Target is **later** until a record is started, **in progress** while one is started and not completed (what `mde verify --current` checks), and **completed** when every started record is; stale when its `verified` or `audited` is older than its `completed`. `delayed` replaces `deferred`; waivers sit on the Target's record.
-- **The Goal's scope goes back to `work/goal.md`**'s front matter (`scope: capabilities: [...]`), [Goal](metamodel/work/goal.md).
+- **[Work Targets](metamodel/work/progress/targets.md)** is a log of the work: the first level is the Target, the second a scope of its work (`*` for the whole Goal, a capability for a slice, or one requirement such as `use-case:<name>` or `page:<name>`), and the value that scope's record: `started`, `completed`, `verified`, `audited` (dates), `waived`, `delayed` (until when, and why), or `leftOut` (on `*`). No more `targets`, `leftOut`, `scope`, and `slices` at the top, nor a slice's `stage`: a Target is **later** until a record is started, **in progress** while one is started and not completed (what `mde verify --current` checks), and **completed** when every started record is; stale when its `verified` or `audited` is older than its `completed`. `delayed` replaces `deferred`; waivers sit on the Target's record.
+- **The Goal's scope goes back to `work/goal.md`**'s front matter (`scope: capabilities: [...]`), [Goal](metamodel/work/progress/goal.md).
 - The agent sets `started` as a Target's work on a scope begins, and `completed` when it is done and passes: [bootstrap](bootstrap.md), [How a stage runs](strategy/guided.md#how-a-stage-runs), [`mde proceed`](commands/proceed.md) (a new slice is a new record; no stage to move), [Architecture](strategy/stages/architecture.md) (the Goal's Targets listed, `{ "*": {} }` until started). `mde verify` writes `verified`, the audit `audited` ([`mde verify`](commands/verify.md), [`mde audit`](commands/audit.md)).
-- Also in [Current Work](metamodel/work/current-work.md), [Strategy](metamodel/work/strategy.md), the [Evidence Package](metamodel/evidence/evidence-package.md), [Coverage](metamodel/evidence/coverage.md), and [running the tests](features/testing/running-the-tests.md).
+- Also in [Current Work](metamodel/work/progress/current-work.md), [Strategy](metamodel/work/progress/strategy.md), the [Evidence Package](metamodel/evidence/evidence-package.md), [Coverage](metamodel/evidence/coverage.md), and [running the tests](features/testing/running-the-tests.md).
 - **For an application:** `mde update` converts `work/targets.json` from its first shape (or from before the file), moving the Goal's scope back to `work/goal.md`. A Target reached under the old stage is started, not completed: mark it completed when `mde verify --current` passes for it.
 
 2026-10-13 — 0.3.111 — The loop verifies what is in progress, without naming it.
 
-- **`mde verify --current`** is the loop's command, in the [bootstrap](bootstrap.md), [How a stage runs](strategy/guided.md#how-a-stage-runs), every stage page, [Prototype](strategy/prototype.md), [Strategy](metamodel/work/strategy.md), [Work Targets](metamodel/work/targets.md), [`mde verify`](commands/verify.md), and [`mde proceed`](commands/proceed.md): it verifies every Target in progress in the current slice, as `work/targets.json` says (its stage reached, not yet completed), so the agent never names them. `--target <id>` stays, for one Target, completed or not; [`mde update`](commands/update.md) uses it for the Targets a Method change affects.
+- **`mde verify --current`** is the loop's command, in the [bootstrap](bootstrap.md), [How a stage runs](strategy/guided.md#how-a-stage-runs), every stage page, [Prototype](strategy/prototype.md), [Strategy](metamodel/work/progress/strategy.md), [Work Targets](metamodel/work/progress/targets.md), [`mde verify`](commands/verify.md), and [`mde proceed`](commands/proceed.md): it verifies every Target in progress in the current slice, as `work/targets.json` says (its stage reached, not yet completed), so the agent never names them. `--target <id>` stays, for one Target, completed or not; [`mde update`](commands/update.md) uses it for the Targets a Method change affects.
 
 2026-10-13 — 0.3.110 — Only `mde verify` writes the Evidence.
 
@@ -480,18 +488,18 @@ From the agents' last sessions: each `mde verify --target` rebuilt and re-ran ev
 2026-10-13 — 0.3.109 — `mde update`: the agent updates the Method and brings the application in line.
 
 - **[`mde update`](commands/update.md)**, a command said to the agent: it runs `mde update-app` itself, merges the files the application changed (with MDE's versions saved beside the report), reads the CHANGELOG from the version last reconciled, brings the Specs, App, and Work in line with each change, verifying the affected Targets in the loop, and records in Status the version now reconciled. A change that needs the user is a Question; it never changes the Goal, Strategy, or approved stages on its own. Before, the tool printed a prompt for the user to copy into their AI.
-- The [bootstrap](bootstrap.md), the Method [README](README.md), and [Current Work](metamodel/work/current-work.md) name it; the CHANGELOG is read during an update, from the version last reconciled.
+- The [bootstrap](bootstrap.md), the Method [README](README.md), and [Current Work](metamodel/work/progress/current-work.md) name it; the CHANGELOG is read during an update, from the version last reconciled.
 
 2026-10-13 — 0.3.108 — The agent verifies its own work, in every Strategy; it never asks the user to run verify.
 
 - **[Bootstrap](bootstrap.md)**: a rule of its own, *Verify your own work, in every Strategy*: each time a Target's output is produced or changed, the agent runs `mde verify --target <id>` itself, fixes what it reports, and verifies again; it never asks the user to run `mde verify`, or any check, test, or build it can run. Only when its environment cannot run commands does it say so. Its item 5 had told Guided agents to verify "at the activity its Strategy requires" and "not turn every work step into a verification gate", the opposite of the loop; an agent on 0.3.105 asked the user to run verify.
-- **"Delayed verification" now means the whole, not the loop:** the [Strategy](metamodel/work/strategy.md)'s `verification` decides when the whole is verified and audited, never whether the agent checks its own work. Said so in [Guided](strategy/guided.md) (its description and body), Controlled, [Prototype](strategy/prototype.md) (its Targets are verified in the loop too), the Testing stage, the [Goal](metamodel/work/goal.md) example, the Method [README](README.md), [`mde verify`](commands/verify.md), and [`mde proceed`](commands/proceed.md).
+- **"Delayed verification" now means the whole, not the loop:** the [Strategy](metamodel/work/progress/strategy.md)'s `verification` decides when the whole is verified and audited, never whether the agent checks its own work. Said so in [Guided](strategy/guided.md) (its description and body), Controlled, [Prototype](strategy/prototype.md) (its Targets are verified in the loop too), the Testing stage, the [Goal](metamodel/work/progress/goal.md) example, the Method [README](README.md), [`mde verify`](commands/verify.md), and [`mde proceed`](commands/proceed.md).
 - **Every stage page** ends with *Verify in the loop*, where the agent reads it during the stage.
 
 2026-10-13 — 0.3.107 — Industry patterns as the catalog now is: common models by subject, patterns that select from them.
 
 - **[Industry patterns](features/business-requirements/industry-patterns.md):** the catalog is a canonical model of common business models organized by subject (`model/subjects/`), and industry patterns that select from it, each naming the *concepts applications typically add*. The agent takes the common concepts a pattern selects from their subject pages (recognizing them by *Also known as* and *In industries*, not copying every industry's attributes), maps a subject to the application's capabilities and its concepts to ABEs, and adds what the business needs beyond the common model in its own Specs, specializing the canonical concept named. A relationship the catalog marks `review` is a question to decide, not a given. The pattern examples name today's patterns (equipment service, crane rental orchestration, professional services); the catalog's own `AGENTS.md` (*Using the catalog*) has the detail.
-- **[Domain](metamodel/requirements/domain.md):** its *Industry patterns* section records the common concepts taken, what was added beyond them, and what was left out.
+- **[Domain](metamodel/requirements/model/domain.md):** its *Industry patterns* section records the common concepts taken, what was added beyond them, and what was left out.
 
 2026-10-12 — 0.3.106 — The Features report is generated; the reuse Feature no longer points at a retired proposal.
 
@@ -503,13 +511,13 @@ From the agents' last sessions: each `mde verify --target` rebuilt and re-ran ev
 - **On the output, not the source.** Code is judged against the architecture on the Target that produced the code. [Conformance](features/architecture/conformance.md) impacts the server, and a new [architecture conformance](features/web-ui/architecture-conformance.md) the web UI: their Audit Reports carry a *Conformance* section, one row per decision the output realizes (where, how checked, conforms or violates), with the code's dependency diagram ([Audit Report](metamodel/evidence/audit-report.md)). The [Architecture Audit](metamodel/evidence/architecture-audit.md) judges each decision as written (resolved, traceable, consistent), never the code, so the architecture can be completed at its own stage. The [Diagrams](features/architecture/diagrams.md) audit judges the diagrams against the decisions; whether the code matches them is the server's and the web UI's.
 - **Diagrams by output.** The one Diagrams row is now a row per Target: *Requirements diagrams* (business-requirements), *Architecture diagrams* (architecture), *Navigation diagram* (ui-design, from a new [navigation diagram](features/ui-design/navigation-diagram.md) Feature), *Physical data model* (persistence-design). An architecture is no longer short for a navigation diagram Design has yet to draw.
 - **OKF compliance** ([OKF profile](metamodel/okf.md), *Verification*): `mde verify` proves the script part per output, a row each on business-requirements, architecture, and application-design: front matter naming a concept type the Meta-model defines (a folder's `README.md` defines the folder's type), the reserved `index.md` and `log.md`, no sequential identifiers, links that resolve.
-- **Generate, verify, fix** ([How a stage runs](strategy/guided.md#how-a-stage-runs), [`mde verify`](commands/verify.md), [`mde proceed`](commands/proceed.md), [Work Targets](metamodel/work/targets.md), [bootstrap](bootstrap.md)): each time a Target's output is produced or changed, the agent verifies that Target (`mde verify --target <id>`), fixes, and verifies again until it passes; the same failure after a fix is a Finding. `completedAt` is set only when the Target passes. The whole verification and the audit stay when the Strategy says.
+- **Generate, verify, fix** ([How a stage runs](strategy/guided.md#how-a-stage-runs), [`mde verify`](commands/verify.md), [`mde proceed`](commands/proceed.md), [Work Targets](metamodel/work/progress/targets.md), [bootstrap](bootstrap.md)): each time a Target's output is produced or changed, the agent verifies that Target (`mde verify --target <id>`), fixes, and verifies again until it passes; the same failure after a fix is a Finding. `completedAt` is set only when the Target passes. The whole verification and the audit stay when the Strategy says.
 
 2026-10-11 — 0.3.104 — The work's Targets in one file, `work/targets.json`, with dates; only completed Targets are graded.
 
-- **[Work Targets](metamodel/work/targets.md)** (new): `work/targets.json` holds the Goal's `targets`, `leftOut` (each with its reason), and `scope`; its `slices` (vertical slices, the last the current one), each with its `scope` (capabilities, use cases), its `stage`, what it `deferred`, and, for each Target, three dates: `completedAt` (the agent, when its work in the slice is done), `verifiedAt` (`mde verify`, when all its evidence passes after completion), `auditedAt` (`mde audit`, when a second agent has judged it); and the user's `waived`. Dates, never statuses: whether a Target passes stays the Evidence's.
+- **[Work Targets](metamodel/work/progress/targets.md)** (new): `work/targets.json` holds the Goal's `targets`, `leftOut` (each with its reason), and `scope`; its `slices` (vertical slices, the last the current one), each with its `scope` (capabilities, use cases), its `stage`, what it `deferred`, and, for each Target, three dates: `completedAt` (the agent, when its work in the slice is done), `verifiedAt` (`mde verify`, when all its evidence passes after completion), `auditedAt` (`mde audit`, when a second agent has judged it); and the user's `waived`. Dates, never statuses: whether a Target passes stays the Evidence's.
 - **Phase aware.** A completed Target is graded; one whose stage is reached but not completed is *in progress*, measured and shown, never counted in the verdict; a verification or audit older than the completion is stale (*not verified since*, *not audited since*). [`mde verify`](commands/verify.md) grades only completed Targets; [`mde audit`](commands/audit.md), without a scope, audits the completed Targets whose audit is missing or stale, within the slice's scope; [`mde proceed`](commands/proceed.md) sets `completedAt`, moves the slice's `stage`, says each Target's dates before approval, and adds a slice when the user starts the next. A Target in progress had been graded as failed as soon as its stage was reached (proServices, at Frontend with the Backend begun but not done).
-- **Moved:** [Goal](metamodel/work/goal.md) front matter keeps only `strategy` (its `targets`, `leftOut`, `scope` are in `work/targets.json`); [Current Work](metamodel/work/current-work.md) no longer has `stage`; `work/current/scope.json` (deferrals and waivers) is retired. [Strategy](metamodel/work/strategy.md), [Coverage](metamodel/evidence/coverage.md), the [Evidence Package](metamodel/evidence/evidence-package.md) (an *in progress* state), the [bootstrap](bootstrap.md), [Guided](strategy/guided.md), the [architecture stage](strategy/stages/architecture.md), and [running the tests](features/testing/running-the-tests.md) say so. `mde update-app` writes the file from the old places once and removes them.
+- **Moved:** [Goal](metamodel/work/progress/goal.md) front matter keeps only `strategy` (its `targets`, `leftOut`, `scope` are in `work/targets.json`); [Current Work](metamodel/work/progress/current-work.md) no longer has `stage`; `work/current/scope.json` (deferrals and waivers) is retired. [Strategy](metamodel/work/progress/strategy.md), [Coverage](metamodel/evidence/coverage.md), the [Evidence Package](metamodel/evidence/evidence-package.md) (an *in progress* state), the [bootstrap](bootstrap.md), [Guided](strategy/guided.md), the [architecture stage](strategy/stages/architecture.md), and [running the tests](features/testing/running-the-tests.md) say so. `mde update-app` writes the file from the old places once and removes them.
 
 2026-10-11 — 0.3.103 — Sample data has one place and one shape: `app/data/seed.json`, keyed by entity name.
 
@@ -518,7 +526,7 @@ From the agents' last sessions: each `mde verify --target` rebuilt and re-ran ev
 2026-10-11 — 0.3.102 — No live data before there is sample data.
 
 - **[Requirements](strategy/stages/requirements.md):** at the end of the stage, the agent points the user to what exists (the Specs, their diagrams, the workflows), never to live data that does not; entities have records only once sample data is written (the Prototype's data step, or the application's seed), which it offers to write if the user wants to see them. An agent had told the user to "try the entities (they have Live data)" at the end of Requirements, with no data.
-- **[Entity](metamodel/requirements/entity.md):** the runtime runs an entity from its spec once sample data exists for it.
+- **[Entity](metamodel/requirements/model/entity.md):** the runtime runs an entity from its spec once sample data exists for it.
 
 2026-10-11 — 0.3.101 — A check is never met by its shape alone.
 
@@ -563,15 +571,15 @@ No audit had ever run: `mde verify` asked "a second agent, a fresh session" to a
 2026-10-10 — 0.3.94 — No separate design-decisions log: a decision is recorded where it applies.
 
 - **`specs/design/design-decisions.md` is retired**, with the `design-decisions-log` Feature. As a log apart from what it decided, it gathered restatements of the architecture, the catalog, and the requirements.
-- **Where a decision goes now** ([Design](metamodel/design/README.md)): a choice across the application is an architecture decision (`specs/architecture/`, judged by the Architecture Audit); a choice about one entity or operation, a line on why in its [Entity Design](metamodel/design/entity-design.md); a Feature's realization, the [Design Catalog](metamodel/design/design-catalog.md) itself; a choice for one page, its line in the page set (the [UI architecture](architecture/ui.md), page defaulting, `Custom` patterns, the lifecycle control).
-- [Current Work](metamodel/work/current-work.md): durable decisions go where they apply, never in a notes file.
+- **Where a decision goes now** ([Design](metamodel/design/README.md)): a choice across the application is an architecture decision (`specs/architecture/`, judged by the Architecture Audit); a choice about one entity or operation, a line on why in its [Entity Design](metamodel/design/model/entity-design.md); a Feature's realization, the [Design Catalog](metamodel/design/model/design-catalog.md) itself; a choice for one page, its line in the page set (the [UI architecture](architecture/ui.md), page defaulting, `Custom` patterns, the lifecycle control).
+- [Current Work](metamodel/work/progress/current-work.md): durable decisions go where they apply, never in a notes file.
 
 2026-10-10 — 0.3.93 — An operation's design has a home again: Entity Design; Features only for reusable behavior.
 
 Since 0.3.62, design was only catalog terms in a JSON capability design, "no prose"; what did not fit had to become a term. Each operation's inputs, transaction and failure behavior had nowhere to go, so designs invented Features to hold them and applied them to every operation (on proServices, 14 Features in 71 applications: 166 promises for six entities). This returns an operation's own design to short prose, as 0.3.59 had it.
 
-- **[Entity Design](metamodel/design/entity-design.md) is back**, at the entity's own path under `specs/design/`: one short entry per operation whose realization needs deciding (inputs and outputs, what it records, the operations it calls, its transaction and failure behavior). The [Entity](metamodel/requirements/entity.md) points to it.
-- **What every operation does the same way** (one transaction, inputs checked against the model, the standard errors) is the architecture's, stated once: not a Feature applied to each operation, and not a catalog default. The [Design Catalog](metamodel/design/design-catalog.md) keeps defaults for the application and every entity only; `mde verify` reports an operation default.
+- **[Entity Design](metamodel/design/model/entity-design.md) is back**, at the entity's own path under `specs/design/`: one short entry per operation whose realization needs deciding (inputs and outputs, what it records, the operations it calls, its transaction and failure behavior). The [Entity](metamodel/requirements/model/entity.md) points to it.
+- **What every operation does the same way** (one transaction, inputs checked against the model, the standard errors) is the architecture's, stated once: not a Feature applied to each operation, and not a catalog default. The [Design Catalog](metamodel/design/model/design-catalog.md) keeps defaults for the application and every entity only; `mde verify` reports an operation default.
 - **[Design in Features](features/application-design/design-in-catalog-terms.md)**: a Feature is applied for a reusable behavior with promises worth proving; never invented to hold one operation's design. The "no design prose" rule is gone; the Audit asks for the opposite.
 - [Design](metamodel/design/README.md) and the [application-design](targets/design/application-design.md) Target list the Entity Design; persistence names a `<referenced entity>_id` per to-one relationship. The Business Rule's *Design Semantics* section is removed (its enforcement is the implementation's).
 
@@ -580,19 +588,19 @@ Since 0.3.62, design was only catalog terms in a JSON capability design, "no pro
 Since 0.3.62 a capability design named a `guard` on each operation, as free text. Designs filled it with the operation's every check (a rule or two, the state it needs, who may run it, its required inputs), one sentence per operation, and each sentence became a "rule" to prove. Rules worked before as requirements in their own right; this returns to that.
 
 - **The design vocabulary has no `guard`.** A design does not restate a business rule on an operation; how a rule is enforced is the implementation's. `mde verify` reports a `guard` left in a design as retired.
-- **A [Business Rule](metamodel/requirements/business-rule.md) stays with its entity** when it can: an entry of the entity's `## Rules` (`- **Team membership** — …`), or of its ABE's Primary Entity's for a rule across the ABE. Only a rule spanning ABEs has its own file, linked from the entities it governs.
+- **A [Business Rule](metamodel/requirements/behavior/business-rule.md) stays with its entity** when it can: an entry of the entity's `## Rules` (`- **Team membership** — …`), or of its ABE's Primary Entity's for a rule across the ABE. Only a rule spanning ABEs has its own file, linked from the entities it governs.
 - **Each rule has an id** (its name as an id, or its file name): a refusal names it (`error.rule`, [business-rule responses](features/api/business-rule-responses.md)), and its scenarios are tagged `@rule:<id>`, proving it both ways: where it holds, and where it is broken and refused. The Check `readable-test-data/guards-refused` is now `readable-test-data/rules-proven`.
-- **Not rules, and kept apart:** who may run an operation is the [Authorization](metamodel/design/authorization.md), derived from the use cases; what an input must be is the entity's attributes and `operation-input`; the state an operation needs is its Transitions (`state-machine`). The Business Rule's definition no longer lists authorization.
+- **Not rules, and kept apart:** who may run an operation is the [Authorization](metamodel/design/model/authorization.md), derived from the use cases; what an input must be is the entity's attributes and `operation-input`; the state an operation needs is its Transitions (`state-machine`). The Business Rule's definition no longer lists authorization.
 
 2026-10-09 — 0.3.91 — Implementation is not the design's: `implementedBy` leaves the Design Catalog.
 
-- **[Design Catalog](metamodel/design/design-catalog.md)**: a Feature's entry is its realization, the columns it adds, and its parameters; no `implementedBy`, file, component, or path. The catalog says what the application chose, never where it is built.
+- **[Design Catalog](metamodel/design/model/design-catalog.md)**: a Feature's entry is its realization, the columns it adds, and its parameters; no `implementedBy`, file, component, or path. The catalog says what the application chose, never where it is built.
 - **[Engineering for reuse](features/server/engineering-for-reuse.md)**: implementing each Feature once, in one shared component, is a rule for the server, not a design record; where it lives is the code's. Its Check is renamed `features-implemented-once` (was `terms-implemented-once`): implemented once by the Reuse row, every promise proven by the Features row.
 - [Coverage](metamodel/evidence/coverage.md): what is built comes from the implementation map only.
 
 2026-10-09 — 0.3.90 — Input files for the requirements.
 
-- **[Domain](metamodel/requirements/domain.md)** gains *Inputs*: the files the user gave at the start (briefs, notes, spreadsheets, screenshots), kept as given in `specs/requirements/inputs/` and listed with links. The agent reads them before writing the requirements; they are source material, not Specs.
+- **[Domain](metamodel/requirements/model/domain.md)** gains *Inputs*: the files the user gave at the start (briefs, notes, spreadsheets, screenshots), kept as given in `specs/requirements/inputs/` and listed with links. The agent reads them before writing the requirements; they are source material, not Specs.
 
 2026-10-09 — 0.3.89 — No Test Vocabulary: common phrases, tests as claims, an honesty Audit.
 
@@ -634,24 +642,24 @@ Since 0.3.62 a capability design named a `guard` on each operation, as free text
     - the storage marker `aspect: <name>` (now `feature: <id>`);
     - the tags `@term:` and `@check:` (now `@feature:<id>/<promise>`), and a `term:` deferral.
   - The aliases stay in the optional Features only for `mde migrate-features`.
-  - Updated to match: [Feature](metamodel/feature.md), [Design Catalog](metamodel/design/design-catalog.md), the requirement concepts, [Data Model](metamodel/design/data-model.md), [Coverage](metamodel/evidence/coverage.md), and the Features for applying optional Features and for test tags.
+  - Updated to match: [Feature](metamodel/shared/feature.md), [Design Catalog](metamodel/design/model/design-catalog.md), the requirement concepts, [Data Model](metamodel/design/model/data-model.md), [Coverage](metamodel/evidence/coverage.md), and the Features for applying optional Features and for test tags.
 
 2026-10-08 — 0.3.83 — The Goal records its Strategy and its Targets, and is reviewed whenever either source changes.
 
-- **The [Goal](metamodel/work/goal.md) states its Targets.** Front matter `targets` (the Targets it is held to, or `pending` before the architecture is settled) and `leftOut` (the architecture's Targets it deliberately does not take). Its text gains a *Strategy* section and a *Targets* section, with the date settled and the reason for each Target left out. Tools read the Goal's record; only without one do they derive the Targets from the Strategy and the architecture.
+- **The [Goal](metamodel/work/progress/goal.md) states its Targets.** Front matter `targets` (the Targets it is held to, or `pending` before the architecture is settled) and `leftOut` (the architecture's Targets it deliberately does not take). Its text gains a *Strategy* section and a *Targets* section, with the date settled and the reason for each Target left out. Tools read the Goal's record; only without one do they derive the Targets from the Strategy and the architecture.
 - **Keeping the Goal in step.** The Goal is written before the architecture exists, and both its sources can change after it is written. So the agent reviews `work/goal.md` whenever the Strategy or the architecture changes (another stack, a Target added to or removed from the overview) and proposes the Targets anew, recording them once the user agrees. This is stated:
   - in the [bootstrap](bootstrap.md), step 3;
   - in the [Architecture stage](strategy/stages/architecture.md): bring the Goal in step when the architecture is settled;
   - in [Guided's transition from Prototype](strategy/guided.md#transition-from-prototype);
   - in the [architecture concept](metamodel/architecture/README.md);
-  - in [Strategy](metamodel/work/strategy.md).
+  - in [Strategy](metamodel/work/progress/strategy.md).
 - **Out of step is visible.** A Goal whose Targets no longer match its Strategy and architecture (one it holds that they no longer give, or one they give that it neither keeps nor leaves out) is shown as out of step on the Evidence page, and in the package's README, until it is reviewed.
 
 2026-10-08 — 0.3.82 — The unified Feature: build Features and optional Features; Aspects and Design Terms become Features.
 
 What `docs/MDE-Unified-Features-Proposal.md` (revision 7, in the MDE repository) proposes, in the Method:
 
-- **One concept, two kinds** ([Feature](metamodel/feature.md)):
+- **One concept, two kinds** ([Feature](metamodel/shared/feature.md)):
   - A **build Feature** (`kind: build`) always applies, through the Targets it is compiled into: everything in `features/`.
   - An **optional Feature** applies only where a Spec applies it, and is never compiled into a Target.
   - Whether an optional Feature is a business need or a technical choice is recorded where it is applied: in the requirements, or in the design. `appliedIn` limits where it may be.
@@ -663,9 +671,9 @@ What `docs/MDE-Unified-Features-Proposal.md` (revision 7, in the MDE repository)
 - **Promise ids.** Every build Feature's Verify Check now begins with an id its author wrote (`` - `page-operations-tested` Is every… ``). The Check's id is `<feature>/<promise>`, and a scenario that proves it is tagged `@feature:<feature>/<promise>`. `targets/catalogue.json` keeps the 0.3.81 positional id as `alias`.
 - **Proof per application.** An optional Feature's promises are proven on each object that applies it ([Evidence Package](metamodel/evidence/evidence-package.md)).
 - **The design.**
-  - The [Design Catalog](metamodel/design/design-catalog.md) records the Features the application uses (`features`: realization, `implementedBy`, `adds`) and its own Features, with the defaults.
-  - [Capability Designs](metamodel/design/capability-design.md) apply `features`.
-  - The verbs of an operation (`guard`, `sets`, `delegates`…) and the model properties (`unique`, `index`, `check`, `label`) are the Method's [design vocabulary](metamodel/design/design-vocabulary.json), not Features.
+  - The [Design Catalog](metamodel/design/model/design-catalog.md) records the Features the application uses (`features`: realization, `implementedBy`, `adds`) and its own Features, with the defaults.
+  - [Capability Designs](metamodel/design/model/capability-design.md) apply `features`.
+  - The verbs of an operation (`guard`, `sets`, `delegates`…) and the model properties (`unique`, `index`, `check`, `label`) are the Method's [design vocabulary](metamodel/design/model/design-vocabulary.json), not Features.
   - Older `terms` catalogs are read through the aliases.
 - **The requirements.** Entities, use cases and the Domain list `## Features`. An older `## Aspects` is read the same way. The Aspect (`metamodel/aspect.md`, since retired) concept and `aspects.json` stay for migration; the MDE runtime still reads `aspects.json`.
 - **Invocation convention** ([Architecture](metamodel/architecture/README.md)). The architecture may declare where each entity's implementation lives and how a Feature call is marked; `mde verify` then checks it.
@@ -680,30 +688,30 @@ What `docs/MDE-Unified-Features-Proposal.md` (revision 7, in the MDE repository)
 
 The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-Targets-Testing-Review.md` in the MDE repository), all approved:
 
-- **Strategy owns workflow controls; Targets own quality criteria.** [Strategy](metamodel/work/strategy.md) gains "Who owns what": a Strategy refers to a Target's criteria and never copies them; a Target creates no gate by itself; a Feature contributes Checks without activating a Target.
+- **Strategy owns workflow controls; Targets own quality criteria.** [Strategy](metamodel/work/progress/strategy.md) gains "Who owns what": a Strategy refers to a Target's criteria and never copies them; a Target creates no gate by itself; a Feature contributes Checks without activating a Target.
 - **The testing baseline moves into the Testing Target.** A new authored section, [Baseline](targets/app/testing.md#baseline), carried through compile. It covers Behavior, API, UI, Persistence, Security and concurrency, Coverage (80% unless `mde.json` sets another) and Artifacts. Each obligation states the application fact it applies on; one whose condition does not hold is *not applicable*, never passed. Relaxing one that applies is the user's recorded decision.
   - [Guided](strategy/guided.md) and the stage pages (Testing, Backend, Frontend) refer to it and keep only timing, gates, and waivers.
 - **Each Check is a claim, reported on its own.** `compile-targets.mjs` gives every Verify Check an id, `<feature>.<n>`, shown in `targets/verification/<target>.md`. `targets/catalogue.json` lists each Target's `checks`: id, text, `needs` (from a leading "With a database:" and the like), and the `mde verify` rows it names (`measures`).
   - The [Evidence Package](metamodel/evidence/evidence-package.md) reports each Check as passed or failed (by the row it names, or by scenarios tagged `@check:<id>`), not run, not applicable, or waived, each with its witness.
   - A not-run Check keeps the Evidence from passing.
   - [Readable test data](features/testing/readable-test-data.md) adds the `@check:<id>` tag.
-- **Waivers are the user's, and recorded.** In `work/current/scope.json` under `waived`, by item or Check id, with the reason ([Current Work](metamodel/work/current-work.md), [Strategy: Waivers](metamodel/work/strategy.md#waivers)). A waived box or Check is shown as waived, never as passed. Controlled's release needs every applicable Check passed or waived ([Release](strategy/stages/release.md)).
+- **Waivers are the user's, and recorded.** In `work/current/scope.json` under `waived`, by item or Check id, with the reason ([Current Work](metamodel/work/progress/current-work.md), [Strategy: Waivers](metamodel/work/progress/strategy.md#waivers)). A waived box or Check is shown as waived, never as passed. Controlled's release needs every applicable Check passed or waived ([Release](strategy/stages/release.md)).
 - **[`/verify`](commands/verify.md)** reports each Check's state and never presents an inapplicable Check, or a waiver, as passed.
 
 2026-10-08 — 0.3.80 — The Goal's contract: scope, Targets, stage; the Evidence page's outline comes from it.
 
-- **[Goal](metamodel/work/goal.md#the-contract-goal-strategy-specs-implementation): the contract, in layers.**
+- **[Goal](metamodel/work/progress/goal.md#the-contract-goal-strategy-specs-implementation): the contract, in layers.**
   - The architecture offers the candidate Targets.
   - The Goal sets the scope, the whole application or a slice of capabilities (`scope` in `work/goal.md`), and names its Strategy (`strategy`).
   - The Strategy keeps the Targets that apply.
   - The Specs count the Want; the implementation, measured by `mde verify`, the Have.
-- **[Strategy](metamodel/work/strategy.md#which-targets-how-rigorously):** each Strategy's front matter states its Target logic (`targets: architecture`, or a list) and its rigor (`verification: optional | delayed | immediate`).
+- **[Strategy](metamodel/work/progress/strategy.md#which-targets-how-rigorously):** each Strategy's front matter states its Target logic (`targets: architecture`, or a list) and its rigor (`verification: optional | delayed | immediate`).
   - [Prototype](strategy/prototype.md): `[prototype, business-requirements]`, optional.
   - [Guided](strategy/guided.md): architecture, delayed.
   - Controlled: architecture, immediate.
 - **[Targets](targets/README.md): each states its `stage` and `needs`** (`ui`, `database`, `backend`, `integration`, `deployment`), read by tools, alongside `applies_when`, which agents read. The compiler carries them into each Target and `catalogue.json`.
 - **[Architecture](metamodel/architecture/README.md):** the overview's front matter names the `stack` and its candidate `targets`.
-- **[Current Work](metamodel/work/current-work.md):**
+- **[Current Work](metamodel/work/progress/current-work.md):**
   - Its front matter records the `stage` reached.
   - `scope.json` keeps only deferrals within the Goal's scope; the slice is the Goal's.
 - **[Evidence Package](metamodel/evidence/evidence-package.md#outline-want-and-have): Outline, Want, and Have.**
@@ -731,7 +739,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 
 - **The agreed page set moves out of Architecture into Design, as a Spec of its own:** `specs/design/page-set.md` (type `design`), no longer a section of `specs/architecture/ui.md`.
   - One line per page: its purpose, its main entity or use case, its roles, and its links.
-  - It's what the pages built are measured against, and what the [navigation diagram](metamodel/design/navigation-diagram.md) draws.
+  - It's what the pages built are measured against, and what the [navigation diagram](metamodel/design/diagrams/navigation-diagram.md) draws.
   - Listed in the [Design area](metamodel/design/README.md).
 - The Method's own UI conventions stay in `method/architecture/ui.md`. Only the project's page set moves.
 - **Updated:** the [Prototype](features/prototype/prototype.md) Feature (its site-navigation step and audit question), the [Prototype Strategy](strategy/prototype.md), the [Diagrams](features/architecture/diagrams.md) Feature, the [Evidence Package](metamodel/evidence/evidence-package.md), and the prototype docs.
@@ -751,7 +759,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
 
 2026-10-08 — 0.3.76 — The navigation diagram belongs to Design.
 
-- **The [Navigation Diagram](metamodel/design/navigation-diagram.md) moves from Architecture to Design.**
+- **The [Navigation Diagram](metamodel/design/diagrams/navigation-diagram.md) moves from Architecture to Design.**
   - The concept is now in `metamodel/design/`, and the diagram itself at `specs/design/diagrams/navigation.md`.
   - How a person moves through the pages is interaction design, realized within the UI conventions and the page set the Architecture records.
 - **[Diagrams](features/architecture/diagrams.md):**
@@ -779,7 +787,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
   - [readable-test-data](features/testing/readable-test-data.md): "Check every write in the database itself."
   - [coverage-threshold](features/testing/coverage-threshold.md): coverage is always measured.
   - [diagrams](features/architecture/diagrams.md): the three diagrams are required, with a Verify question and a navigation audit question.
-- **New concept: [Navigation Diagram](metamodel/design/navigation-diagram.md)** (`specs/architecture/diagrams/navigation.md`). It draws the agreed page set as a map: each role's entry, the pages, and the links between them. It's required with a user interface.
+- **New concept: [Navigation Diagram](metamodel/design/diagrams/navigation-diagram.md)** (`specs/architecture/diagrams/navigation.md`). It draws the agreed page set as a map: each role's entry, the pages, and the links between them. It's required with a user interface.
   - The Prototype's site-navigation step now draws it.
   - Listed in the [index](metamodel/index.md) and the Architecture area.
 - **[Evidence Package](metamodel/evidence/evidence-package.md):**
@@ -855,7 +863,7 @@ The decisions of the Strategy, Targets, and Testing review (`docs/MDE-Strategy-T
   - **API**, `coverage/api.md`: every operation, use case, guard rule and design term the server realizes, then the backend code the tests exercised;
   - **Pages**, `coverage/pages.md`: every page the application lists, built (on the real API) and tested in the browser, its operations, the use cases walked; then the frontend code exercised.
 - **Four states per requirement:** tested; built but not tested (a gap in the tests); deferred to a later slice (intentional); missed (in scope, not built, which is a Finding). A requirement a passing test proves is built. Items lead with what is done, as "n of N (p%)".
-- **[Current Work](metamodel/work/current-work.md) records scope when the work is sliced:** `work/current/scope.json` names the slice and what it defers, until which slice and why. Without it, everything the Specs state is in scope.
+- **[Current Work](metamodel/work/progress/current-work.md) records scope when the work is sliced:** `work/current/scope.json` names the slice and what it defers, until which slice and why. Without it, everything the Specs state is in scope.
 - **The implementation map lists the pages** ([code-coverage-matrix](features/documentation/code-coverage-matrix.md)): each page's file, its data source (`api` or a prototype substitute), its capability, its use cases, and the operations its controls perform.
 - **Test Vocabulary:** `surface: "ui"` marks a phrase that acts through the pages, and `{page}` names the page. [end-to-end-tests](features/testing/end-to-end-tests.md) uses both, and leaves the frontend's coverage in `coverage/raw/frontend/`.
 
@@ -922,7 +930,7 @@ _Two changes were released under 0.3.68: this one, and the one above (2026-10-07
 
 2026-10-06 — 0.3.64 — Design terms are described and verified.
 
-- **[Design Catalog](metamodel/design/design-catalog.md):** each term has a `description`, in plain words for the designer and the reviewer: what it gives, not how. `means` stays the precise contract.
+- **[Design Catalog](metamodel/design/model/design-catalog.md):** each term has a `description`, in plain words for the designer and the reviewer: what it gives, not how. `means` stays the precise contract.
 - **Every applied term is verified by scenario:** at least one scenario tagged `@term:<id>` exercises what its `means` says and passes. Structural terms (`unique`, `index`, naming) are verified against the migrated test database.
 - **Features:** [engineering-for-reuse](features/server/engineering-for-reuse.md) now requires each applied term to be described, implemented once and verified. A term without passing verification is not done. [readable-test-data](features/testing/readable-test-data.md) adds the `@term:` tag. Recompiled into the server, persistence, application-design and testing Targets.
 
@@ -935,7 +943,7 @@ _Two changes were released under 0.3.68: this one, and the one above (2026-10-07
   - mature libraries carry the infrastructure;
   - a working pattern is never copied into another file;
   - each design term is implemented once.
-- **[Design Catalog](metamodel/design/design-catalog.md):** each term records its `implementedBy`, the one component that implements it. This is the reuse map: the first design that applies a term causes its implementation, and every later one reuses it.
+- **[Design Catalog](metamodel/design/model/design-catalog.md):** each term records its `implementedBy`, the one component that implements it. This is the reuse map: the first design that applies a term causes its implementation, and every later one reuses it.
 - **New Test Vocabulary** (`specs/design/test-vocabulary.json`): the application's step phrases, each with its keyword, pattern, meaning, table and one implementation. The AI writes it as it tests, and adds a phrase only when none can say what a scenario needs.
 - **New feature [readable-test-data](features/testing/readable-test-data.md)**, compiled into the testing Target:
   - scenarios and data are Gherkin with tables;
@@ -947,7 +955,7 @@ _Two changes were released under 0.3.68: this one, and the one above (2026-10-07
 
 2026-10-06 — 0.3.62 — Design is stated in the application's own terms: a design catalog, and a capability design per capability.
 
-- **New [Design Catalog](metamodel/design/design-catalog.md)** (`specs/design/catalog.json`): the application's design vocabulary. Each term is defined once, by the AI as it designs, with:
+- **New [Design Catalog](metamodel/design/model/design-catalog.md)** (`specs/design/catalog.json`): the application's design vocabulary. Each term is defined once, by the AI as it designs, with:
   - what it applies to;
   - what it means, in one technical sentence;
   - how this application realizes it;
@@ -956,8 +964,8 @@ _Two changes were released under 0.3.68: this one, and the one above (2026-10-07
   - the Method aspect it adopts.
 
   Its defaults hold for the application, every entity and every operation unless a design says otherwise. The Method's aspects are the starting vocabulary.
-- **New [Capability Design](metamodel/design/capability-design.md)** (`specs/design/capabilities/<capability>/design.json`): the catalog terms each entity and each operation applies, with their options, and storage names only where they differ. It contains no prose. It replaces Entity Design, the per-entity design files.
-- **[Data Model](metamodel/design/data-model.md):** an entity's Storage View follows from the catalog's naming convention, the columns its terms add, and the capability design's overrides. Nothing that follows from the convention is written.
+- **New [Capability Design](metamodel/design/model/capability-design.md)** (`specs/design/capabilities/<capability>/design.json`): the catalog terms each entity and each operation applies, with their options, and storage names only where they differ. It contains no prose. It replaces Entity Design, the per-entity design files.
+- **[Data Model](metamodel/design/model/data-model.md):** an entity's Storage View follows from the catalog's naming convention, the columns its terms add, and the capability design's overrides. Nothing that follows from the convention is written.
 - **New feature [design-in-catalog-terms](features/application-design/design-in-catalog-terms.md)**, compiled into the application-design and persistence-design Targets:
   - design only in catalog terms;
   - nothing written that is absent;
@@ -995,30 +1003,30 @@ _Two changes were released under 0.3.68: this one, and the one above (2026-10-07
 
 2026-10-06 — 0.3.60 — An oversight role reads every entity.
 
-- [Role](metamodel/requirements/role.md) and [Authorization](metamodel/design/authorization.md): a role with oversight of the whole application, which no use case describes (a system administrator), declares `reads: all` in its frontmatter and may read every entity. A role's Permissions / Constraints explain in words; they do not grant.
+- [Role](metamodel/requirements/model/role.md) and [Authorization](metamodel/design/model/authorization.md): a role with oversight of the whole application, which no use case describes (a system administrator), declares `reads: all` in its frontmatter and may read every entity. A role's Permissions / Constraints explain in words; they do not grant.
 
 2026-10-06 — 0.3.59 — Requirements hold business meaning only: use cases are more than one operation, workflows live in their capability, and an entity's design and authorization move out.
 
-- [Use Case](metamodel/requirements/use-case.md): a use case is not a single operation. It is what a person sets out to do, invoking several operations; an action that is one operation is the entity's, and viewing a record is a page. Its Design Semantics section is gone. `mde verify` reports a use case that invokes fewer than two operations.
-- [Workflow](metamodel/requirements/workflow.md): it belongs to its capability (`capabilities/<capability>/workflows/`). Its Steps are a table (`Step | Role | Does | Reaches`), which the Workbench draws as swimlanes and a later realization can turn into BPMN. It describes; it does not execute.
-- [Capability](metamodel/requirements/capability.md): the overview points rather than contains. It adds Workflows and Conceptual Data Model links, and `workflows/` is a reserved folder.
-- [Entity](metamodel/requirements/entity.md): no `## Authorization`, `## Design Semantics`, or `## Storage View`. Each operation says what it requires and what it does. Specs from before still work.
-- New Entity Design (`metamodel/design/entity-design.md`, since replaced by Capability Design): an entity's Design Semantics and Storage View, at the entity's own path under `specs/design/`. The [Data Model](metamodel/design/data-model.md) is its Storage View.
-- New [Authorization](metamodel/design/authorization.md): `specs/design/authorization.json`, generated by `mde authorization` from the use cases' actors and the operations they invoke. Nobody writes it by hand.
+- [Use Case](metamodel/requirements/behavior/use-case.md): a use case is not a single operation. It is what a person sets out to do, invoking several operations; an action that is one operation is the entity's, and viewing a record is a page. Its Design Semantics section is gone. `mde verify` reports a use case that invokes fewer than two operations.
+- [Workflow](metamodel/requirements/behavior/workflow.md): it belongs to its capability (`capabilities/<capability>/workflows/`). Its Steps are a table (`Step | Role | Does | Reaches`), which the Workbench draws as swimlanes and a later realization can turn into BPMN. It describes; it does not execute.
+- [Capability](metamodel/requirements/model/capability.md): the overview points rather than contains. It adds Workflows and Conceptual Data Model links, and `workflows/` is a reserved folder.
+- [Entity](metamodel/requirements/model/entity.md): no `## Authorization`, `## Design Semantics`, or `## Storage View`. Each operation says what it requires and what it does. Specs from before still work.
+- New Entity Design (`metamodel/design/model/entity-design.md`, since replaced by Capability Design): an entity's Design Semantics and Storage View, at the entity's own path under `specs/design/`. The [Data Model](metamodel/design/model/data-model.md) is its Storage View.
+- New [Authorization](metamodel/design/model/authorization.md): `specs/design/authorization.json`, generated by `mde authorization` from the use cases' actors and the operations they invoke. Nobody writes it by hand.
 - [Bootstrap](bootstrap.md): never read derived files (SVGs, rendered diagrams, `authorization.json`, evidence), and read the Specs top down, a level at a time. On serviceProvider, the entities' requirement text is 55% smaller.
 - Features and Targets follow: business requirements, persistence design, API design, application design, and prototype.
 
 2026-10-06 — 0.3.58 — A workflow can carry a linked illustration.
 
-- [Workflow](metamodel/requirements/workflow.md): a workflow may embed an SVG of itself. It shows the roles as lanes, the steps in order with their states, and what is outside the application. Every item links to the spec it shows: lanes to roles, steps to use cases, states to the lifecycle, checks to rules, and out-of-scope items to the Domain's scope. The Workbench opens each item's spec from it.
+- [Workflow](metamodel/requirements/behavior/workflow.md): a workflow may embed an SVG of itself. It shows the roles as lanes, the steps in order with their states, and what is outside the application. Every item links to the spec it shows: lanes to roles, steps to use cases, states to the lifecycle, checks to rules, and out-of-scope items to the Domain's scope. The Workbench opens each item's spec from it.
 
 2026-10-06 — 0.3.57 — A Storage View column can say it is an aspect's.
 
-- [Data Model](metamodel/design/data-model.md): a column that stores no attribute may also be `aspect: <name>`, for a column an aspect needs, such as `aspect: ordering` for a position or `aspect: softDelete` for a deletion marker. Before, the markers were only `key`, `foreign key`, `audit`, and `version`, so such columns had nothing correct to say.
+- [Data Model](metamodel/design/model/data-model.md): a column that stores no attribute may also be `aspect: <name>`, for a column an aspect needs, such as `aspect: ordering` for a position or `aspect: softDelete` for a deletion marker. Before, the markers were only `key`, `foreign key`, `audit`, and `version`, so such columns had nothing correct to say.
 
 2026-10-05 — 0.3.56 — The Entity concept's example Relationships table is shown as an example.
 
-- The example table in [Entity](metamodel/requirements/entity.md) is now a code block. Its links (`../customer/customer.md`) are illustrations, and as live links they pointed at files that do not exist, which the Method's link check reported.
+- The example table in [Entity](metamodel/requirements/model/entity.md) is now a code block. Its links (`../customer/customer.md`) are illustrations, and as live links they pointed at files that do not exist, which the Method's link check reported.
 
 2026-10-05 — 0.3.55 — Annotations and bookmarks for the application's own users, each defined by an interface a package implements.
 
@@ -1045,21 +1053,21 @@ _Two changes were released under 0.3.68: this one, and the one above (2026-10-07
 
 2026-10-05 — 0.3.53 — ABEs: entities grouped around a primary concept under their capability; relationships as a table; a conceptual data model, and one logical model per ABE.
 
-- **ABE** (Aggregate Business Entity), a new [concept](metamodel/requirements/abe.md):
+- **ABE** (Aggregate Business Entity), a new [concept](metamodel/requirements/model/abe.md):
   - A cohesive set of entities around one primary business concept, in a folder under its home capability (`capabilities/<capability>/<abe>/`), named after its Primary Entity.
   - The **Primary Entity** is the entity spec named after the folder, an ordinary `type: entity`. Its spec also carries the ABE's purpose, the rules that span its entities, and its `## Levels` (which supporting entities are `Standard` or `Enterprise`; the rest are `Simple`, matching the industry pattern variants).
   - A new [Feature](features/business-requirements/abe.md), in the business-requirements and Prototype Targets, tells the agent to find a capability's ABEs first, give each one home, and specify only the entities at the Goal's level.
   - Industry patterns map to ABEs, and their variants to the levels.
-- **Entities move into their ABE folders** ([Entity](metamodel/requirements/entity.md)). Applications created before ABEs keep `specs/requirements/entities/`; the runtime reads both. Entity names are unique across the application.
-- **Capabilities** ([Capability](metamodel/requirements/capability.md)): a capability folder holds `overview.md`, `use-cases/`, `business-rules/`, `events/`, and its ABE folders (every other folder). The overview lists `## ABEs` instead of `## Entities`. Business events about an ABE's entities live in its `events/`.
+- **Entities move into their ABE folders** ([Entity](metamodel/requirements/model/entity.md)). Applications created before ABEs keep `specs/requirements/entities/`; the runtime reads both. Entity names are unique across the application.
+- **Capabilities** ([Capability](metamodel/requirements/model/capability.md)): a capability folder holds `overview.md`, `use-cases/`, `business-rules/`, `events/`, and its ABE folders (every other folder). The overview lists `## ABEs` instead of `## Entities`. Business events about an ABE's entities live in its `events/`.
 - **Relationships as a table**: `Related | Role | Cardinality | Kind | Cascade | Description`.
   - Cardinality is `1`, `0..1`, `0..*`, or `1..*`.
   - Kind is `association`, `composition`, or `reference`; it also states the related records' lifecycle.
   - Cascade is what an `update` or `delete` does: `cascade`, `restrict`, `detach`, or `none`.
   - The bullet form is still read in older specs.
 - **Data model diagrams in two levels:**
-  - The new [Conceptual Data Model Diagram](metamodel/requirements/conceptual-data-model-diagram.md) (`erd.md`) shows the ABEs by capability, with links labeled by role and no cardinality.
-  - The [Logical Data Model Diagram](metamodel/requirements/logical-data-model-diagram.md) is now one per ABE (`erd-<abe>.md`). It shows the ABE's entities and attributes at the application's level and its Primary Entity, with neighbouring ABEs' entities as bare boxes. Composition is drawn as a solid line, reference as dashed.
+  - The new [Conceptual Data Model Diagram](metamodel/requirements/diagrams/conceptual-data-model-diagram.md) (`erd.md`) shows the ABEs by capability, with links labeled by role and no cardinality.
+  - The [Logical Data Model Diagram](metamodel/requirements/diagrams/logical-data-model-diagram.md) is now one per ABE (`erd-<abe>.md`). It shows the ABE's entities and attributes at the application's level and its Primary Entity, with neighbouring ABEs' entities as bare boxes. Composition is drawn as a solid line, reference as dashed.
   - The diagrams Feature's update rules and checks follow. The physical model stays split by capability.
 - The Prototype's step 1 draws the conceptual model, then each ABE's logical model, at the Simple level; step 2's primary entities are the ABEs' Primary Entities.
 - Icons: the logical data model diagram's icon is now 🔗, no longer the 🧩 it shared with Capability.
@@ -1100,8 +1108,8 @@ _Two changes were released under 0.3.68: this one, and the one above (2026-10-07
 
 2026-10-04 — 0.3.47 — Data models are drawn in Mermaid with their attributes; each diagram is a page of its own; large diagrams split by capability.
 
-- **Data models in Mermaid.** The [logical](metamodel/requirements/logical-data-model-diagram.md) and [physical](metamodel/design/physical-data-model-diagram.md) data models are now a Mermaid `erDiagram` in their page (`erd.md`, `pdm.md`), not Graphviz DOT rendered to SVG. The logical model shows each entity's business attributes with a logical type, identifier first, and crow's-foot cardinality with a verb label on each relationship. A many-to-many relationship is one line unless the business gives the association meaning of its own. The physical model shows columns with `PK`, `FK`, `UK`. The DOT drawings (bare boxes, junction diamonds, numbers at the line ends) were hard to read on a model of any size. Use-case behavior stays in DOT.
-- **One diagram per page.** Each diagram is a page of its own, typed with its kind, never a page collecting several ([Diagram](metamodel/diagram.md)).
+- **Data models in Mermaid.** The [logical](metamodel/requirements/diagrams/logical-data-model-diagram.md) and [physical](metamodel/design/diagrams/physical-data-model-diagram.md) data models are now a Mermaid `erDiagram` in their page (`erd.md`, `pdm.md`), not Graphviz DOT rendered to SVG. The logical model shows each entity's business attributes with a logical type, identifier first, and crow's-foot cardinality with a verb label on each relationship. A many-to-many relationship is one line unless the business gives the association meaning of its own. The physical model shows columns with `PK`, `FK`, `UK`. The DOT drawings (bare boxes, junction diamonds, numbers at the line ends) were hard to read on a model of any size. Use-case behavior stays in DOT.
+- **One diagram per page.** Each diagram is a page of its own, typed with its kind, never a page collecting several ([Diagram](metamodel/shared/diagram.md)).
 - **Large diagrams split by capability.** A logical data model of more than about a dozen entities, or a use-case diagram of more than about fifteen use cases, becomes one page per capability (`erd-<capability>.md`, `use-cases-<capability>.md`, likewise `pdm-<capability>.md`), each of the same kind. The overview page (`erd.md` with entities and relationships only, `use-cases.md` with actors and capabilities) links them.
 - The Prototype's first step draws both diagrams in Mermaid; the render step added in 0.3.45 is no longer needed there.
 
@@ -1109,7 +1117,7 @@ _Two changes were released under 0.3.68: this one, and the one above (2026-10-07
 
 - **New aspects.** `hierarchy` (entity): instances form a tree through a parent of the same entity, with no cycles; options for the parent relationship, maximum depth, leaf-only use, and what deleting a parent does. `tags` (entity): users attach any number of tags and find instances by them; free or controlled vocabulary, shared or personal. A classification the business reasons about stays an attribute or an entity.
 - **Sorted Items.** The `ordering` aspect (relation) is labelled Sorted Items and defined for line items: each child has its position, items are inserted, moved, and removed, and positions close up. New options: the position `field`, whether users may `reorder`, and `numbering` sequential or gapped. Its name is unchanged, so existing declarations stand.
-- **Critical Success Factors.** A new [Feature](features/business-requirements/role-success-factors.md), in the business-requirements and ui-design Targets. Each role that owns outcomes states three to five Critical Success Factors in its new `## Critical Success Factors` section ([Role](metamodel/requirements/role.md)). Each factor has a measure defined from the model, a target, an at-risk threshold, and the action the role takes through a use case. In Design, each such role gets a dashboard page, its starting page by default. The dashboard has one panel per factor, showing value against target and status, and each panel leads to the records behind the measure and to the action.
+- **Critical Success Factors.** A new [Feature](features/business-requirements/role-success-factors.md), in the business-requirements and ui-design Targets. Each role that owns outcomes states three to five Critical Success Factors in its new `## Critical Success Factors` section ([Role](metamodel/requirements/model/role.md)). Each factor has a measure defined from the model, a target, an at-risk threshold, and the action the role takes through a use case. In Design, each such role gets a dashboard page, its starting page by default. The dashboard has one panel per factor, showing value against target and status, and each panel leads to the records behind the measure and to the action.
 
 2026-10-04 — 0.3.45 — The Prototype's first step renders its data model.
 
@@ -1117,18 +1125,18 @@ _Two changes were released under 0.3.68: this one, and the one above (2026-10-07
 
 2026-10-04 — 0.3.44 — Requirements start from industry patterns; Status has a fixed shape.
 
-- **Industry patterns.** A new [Feature](features/business-requirements/industry-patterns.md), in the business-requirements and Prototype Targets: when eliciting a domain, consult the [MDE Industry Patterns](https://github.com/AI-MDE/Industry-Patterns) catalog, take the closest pattern's concepts, relationships, lifecycles, baseline rules, and roles that the business needs (in the variant the Goal needs, Simple for a prototype), named in the business's own words; turn its modeling questions into Questions with defaults; check the model against its anti-patterns; and record what informed the model in the [Domain](metamodel/requirements/domain.md)'s new `## Industry patterns` section (or that none matched, or that the catalog could not be reached).
-- **Status's shape.** [Status](metamodel/work/status.md) has one section each, in order: `## Stage`, `## Approved`, `## Progress`, `## Next` (and `mde init` writes it so). The Prototype's four steps are its stages. The Method acceptance test found that an agent following the old template (Progress and Next only) never wrote the stage and its state.
+- **Industry patterns.** A new [Feature](features/business-requirements/industry-patterns.md), in the business-requirements and Prototype Targets: when eliciting a domain, consult the [MDE Industry Patterns](https://github.com/AI-MDE/Industry-Patterns) catalog, take the closest pattern's concepts, relationships, lifecycles, baseline rules, and roles that the business needs (in the variant the Goal needs, Simple for a prototype), named in the business's own words; turn its modeling questions into Questions with defaults; check the model against its anti-patterns; and record what informed the model in the [Domain](metamodel/requirements/model/domain.md)'s new `## Industry patterns` section (or that none matched, or that the catalog could not be reached).
+- **Status's shape.** [Status](metamodel/work/progress/status.md) has one section each, in order: `## Stage`, `## Approved`, `## Progress`, `## Next` (and `mde init` writes it so). The Prototype's four steps are its stages. The Method acceptance test found that an agent following the old template (Progress and Next only) never wrote the stage and its state.
 
 2026-10-04 — 0.3.43 — Diagrams live with their section; one command, `/proceed`, moves the work forward.
 
-- **Diagrams live with the section whose knowledge they show**, in its `diagrams/` folder, read and reviewed with the Specs they depict: `specs/requirements/diagrams/` holds the use cases and their behavior, the logical data model, and the significant business lifecycles; `specs/architecture/diagrams/` the architecture and the interaction between its layers; `specs/design/diagrams/` the physical data model, navigation, and every other state diagram. They were under `docs/diagrams/`, an area the manifest does not declare. The [Interaction Diagram](metamodel/architecture/interaction-diagram.md) moves from Design to Architecture: it shows how the layers and components communicate (who calls whom, by what means, in what order) on the main request path and in each key scenario that crosses another boundary, and is created with the architecture diagram. The architecture `diagrams` Feature takes its rules and gains Checks it lacked; the application-design `diagrams` Feature, which held only that rule, is gone.
+- **Diagrams live with the section whose knowledge they show**, in its `diagrams/` folder, read and reviewed with the Specs they depict: `specs/requirements/diagrams/` holds the use cases and their behavior, the logical data model, and the significant business lifecycles; `specs/architecture/diagrams/` the architecture and the interaction between its layers; `specs/design/diagrams/` the physical data model, navigation, and every other state diagram. They were under `docs/diagrams/`, an area the manifest does not declare. The [Interaction Diagram](metamodel/architecture/diagrams/interaction-diagram.md) moves from Design to Architecture: it shows how the layers and components communicate (who calls whom, by what means, in what order) on the main request path and in each key scenario that crosses another boundary, and is created with the architecture diagram. The architecture `diagrams` Feature takes its rules and gains Checks it lacked; the application-design `diagrams` Feature, which held only that rule, is gone.
 - **One command moves the work forward.** [`/proceed`](commands/proceed.md) replaces `/start`, `/next`, `/build`, and `/go`: from the state of the work, it starts (records the Goal and the Strategy), applies answered questions, continues the stage under way, or, when a stage is done, records the user's approval and starts the next; after the last, it says whether the Goal looks achieved. The commands are now `/proceed`, `/verify`, `/review`, and `/release`.
 
 2026-10-04 — 0.3.42 — What an agent reads, and commands that follow the flow.
 
 - **What to read.** The [bootstrap](bootstrap.md) has a reading map: what to read in every session, in a stage, for a kind of output (the matching Target and the Spec's concept), when verifying or choosing a stack, and for a command; and what an agent does not read unless asked: `features/` (the source the Targets are compiled from; the Target holds everything they require), `CHANGELOG.md`, and the Meta-model's tooling conventions (`metamodel/README.md`, `okf.md`, `metamodel-view.html`, `scripts/`). The Method is about 99,000 words; a stage needs a few thousand.
-- **Commands follow the flow.** `/next` is new: the user moves to the next stage, which is their approval of the stage before; it is recorded in [Status](metamodel/work/status.md) under the new **Approved** entry, with the stage's state at the time (a stage left failed or blocked is recorded so, not as a pass; under Controlled, an unmet check needs the user's waiver). `/start` records the Goal, the chosen Strategy, the stages the work takes, and the first one. `/build` works as a stage runs. `/verify` runs `mde verify`, assesses the Targets' Checks, fixes a failure once, and reports. `/review` acts on the user's Reviews and Annotations (the agent never writes them). `/release` follows the release instructions. `/go` continues the current stage; moving on is `/next`. The "workflow profile" `/verify` mentioned, which existed nowhere, is gone.
+- **Commands follow the flow.** `/next` is new: the user moves to the next stage, which is their approval of the stage before; it is recorded in [Status](metamodel/work/progress/status.md) under the new **Approved** entry, with the stage's state at the time (a stage left failed or blocked is recorded so, not as a pass; under Controlled, an unmet check needs the user's waiver). `/start` records the Goal, the chosen Strategy, the stages the work takes, and the first one. `/build` works as a stage runs. `/verify` runs `mde verify`, assesses the Targets' Checks, fixes a failure once, and reports. `/review` acts on the user's Reviews and Annotations (the agent never writes them). `/release` follows the release instructions. `/go` continues the current stage; moving on is `/next`. The "workflow profile" `/verify` mentioned, which existed nowhere, is gone.
 
 2026-10-04 — 0.3.41 — Every link in the Method stays inside the Method.
 
@@ -1140,7 +1148,7 @@ The [runnable migrate/seed](features/persistence/runnable-migrate-seed.md) Featu
 
 2026-10-03 — 0.3.39 — A use case's Invoked Entity Operations have a readable form.
 
-The [Use Case](metamodel/requirements/use-case.md) concept gives the Invoked Entity Operations format: one entity per line: a link to the entity, a dash, and its operations (`— Approve, Reject`), each operation named as the entity declares it. The Workbench reads it to walk the use case against live data.
+The [Use Case](metamodel/requirements/behavior/use-case.md) concept gives the Invoked Entity Operations format: one entity per line: a link to the entity, a dash, and its operations (`— Approve, Reject`), each operation named as the entity declares it. The Workbench reads it to walk the use case against live data.
 
 2026-10-03 — 0.3.38 — One flow for every Strategy: stages in order, verified once-fixed, moved on by the user.
 
@@ -1151,12 +1159,12 @@ The [Use Case](metamodel/requirements/use-case.md) concept gives the Invoked Ent
 - The Strategies differ in when verification happens: delayed for Prototype and Guided, immediate (at the end of every stage) for Controlled. Controlled no longer requires a review before acceptance.
 - Review is the user's feedback and corrections to the Specs, at any time; it never holds up the work unless the user sets a review to wait on.
 - The [Prototype](strategy/prototype.md#stages-in-a-prototype) Strategy maps each stage to what it becomes on the runtime (Backend is the runtime plus seed data; no skeleton) and on a full stack.
-- [Status](metamodel/work/status.md) records the stage and its state; [Goal](metamodel/work/goal.md): the AI says when it looks achieved, the user decides and sets the next.
+- [Status](metamodel/work/progress/status.md) records the stage and its state; [Goal](metamodel/work/progress/goal.md): the AI says when it looks achieved, the user decides and sets the next.
 - The docs (goals and strategies, workflow, operating concepts, prototyping) describe the same flow; the outdated prototype "phases" are gone.
 
 2026-10-03 — 0.3.37 — A reference type may be written `Client ref`.
 
-The [Entity](metamodel/requirements/entity.md) concept lists `Client ref` beside a bare entity name as a reference type, as specs commonly write it; the runtime reads both.
+The [Entity](metamodel/requirements/model/entity.md) concept lists `Client ref` beside a bare entity name as a reference type, as specs commonly write it; the runtime reads both.
 
 2026-10-03 — 0.3.36 — A prototype's pages call the runtime through the Workbench.
 
@@ -1168,7 +1176,7 @@ Now that the runtime runs entity specs as written, the [Prototype](targets/app/p
 
 2026-10-03 — 0.3.34 — The runtime runs an entity from its spec as written.
 
-The MDE runtime read only JSON entity definitions, so an application specified the Method's way (Markdown entity specs) gave it an empty model, and a prototype's data and pages had nothing to run on. It now reads the [Entity](metamodel/requirements/entity.md) spec itself: attributes (types, enum values, references, the key), single-valued relationships as references (the other side is derived), operations (Read gives listing and viewing; a prohibited one is left out), states, transitions written `Active → Inactive: Deactivate`, and authorization written as an operation-by-role table of Yes, No, or Conditional, which it enforces. The Entity concept documents these forms; prose authorization stays readable but is not enforced, and rules are not executed. An entity defined both in Markdown and in JSON is refused, so the two cannot drift.
+The MDE runtime read only JSON entity definitions, so an application specified the Method's way (Markdown entity specs) gave it an empty model, and a prototype's data and pages had nothing to run on. It now reads the [Entity](metamodel/requirements/model/entity.md) spec itself: attributes (types, enum values, references, the key), single-valued relationships as references (the other side is derived), operations (Read gives listing and viewing; a prohibited one is left out), states, transitions written `Active → Inactive: Deactivate`, and authorization written as an operation-by-role table of Yes, No, or Conditional, which it enforces. The Entity concept documents these forms; prose authorization stays readable but is not enforced, and rules are not executed. An entity defined both in Markdown and in JSON is refused, so the two cannot drift.
 
 2026-10-03 — 0.3.33 — A prototype's pages are generated against the runtime's API.
 
@@ -1209,7 +1217,7 @@ A new application under the Prototyping Strategy was generated with no stop for 
 
 An application kept its physical data model in a separate file, `specs/design/data/physical.md`, beside the entities' own Storage Views, and the entity specs, that file, and the migrations drifted apart (`hire_date` against `start_date`, a missing `employment_type`, `project_role` against `role_on_project`). The Method had invited the second copy: the Data Model named both `specs/design/data-model.md` with its tables and a Storage View on each entity. The earlier rule is back: one entity, one file.
 
-- The [Data Model](metamodel/design/data-model.md) is the set of entities' `## Storage View` sections; there is no separate data model file. Conventions that span entities (column naming, shared types, migration rules) belong in the architecture's persistence topic.
+- The [Data Model](metamodel/design/model/data-model.md) is the set of entities' `## Storage View` sections; there is no separate data model file. Conventions that span entities (column naming, shared types, migration rules) belong in the architecture's persistence topic.
 - A Storage View's column table is `Column | Attribute | Type | Constraints`: every attribute has exactly one column, and a column that stores no attribute says what it is (key, foreign key, audit, version), so a rename is one edit of the attribute and its row.
 - A Storage View starts with ``Table: `<name>` ``, so a tool can find its table.
 - The `storage-view-model` Feature (persistence design) says to fill the entity's Storage View and never create a separate physical model file or restate the attributes, with a check for both. The persistence-design Target no longer lists a data model file among its outputs, and the physical data model diagram is drawn from the Storage Views. The Specs folder catalog no longer has a `specs/design/data` folder.
@@ -1252,7 +1260,7 @@ The Feature catalog (`features/`), removed in 0.3.3 through 0.3.19 as its Featur
 - **[Guided](strategy/guided.md)** (formerly Guided at soft rigor): the stages, the step loop, questions, findings, review, and user authority, with advisory controls. The Architecture choice and the release still block.
 - **Controlled** (formerly Guided at strong rigor): Guided plus what changes. Controls block until satisfied or waived, open questions wait for an answer, proposed defaults need confirming, consequential work is reviewed, and a release is verified.
 
-The stage pages moved to `strategy/stages/`. Each states Guided's behavior, with a **Controlled** line where Controlled differs, instead of soft and strong pairs. The README is gone. What `work/` may hold, which applies whatever the Strategy, moved to [Current Work](metamodel/work/current-work.md#location), including the list of what never goes there. Current Work links the Strategy file and no longer records a rigor.
+The stage pages moved to `strategy/stages/`. Each states Guided's behavior, with a **Controlled** line where Controlled differs, instead of soft and strong pairs. The README is gone. What `work/` may hold, which applies whatever the Strategy, moved to [Current Work](metamodel/work/progress/current-work.md#location), including the list of what never goes there. Current Work links the Strategy file and no longer records a rigor.
 
 2026-10-02 — 0.3.22 — What belongs in `work/`.
 
@@ -1377,8 +1385,8 @@ The user, administrator, and operations guides ship with the product, so they li
 
 - The Evidence area keeps two concepts: Evidence Package and Architecture Review. Test Report, Test Coverage, and Code Coverage are now rows of the package and the details they link to.
 - The Evidence base concept and its per-file provenance and freshness rules are removed: only the package says when it was produced and at which commit.
-- Findings move to Work (`work/current/findings.md`, [Finding](metamodel/work/finding.md)), with a summary table the package reads.
-- The guides move to `docs/` ([Documentation](metamodel/documentation.md)), beside the diagrams; they are part of the product, not proof of it.
+- Findings move to Work (`work/current/findings.md`, [Finding](metamodel/work/feedback/finding.md)), with a summary table the package reads.
+- The guides move to `docs/` ([Documentation](metamodel/shared/documentation.md)), beside the diagrams; they are part of the product, not proof of it.
 - Verification moves to Work, as guidance both Strategies use.
 
 Bootstrap, the Method README, and both Strategies describe the new layout.

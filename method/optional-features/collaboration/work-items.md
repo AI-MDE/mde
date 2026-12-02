@@ -37,7 +37,7 @@ The same work items serve two modes: **ad-hoc**, as people and agents need; and 
 
 ## Concepts
 
-The concepts it contributes. The design compiles each into an entity of the capability that applies the Feature, marked as the Feature's (`provider: work-items`) at the Method's version; the application extends them in its requirements (an attribute, a rule, a glossary name) and never redefines them ([Feature](../../metamodel/feature.md#a-feature-that-contributes-concepts)). Their storage is named apart (`wi_` by default).
+The concepts it contributes. The design compiles each into an entity of the capability that applies the Feature, marked as the Feature's (`provider: work-items`) at the Method's version; the application extends them in its requirements (an attribute, a rule, a glossary name) and never redefines them ([Feature](../../metamodel/shared/feature.md#a-feature-that-contributes-concepts)). Their storage is named apart (`wi_` by default).
 
 ### WorkItem
 
@@ -179,5 +179,5 @@ Each is proven, on the application that applies this Feature, by a passing scena
 ## Guidance
 
 - **Requirements:** the capability that coordinates the work applies the Feature in its `## Features` with its choices, gives its initial types and assignment types in business terms (seeded), writes its rules on the contributed concepts by code (*a Complaint has a Responsible assignment before it leaves triage*), adds the attributes it needs to WorkItem (a priority, a due date), and writes its own use cases against the concepts.
-- **Design:** the compilation expands the Feature into the capability's design (§ [Feature](../../metamodel/feature.md#a-feature-that-contributes-concepts)); the Authorization covers the contributed entities like the application's own.
+- **Design:** the compilation expands the Feature into the capability's design (§ [Feature](../../metamodel/shared/feature.md#a-feature-that-contributes-concepts)); the Authorization covers the contributed entities like the application's own.
 - **Classifications in rules:** a type a rule names is in the initial lists, so it is there from the start; the administrator may deactivate it, not delete it.

@@ -12,6 +12,6 @@ Read the requirements, the Goal, the [MDE application contract](../../architectu
 
 **The user confirms the architecture and the stack** before the skeleton is built on them: a proposal is not a decision until they do. [`mde go`](../../commands/go.md) waits for it, as for the Strategy. A consequential choice (a persistence technology, a public API shape, a framework the rest depends on) is never made silently, and never replaced silently later.
 
-Then bring the Goal in step: propose its Targets, those in scope that the Goal's scope keeps, and record them once the user agrees, in [`work/targets.json`](../../metamodel/work/targets.md) (each Target taken, `{ "*": {} }`; each left out, `leftOut` with the reason) and in `work/goal.md`'s *Targets* section. Do the same whenever the architecture changes later.
+Then bring the Goal in step: propose its Targets, those in scope that the Goal's scope keeps, and record them once the user agrees, in [`work/targets.json`](../../metamodel/work/progress/targets.md) (each Target taken, `{ "*": {} }`; each left out, `leftOut` with the reason) and in `work/goal.md`'s *Targets* section. Do the same whenever the architecture changes later.
 
 The architecture is audited with the first capability built on it, where each decision can be judged against working code ([Verifying and auditing](../guided.md#verifying-and-auditing)).

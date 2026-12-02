@@ -23,11 +23,11 @@ stack: nest-carbon
 targets: [business-requirements, architecture, application-design, api-design, ui-design, persistence-design, api, persistence, server, web-ui, testing, evidence, documentation, deployment, dev-setup, run-app]
 ```
 
-`targets` starts as the stack's own list (`method/stacks/<stack>.yaml`); the architecture may remove a Target the application will never need, with the reason in the overview. A change to `stack` or `targets` changes what the Goal is held to: review the Goal's Targets (`work/targets.json`) with it ([Goal](../work/goal.md#keeping-the-goal-in-step)). Which of them a Goal uses is its Strategy's to decide ([Goal](../work/goal.md#the-contract-goal-strategy-specs-implementation)).
+`targets` starts as the stack's own list (`method/stacks/<stack>.yaml`); the architecture may remove a Target the application will never need, with the reason in the overview. A change to `stack` or `targets` changes what the Goal is held to: review the Goal's Targets (`work/targets.json`) with it ([Goal](../work/progress/goal.md#keeping-the-goal-in-step)). Which of them a Goal uses is its Strategy's to decide ([Goal](../work/progress/goal.md#the-contract-goal-strategy-specs-implementation)).
 
 ### Invocation convention (optional)
 
-The architecture may declare where each entity's implementation lives and how a call to a [Feature](../feature.md) is marked there. When it does, `mde verify` checks it:
+The architecture may declare where each entity's implementation lives and how a call to a [Feature](../shared/feature.md) is marked there. When it does, `mde verify` checks it:
 
 ```yaml
 invocation:
@@ -50,10 +50,10 @@ Each decision or topic:
 ## Relationships
 
 - It is proposed for the application, on its selected [stack](../../stacks/README.md), and meets the [MDE application contract](../../architecture/overview.md); the user confirms it.
-- These [Diagrams](../diagram.md) depict it and the concepts it structures:
-  - [Architecture diagram](architecture-diagram.md) — components or layers and their dependencies.
-  - [Use-case diagram](../requirements/use-case-diagram.md) — actors and the use cases they perform.
-  - [Logical data model](../requirements/logical-data-model-diagram.md) — business entities and relationships.
-  - [Physical data model](../design/physical-data-model-diagram.md) — the persisted representation.
-  - [Interaction diagrams](interaction-diagram.md) — how the layers and components communicate, where a flow is not plain from the architecture diagram.
-  - [State-transition diagrams](../requirements/state-transition-diagram.md) — lifecycles of entities or workflows.
+- These [Diagrams](../shared/diagram.md) depict it and the concepts it structures:
+  - [Architecture diagram](diagrams/architecture-diagram.md) — components or layers and their dependencies.
+  - [Use-case diagram](../requirements/diagrams/use-case-diagram.md) — actors and the use cases they perform.
+  - [Logical data model](../requirements/diagrams/logical-data-model-diagram.md) — business entities and relationships.
+  - [Physical data model](../design/diagrams/physical-data-model-diagram.md) — the persisted representation.
+  - [Interaction diagrams](diagrams/interaction-diagram.md) — how the layers and components communicate, where a flow is not plain from the architecture diagram.
+  - [State-transition diagrams](../requirements/diagrams/state-transition-diagram.md) — lifecycles of entities or workflows.

@@ -10,7 +10,7 @@ A use case today is prose plus a separate list. Its **Flow** is free text, and i
 2. **Nothing can check the flow against the model.** A step can claim the system "creates the assignment" while the operations list has no Create, and nothing notices.
 3. **Things that used to be modeled were lost** in the Feature cleanup (`ed81144`, Oct 1): steps as business interactions, alternatives anchored to the step where they happen, named outcomes, explicit waits, and the journey between use cases ("preceded by").
 
-There is also a dangling reference: [use-case.md](../../method/metamodel/requirements/use-case.md) still says "its behavior is a `usecase` block in the Markdown DSL", and the DSL has no such block.
+There is also a dangling reference: [use-case.md](../../method/metamodel/requirements/behavior/use-case.md) still says "its behavior is a `usecase` block in the Markdown DSL", and the DSL has no such block.
 
 The old answer was a YAML block in every use case. It was retired for good reasons: nobody reviewed it, and it duplicated the prose. This proposal brings the ideas back **in the Markdown people already write and read**, with three small conventions the tools can parse.
 
@@ -130,9 +130,9 @@ The specified commitment exists, or no new commitment exists after refusal or ca
 ## What changes where
 
 **Method**
-- [use-case.md](../../method/metamodel/requirements/use-case.md): the structure above; the step, outcome, alternative, wait and "preceded by" forms; remove the dangling `usecase` block reference.
+- [use-case.md](../../method/metamodel/requirements/behavior/use-case.md): the structure above; the step, outcome, alternative, wait and "preceded by" forms; remove the dangling `usecase` block reference.
 - [features/business-requirements/use-case.md](../../method/features/business-requirements/use-case.md): rules (a step is one interaction; operations under the step that runs them; every alternative anchored and ending somewhere; waits explicit with their expiry); Verify and Audit updated.
-- [authorization.md](../../method/metamodel/design/authorization.md): derived from the steps' operations.
+- [authorization.md](../../method/metamodel/design/model/authorization.md): derived from the steps' operations.
 - [Prototype](../../method/features/prototype/prototype.md): the wizard walks the steps.
 - The Use-Case Behavior Diagram can be drawn from the steps and alternatives instead of by hand. This is optional, and a follow-up.
 

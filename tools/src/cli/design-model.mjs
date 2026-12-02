@@ -1,4 +1,4 @@
-// An application's design, as tools read it (method/metamodel/design/design-catalog.md,
+// An application's design, as tools read it (method/metamodel/design/model/design-catalog.md,
 // capability-design.md): its design catalog (specs/design/catalog.json — every term defined once,
 // with what it means and how the application realizes it, and the defaults that apply unless a
 // design says otherwise) and its capability designs (specs/design/capabilities/<capability>/

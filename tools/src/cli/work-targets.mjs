@@ -1,4 +1,4 @@
-// The Goal's Targets and what has been done to each (work/targets.json; method/metamodel/work/targets.md):
+// The Goal's Targets and what has been done to each (work/targets.json; method/metamodel/work/progress/targets.md):
 //
 //   { "<target>": { "<scope>": { "started", "completed", "verified", "audited", "waived": [...], "delayed", "leftOut" } } }
 //

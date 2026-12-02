@@ -2,6 +2,61 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-01 — 0.4.32 — Workbench: plugins and families apply when saved; Changed files in Settings.
+
+- **No restart for plugins and families:** saving them on Settings puts them in the running configuration and drops the built projects, so each is built again with them on its next request; the page reloads to take them. Only a real change does this (saving navigation or views alone rebuilds nothing). Anything open in a project (its live refresh, the running application's runtime) starts again with it.
+- **Changed files** (the right panel's list of files changed while the page is open) is a switch on Settings › Navigation, under "Header, footer and right panel"; it needs file watching on.
+- Tests (`test/workbench-settings.test.js`): the apply hook, and the new control.
+
+2026-12-01 — 0.4.31 — Workbench: navigation.yaml names the panel's parts as its own keys.
+
+- **Each part is its own line:** `notes:`, `find:`, `filters: [type, status]` (the two filters, on one row), `tabs:`, `buttons:`. Leave a line out to hide that part; the separate `panel: [...]` list is gone from the default. An empty `buttons:` shows every button.
+- Two parts on one line (`type-filter:  status-filter:`) is an error that says how to write it. A file in the older form (`panel: [...]`) is still read.
+- Settings > Navigation's reference describes the new form. Moving a part in the file does not yet move it in the panel.
+- Test: `test/navigation-model.test.js` covers the parts read from the keys, the filters' row, and the older form.
+
+2026-12-01 — 0.4.30 — Tools: the Meta-model as a tree (Method 0.6.0).
+
+- The Method's Meta-model moved into groups by purpose (`requirements/model/`, `design/interfaces/`, `work/feedback/`, `shared/`, …). The tools' references were rewritten with it; the Workbench finds every type by its file name wherever it sits (`TypeMetadata`), so the spec header's type link opens its new place.
+- **An application not yet updated still verifies:** `mde verify` reads the capability design schema (`check-facts.mjs`) and the design vocabulary (`feature-catalog.mjs`) from the Meta-model's new place, else its old one, in the application's own copy of the Method.
+- **Contract test** (`test/method-contract.test.js`): `entity` is at `requirements/model/entity.md`; every type has its own icon; the index and the groups' pages are as `method/scripts/metamodel-index.mjs` generates them.
+
+2026-12-01 — 0.4.29 — Workbench: the left panel is navigation.yaml, edited on Settings > Navigation.
+
+- **navigation.yaml** (work/current/navigation-model.md): the left panel's parts (`panel`), its tabs and their sections (`tabs`), and the buttons below the tree (`buttons`). The project's own file, beside mde.json, else the Workbench's default (`src/workbench/navigation.yaml`), which is today's panel: Application (Specs, Docs, App, Work, Evidence), Method (Method, MDE Docs), Activity (Timeline, Reviews, Releases, Git Issues). A project whose workbench.json writes its own "navigation" keeps it until it writes a navigation.yaml.
+  - Applied: tree tabs and their folder and file sections, groups of them, an activity tab (only views and lists), `@specs` `@app` `@work` `@evidence` `@method` `@mde-docs`, `order` (Specs: requirements, architecture, design first; Work: goal.md first), and hiding the panel parts, buttons and activity items the file leaves out. Read and checked but not shown yet: `concepts` and `link` items.
+  - A project file with errors is not saved; one broken by hand shows the default, with its errors in Settings.
+  - `src/services/navigation/NavigationModel.ts` (new): reads, checks, resolves and saves it; `GET`/`PUT`/`DELETE /api/navigation` (`?check=1` checks only). `/api/tree` sends each section's tab and the `layout`; `components/tree-tabs.js` draws from it (the label rule stays for workbench.json navigation). Search covers the file's folders.
+  - `src/services/navigation/YamlSubset.ts` (new): the part of YAML the file needs (mappings, lists, `[a, b]`, `{ id: x }`, quotes, comments), read without a dependency; errors name their line.
+- **Settings > Navigation**: "Left panel", the file as text, with Save, Check, Revert and Reset to the default, its errors and warnings, what it shows (each tab's sections, the panel, the buttons), and how to write it. Then "Header and footer" (project switcher, review picker, search, current user, theme): the left panel's switches (tree filters, Reviews, Git Issues) left, since the file says them.
+- **Test:** `test/navigation-model.test.js`.
+
+2026-12-01 — 0.4.28 — Workbench: the review's right panel and header bar count the same way.
+
+- **The bug:** the header bar's "13 / 56" is the page's place in the review; the right panel's "6 / 56 pages assessed" was the answers, in the same shape. The panel also counted every page of the review where the bar counted the pages being walked (fewer under "Show only modified"), and it was redrawn only on saving an answer, not on moving to another page.
+- **Now** (`views/review.js` `reviewProgress`): one count, over the pages being walked, read by both. The panel says "Page 13 of 56 · 6 of 56 assessed · 56 changed", the bar "13 / 56" and "6 of 56 assessed", and the panel follows every page. Checked in a browser over three pages of samples/hr-dot-net3's review, and with "Show only modified".
+
+2026-12-01 — 0.4.27 — Workbench: Settings in tabs, each switch once.
+
+- **Tabs:** Navigation, Views, Plugins, This project. The last tab is remembered. Navigation, Views and Plugins are one form with one Save, saved to `workbench.config.json`; This project keeps its own form and file.
+- **Each switch once.** The page offered some twice:
+  - AI Assist as a plugin (Live, Demo, Off) and as a plugin family (on, off), which are one switch. It is now one row among the families; Off saves the family off too.
+  - Types, Tags, Graph, Timeline and Releases as a navigation control (their button) and as a view; the notes count beside the Annotations view. Turning the view off already hides its button, so they are under Views only. Settings saved with one of the old button keys (`"navigation": { "graph": false }`) keep it until the next save, which drops it; turn the Graph view off instead.
+- **Navigation** shows its controls by where they are: Header (project switcher, review picker, search, current user), Left panel (the tree filters), Activity tab (Reviews, Git Issues), Footer (theme). `NAV_CONTROLS` entries carry a `place`; the Current view, no longer reachable from a button, left Views.
+- **Test:** `test/workbench-settings.test.js`: a view's button is not also a control, AI Assist is offered with its family, and an old key is dropped on save.
+
+2026-12-01 — 0.4.26 — Workbench: the review's header bar names the page shown, not the one before.
+
+- **The bug:** stepping through a review, the header bar showed the right counter (13 / 56) but the previous page's title ("Correct employee details" on "Establish employee record"). The bar was drawn when navigation started (`workbench:navigate`), and took its title from the page's title, which is set only once the new page has come.
+- **The fix:** the document viewer announces `workbench:page-shown` once a page is on the screen with its title (or its error), and the review redraws its bar then (`views/doc-viewer.js`, `views/review.js`). Checked in a browser over five Next steps on samples/hr-dot-net3's review: bar title and page title agree each time.
+
+2026-12-01 — 0.4.25 — Workbench: a review's numbers agree with each other and with the tree.
+
+- **The bug:** samples/hr-dot-net3's review read "0 of 539 assessed · 56 changed", page 49 of 539, while the status filter offered "Changed in the review (276)" and "Not reviewed (56)". 483 of the 539 pages were package READMEs under `app/node_modules`: a review listed every Markdown file of its scope, in folders the tree never shows.
+- **A review's pages are the pages the tree shows** (`ReviewsService`): it skips dot folders, `node_modules` and the configured `exclude` names, and folders git ignores, as `NavigationService.skipsFolder` does. A review made before this drops such pages when read, unless one holds a finding. hr-dot-net3's review now reads 0 of 56 assessed · 56 changed.
+- **The status filter's counts are the review's:** "Changed in the review" is the review's pages that changed, not every file changed between its commits (282 there, `.gitignore` and `AGENTS.md` among them). "Changed since the last package" is offered only once there is a package; before, it read "Changed since the repository started (0)".
+- **Test:** `test/ReviewsService.test.js` covers the skipped folders.
+
 2026-12-01 — 0.4.24 — Workbench: the Timeline says "reviewed" only of what a finished review covered.
 
 - **The bug:** a review of the working tree (no target commit) was read as baseline..HEAD, so every commit made after the review, today's included, showed "reviewed". And any commit in a review's range was "reviewed", though nobody had assessed a page.
@@ -70,7 +125,7 @@ Changes to the `mde` CLI and the Workbench, newest first. The version is in `pac
 
 2026-12-01 — 0.4.15 — Workbench: links inside a Meta-model page open again.
 
-- **The bug:** opening a type from a spec header (🧩 Entity) shows `method/metamodel/requirements/entity.md`, which lies outside the project (`../../…/method/metamodel/…`). Its relative links (`abe.md`, `../design/authorization.md`) were resolved against that path, and a path above the project was given up on. The link kept its raw `href`, which the browser fetched as a Workbench URL: a 404.
+- **The bug:** opening a type from a spec header (🧩 Entity) shows `method/metamodel/requirements/model/entity.md`, which lies outside the project (`../../…/method/metamodel/…`). Its relative links (`abe.md`, `../design/authorization.md`) were resolved against that path, and a path above the project was given up on. The link kept its raw `href`, which the browser fetched as a Workbench URL: a 404.
 - **The fix (`views/doc-viewer.js`, `resolveRelativePath`):** leading `..` segments are kept, so the link names the real file and opens in the viewer; the server's access rules decide whether it may be read.
 
 2026-12-01 — 0.4.14 — Workbench: a Settings page for the Workbench's own configuration, opened from a ⚙ Settings button in the left panel's footer, beside the theme.

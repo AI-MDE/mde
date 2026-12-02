@@ -35,4 +35,4 @@ The fuller guidance behind what the Targets compile from this Feature, with exam
 ### Impact on architecture
 
 The adapter is the integration boundary in the architecture + interaction diagrams (see the
-[Architecture Diagram](../../metamodel/architecture/architecture-diagram.md) and [Interaction Diagram](../../metamodel/architecture/interaction-diagram.md) concepts).
+[Architecture Diagram](../../metamodel/architecture/diagrams/architecture-diagram.md) and [Interaction Diagram](../../metamodel/architecture/diagrams/interaction-diagram.md) concepts).

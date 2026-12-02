@@ -1,4 +1,4 @@
-// The unified Feature (method/metamodel/feature.md): optional Features read through their former
+// The unified Feature (method/metamodel/shared/feature.md): optional Features read through their former
 // names, applied in the requirements or the design, and their promises proven on each object.
 import test from "node:test";
 import assert from "node:assert/strict";

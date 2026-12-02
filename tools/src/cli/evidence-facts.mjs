@@ -142,7 +142,7 @@ export function auditReports(project, manifest = {}) {
   });
 }
 
-/** The guides that apply (metamodel/documentation.md): user (a UI), admin (roles), operations (deployed). [{ name, why, exists }]. */
+/** The guides that apply (metamodel/shared/documentation.md): user (a UI), admin (roles), operations (deployed). [{ name, why, exists }]. */
 export function guideWants(project, manifest = {}) {
   const specs = path.resolve(project, manifest.specs || 'specs');
   const app = path.resolve(project, manifest.app || 'app');
@@ -197,8 +197,8 @@ export function diagramInventory(project, manifest = {}) {
     out.push(need('Physical data model', 'all tables', path.join(specs, 'design', 'diagrams', 'pdm.md'), 'physical-data-model'));
   }
   // The architecture, once written, is drawn: its layers and components, and how they communicate
-  // (metamodel/architecture/architecture-diagram.md, interaction-diagram.md). With a user interface,
-  // its pages are drawn as a map too, in Design (metamodel/design/navigation-diagram.md).
+  // (metamodel/architecture/diagrams/architecture-diagram.md, interaction-diagram.md). With a user interface,
+  // its pages are drawn as a map too, in Design (metamodel/design/diagrams/navigation-diagram.md).
   const archDiagrams = path.join(specs, 'architecture', 'diagrams');
   if (fs.existsSync(path.join(specs, 'architecture', 'overview.md'))) {
     out.push(need('Architecture', 'components and layers', path.join(archDiagrams, 'architecture.md'), 'architecture-diagrams'));

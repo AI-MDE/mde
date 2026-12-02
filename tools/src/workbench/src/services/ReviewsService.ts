@@ -9,12 +9,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { gitIgnoredFolders } from "./NavigationService.ts";
 
 export interface ReviewsServiceContext {
   root: string;        // the git repository root — used as the cwd for every git invocation
   appConfigDir: string; // the application's own directory — used for path-relative operations
                         // (scope-file listing, work/reviews/ storage). May be root itself, or a
                         // subfolder of it when the app lives nested inside a larger repo.
+  exclude?: string[];   // folder names the tree never shows (workbench.json "exclude"); pages skip them too
 }
 
 // Scope values map to a root folder (or folders) under the project the review is limited to.
@@ -302,9 +304,28 @@ export class ReviewsService {
     return scopePaths.some((root) => relNorm === root || relNorm.startsWith(root + "/"));
   }
 
-  // Every markdown file under the scope roots, root-relative posix paths. Used when there is no
-  // git diff to work from (e.g. baseline equals target, or git is unavailable) so a review still
-  // has pages to walk instead of coming up empty.
+  // The tree's rule for a folder it does not show (NavigationService.skipsFolder): dot folders, the
+  // configured "exclude" names (node_modules), and folders git ignores. A review's pages are the
+  // pages the tree shows: a package's README in node_modules is not one.
+  private ignoredFolders?: Set<string>;
+  private skipsFolder(name: string, absPath: string): boolean {
+    if (name.startsWith(".") || name === "node_modules" || (this.context.exclude || []).includes(name)) return true;
+    this.ignoredFolders ??= gitIgnoredFolders(this.context.appConfigDir);
+    return this.ignoredFolders.has(path.resolve(absPath));
+  }
+
+  // Whether a project-relative file lies in a folder the tree skips.
+  private inSkippedFolder(relPath: string): boolean {
+    const parts = relPath.replace(/\\/g, "/").split("/").slice(0, -1);
+    let abs = this.context.appConfigDir;
+    for (const part of parts) {
+      abs = path.join(abs, part);
+      if (this.skipsFolder(part, abs)) return true;
+    }
+    return false;
+  }
+
+  // Every markdown file under the scope roots that the tree shows, root-relative posix paths.
   private listScopeFiles(scopePaths: string[]): string[] {
     const found: string[] = [];
     const walk = (dir: string) => {
@@ -312,7 +333,7 @@ export class ReviewsService {
       try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
       for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
         const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) { walk(full); continue; }
+        if (entry.isDirectory()) { if (!this.skipsFolder(entry.name, full)) walk(full); continue; }
         if (/\.(md|markdown)$/i.test(entry.name)) found.push(path.relative(this.context.appConfigDir, full).split(path.sep).join("/"));
       }
     };
@@ -347,7 +368,9 @@ export class ReviewsService {
     // A page whose file is gone (renamed or removed since the review began) and that holds no
     // finding is no longer part of the review; one with a finding stays, so the finding is not
     // lost, but is not read.
-    const exists = (p: string) => fs.existsSync(path.join(this.context.appConfigDir, p));
+    // So is a page in a folder the tree skips (node_modules, a git-ignored build): reviews made
+    // before those were skipped listed every README in node_modules as a page.
+    const exists = (p: string) => fs.existsSync(path.join(this.context.appConfigDir, p)) && !this.inSkippedFolder(p);
     const pages = Object.fromEntries(Object.entries(current.pages || {}).filter(([p, e]) => exists(p) || (e?.status && e.status !== "Not reviewed") || e?.note));
     return { ...current, pages, order: readingOrder(Object.keys(pages).filter(exists)) };
   }

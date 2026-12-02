@@ -72,6 +72,23 @@ test("create() scopes page discovery to appConfigDir, not the git repo root", ()
   } finally { repo.cleanup(); }
 });
 
+test("a review's pages skip the folders the tree skips: node_modules, dot folders, git-ignored ones", () => {
+  // hr-dot-net3's first review listed 483 package READMEs under app/node_modules as pages, beside
+  // its 56 real ones: "0 of 539 assessed" against a tree that showed 56.
+  const { repo, service } = setup();
+  try {
+    repo.writeFile(".gitignore", "build/\n");
+    repo.writeFile("app/README.md", "# App\n");
+    repo.writeFile("app/node_modules/pkg/README.md", "# A package\n");
+    repo.writeFile("app/.cache/notes.md", "# Cache\n");
+    repo.writeFile("app/build/out.md", "# Built\n");
+    repo.commitAll("seed");
+    const doc = service.create({ title: "App", scope: ["app"] });
+    assert.deepEqual(Object.keys(doc.pages), ["app/README.md"]);
+    assert.equal(service.list().reviews[0].pageCount, 1);
+  } finally { repo.cleanup(); }
+});
+
 test("create() rejects an empty or unknown scope", () => {
   const { repo, service } = setup();
   repo.writeFile("x.md", "# X\n"); repo.commitAll("seed");

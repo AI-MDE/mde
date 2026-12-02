@@ -26,7 +26,7 @@ A comment has an author, a time and text, is about exactly one target (a record 
 
 ## Concepts
 
-The design compiles it into one entity, `Comment`, marked as the Feature's (`provider: comments`) ([Feature](../../metamodel/feature.md#a-feature-that-contributes-concepts)).
+The design compiles it into one entity, `Comment`, marked as the Feature's (`provider: comments`) ([Feature](../../metamodel/shared/feature.md#a-feature-that-contributes-concepts)).
 
 ### Comment
 

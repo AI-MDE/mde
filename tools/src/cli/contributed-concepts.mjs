@@ -1,4 +1,4 @@
-// The concepts a Feature contributes (method/metamodel/feature.md, A Feature that contributes
+// The concepts a Feature contributes (method/metamodel/shared/feature.md, A Feature that contributes
 // concepts), as requirement entities of the capability that applies the Feature in its overview's
 // `## Features`: each with the Feature's attributes and operations, what the capability's
 // `### Extends <Concept>` adds, and those of the Features it uses (work-items brings comments'

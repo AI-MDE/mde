@@ -20,7 +20,7 @@ async function failures(root, id) {
 const DESIGN = "design-in-catalog-terms/designs-use-catalog";
 const COMPLETE = "complete-design-json/design-complete";
 
-// The catalog in the unified form (method/metamodel/design/design-catalog.md): the Method's optional
+// The catalog in the unified form (method/metamodel/design/model/design-catalog.md): the Method's optional
 // Features this application uses, with its realization of each; the design vocabulary (sets,
 // delegates, unique…) is the Method's and needs no entry.
 const CATALOG = {

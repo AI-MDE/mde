@@ -234,7 +234,7 @@ const FLAT = {
 const NESTED = {
   "metamodel/entity.md": null,
   "metamodel/requirements.md": null,
-  "metamodel/requirements/entity.md": "---\ntype: concept-type\n---\n# Entity\n[Role](role.md)\n[Diagram](../diagram.md)\n",
+  "metamodel/requirements/model/entity.md": "---\ntype: concept-type\n---\n# Entity\n[Role](role.md)\n[Diagram](../diagram.md)\n",
   "metamodel/requirements/README.md": "---\ntype: concept-type\n---\n# Requirements\n",
 };
 
@@ -243,15 +243,15 @@ test("files MDE moved into folders are moved in the app when it never changed th
   writeInstall(install, "1.1.0", NESTED);
   const result = updateApp({ project, frameworkDir: install });
   assert.deepEqual(result.plan.moved.map((m) => `${m.from} -> ${m.to}`).sort(), [
-    "metamodel/entity.md -> metamodel/requirements/entity.md",
+    "metamodel/entity.md -> metamodel/requirements/model/entity.md",
     "metamodel/requirements.md -> metamodel/requirements/README.md",
   ], "a folder README counts as the folder's type, so requirements.md -> requirements/README.md is a move");
   assert.deepEqual(result.plan.added, [], "moved files are not also reported as added");
   assert.deepEqual(result.plan.removedUpstream, [], "nor as removed");
   assert.equal(exists(project, "method", "metamodel", "entity.md"), false, "the old copy is gone");
-  assert.equal(read(project, "method", "metamodel", "requirements", "entity.md"), NESTED["metamodel/requirements/entity.md"]);
+  assert.equal(read(project, "method", "metamodel", "requirements", "entity.md"), NESTED["metamodel/requirements/model/entity.md"]);
   const baseline = readBaseline(path.join(project, "method"));
-  assert.ok(baseline.files["metamodel/requirements/entity.md"] && !baseline.files["metamodel/entity.md"]);
+  assert.ok(baseline.files["metamodel/requirements/model/entity.md"] && !baseline.files["metamodel/entity.md"]);
   assert.equal(result.reportPath, null, "nothing needs review");
   assert.equal(updateApp({ project, frameworkDir: install }).changed, false, "a second run is a no-op");
 });
@@ -280,7 +280,7 @@ test("a moved file the app changed is left at its old path, the new one is added
   fs.writeFileSync(path.join(project, "method", "metamodel", "entity.md"), "---\ntype: concept-type\n---\n# Entity\nmy own rule\n");
   writeInstall(install, "1.1.0", NESTED);
   const result = updateApp({ project, frameworkDir: install });
-  assert.deepEqual(result.plan.movedChanged, [{ from: "metamodel/entity.md", to: "metamodel/requirements/entity.md" }]);
+  assert.deepEqual(result.plan.movedChanged, [{ from: "metamodel/entity.md", to: "metamodel/requirements/model/entity.md" }]);
   assert.match(read(project, "method", "metamodel", "entity.md"), /my own rule/, "the app's changes are not lost");
   assert.ok(exists(project, "method", "metamodel", "requirements", "entity.md"), "the upstream version is added at the new path");
   assert.match(read(project, result.reportPath), /Moved upstream, changed here[\s\S]*git diff --no-index method\/metamodel\/entity\.md method\/metamodel\/requirements\/entity\.md/);

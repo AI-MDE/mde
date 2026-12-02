@@ -1,8 +1,8 @@
-// The unified Feature, as tools read it (method/metamodel/feature.md):
+// The unified Feature, as tools read it (method/metamodel/shared/feature.md):
 //
 //   - the Method's optional Feature catalog (method/optional-features/catalog.json): each Feature's
 //     id, scope, appliedIn, meaning, promises, and the former Aspect and Design Term names (aliases);
-//   - the design vocabulary (method/metamodel/design/design-vocabulary.json): the operation verbs and
+//   - the design vocabulary (method/metamodel/design/model/design-vocabulary.json): the operation verbs and
 //     entity model properties a capability design uses that are not Features;
 //   - an application's catalog (specs/design/catalog.json), in either form: the unified `features`
 //     (realization and implementing component of each Feature it uses, and its own Features), or the
@@ -18,8 +18,12 @@ import { knowledgeRoot } from '../paths.mjs';
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 
 /** A Method file: the application's own copy of the Method, else the one these tools ship. */
+// `rel` may be several paths, newest layout first: an application whose copy of the Method predates
+// the Meta-model's folders by purpose (Method 0.6.0) keeps design-vocabulary.json in metamodel/design/.
 function methodFile(project, manifest, rel) {
-  const candidates = [project ? path.join(path.resolve(project, manifest?.method || 'method'), rel) : null, path.join(knowledgeRoot, 'method', rel)].filter(Boolean);
+  const rels = Array.isArray(rel) ? rel : [rel];
+  const own = project ? path.resolve(project, manifest?.method || 'method') : null;
+  const candidates = [...(own ? rels.map((r) => path.join(own, r)) : []), ...rels.map((r) => path.join(knowledgeRoot, 'method', r))];
   return candidates.find((f) => fs.existsSync(f)) || null;
 }
 
@@ -34,7 +38,7 @@ const cache = new Map();
  */
 export function readFeatureCatalog(project, manifest = {}) {
   const catFile = methodFile(project, manifest, 'optional-features/catalog.json');
-  const vocFile = methodFile(project, manifest, 'metamodel/design/design-vocabulary.json');
+  const vocFile = methodFile(project, manifest, ['metamodel/design/model/design-vocabulary.json', 'metamodel/design/design-vocabulary.json']);
   const key = `${catFile}|${vocFile}`;
   if (cache.has(key)) return cache.get(key);
   const cat = (catFile && readJson(catFile)) || { features: [], aliases: {} };

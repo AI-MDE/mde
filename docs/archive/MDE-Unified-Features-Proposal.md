@@ -435,7 +435,7 @@ A Check that `mde verify` measures with one of its rows keeps that row as its wi
 - `method/optional-features/` (new): the optional Features (sections 6.1 to 6.3) with the section 3 front matter, and their generated `catalog.json`.
 - `method/features/`: give the build Features the section 3 front matter (`id`, `name`, `description`, `scope`, `kind: build`), keeping their Impact, Verify, and Audit sections; give each Verify Check an authored promise id; move to the optional catalog any guidance that applies only by choice.
 - Feature meta-model: one concept, the schema of section 3, with scope validation.
-- Retire `method/metamodel/aspects.json` and the Aspect vocabulary; revise the Design Catalog concept (`method/metamodel/design/design-catalog.md`) to the selection-and-realization catalog of section 7, plus the operation vocabulary of section 8.
+- Retire `method/metamodel/aspects.json` and the Aspect vocabulary; revise the Design Catalog concept (`method/metamodel/design/model/design-catalog.md`) to the selection-and-realization catalog of section 7, plus the operation vocabulary of section 8.
 - Requirements concepts: a requirement object's *Features* section replaces its *Aspects* declarations.
 - The alias table (section 5), kept until every application has migrated.
 
@@ -547,7 +547,7 @@ Preserve a single owner for each decision:
 In particular, reconcile any testing obligations stated directly in Guided/Controlled Strategy prose with the relevant Testing Targets. Strategy can require a testing baseline without duplicating or silently changing detailed quality criteria. Targets must not create independent workflow gates.
 
 **Resolved (Method 0.3.81), from the [Strategy, Targets, and Testing review](MDE-Strategy-Targets-Testing-Review.md):**
-- Strategy owns workflow controls and Targets own quality criteria ([Strategy: Who owns what](../method/metamodel/work/strategy.md#who-owns-what)).
+- Strategy owns workflow controls and Targets own quality criteria ([Strategy: Who owns what](../method/metamodel/work/progress/strategy.md#who-owns-what)).
 - The testing baseline moved out of the Strategy prose into the [Testing Target's Baseline](../method/targets/app/testing.md#baseline), each obligation with the condition it applies on.
 - Only the user waives, recorded in `work/current/scope.json`.
 
@@ -557,7 +557,7 @@ Optional Features add one row: whether an optional Feature applies to an object 
 
 The unified proposal is not yet implemented. Existing Method assets still legitimately reflect the current separate vocabulary, notably:
 
-- `method/metamodel/design/design-catalog.md`: application-specific dotted Design Terms.
+- `method/metamodel/design/model/design-catalog.md`: application-specific dotted Design Terms.
 - `method/metamodel/aspects.json`: separate Aspects.
 - `method/features/README.md`: work guidance compiled into Targets.
 - `method/bootstrap.md`: ordinarily directs agents to compiled Targets rather than source Features.

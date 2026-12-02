@@ -253,7 +253,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   const diagramFile = resolveAppPath(specs.diagram) || path.join(appConfigDir, "diagram.json");
   const layoutFile = resolveAppPath(specs.layout) || path.join(appConfigDir, "layout.json");
   const entityViewsFile = resolveAppPath(specs.entityViews) || path.join(appConfigDir, "entity-views.json");
-  // The optional Feature catalog (metamodel/feature.md): the application's Method copy, else the one these tools ship.
+  // The optional Feature catalog (metamodel/shared/feature.md): the application's Method copy, else the one these tools ship.
   const featureCatalogFile = [resolveAppPath(specs.features), path.join(knowledgeRoot, "method/optional-features/catalog.json")].find((f) => f && fs.existsSync(f)) || path.join(knowledgeRoot, "method/optional-features/catalog.json");
   // No log file when logs are off: "" sends the runtime's log lines to the console (logging.js).
   const accessLogFile = uiModes.logs ? resolveAppPath(specs.accessLog) || path.join(appConfigDir, "logs/workbench.log") : "";
@@ -306,6 +306,15 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
     notesFile, entityViewsFile, pageAnnotationsFile, architectureFile, rolesFile, diagramFile, layoutFile, accessLogFile, runtimeLogFile, dataFile, seedFile,
     pageAnnotations, savePageAnnotations, annotationScreenshotsDir,
     navigation: appConfig.navigation || {},
+    // The places navigation.yaml names with @ (services/navigation/NavigationModel.ts): the areas
+    // mde.json names, and MDE's own documentation when this project may read it. Project-relative.
+    areas: {
+      specs: hasManifest ? manifest.specs : ".", app: hasManifest ? manifest.app : ".", work: hasManifest ? manifest.work : ".", method: hasManifest ? manifest.method : ".",
+      evidence: typeof manifest.evidence === "string" && manifest.evidence.trim() ? manifest.evidence : "./evidence",
+      ...(mdeDocs["MDE Docs"] ? { "mde-docs": mdeDocs["MDE Docs"] } : {}),
+    } as Record<string, string>,
+    // workbench.json writes its own "navigation": the tree is that, until a navigation.yaml is written.
+    customNavigation: Boolean(configured.navigation),
     // Folder names the navigation tree and search never descend into, in addition to what the
     // project's git ignores: the built-in workbench.json's "exclude" plus the project's own.
     exclude: [...new Set([...(builtIn.exclude || []), ...(configured.exclude || [])].filter((name: unknown) => typeof name === "string" && name.trim()))] as string[],

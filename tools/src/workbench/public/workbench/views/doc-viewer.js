@@ -178,6 +178,7 @@ async function loadFile(path, options = {}) {
     clearTracePanel();
     loadFileDetails(null, { force: true });
     applyNavSelection();
+    announceShown(path);
     return;
   }
   loading?.stop();
@@ -195,6 +196,7 @@ async function loadFile(path, options = {}) {
     // The same document stays on the page: a search's marks are replaced, or cleared.
     if (options.find) DocumentFind.apply(doc, options.find);
     else if (historyMode !== "replace") DocumentFind.clear(doc);
+    announceShown(path);
     return;
   }
   hideAppHost();  // leaving the App view → hide (not destroy) the live-app iframe
@@ -248,6 +250,15 @@ async function loadFile(path, options = {}) {
   applyNavSelection();
   // Opened from a search result (components/search.js): the text it matched, marked and scrolled to.
   if (options.find) DocumentFind.apply(doc, options.find);
+  announceShown(path);
+}
+
+// "workbench:navigate" (services/router.js) is announced when a page is asked for, before it has
+// come; this one once it is on the screen, its title set: what reads the page (the review's header
+// bar, its title) waits for it.
+function announceShown(path) {
+  try { window.dispatchEvent(new CustomEvent("workbench:page-shown", { detail: { path } })); }
+  catch (error) { console.error("Page-shown listener failed", error); }
 }
 
 // An entity's data opens in its own window (entity-data.html, the project's entities on its

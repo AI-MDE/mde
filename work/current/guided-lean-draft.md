@@ -68,7 +68,7 @@ capability. Revisit an earlier step when the work finds a gap in it.
 
 Run `mde verify --current` yourself when a piece is done, never asking the user to. Fix
 everything it reports, then run it once more. A failure that remains after one fix (*same as the
-last run*) is a [Finding](../metamodel/work/finding.md): record it, go on with what does not
+last run*) is a [Finding](../metamodel/work/feedback/finding.md): record it, go on with what does not
 depend on it, and leave the decision to the user. Only `mde verify` writes the Evidence and the
 Targets' state.
 
@@ -78,13 +78,13 @@ An audit's Findings, once fixed, get a focused re-audit of those Findings only
 ## Questions
 
 When the work depends on something only the user knows, record a
-[Question](../metamodel/work/questions.md) with the default you take, and go on with it. Stop
+[Question](../metamodel/work/progress/questions.md) with the default you take, and go on with it. Stop
 only for a decision no default can make: one that costs money, reaches outside the project, cannot
 be undone, or contradicts the Goal. Never invent business policy silently.
 
 ## Status
 
-At the end of each step and each capability, write [Status](../metamodel/work/status.md): what
+At the end of each step and each capability, write [Status](../metamodel/work/progress/status.md): what
 was done, what passed, the Questions and Findings. It is the hand-off: under
 [`mde go`](../commands/go.md) each step and each capability runs in a fresh context from it.
 Moving on is the user's decision: they say so, or use `mde proceed` (one step) or `mde go` (to the

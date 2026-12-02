@@ -172,6 +172,8 @@ async function loadTree() {
   if (kept.size !== expanded.size) saveExpandedSet(kept);
 
   currentTreeTypes = (payload && payload.types) || [];
+  // The navigation file's tabs, panel parts and buttons (absent: workbench.json's own navigation).
+  treeTabs?.setLayout(payload.layout || null);
   initTreeFilter();
   renderTreeFilterTypes();
   renderTreeFilterStatus();

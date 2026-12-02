@@ -25,7 +25,7 @@ Under the plan, a build agent on a full stack can stop reading about 30,000 of t
 |---|---|---|
 | Verify your own work: run, fix, run once more, then a Finding | `bootstrap.md` step 5; `strategy/guided.md` ("Verifying and auditing"); `commands/go.md` items 3 and 5; `commands/verify.md`; `README.md` ("Single behavioral authority"); the `AGENTS.md`/`CLAUDE.md` template (see `samples/hr-dot-net3/AGENTS.md`) | The strategy page. The template says only "read `bootstrap.md`" |
 | Nothing is met by its shape (placeholder, stub, empty handler) | `bootstrap.md` step 6; `guided.md` rule 2; the header of every `targets/audit/*.md`; `use-case-step-adapter`; `static-vs-executable-classification` | The strategy page, once; the audit header keeps its own wording for the auditor |
-| Target records: `started`, `completed`, `verified`, `audited` | `bootstrap.md` step 3; `guided.md` ("The Targets' records"); `commands/go.md` item 3; `commands/proceed.md`; `metamodel/work/targets.md` (1,146 words); `metamodel/work/strategy.md` (1,082) | `metamodel/work/targets.md`, for the tools. See section 4: the agent should not set them at all |
+| Target records: `started`, `completed`, `verified`, `audited` | `bootstrap.md` step 3; `guided.md` ("The Targets' records"); `commands/go.md` item 3; `commands/proceed.md`; `metamodel/work/progress/targets.md` (1,146 words); `metamodel/work/progress/strategy.md` (1,082) | `metamodel/work/progress/targets.md`, for the tools. See section 4: the agent should not set them at all |
 | Questions: take the default, record it, stop only for four kinds of decision | `guided.md` ("Questions"); `commands/go.md` item 4, nearly word for word | The strategy page |
 | The contract's eleven items | `architecture/overview.md`, and again in the Feature each item links to, and again in the compiled Target. Examples: logging is item 7, `features/server/logging.md` and `targets/app/server.md`; the error body is item 8, `features/api/business-rule-responses.md` and the optional Feature `standard-errors` | `architecture/overview.md` for what must hold; the formats page for exact shapes. The Features become the template's specification |
 | Each rule held and refused; each write read back; a screenshot per step; each operation through a page | Four times inside one page, `targets/app/testing.md`: the Baseline table, then `end-to-end-tests`, `readable-test-data` and `test-scenarios`. Again in `strategy/stages/capabilities.md` step 3 and `metamodel/evidence/coverage.md` | The Baseline table in the Testing Target |
@@ -88,7 +88,7 @@ Several of these now contradict the plan and must change in the same release as 
 | Feature-promise tags `@feature:<id>/<promise>` on scenarios | Not addressed by the plan | Keep for now: see section 7 |
 | Scenario tags read only by the old coverage rows: `@page:<page>`, `@<entity>.<operation>`, `@refusal`, `@e2e` | The probe finds operations; the runner's results identify browser tests | Delete from the agent's rules once the tools stop reading them. Keep the use-case tag, `@rule:<id>` and `@storage`. Unsure which of these the new readers will still need: the design names "title and tags" without listing them |
 | "Requirements: audit, fix, re-audit" in `strategy/stages/requirements.md` | Findings to the user; nothing fixed unasked; no re-audit | Rewrite that step |
-| `metamodel/work/strategy.md` (1,082 words): changing Strategy, staged verification | Two Strategies remain, Prototype and the lean build | Trim to what the Workbench reads |
+| `metamodel/work/progress/strategy.md` (1,082 words): changing Strategy, staged verification | Two Strategies remain, Prototype and the lean build | Trim to what the Workbench reads |
 
 ## 5. Metamodel and Spec-format rules
 
@@ -120,7 +120,7 @@ The test is whether a tool or the Workbench reads the format.
 | `evidence-package.md` still explains "the retired `@check:<feature>.<n>`" | `metamodel/evidence/evidence-package.md`, line 42 | Delete the sentence |
 | Authorization tests are conditional | The Testing Baseline: "Security and concurrency: the Specs or the design name them". The contract's item 6 requires enforcement always | The probe settles it; delete the condition |
 | "Commands express user intent; they do not add behavioral rules" | `bootstrap.md` ("Authority and boundaries"); `commands/go.md` adds rules (a fresh context per step, defaults for questions) | Resolved by merging the commands into the strategy |
-| Broken links | 19 in all; apart from the 8 above, they are example paths in `markdown-dsl.md`, `metamodel/requirements/entity.md` and `workflow.md`, and two real ones in `metamodel/work/goal.md` | Fix the two in `goal.md`; mark the examples as examples |
+| Broken links | 19 in all; apart from the 8 above, they are example paths in `markdown-dsl.md`, `metamodel/requirements/model/entity.md` and `workflow.md`, and two real ones in `metamodel/work/progress/goal.md` | Fix the two in `goal.md`; mark the examples as examples |
 | `method/README.md` (1,530 words) | Restates bootstrap's authority rules and the area definitions; nothing links to it | Keep for people; make sure no agent page sends the agent there |
 
 ## 7. What the plan overlooks and the agent still needs to be told
@@ -132,7 +132,7 @@ The test is whether a tool or the Workbench reads the format.
 5. **Stacks with no template.** Only `dotnet10` and the Node stack get one. On `rust-loco`, `cloudflare` and `nest-carbon` the agent still needs the eleven template-owned Features, as a compact contract in the formats page.
 6. **The three new contract endpoints.** `/__mde/operations`, `/__mde/session` and authorization before validation are new instructions; on a stack without a template the agent must be told them.
 7. **Domain-specific content no tool can generate:** seed data (`meaningful-seed-data`), the business-event journal (the contract's item 10), the user and operator guides.
-8. **The hand-off.** "Past about 200K, hand off to a fresh agent" needs the Status format (`metamodel/work/status.md`) and one sentence on what the next agent reads.
+8. **The hand-off.** "Past about 200K, hand off to a fresh agent" needs the Status format (`metamodel/work/progress/status.md`) and one sentence on what the next agent reads.
 9. **The Prototype Strategy.** The plan is silent on it. It carries its own triple statement: `features/prototype/prototype.md` (2,362 words), `targets/app/prototype.md` (2,406) and `strategy/prototype.md` (1,632). I did not review it against the plan.
 
 ## Totals
