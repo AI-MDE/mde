@@ -3,20 +3,19 @@
 // button (address __settings__), declared lazily in services/shell-modules.js; a view on the view
 // contract (services/view-host.js): it draws inside its host only.
 //
-// Four tabs (SettingsTabs). The Workbench's, one form (src/server/workbench-settings.ts):
-//   Navigation  the controls shown, by where they are (`display`), applied at once
-//               (services/nav-preferences.js); a view's own button is under Views, not here;
-//   Views       the built-in views on or off, with their buttons and tree entries, applied at once;
-//   Plugins     the Workbench's own plugins and the plugin families, applied when saved: the server
-//               rebuilds each project and the page reloads (a Workbench without that hook says to
-//               restart while `saved` differs from `running`). A family whose switch is a
-//               plugin setting (AI Assist: Live, Demo, Off) is one row, saved both ways.
-// This project (src/server/folder-views.ts): the page each tree folder opens, the built-in ones
-// and the project's own, which override them; applied at once.
+// Three tabs (SettingsTabs, specs/design/workbench/settings.md):
+//   Navigation         the left panel: the project's navigation.yaml (NavigationFileForm);
+//   Plugins and tools  the Workbench's own configuration, by component: each one's switch, settings,
+//                      views and tools (WorkbenchSettingsForm, src/server/workbench-settings.ts);
+//   This project       the page each tree folder opens, the built-in ones and the project's own,
+//                      which override them; applied at once (src/server/folder-views.ts).
 
 import { putJson, postJson } from "../services/api-client.js";
 import { escapeHtml } from "../services/dom.js";
 import { NavPreferences } from "../services/nav-preferences.js";
+import { ToolLayout } from "../core/ui/ToolLayout.js";
+import { SlotInfo } from "../core/ui/Slot.js";
+import { CustomizeMode } from "../components/customize-mode.js";
 
 const API = "/api/workbench-settings";
 const FOLDER_VIEWS_API = "/api/folder-views";
@@ -37,10 +36,9 @@ class SettingsView {
   }
 }
 
-// The page's tabs. Navigation, Views and Plugins are the Workbench's (one form, one Save);
-// This project is the open project's folder views (its own form).
-const SettingsTab = { Navigation: "navigation", Views: "views", Plugins: "plugins", Project: "project" };
-const TAB_LABELS = { navigation: "Navigation", views: "Views", plugins: "Plugins", project: "This project" };
+// The page's tabs, each its own form.
+const SettingsTab = { Navigation: "navigation", Plugins: "plugins", Project: "project" };
+const TAB_LABELS = { navigation: "Navigation", plugins: "Plugins and tools", project: "This project" };
 const TAB_KEY = "mde-workbench:settings-tab";
 
 class SettingsTabs {
@@ -66,13 +64,11 @@ class SettingsTabs {
     this.apply();
   }
 
-  // Shows the active tab's panel, and the Workbench part (its file, its Save) on its three tabs only.
+  // Shows the active tab's panel.
   apply() {
     const host = this.page.host;
     host.querySelectorAll("[data-settings-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.settingsTab === this.active)));
     host.querySelectorAll("[data-settings-panel]").forEach((panel) => { panel.hidden = panel.dataset.settingsPanel !== this.active; });
-    const workbench = host.querySelector('[data-part="workbench"]');
-    if (workbench) workbench.hidden = this.active === SettingsTab.Project;
   }
 }
 
@@ -95,7 +91,7 @@ class SettingsPage {
     if (!this.context.isCurrent()) return;
     this.host.innerHTML = `<div class="settings-page">${this.tabs.html()}
       <section class="settings-part" data-part="navigation-file" data-settings-panel="${SettingsTab.Navigation}"></section>
-      <section class="settings-part" data-part="workbench"></section>
+      <section class="settings-part" data-part="workbench" data-settings-panel="${SettingsTab.Plugins}"></section>
       <section class="settings-part" data-part="project" data-settings-panel="${SettingsTab.Project}"></section></div>`;
     this.tabs.bind(this.host);
     this.navigationFile.show(this.host.querySelector('[data-part="navigation-file"]'), navigation);
@@ -111,13 +107,21 @@ class SettingsPage {
   }
 }
 
-// The Workbench's own settings: plugins, plugin families, navigation controls, views.
+// The Plugins and tools tab (specs/design/workbench/settings.md): each component, the core first,
+// with its switch, its settings, its views and its tools, one Save. What it draws comes from the
+// components' declarations (the server's `components`, from families.json) and the page's tools
+// (ToolLayout.describe): nothing here names a component. Settings and families apply when saved
+// (the server rebuilds each project and the page reloads; a Workbench without that hook says to
+// restart while `saved` differs from `running`); views and tools apply at once. A family whose
+// switch is one of its settings (AI Assist: Live, Demo, Off) shows that setting as its switch.
 class WorkbenchSettingsForm {
   constructor(page) {
     this.page = page;
     this.root = null;
     this.state = null;
     this.dirty = false;
+    /** Own order everywhere was asked for: every tool back in its own place on save. */
+    this.ownOrder = false;
   }
 
   show(root, result) {
@@ -133,44 +137,20 @@ class WorkbenchSettingsForm {
   render() {
     const s = this.state;
     const disabled = s.canSave ? "" : " disabled";
-    // Where each control is, in screen order: one group per place.
-    const places = [...new Set(s.navigation.map((c) => c.place))];
-    // A family's own setting (AI Assist's Live/Demo/Off) is that family's row, not a second one.
-    const familySetting = (id) => s.plugins.find((p) => p.family === id);
+    this.ownOrder = false;
+    const tools = WorkbenchSettingsForm.toolsByFamily();
     this.root.innerHTML = `
       <p class="settings-lede">For this Workbench and every project it serves, saved to
         <code>${escapeHtml(s.file)}</code>${s.exists ? "" : " (created on save)"}.</p>
       ${s.site ? `<p class="settings-note">This Workbench is a read-only site: its settings are shown, not changed here.</p>` : ""}
-      <p class="settings-note settings-restart" ${s.restartNeeded ? "" : "hidden"}>Saved plugins differ from what is running: restart the Workbench to apply them.</p>
+      <p class="settings-note settings-restart" ${s.restartNeeded ? "" : "hidden"}>Saved settings differ from what is running: restart the Workbench to apply them.</p>
       <form class="settings-form">
-        <div data-settings-panel="${SettingsTab.Navigation}">
-          <h3 class="settings-part-title">Header, footer and right panel</h3>
-          <p class="settings-help settings-panel-help">For this Workbench, every project. Applied when you save.</p>
-          ${places.map((place) => `
-            <fieldset class="settings-group">
-              <legend>${escapeHtml(place)}</legend>
-              ${s.navigation.filter((c) => c.place === place).map((control) => this.switchRow("navigation", control, s.display.navigation[control.key], disabled)).join("")}
-            </fieldset>`).join("")}
-        </div>
-        <div data-settings-panel="${SettingsTab.Views}">
-          <fieldset class="settings-group">
-            <legend>Views</legend>
-            <p class="settings-help">A view turned off is gone with its buttons and tree entries; opened from a link, it says it is off. Applied when you save.</p>
-            ${s.views.map((view) => this.switchRow("views", view, s.display.views[view.key], disabled)).join("")}
-          </fieldset>
-        </div>
-        <div data-settings-panel="${SettingsTab.Plugins}">
-          <p class="settings-help settings-panel-help">Applied when you save: the page reloads to take them.</p>
-          <fieldset class="settings-group">
-            <legend>Workbench</legend>
-            ${s.plugins.filter((setting) => !setting.family).map((setting) => this.pluginRow(setting, disabled)).join("")}
-          </fieldset>
-          <fieldset class="settings-group">
-            <legend>Plugin families</legend>
-            <p class="settings-help">A family off is gone from the Workbench, client and server: its pages, panels and routes.</p>
-            ${s.families.map((family) => familySetting(family.id) ? this.pluginRow(familySetting(family.id), disabled, family) : this.familyRow(family, disabled)).join("")}
-          </fieldset>
-        </div>
+        <p class="settings-help settings-panel-help">Each part of the Workbench, the core first: on or off, its settings, its views and its tools. Settings and plugins on or off apply when you save, and the page reloads; views and tools apply at once.</p>
+        ${disabled ? "" : `<p class="settings-tool-actions">
+          <button type="button" class="settings-tool-own" data-tool-customize>✎ Arrange on the page</button>
+          <button type="button" class="settings-tool-own" data-tool-own-all>Own order everywhere</button>
+          <span class="settings-help">The tools' order is arranged on the page: drag them where they are.</span></p>`}
+        ${s.components.map((component) => this.componentGroup(component, tools.get(component.id) || [], disabled)).join("")}
         <div class="settings-actions">
           <button type="submit" class="settings-save"${disabled}>Save</button>
           <button type="button" class="settings-revert"${disabled}>Revert</button>
@@ -181,60 +161,124 @@ class WorkbenchSettingsForm {
     form.addEventListener("input", () => { this.dirty = true; });
     form.addEventListener("submit", (event) => { event.preventDefault(); this.save(form); });
     form.querySelector(".settings-revert").addEventListener("click", () => { this.render(); this.dirty = false; });
+    // Customize mode works on the page itself; this tab is drawn again when it is opened next.
+    form.querySelector("[data-tool-customize]")?.addEventListener("click", () => CustomizeMode.shared?.start());
+    form.querySelector("[data-tool-own-all]")?.addEventListener("click", () => {
+      this.ownOrder = true;
+      this.dirty = true;
+      form.querySelector(".settings-status").textContent = "Every tool goes back to its own place when you save.";
+    });
     this.page.tabs.apply();
   }
 
-  // A navigation control or a view: shown or not. A family that is off draws none of it anyway.
-  switchRow(group, item, value, disabled) {
-    const id = `setting-${group}-${item.key}`;
-    const familyOff = this.state.running.families[item.family] === false;
-    return `<div class="settings-row">
-      <label for="${id}" class="settings-label">${escapeHtml(item.label)}${familyOff ? ` <span class="settings-kind" title="Its plugin family is off">family off</span>` : ""}</label>
-      <div class="settings-control"><input type="checkbox" id="${id}" name="${group}.${escapeHtml(item.key)}"${value ? " checked" : ""}${disabled}></div>
-      <p class="settings-help">${escapeHtml(item.description)}</p>
-    </div>`;
+  // The page's tools by the family that owns them ("shell" for the core's), each with its block.
+  static toolsByFamily() {
+    const byFamily = new Map();
+    for (const { block, tools } of ToolLayout.shared.describe(document)) {
+      for (const tool of tools) {
+        if (!byFamily.has(tool.family)) byFamily.set(tool.family, []);
+        byFamily.get(tool.family).push({ ...tool, block });
+      }
+    }
+    return byFamily;
   }
 
-  // A plugin setting; with `family`, it is that family's row (labelled by the family).
-  pluginRow(setting, disabled, family = null) {
-    const value = this.state.saved.plugins[setting.key];
-    const running = this.state.running.plugins[setting.key];
-    const id = `setting-${setting.key}`;
-    const control = setting.kind === "boolean"
-      ? `<input type="checkbox" id="${id}" name="plugins.${escapeHtml(setting.key)}"${value ? " checked" : ""}${disabled}>`
-      : `<select id="${id}" name="plugins.${escapeHtml(setting.key)}"${disabled}>${setting.choices.map((c) => `<option value="${escapeHtml(c.value)}"${c.value === value ? " selected" : ""}>${escapeHtml(c.label)}</option>`).join("")}</select>`;
-    const label = family
-      ? `${escapeHtml(family.label)} <span class="settings-kind">${escapeHtml(FAMILY_KIND[family.class] || family.class)}</span>`
-      : escapeHtml(setting.label);
+  // One component: its title and switch, then its settings, views and tools.
+  componentGroup(component, tools, disabled) {
+    const core = component.class === "core";
+    const switchSetting = component.switch ? component.settings.find((setting) => setting.key === component.switch) : null;
+    const settings = component.settings.filter((setting) => setting !== switchSetting);
+    const kind = core ? "Core" : FAMILY_KIND[component.class] || component.class;
+    const sw = core ? "" : switchSetting ? this.settingControl(switchSetting, disabled) : this.familySwitch(component, disabled);
+    const parts = [
+      settings.length ? `<h4 class="settings-subtitle">Settings</h4>${settings.map((setting) => this.settingRow(setting, disabled)).join("")}` : "",
+      component.views.length ? `<h4 class="settings-subtitle">Views</h4>${component.views.map((view) => this.viewRow(view, disabled)).join("")}` : "",
+      !component.on ? `<p class="settings-help"><em>Off: its tools are not in the page.</em></p>`
+        : tools.length ? `<h4 class="settings-subtitle">Tools</h4><ul class="settings-tool-list">${tools.map((tool) => this.toolRow(tool, disabled)).join("")}</ul>` : "",
+    ].join("");
+    return `<fieldset class="settings-group settings-component" data-component="${escapeHtml(component.id)}">
+      <legend>${escapeHtml(component.label)} <span class="settings-kind">${escapeHtml(kind)}</span></legend>
+      ${sw ? `<div class="settings-row settings-component-switch"><span class="settings-label">${switchSetting ? escapeHtml(switchSetting.label) : "On"}</span><div class="settings-control">${sw}</div>${switchSetting ? `<p class="settings-help">${escapeHtml(switchSetting.description)}</p>` : ""}</div>` : ""}
+      ${parts}
+    </fieldset>`;
+  }
+
+  settingRow(setting, disabled) {
     return `<div class="settings-row">
-      <label for="${id}" class="settings-label">${label}</label>
-      <div class="settings-control">${control}${value !== running ? `<span class="settings-pending" title="Running with ${escapeHtml(WorkbenchSettingsForm.shown(setting, running))} until restart">running: ${escapeHtml(WorkbenchSettingsForm.shown(setting, running))}</span>` : ""}</div>
+      <label for="setting-${escapeHtml(setting.key)}" class="settings-label">${escapeHtml(setting.label)}</label>
+      <div class="settings-control">${this.settingControl(setting, disabled)}</div>
       <p class="settings-help">${escapeHtml(setting.description)}</p>
     </div>`;
   }
 
-  familyRow(family, disabled) {
-    const value = this.state.saved.families[family.id];
-    const running = this.state.running.families[family.id];
-    const id = `family-${family.id}`;
+  // A declared setting's control, with what runs when the saved value is not running yet.
+  settingControl(setting, disabled) {
+    const value = this.state.saved.plugins[setting.key];
+    const running = this.state.running.plugins[setting.key];
+    const id = `setting-${escapeHtml(setting.key)}`;
+    const control = setting.kind === "boolean"
+      ? `<input type="checkbox" id="${id}" name="plugins.${escapeHtml(setting.key)}"${value ? " checked" : ""}${disabled}>`
+      : `<select id="${id}" name="plugins.${escapeHtml(setting.key)}"${disabled}>${(setting.choices || []).map((c) => `<option value="${escapeHtml(c.value)}"${c.value === value ? " selected" : ""}>${escapeHtml(c.label)}</option>`).join("")}</select>`;
+    return `${control}${value !== running ? `<span class="settings-pending" title="Running with ${escapeHtml(WorkbenchSettingsForm.shown(setting, running))} until restart">running: ${escapeHtml(WorkbenchSettingsForm.shown(setting, running))}</span>` : ""}`;
+  }
+
+  familySwitch(component, disabled) {
+    const value = this.state.saved.families[component.id];
+    const running = this.state.running.families[component.id];
+    return `<input type="checkbox" id="family-${escapeHtml(component.id)}" name="families.${escapeHtml(component.id)}" aria-label="${escapeHtml(component.label)} on"${value ? " checked" : ""}${disabled}>${value !== running ? `<span class="settings-pending">running: ${running ? "on" : "off"}</span>` : ""}`;
+  }
+
+  viewRow(view, disabled) {
+    const id = `setting-views-${escapeHtml(view.key)}`;
     return `<div class="settings-row">
-      <label for="${id}" class="settings-label">${escapeHtml(family.label)} <span class="settings-kind">${escapeHtml(FAMILY_KIND[family.class] || family.class)}</span></label>
-      <div class="settings-control"><input type="checkbox" id="${id}" name="families.${escapeHtml(family.id)}"${value ? " checked" : ""}${disabled}>${value !== running ? `<span class="settings-pending">running: ${running ? "on" : "off"}</span>` : ""}</div>
+      <label for="${id}" class="settings-label">${escapeHtml(view.label)}</label>
+      <div class="settings-control"><input type="checkbox" id="${id}" name="views.${escapeHtml(view.key)}"${this.state.display.views[view.key] !== false ? " checked" : ""}${disabled}></div>
+      <p class="settings-help">${escapeHtml(view.description)}</p>
     </div>`;
   }
 
-  // The form's values, as the server takes them: { plugins, families, navigation, views }. A family
-  // shown by its own setting (AI Assist) is on unless that setting is "off": one switch, saved both ways.
+  toolRow(tool, disabled) {
+    const id = `tool-${escapeHtml(tool.block)}-${escapeHtml(tool.id)}`;
+    return `<li class="settings-tool">
+      <input type="checkbox" id="${id}" data-tool-id="${escapeHtml(tool.id)}" data-tool-block="${escapeHtml(tool.block)}"${tool.hidden ? "" : " checked"}${disabled} title="Shown">
+      <label for="${id}" class="settings-label">${escapeHtml(tool.label)}</label>
+      <span class="settings-kind">${escapeHtml(SlotInfo[tool.block]?.label || tool.block)}</span>
+    </li>`;
+  }
+
+  // The form's values, as the server takes them: { plugins, families, views, tools }. A family
+  // switched by one of its settings is on unless that setting is "off": one switch, saved both ways.
   valuesOf(form) {
-    const change = { plugins: {}, families: {}, navigation: {}, views: {} };
+    const change = { plugins: {}, families: {}, views: {} };
     for (const control of form.querySelectorAll("[name]")) {
       const [group, key] = control.name.split(".");
+      if (!(group in change)) continue;
       change[group][key] = control.type === "checkbox" ? control.checked : control.value;
     }
-    for (const setting of this.state.plugins.filter((p) => p.family && p.key in change.plugins)) {
-      change.families[setting.family] = change.plugins[setting.key] !== "off";
+    for (const component of this.state.components.filter((c) => c.switch && c.switch in change.plugins)) {
+      change.families[component.id] = change.plugins[component.switch] !== "off";
     }
+    change.tools = this.toolsOf(form);
     return change;
+  }
+
+  // The tools' arrangement: the saved one, each listed tool shown or hidden as ticked; with Own
+  // order everywhere, no tool keeps a position of the arrangement's.
+  toolsOf(form) {
+    const tools = JSON.parse(JSON.stringify(this.state.display.tools || {}));
+    for (const box of form.querySelectorAll("[data-tool-id]")) {
+      const block = (tools[box.dataset.toolBlock] ||= {});
+      const placement = (block[box.dataset.toolId] ||= {});
+      if (box.checked) delete placement.hidden; else placement.hidden = true;
+    }
+    for (const block of Object.keys(tools)) {
+      for (const [id, placement] of Object.entries(tools[block])) {
+        if (this.ownOrder) delete placement.order;
+        if (!Object.keys(placement).length) delete tools[block][id];
+      }
+      if (!Object.keys(tools[block]).length) delete tools[block];
+    }
+    return tools;
   }
 
   async save(form) {
@@ -247,13 +291,13 @@ class WorkbenchSettingsForm {
       if (!this.page.context.isCurrent()) return;
       this.render();
       if (this.state.applied) {
-        // Plugins or families changed and the server applied them: the page reloads to take them.
+        // Settings or families changed and the server applied them: the page reloads to take them.
         this.root.querySelector(".settings-status").textContent = "Saved and applied. Reloading the page…";
         setTimeout(() => window.location.reload(), 400);
         return;
       }
       this.root.querySelector(".settings-status").textContent = this.state.restartNeeded
-        ? "Saved. Navigation and views are applied; restart the Workbench to apply plugins and families."
+        ? "Saved. Views and tools are applied; restart the Workbench to apply settings and plugins."
         : "Saved and applied.";
     } catch (error) {
       status.textContent = `Not saved: ${SettingsPage.message(error)}`;
@@ -262,7 +306,7 @@ class WorkbenchSettingsForm {
 
   static shown(setting, value) {
     if (setting.kind === "boolean") return value ? "on" : "off";
-    return setting.choices.find((c) => c.value === value)?.label ?? String(value);
+    return (setting.choices || []).find((c) => c.value === value)?.label ?? String(value);
   }
 }
 

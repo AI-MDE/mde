@@ -9,8 +9,8 @@ export async function buildModelContext(core: CoreCtx) {
   const {
     loadArchitecture, loadRoles, validateArchitecture, loadFeatureCatalog, featuresFor, loadCapabilities, loadApplication,
   } = await import("@ai-mde/runtime/meta");
-  // The Workbench's own design data: notes, the ERD layout, page layouts and definitions.
-  const { loadNotes, saveNotes: saveNotesFile } = await import("../design-data/notes.ts");
+  // The Workbench's own design data: the ERD layout, page layouts and definitions. Notes belong
+  // to the annotations component (families/annotations/).
   const { loadDiagram, saveDiagram: saveDiagramFile } = await import("../design-data/diagram.ts");
   const { loadLayout, saveLayout: saveLayoutFile, loadEntityViews, saveEntityViews: saveEntityViewsFile } = await import("../design-data/layout.ts");
   const { PageStore } = await import("../design-data/pages.ts");
@@ -41,8 +41,6 @@ export async function buildModelContext(core: CoreCtx) {
   console.log(`Persistence: ${persistence === "postgres" ? `postgres (${core.runtimeEnvironment.DATABASE_URL ? "DATABASE_URL" : core.runtimeEnvironment.DB_NAME})` : `json (${core.dataFile})`}`);
   {
 
-    let notes = loadNotes(core.notesFile);
-    const saveNotes = () => saveNotesFile(core.notesFile, notes);
     let diagram = loadDiagram(core.diagramFile);
     const saveDiagram = () => saveDiagramFile(core.diagramFile, diagram);
     let applicationLayout = loadLayout(core.layoutFile);
@@ -72,7 +70,7 @@ export async function buildModelContext(core: CoreCtx) {
       entityFromPath, modelObject, capabilities,
       dispose: async () => { await (store as { close?: () => Promise<void> }).close?.(); },
       architecture, roles, architectureFindings,
-      notes, saveNotes, diagram, saveDiagram, applicationLayout, saveLayout, entityViews, saveEntityViews,
+      diagram, saveDiagram, applicationLayout, saveLayout, entityViews, saveEntityViews,
     };
   }
 }

@@ -1,5 +1,5 @@
 {
-  "$comment": "The Workbench's core/plugin boundary: one entry per family. A family is one unit: its client modules, its server routes and server plugins. Every family but the core is switched off, client and server, by workbench.config.json's \"families\": { \"<id>\": false }; \"switch\" names an older plugins key that also turns it off. The client loads only the modules of families that are on (/api/families), and index.html's chrome tagged data-family=\"<id>\" is hidden when its family is off. Classes: core (in every deployment), plugin (optional, useful on any repository), method-plugin (optional, meaningful only for a project that uses the MDE method and model). Client modules and pages (HTML) are relative to public/workbench/, routes to src/routes/, serverModule to src/server/family-plugins/ (the family's server plugin that needs no model), serverPlugins are the names in src/server/plugins.ts. Every module in components/, views/ and services/ and every route file belongs to exactly one family; test/plugin-boundary.test.js enforces it and the import rules. See work/workbench enhancements.md, section 3.1.",
+  "$comment": "The Workbench's core/plugin boundary: one entry per family. A family is one unit: its client modules, its server routes and server plugins. Every family but the core is switched off, client and server, by workbench.config.json's \"families\": { \"<id>\": false }; \"switch\" names an older plugins key that also turns it off. The client loads only the modules of families that are on (/api/families), and index.html's chrome tagged data-family=\"<id>\" is hidden when its family is off. Classes: core (in every deployment), plugin (optional, useful on any repository), method-plugin (optional, meaningful only for a project that uses the MDE method and model). Client modules and pages (HTML) are relative to public/workbench/, routes to src/routes/, serverModule to src/server/family-plugins/ (the family's server plugin that needs no model), serverPlugins are the names in src/server/plugins.ts. Every module in components/, views/ and services/ and every route file belongs to exactly one family; test/plugin-boundary.test.js enforces it and the import rules. A family also declares its \"settings\" (saved in workbench.config.json's \"plugins\") and the \"views\" it can turn off; the Settings page shows them with it (specs/design/workbench/settings.md); \"switch\" names one of its settings. See specs/architecture/workbench.md.",
   "version": 1,
   "families": [
     {
@@ -10,27 +10,51 @@
         "app.js", "markdown.js",
         "services/api-client.js", "services/dom.js", "services/evidence-raw.js", "services/plugins.js", "services/router.js", "services/shell-modules.js", "services/families.js", "services/address.js", "services/view-registry.js", "services/view-host.js", "services/document-find.js", "services/nav-preferences.js", "views/settings-view.js",
         "components/tree-nav.js", "components/tree-status-filter.js", "components/tree-tabs.js", "components/search.js", "components/file-details.js", "components/layout-controls.js",
-        "components/theme.js", "components/ui-modes.js", "components/project-switcher.js", "components/doc-tabs.js",
+        "components/theme.js", "components/ui-modes.js", "components/customize-mode.js", "components/project-switcher.js", "components/doc-tabs.js",
         "components/link-preview.js", "components/page-render.js", "components/page-stack.js", "components/diagram-zoom.js",
         "components/object-links-mermaid.js",
-        "views/doc-viewer.js", "views/concepts-view.js"
+        "views/doc-viewer.js", "views/concepts-view.js",
+        "core/CurrentPage.js", "core/CurrentDocument.js", "core/DocumentInfo.js", "core/Commands.js", "core/PageMode.js", "core/ui/Slot.js", "core/ui/PageSlots.js", "core/ui/ToolLayout.js", "core/extensions/ExtensionPoint.js", "core/extensions/EventBus.js", "core/extensions/WorkbenchEvent.js", "core/extensions/ClientExtensions.js"
       ],
       "pages": ["index.html"],
       "routes": ["files.ts", "navigation.ts", "page-view.ts", "picker.ts", "wizard.ts"],
       "serverPlugins": [],
       "serverModule": null,
-      "switch": null
+      "switch": null,
+      "settings": [
+        { "key": "edit", "label": "Editing", "kind": "boolean", "default": true, "site": false,
+          "description": "The edit icon and every write. Off, the Workbench is read-only, except annotations, notes, reviews and AI Assist." },
+        { "key": "changedFiles", "label": "File watching", "kind": "boolean", "default": true, "site": false,
+          "description": "Watches the project for changes: the changed-files list and live refresh of the tree and open page." },
+        { "key": "searchIndex", "label": "Content search", "kind": "choice", "default": "memory", "site": "memory",
+          "choices": [{ "value": "memory", "label": "Memory" }, { "value": "disk", "label": "Disk" }, { "value": "off", "label": "Off" }],
+          "description": "Search inside files. Memory builds the index in the background on load; Disk also keeps it on this machine so a restart re-reads only what changed; Off searches names only." },
+        { "key": "logs", "label": "Log files", "kind": "boolean", "default": true, "site": false,
+          "description": "Writes logs/workbench.log and .server.log. Off, the console only." },
+        { "key": "diagramLayout", "label": "Diagram layout", "kind": "choice", "default": "elk", "site": "elk",
+          "choices": [{ "value": "elk", "label": "ELK" }, { "value": "standard", "label": "Standard" }],
+          "description": "How Mermaid diagrams are laid out. ELK places boxes so fewer lines cross, which suits large data models; Standard is Mermaid's own layout. The spec files do not change." }
+      ],
+      "views": [
+        { "key": "types", "label": "Types", "links": "#typesNav", "description": "Every concept type in the project, with its concepts." },
+        { "key": "tags", "label": "Tags", "links": "#tagsNav", "description": "The concepts by tag." },
+        { "key": "graph", "label": "Graph", "links": "#graphNav", "description": "The concepts and their links, as a graph." }
+      ]
     },
     {
       "id": "annotations",
       "class": "plugin",
       "label": "Annotations",
-      "client": ["views/annotations.js", "annotation-core.mjs"],
+      "client": ["families/annotations/annotations.js", "families/annotations/AnnotationsChrome.js", "families/annotations/annotations.css", "annotation-core.mjs"],
       "pages": [],
-      "routes": ["annotations.ts"],
-      "serverPlugins": ["annotations"],
-      "serverModule": "annotations.ts",
-      "switch": null
+      "routes": [],
+      "serverPlugins": [],
+      "serverModule": null,
+      "folder": "families/annotations",
+      "switch": null,
+      "views": [
+        { "key": "annotations", "label": "Annotations", "links": "#annotationCountBtn", "description": "Every page annotation, in one list; the notes count above the tree opens it." }
+      ]
     },
     {
       "id": "review",
@@ -44,7 +68,11 @@
       "routes": ["reviews.ts", "vcs.ts", "timeline.ts"],
       "serverPlugins": [],
       "serverModule": "review.ts",
-      "switch": null
+      "switch": null,
+      "views": [
+        { "key": "timeline", "label": "Timeline", "links": "#timelineNav", "description": "The project's history: commits, releases, reviews, work. In the Activity tab." },
+        { "key": "releases", "label": "Releases", "links": "#releasesNav, #releasesNavChildren", "description": "The project's releases. In the Activity tab." }
+      ]
     },
     {
       "id": "ai-assist",
@@ -55,7 +83,12 @@
       "routes": ["ai.ts"],
       "serverPlugins": [],
       "serverModule": "ai-assist.ts",
-      "switch": "aiAssist"
+      "switch": "aiAssist",
+      "settings": [
+        { "key": "aiAssist", "label": "Mode", "kind": "choice", "default": "live", "site": "demo",
+          "choices": [{ "value": "live", "label": "Live" }, { "value": "demo", "label": "Demo" }, { "value": "off", "label": "Off" }],
+          "description": "Live calls the configured AI; Demo answers with the prompt it would send; Off switches AI Assist off." }
+      ]
     },
     {
       "id": "running-app",
@@ -79,13 +112,17 @@
       "routes": ["design.ts", "misc.ts", "pages.ts"],
       "serverPlugins": ["design", "diagramPages"],
       "serverModule": null,
-      "switch": null
+      "switch": null,
+      "views": [
+        { "key": "roles", "label": "Roles", "links": ".file-row[data-review-file-row^=\"roles:\"]", "description": "The application's roles, from the tree." },
+        { "key": "notes", "label": "Notes", "links": ".file-row[data-review-file-row=\"notes:\"]", "description": "The project's notes, from the tree." }
+      ]
     },
     {
       "id": "entity-data",
       "class": "method-plugin",
       "label": "Entity data window",
-      "client": ["views/entity-data-view.js", "views/use-case-walkthrough.js", "entity-data-app.js"],
+      "client": ["views/entity-data-view.js", "views/use-case-walkthrough.js", "entity-data-app.js", "families/entity-data/EntityDataTools.js", "families/entity-data/entity-data.css"],
       "pages": ["entity-data.html"],
       "routes": [],
       "serverPlugins": [],

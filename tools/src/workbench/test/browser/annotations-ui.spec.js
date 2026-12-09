@@ -1,4 +1,4 @@
-// Annotations through the real UI (views/annotations.js): annotating an element by clicking it,
+// Annotations through the real UI (families/annotations/annotations.js): annotating an element by clicking it,
 // the editor (save, edit, close/reopen, delete, cancel), markers on the page, the count, the
 // Details list, the list view, screenshots, and annotations staying correct with two tabs open
 // and with two projects.

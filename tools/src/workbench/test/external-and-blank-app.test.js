@@ -168,7 +168,7 @@ test("mde.json alone resolves custom Specs, App, Work, and Method paths", async 
   const server = await startTestServer(dir);
   t.after(() => server.close());
   assert.equal(server.ctx.dataFile, path.join(dir, "implementation/data/data.json"));
-  assert.equal(server.ctx.notesFile, path.join(dir, "execution/notes/annotations.jsonl"));
+  assert.equal(server.ctx.configuredPath("notes"), path.join(dir, "execution/notes/annotations.jsonl"), "the annotations component's notes file");
   assert.equal(server.ctx.architectureFile, path.join(dir, "knowledge/architecture/overview.md"));
   // The project's areas, then MDE Docs (the Workbench's own documentation, wherever the tools are).
   const { "MDE Docs": docs, ...areas } = server.ctx.navigation;

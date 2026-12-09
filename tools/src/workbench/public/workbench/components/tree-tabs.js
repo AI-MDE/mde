@@ -8,12 +8,15 @@
 // own "navigation" has no layout: its sections go by label ("Method" and "MDE Docs" to Method).
 // The active tab is remembered per project; opening a page in another tab's tree switches to it.
 
+import { Slot } from "../core/ui/Slot.js";
+
 const STORAGE_KEY = "mde-workbench:tree-tab";
 const STYLE_ID = "navLayoutStyle";
 
-// What each name in the file is on the page.
+// What each name in the file is on the page. "notes" is the slot above the tree, where components
+// put their counts (annotations' count of notes).
 const PANEL_SELECTORS = {
-  notes: "#annotationCountBtn",
+  notes: `[data-slot="${Slot.TreeTools}"] > *`,
   find: ".tree-filter > .tree-filter-row:first-child",
   "type-filter": "#treeFilterType",
   "status-filter": "#treeFilterStatus",

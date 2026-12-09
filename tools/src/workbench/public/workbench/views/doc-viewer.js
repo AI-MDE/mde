@@ -1,6 +1,7 @@
 // Document panel — extracted from app.js: loadFile() rendering into #doc, the breadcrumb, the
-// in-place markdown editor, [Live]/Definition toggle, file history, in-doc link binding, the
-// and the table of contents.
+// in-place markdown editor, file history, in-doc link binding and the table of contents. It tells
+// the core which document is on the screen (CurrentDocument.show), so components' document tools
+// follow it through WorkbenchEvent.DocumentChanged.
 
 import { getJson, putJson, postJson } from "../services/api-client.js";
 import { escapeHtml } from "../services/dom.js";
@@ -8,6 +9,7 @@ import { getCurrentPath, setCurrentPath } from "../services/router.js";
 import { initEvidenceRaw, syncEvidenceRawToggle } from "../services/evidence-raw.js";
 import { Address } from "../services/address.js";
 import { DocumentFind } from "../services/document-find.js";
+import { DocumentInfo } from "../core/DocumentInfo.js";
 initEvidenceRaw(); // the tree hides raw evidence unless the viewer chose to see it
 
 // The shell's view registry (services/view-registry.js): loadFile hands it any address another view
@@ -25,11 +27,30 @@ let renderImpactDiffPreview = () => null;
 let loadFileDetails = () => {};
 let applyNavSelection = () => {};
 let normalizeNavPath = (p) => p;
+/** @type {import("../core/CurrentDocument.js").CurrentDocument | null} */
+let currentDocument = null;
 
 export function init(deps) {
-  ({ views, setSystemTabRecord, syncBrowserHistory, hideAppHost, setAssistContext, bindKnownObjectLinks, renderMermaid, renderPanelInventory, impactDetailForPath, renderImpactDiffPreview, loadFileDetails, applyNavSelection, normalizeNavPath } = deps);
+  ({ views, setSystemTabRecord, syncBrowserHistory, hideAppHost, setAssistContext, bindKnownObjectLinks, renderMermaid, renderPanelInventory, impactDetailForPath, renderImpactDiffPreview, loadFileDetails, applyNavSelection, normalizeNavPath, currentDocument } = deps);
   if (deps.showCommitDiff) showCommitDiff = deps.showCommitDiff;
   if (deps.canShowCommitDiff) canShowCommitDiff = deps.canShowCommitDiff;
+  // The core's own document tools follow the open document like any component's: on a view, Home
+  // or a page that could not be opened (no document), Edit and Contents go.
+  currentDocument?.follow((info) => CoreDocumentTools.follow(info));
+}
+
+// The core's tools in the document tools block: Edit on an editable file (not while editing it),
+// Contents while the page has headings enough (renderDocToc). Without a document, neither.
+class CoreDocumentTools {
+  static follow(info) {
+    const edit = document.getElementById("docEditToggle");
+    if (edit) edit.hidden = !info?.editable || _docEditState.editing;
+    if (info) return;
+    const toc = document.getElementById("docTocToggle");
+    if (toc) { toc.hidden = true; toc.classList.remove("is-active"); }
+    const panel = document.getElementById("docToc");
+    if (panel) panel.hidden = true;
+  }
 }
 
 // What a commit changed in the open file (the review family's, late-bound; absent, history rows are a list).
@@ -162,16 +183,15 @@ async function loadFile(path, options = {}) {
     // content change, the document panel just stayed on whatever it showed before. Show the
     // failure in the doc panel itself instead, the same way this function already does below for
     // other failure paths, so a bad annotation/link is visibly broken rather than silently inert.
-    // Also reset the same right-panel/header state the success path below owns (Live/Definition
-    // button, trace panel, annotations) — previously left showing the PREVIOUS file's state, since
+    // Also reset the same right-panel/header state the success path below owns (the open
+    // document, so components' tools hide; the trace panel) — previously left showing the PREVIOUS file's state, since
     // this early return skipped every line that normally clears them.
     hideAppHost();
     const docTitleEl = document.getElementById("docTitle");
     if (docTitleEl) docTitleEl.textContent = "Could not open file";
     const doc = document.getElementById("doc");
     if (doc) doc.innerHTML = `<p class="empty-state">Could not open “${escapeHtml(path)}”: ${escapeHtml(String(err.message || err))}</p>`;
-    const liveBtn = document.getElementById("docLiveBtn");
-    if (liveBtn) { liveBtn.hidden = true; liveBtn.onclick = null; }
+    currentDocument?.clear(); // no document: the components' document tools hide (DocumentChanged)
     renderBreadcrumb("");
     _docTabState.path = path;
     _docTabState.hasTrace = false;
@@ -196,6 +216,7 @@ async function loadFile(path, options = {}) {
     // The same document stays on the page: a search's marks are replaced, or cleared.
     if (options.find) DocumentFind.apply(doc, options.find);
     else if (historyMode !== "replace") DocumentFind.clear(doc);
+    currentDocument?.show(DocumentInfo.fromServer(path, data, { prose: DocumentInfo.hasProse(doc) })); // unchanged: announces nothing
     announceShown(path);
     return;
   }
@@ -224,20 +245,10 @@ async function loadFile(path, options = {}) {
   renderedDocument = { path, signature, node: doc.firstChild };
 
   _docEditState = { path, raw: data.raw || "", version: data.version, editable: data.mode === "markdown", editing: false };
-  document.getElementById("docEditToggle").hidden = !_docEditState.editable;
 
-  // [Live ↗] on an entity opens its data in the Entity Data window. Nothing else has a live
-  // counterpart in the Workbench: a use case is tried in the application's own pages.
-  const liveBtn = document.getElementById("docLiveBtn");
-  if (liveBtn) {
-    const entity = data.artifactType === "entity" && data.artifactName ? data.artifactName : null;
-    liveBtn.hidden = !entity;
-    liveBtn.onclick = entity ? () => openEntityDataWindow(entity) : null;
-    if (entity) {
-      liveBtn.textContent = "⚡ Live ↗";
-      liveBtn.title = "Open this entity's data in the Entity Data window";
-    }
-  }
+  // The document is on the screen: the tools that depend on it follow (Edit here; Live on an
+  // entity, the entity-data family's; Suggest on prose, annotations').
+  currentDocument?.show(DocumentInfo.fromServer(path, data, { prose: DocumentInfo.hasProse(doc) }));
 
   // Per-file traceability appears in the right panel for any markdown file —
   // computed live from that file's own [text](href) links, both directions.
@@ -259,17 +270,6 @@ async function loadFile(path, options = {}) {
 function announceShown(path) {
   try { window.dispatchEvent(new CustomEvent("workbench:page-shown", { detail: { path } })); }
   catch (error) { console.error("Page-shown listener failed", error); }
-}
-
-// An entity's data opens in its own window (entity-data.html, the project's entities on its
-// left), named so every Live click reuses that one window; the spec stays open here.
-function openEntityDataWindow(entity) {
-  const url = new URL("/entity-data.html", window.location.origin);
-  const folder = document.body.dataset.projectRoot || "";
-  if (folder) url.searchParams.set("folder", folder);
-  url.searchParams.set("entity", entity);
-  const win = window.open(url.toString(), "mde-entity-data");
-  win?.focus();
 }
 
 // Swap the rendered #doc article for a raw-text #docEditor textarea. Only
@@ -333,6 +333,11 @@ async function saveDocEdit() {
       renderPanelInventory(doc, path);
     }
     if (_docEditState === editing) exitDocEdit({ discard: true });
+    // The saved file is a new version of the open document: announced, so what depends on it follows.
+    const open = currentDocument?.document;
+    if (open?.path === path && getCurrentPath() === path) {
+      currentDocument.show(open.with({ version: data.version ?? null, prose: DocumentInfo.hasProse(document.getElementById("doc")) }));
+    }
   } catch (err) {
     alert(`Save failed: ${err}`);
   } finally {

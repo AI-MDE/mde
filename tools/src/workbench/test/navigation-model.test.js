@@ -97,6 +97,20 @@ filters:
 " + tabs).errors.join(), /unknown key "sidebar"/);
 });
 
+test("a folder that is not an MDE project (no mde.json): its files and Activity, no Specs, App, Work or Method", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mde-navigation-plain-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(dir, "design"));
+  const model = new NavigationModel({ appConfigDir: dir, workbenchRoot, mdeProject: false, areas: {}, customNavigation: false, uiModes: { edit: true } });
+  const checked = model.read();
+  assert.deepEqual(checked.errors, []);
+  assert.deepEqual(model.clientLayout(checked.model).tabs.map((tab) => tab.id), ["files", "activity"]);
+  assert.deepEqual(model.treeSections(checked.model).map((s) => `${s.label}:${s.path}`), ["Files:."]);
+  assert.match(model.check("tabs:
+  - { id: a, folder: \"@specs\" }
+").errors.join(), /no mde.json/);
+});
+
 test("a folder's order: names before \"*\" first, names after it last, the rest between", () => {
   const ordered = NavigationModel.ordered(["a", "b", "c", "d", "e"], (x) => x, ["d", "b", "*", "a"]);
   assert.deepEqual(ordered, ["d", "b", "c", "e", "a"]);

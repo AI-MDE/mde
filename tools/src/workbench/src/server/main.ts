@@ -14,12 +14,24 @@ import { createPickerRoutes } from "../routes/picker.ts";
 import { WorkbenchSettings } from "./workbench-settings.ts";
 import { servePageView } from "../routes/page-view.ts";
 import { serveSharedAsset } from "../services/Files.ts";
+import { RequestGuard } from "../core/server/RequestGuard.ts";
 
 export async function startWorkbench(cliArgs: CliArgs = {}) {
   const root = repositoryRoot;
 
   const port = Number(cliArgs.port || process.env.MDE_WORKBENCH_PORT || 3091);
-  const host = (cliArgs.host as string) || process.env.MDE_WORKBENCH_HOST || "0.0.0.0";
+  // This machine only, by default: listening on every interface (--host 0.0.0.0) is a choice.
+  const host = (cliArgs.host as string) || process.env.MDE_WORKBENCH_HOST || "127.0.0.1";
+  // The first check on every request: a known Host, and no cross-site request (RequestGuard.ts).
+  const guard = RequestGuard.fromEnvironment(host);
+  const refused = (req: http.IncomingMessage, res: http.ServerResponse) => {
+    const reason = guard.refusal(req);
+    if (!reason) return false;
+    res.statusCode = 403;
+    res.setHeader("content-type", "text/plain; charset=utf-8");
+    res.end(`Refused (${reason}).`);
+    return true;
+  };
 
   // The Workbench's own configuration (workbench-config.ts): its plugins, the site preset, and which
   // projects it may serve. Read once; it travels to every project's context with cliArgs.
@@ -64,6 +76,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
 
   const sharedAssets = path.join(workbenchRoot, "public", "workbench");
   const server = http.createServer((req, res) => {
+    if (refused(req, res)) return;
     const url = new URL(req.url || "/", `http://${req.headers.host}`);
 
     (async () => {
@@ -246,6 +259,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
       },
     });
     const wizardServer = http.createServer((req, res) => {
+      if (refused(req, res)) return;
       const url = new URL(req.url || "/", `http://${req.headers.host}`);
       wizardRoutes(req, res, url).then((handled) => {
         if (!handled) { res.statusCode = 404; res.end("Not found"); }

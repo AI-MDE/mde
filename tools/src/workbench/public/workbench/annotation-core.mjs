@@ -1,8 +1,8 @@
-// annotation-core.mjs — imported by views/annotations.js's initAnnotations(): the annotations
+// annotation-core.mjs — imported by families/annotations/annotations.js's initAnnotations(): the annotations
 // REST client and how a clicked element is described and found again.
 
-// Thin REST client over /api/annotations (see routes/annotations.ts). `baseUrl` carries the
-// project (?folder=, see views/annotations.js's buildAnnotationApi) and any ?destination=; every
+// Thin REST client over /api/annotations (see src/families/annotations/AnnotationRoutes.ts). `baseUrl` carries the
+// project (?folder=, see families/annotations/annotations.js's buildAnnotationApi) and any ?destination=; every
 // request keeps that query, the per-annotation ones (/api/annotations/<id>) included, so an
 // annotation is always read and written in its own project.
 export function createAnnotationApi(baseUrl) {

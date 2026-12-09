@@ -5,13 +5,13 @@
 // paths are disjoint (/ai/*, /api/reviews*, /api/vcs/*, /api/app-run*, /api/annotation*), so the
 // order is for predictability, not correctness. All of them are tried before the core's navigation
 // and file routes.
-import type { IncomingMessage, ServerResponse } from "node:http";
+import type { ServerExtensions } from "../../core/server/extensions/ServerExtensions.ts";
 import type { CoreServices, FamilyServerPlugin } from "./server-plugin.ts";
 import { FamilyId, type FamilySwitches } from "../families.ts";
 import { AiAssistServerPlugin } from "./ai-assist.ts";
 import { ReviewServerPlugin } from "./review.ts";
 import { RunningAppServerPlugin } from "./running-app.ts";
-import { AnnotationsServerPlugin } from "./annotations.ts";
+import { AnnotationsServerPlugin } from "../../families/annotations/AnnotationsServerPlugin.ts";
 
 // Each family that has a server plugin, and how to build it, in the order requests are offered.
 const FAMILY_SERVER_PLUGINS: readonly { family: FamilyId; build: (core: CoreServices) => FamilyServerPlugin }[] = [
@@ -34,11 +34,11 @@ export class FamilyServerPlugins {
     return (this.plugins.find((plugin) => plugin instanceof RunningAppServerPlugin) as RunningAppServerPlugin | undefined) ?? null;
   }
 
-  // Offers the request to each plugin in turn; true once one has answered it.
-  async handle(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
+  // Registers each plugin's routes at the core's routes extension point, in this list's order.
+  registerInto(extensions: ServerExtensions): void {
     for (const plugin of this.plugins) {
-      if (await plugin.handle(req, res, url)) return true;
+      extensions.routes.register(plugin.family, plugin);
+      plugin.contribute?.(extensions);
     }
-    return false;
   }
 }

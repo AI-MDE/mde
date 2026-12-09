@@ -1,7 +1,8 @@
 // The left panel's navigation (work/current/navigation-model.md), from navigation.yaml: the
 // project's own (beside mde.json), else the Workbench's default (src/workbench/navigation.yaml).
 // A project whose workbench.json writes its own "navigation" keeps that tree until it writes a
-// navigation.yaml.
+// navigation.yaml. A folder that is not an MDE project (no mde.json) has no Specs, App, Work or
+// Method: its default is navigation.folder.yaml, its files and the Activity tab.
 //
 // The file's top-level keys are the panel's parts (shown in the panel's own order; moving one is
 // not applied yet). A part left out is hidden:
@@ -54,6 +55,8 @@ export interface Checked { model: NavModel | null; errors: string[]; warnings: s
 export interface NavigationModelContext {
   appConfigDir: string;
   workbenchRoot: string;
+  /** Whether the folder is an MDE project (has mde.json); false: a plain folder, with no areas. */
+  mdeProject?: boolean;
   areas: Record<string, string>;
   customNavigation: boolean;
   uiModes: { edit: boolean };
@@ -66,7 +69,7 @@ export class NavigationModel {
   constructor(ctx: NavigationModelContext) { this.ctx = ctx; }
 
   get projectFile(): string { return path.join(this.ctx.appConfigDir, "navigation.yaml"); }
-  get defaultsFile(): string { return path.join(this.ctx.workbenchRoot, "navigation.yaml"); }
+  get defaultsFile(): string { return path.join(this.ctx.workbenchRoot, this.ctx.mdeProject === false ? "navigation.folder.yaml" : "navigation.yaml"); }
 
   source(): string {
     if (fs.existsSync(this.projectFile)) return NavigationSource.Project;
@@ -185,6 +188,7 @@ export class NavigationModel {
 
   private checkPath(target: string, named: string, errors: string[]): void {
     if (target.startsWith("@")) {
+      if (this.ctx.mdeProject === false) { errors.push(`${named}: "${target}" names an area of an MDE project, and this folder has no mde.json: name a folder, such as "."`); return; }
       if (!(target.slice(1) in this.ctx.areas) && target !== "@mde-docs") errors.push(`${named}: unknown location "${target}": one of ${["@specs", "@app", "@work", "@evidence", "@method", "@mde-docs"].join(", ")}`);
       return;
     }

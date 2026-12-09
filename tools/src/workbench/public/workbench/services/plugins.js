@@ -6,9 +6,9 @@
 // (families.json; work/workbench enhancements.md, section 3.1.2).
 //
 // Order matters (see each contract's own comment for why): ai-assist before the view modules
-// (setAssistContext must be real before it's captured into their deps), annotations before review
-// (reviewState/annotationPagePath capture-by-reference), review before work-tree (work-tree.js
-// statically imports review.js's own exports directly).
+// (setAssistContext must be real before it's captured into their deps), review before work-tree
+// (work-tree.js statically imports review.js's own exports directly). Annotations no longer has an
+// order: it talks to the rest through the core's events and CurrentPage.
 //
 // A deps(shell) read captures whatever the shell holds at that moment. For a binding supplied
 // later in load order, app.js seeds the shell with a lazy wrapper — (...a) => loadFile(...a) over
@@ -20,6 +20,7 @@
 
 import { getCurrentPath } from "./router.js";
 import { Scheme } from "./address.js";
+import { WorkbenchEvent } from "../core/extensions/WorkbenchEvent.js";
 //
 // `shell` is the one object app.js builds from its own local functions/state accessors and passes
 // through loadComponentPlugins()/loadViewPlugins() — each contract's `deps(shell)` reads exactly
@@ -91,14 +92,12 @@ export const VIEW_PLUGINS = [
     deps: (shell) => ({
       exitDocEdit: shell.exitDocEdit, syncBrowserHistory: shell.syncBrowserHistory,
       renderBreadcrumb: shell.renderBreadcrumb, clearTracePanel: shell.clearTracePanel, loadFileDetails: shell.loadFileDetails,
-      applyNavSelection: shell.applyNavSelection, getAnnotationState: shell.getAnnotationState,
-      scheduleAnnotationsRender: shell.scheduleAnnotationsRender, handleAppPositions: shell.handleAppPositions,
-      getAnnotationApi: shell.getAnnotationApi, openAnnotationEditor: shell.openAnnotationEditor,
+      applyNavSelection: shell.applyNavSelection,
+      extensions: shell.extensions, currentPage: shell.currentPage,
     }),
     apply(mod, shell) {
       mod.init(this.deps(shell));
       shell.hideAppHost = mod.hideAppHost;
-      shell.getAppFrameContext = mod.getAppFrameContext;
       shell.views.register({ id: "app", scheme: Scheme.View, ids: ["app"], open: (_address, options) => mod.loadApp(options) });
     },
   },
@@ -175,38 +174,34 @@ export const VIEW_PLUGINS = [
       shell.views.register({ id: "notes", scheme: "notes", open: (_address, options) => mod.loadNotesView(options) });
     },
   },
-  // annotations before work-tree/review below: review.js's init(deps) captures
-  // annotationPagePath BY VALUE, and work-tree.js's onReviewsChanged (passed into review.js)
-  // depends on review.js already being initialized — so the real load order is
-  // annotations -> review -> work-tree, even though work-tree is declared as its own contract
-  // for symmetry with every other view. loadViewPlugins() (app.js) is responsible for calling
-  // these three in THIS list's order; see this file's own header comment.
+  // Entity data's tools in the main Workbench: Live in the document tools, following the open
+  // document through the core's events. It hands nothing back to the shell.
+  {
+    name: "entity-data-tools",
+    path: "../families/entity-data/EntityDataTools.js",
+    deps: (shell) => ({ extensions: shell.extensions, currentDocument: shell.currentDocument }),
+    apply(mod, shell) {
+      const { extensions, currentDocument } = this.deps(shell);
+      new mod.EntityDataTools(extensions, currentDocument).register();
+    },
+  },
+  // Annotations: the core's functions, CurrentPage, PageMode and the extensions only. It hands
+  // nothing back to the shell; what it adds (its chrome, stylesheet, commands, startup, event
+  // handlers) it registers itself.
+  // work-tree.js's onReviewsChanged (passed into review.js) still needs review.js initialized first.
   {
     name: "annotations",
-    path: "../views/annotations.js",
+    path: "../families/annotations/annotations.js",
     deps: (shell) => ({
-      hideAppHost: shell.hideAppHost, syncBrowserHistory: shell.syncBrowserHistory, renderBreadcrumb: shell.renderBreadcrumb, clearTracePanel: shell.clearTracePanel,
-      loadFileDetails: shell.loadFileDetails, setDocTabState: shell.setDocTabState, applyNavSelection: shell.applyNavSelection, loadFile: shell.loadFile, loadHome: shell.loadHome, loadPrototype: shell.loadPrototype,
-      projectApiUrl: shell.projectApiUrl, normalizeNavPath: shell.normalizeNavPath,
-      getReviewState: shell.getReviewState, loadPageReviewIntoForm: shell.loadPageReviewIntoForm,
-      updateTreeReviewIcons: shell.updateTreeReviewIcons,
-      // From the running-app family, which may be off: then no live app is showing.
-      getAppFrameContext: (...a) => (typeof shell.getAppFrameContext === "function" ? shell.getAppFrameContext(...a) : {}),
+      syncBrowserHistory: shell.syncBrowserHistory, renderBreadcrumb: shell.renderBreadcrumb, clearTracePanel: shell.clearTracePanel,
+      loadFileDetails: shell.loadFileDetails, setDocTabState: shell.setDocTabState, applyNavSelection: shell.applyNavSelection, loadFile: shell.loadFile, loadHome: shell.loadHome,
+      projectApiUrl: shell.projectApiUrl, normalizeNavPath: shell.normalizeNavPath, updateTreeReviewIcons: shell.updateTreeReviewIcons,
+      extensions: shell.extensions, currentPage: shell.currentPage, pageMode: shell.pageMode,
+      currentDocument: shell.currentDocument, // Suggest follows the open document
     }),
     apply(mod, shell) {
       mod.init(this.deps(shell));
-      shell.annotationState = mod.annotationState;
-      shell.fetchAnnotations = mod.fetchAnnotations;
-      shell.renderAnnotationsForPage = mod.renderAnnotationsForPage;
-      shell.scheduleAnnotationsRender = mod.scheduleAnnotationsRender;
-      shell.handleAppPositions = mod.handleAppPositions;
-      shell.focusAnnotation = mod.focusAnnotation;
-      shell.openAnnotationContext = mod.openAnnotationContext;
-      shell.openAnnotationEditor = mod.openAnnotationEditor;
-      shell.annotationPagePath = mod.annotationPagePath;
       shell.views.register({ id: "annotations", scheme: Scheme.View, ids: ["annotations"], open: (_address, options) => mod.loadAnnotationsView(options) });
-      shell.getAnnotationApi = mod.getAnnotationApi;
-      shell.initAnnotations = mod.initAnnotations;
     },
   },
   {
@@ -217,11 +212,16 @@ export const VIEW_PLUGINS = [
     // contract's own apply signature) rather than pretending it's a shell callback.
     deps: (shell) => ({
       updateTreeReviewIcons: shell.updateTreeReviewIcons, loadFile: shell.loadFile,
-      // From the annotations family, which may be off: then the open page's path, as the core knows it.
-      annotationPagePath: (...a) => (typeof shell.annotationPagePath === "function" ? shell.annotationPagePath(...a) : shell.normalizeNavPath(getCurrentPath() || "")),
+      // The current page, as the core names it (CurrentPage): the embedded page while it shows.
+      annotationPagePath: () => shell.currentPage.pagePath(),
     }),
     apply(mod, shell, { onReviewsChanged } = {}) {
       mod.init({ ...this.deps(shell), onReviewsChanged });
+      // The open review's page form follows the page shown and the annotations, through the core's
+      // events: review calls no other component.
+      const reloadForm = () => { if (shell.getReviewState?.()?.activeReview) mod.loadPageReviewIntoForm(); };
+      shell.extensions.events.on(WorkbenchEvent.AnnotationsChanged, reloadForm);
+      shell.extensions.events.on(WorkbenchEvent.PageShown, reloadForm);
       shell.fetchReviewList = mod.fetchReviewList;
       shell.renderReviewPickerHeader = mod.renderReviewPickerHeader;
       shell.initReviewPickerHeader = mod.initReviewPickerHeader;

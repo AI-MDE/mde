@@ -82,8 +82,9 @@ export const SHELL_COMPONENTS = [
     path: "../components/file-details.js",
     deps: (shell) => ({
       bindWorkbenchFileLinks: shell.bindWorkbenchFileLinks,
-      // The annotations plugin loads later, and may not load at all.
-      renderAnnotationsForPage: () => shell.renderAnnotationsForPage?.(),
+      // The panel announces it is drawn (WorkbenchEvent.DetailsShown); components such as
+      // annotations fill their sections in from that, and none is named here.
+      extensions: shell.extensions,
     }),
     apply(mod, shell) {
       mod.init(this.deps(shell));
@@ -122,6 +123,8 @@ export const SHELL_VIEWS = [
       syncBrowserHistory: shell.syncBrowserHistory, hideAppHost: shell.hideAppHost,
       bindKnownObjectLinks: shell.bindKnownObjectLinks, renderMermaid: shell.renderMermaid,
       loadFileDetails: shell.loadFileDetails, applyNavSelection: shell.applyNavSelection, normalizeNavPath: shell.normalizeNavPath,
+      // The open document: announced to the components once it is on the screen.
+      currentDocument: shell.currentDocument,
       // Supplied by plugins: the System tab, AI Assist, page-spec's panel inventory, plan-impact.
       setSystemTabRecord: ShellModules.optional(shell, "setSystemTabRecord"),
       setAssistContext: ShellModules.optional(shell, "setAssistContext"),

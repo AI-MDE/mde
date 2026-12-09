@@ -18,6 +18,7 @@ import type { Ctx } from "./context.ts";
 import { CORE_CONTRACT, pick } from "./contracts.ts";
 import { readTypeMetadata } from "../services/TypeMetadata.ts";
 import { FamilyServerPlugins } from "./family-plugins/index.ts";
+import { ServerExtensions } from "../core/server/extensions/ServerExtensions.ts";
 import { send } from "./http.ts";
 import { Files } from "../services/Files.ts";
 import { FileService } from "../services/FileService.ts";
@@ -53,7 +54,7 @@ export function createDesignRoutes(ctx: Ctx) {
     });
   };
   // The left panel's navigation file (navigation.yaml): it draws the tree, and Settings edits it.
-  const navigationModel = new NavigationModel({ appConfigDir: ctx.appConfigDir, workbenchRoot, areas: ctx.areas, customNavigation: ctx.customNavigation, uiModes: ctx.uiModes });
+  const navigationModel = new NavigationModel({ appConfigDir: ctx.appConfigDir, workbenchRoot, mdeProject: ctx.hasManifest, areas: ctx.areas, customNavigation: ctx.customNavigation, uiModes: ctx.uiModes });
   let typeIcons: Map<string, string> | undefined;
   let typeDescriptions: Map<string, string> | undefined;
   const navigationService = new NavigationService({ ...core,
@@ -89,13 +90,17 @@ export function createDesignRoutes(ctx: Ctx) {
   // review and change management, the running application, and page annotations. None imports the
   // runtime plugin. The core offers them only its context and FileService.
   // A family switched off (ctx.families) is not built.
+  // Where components plug into the core (core/server/extensions/): the family server plugins'
+  // routes for now; document enhancers, save validators and path resolvers as components move.
+  const extensions = new ServerExtensions();
   const familyPlugins = new FamilyServerPlugins({ ctx, fileService }, ctx.families);
+  familyPlugins.registerInto(extensions);
 
   // The changedFiles plugin off (workbench-config.ts): no file watching at all, so no changed-files
   // list and no live refresh; the page shows what was on disk when it loaded.
   if (ctx.uiModes.watch) liveReload.startWatching(
     ctx.appConfigDir,
-    [ctx.accessLogFile, ctx.dataFile, ctx.notesFile, ctx.pageAnnotationsFile, ctx.architectureFile, ctx.rolesFile, ctx.diagramFile, ctx.layoutFile, ctx.entityViewsFile],
+    [...extensions.watchExclusions.contributions(), ctx.accessLogFile, ctx.dataFile, ctx.architectureFile, ctx.rolesFile, ctx.diagramFile, ctx.layoutFile, ctx.entityViewsFile],
     ctx.appConfigPath,
     () => {
       // Only "navigation" is live-reloaded here — every other app.json field (specs.entities,
@@ -151,7 +156,7 @@ export function createDesignRoutes(ctx: Ctx) {
     // The families and which are on: the client loads only the modules of families that are on.
     if (url.pathname === "/api/families") { send(res, 200, ctx.families.describe()); return true; }
     if (url.pathname === "/api/app/view") { send(res, 200, { available: ctx.workbenchMode === "execution", url: `${url.protocol}//${req.headers.host}/` }); return true; }
-    if (await familyPlugins.handle(req, res, url)) return true;
+    if (await extensions.handleRoute(req, res, url)) return true;
     if (await folderViews.handle(req, res, url)) return true;
     if (await navigationModel.handle(req, res, url)) return true;
 

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { makeTestApp, startTestServer } from "./support/test-server.js";
-import { allowedOrigin } from "../src/server/cors.ts";
+import { CorsPolicy } from "../src/core/server/CorsPolicy.ts";
+const allowedOrigin = (origin, configured) => new CorsPolicy(configured).allowedOrigin(origin);
 
 test("local development origins are allowed by default; MDE_RUNTIME_ORIGINS replaces them", () => {
   assert.equal(allowedOrigin("http://localhost:5173", ""), "http://localhost:5173");

@@ -17,6 +17,15 @@ let families = null;
 // The view registry (services/view-registry.js): every view module registers its views in it, and
 // this file opens addresses through it (openAddress). Seeded into both shells as `views`.
 let views = null;
+// The core's extension points and events (core/extensions/), the current page (core/CurrentPage.js)
+// and the page's modes (core/PageMode.js): how components plug in and hear each other, without
+// calling each other. Their chrome goes into the page's slots (core/ui/PageSlots.js).
+let extensions = null;
+let currentPage = null;
+let pageMode = null;
+// The open document (core/CurrentDocument.js): announces every change of it (DocumentChanged).
+let currentDocument = null;
+let WorkbenchEvent = null;
 async function loadSharedModules() {
   const api = await import("./services/api-client.js");
   ({ getJson, putJson, postJson, patchJson, deleteJson, currentUserRequestHeaders, projectApiUrl, projectRawUrl, currentProjectRootParam, loadCurrentUser, saveCurrentUser } = api);
@@ -25,6 +34,25 @@ async function loadSharedModules() {
   router = await import("./services/router.js");
   const { ViewRegistry } = await import("./services/view-registry.js");
   views = ViewRegistry.createShared();
+  const { ClientExtensions } = await import("./core/extensions/ClientExtensions.js");
+  const { CurrentPage } = await import("./core/CurrentPage.js");
+  const { PageMode } = await import("./core/PageMode.js");
+  const { CurrentDocument } = await import("./core/CurrentDocument.js");
+  const { Address } = await import("./services/address.js");
+  ({ WorkbenchEvent } = await import("./core/extensions/WorkbenchEvent.js"));
+  extensions = new ClientExtensions();
+  currentPage = new CurrentPage(extensions.events, () => normalizeNavPath(router.getCurrentPath() || ""));
+  pageMode = new PageMode(extensions.events);
+  currentDocument = new CurrentDocument(extensions.events);
+  // Every navigation (router.setCurrentPath) is a page asked for. When what is asked for is not a
+  // document (Home, or an address a view is registered for), the main panel shows no document;
+  // a document is announced by the document view once it is on the screen.
+  window.addEventListener("workbench:navigate", (event) => {
+    const path = event.detail?.path || "";
+    extensions.events.emit(WorkbenchEvent.DocumentSelected, { path });
+    const address = path ? Address.parse(path) : null;
+    if (!path || (address && views.find(address))) currentDocument.clear();
+  });
   const { ClientFamilies } = await import("./services/families.js");
   families = await ClientFamilies.load();
   families.applyToBody();
@@ -56,6 +84,7 @@ async function loadComponentModules() {
   const { loadComponentPlugins } = await import("./services/plugins.js");
   // Lazy wrappers for bindings a view plugin supplies later (see plugins.js's header comment).
   const shell = {
+    extensions, currentPage, pageMode, currentDocument,
     views, setRightTab, initRightTabs, setIndexStatus, projectStorageScope,
     getActiveMenu: () => activeMenu, getChangedFiles: () => _changedFiles, showChanges: _showChanges,
     getReviewState: () => reviewState,
@@ -83,11 +112,9 @@ async function loadViewModules() {
     showPrPackageDialog, vcsApiUrl, setRightTab,
     projectApiUrl: (p) => projectApiUrl(p),
     getReviewState: () => reviewState, loadPageReviewIntoForm: (...a) => loadPageReviewIntoForm(...a),
-    getAnnotationState: () => annotationState,
+    extensions, currentPage, pageMode, currentDocument,
     // Lazy wrappers for bindings a later view plugin supplies (see plugins.js's header comment).
     hideAppHost: (...a) => hideAppHost(...a),
-    scheduleAnnotationsRender: (...a) => scheduleAnnotationsRender(...a), handleAppPositions: (...a) => handleAppPositions(...a),
-    getAnnotationApi: (...a) => getAnnotationApi(...a), openAnnotationEditor: (...a) => openAnnotationEditor(...a),
     openReview: (...a) => openReview(...a), showReviewCreateForm: (...a) => showReviewCreateForm(...a),
   };
   const seeded = seededValues(shell);
@@ -102,8 +129,6 @@ async function loadViewModules() {
   ({
     loadFile = loadFile, setDocTabState = setDocTabState, clearTracePanel = clearTracePanel, renderBreadcrumb = renderBreadcrumb, bindWorkbenchFileLinks = bindWorkbenchFileLinks, initDocToolbar = initDocToolbar,
     hideAppHost = hideAppHost, loadPrototype = loadPrototype,
-    annotationState = annotationState, fetchAnnotations = fetchAnnotations, renderAnnotationsForPage = renderAnnotationsForPage, scheduleAnnotationsRender = scheduleAnnotationsRender, handleAppPositions = handleAppPositions,
-    focusAnnotation = focusAnnotation, openAnnotationContext = openAnnotationContext, openAnnotationEditor = openAnnotationEditor, annotationPagePath = annotationPagePath, getAnnotationApi = getAnnotationApi, initAnnotations = initAnnotations,
     fetchReviewList = fetchReviewList, renderReviewPickerHeader = renderReviewPickerHeader, initReviewPickerHeader = initReviewPickerHeader, showActiveReview = showActiveReview, hideActiveReview = hideActiveReview, loadPageReviewIntoForm = loadPageReviewIntoForm,
     updatePageReviewNav = updatePageReviewNav, savePageReview = savePageReview, openReview = openReview, deleteReview = deleteReview, editReview = editReview, setReviewLifecycleStatus = setReviewLifecycleStatus, showReviewCreateForm = showReviewCreateForm,
     initReviewWidgets = initReviewWidgets, restoreActiveReviewFromStorage = restoreActiveReviewFromStorage, applyReviewLink = applyReviewLink, reviewState = reviewState,
@@ -329,7 +354,7 @@ async function refreshAfterRebuild() {
       window.mdeRefreshing = true;
       try { await refreshWorkbenchView({ reloadDashboard }); }
       finally { window.mdeRefreshing = false; }
-      scheduleAnnotationsRender(); // the one check the refresh held back
+      extensions.events.emit(WorkbenchEvent.RefreshSettled, {}); // the one check the refresh held back (annotations redraw)
     } while (_refreshAgain);
   } finally {
     _refreshRunning = false;
@@ -354,6 +379,7 @@ function connectSSE() {
         _changedFiles.add(p);
       }
       _showChanges();
+      extensions.events.emit(WorkbenchEvent.FilesChanged, { paths });
       refreshPrPackageSummary();
       // The dashboard reflects plan state, which only changes when a plan's
       // status.md is (re)written — so only a status.md change warrants a
@@ -563,19 +589,6 @@ function initRightTabs() {
   setRightTab(stored);
 }
 
-// Annotations feature (element-anchored comments, editor, markers, screenshot capture) —
-// moved to views/annotations.js.
-let annotationState = { annotations: [], mode: false, editing: null, editingAnnotationId: null, appPagePath: null };
-let fetchAnnotations = async () => {};
-let renderAnnotationsForPage = () => {};
-let scheduleAnnotationsRender = () => {};
-let handleAppPositions = () => {};
-let focusAnnotation = async () => {};
-let openAnnotationContext = async () => {};
-let openAnnotationEditor = () => {};
-let annotationPagePath = () => "";
-let getAnnotationApi = () => null;
-
 // Review sessions (status/note per page, header picker, create/edit dialog, inline diff)
 // — moved to views/review.js.
 let fetchReviewList = async () => {};
@@ -609,9 +622,6 @@ let refreshPrPackageSummary = async () => {};
 let showPrPackageDialog = async () => {};
 let initPrPackage = () => {};
 
-// Annotations DOM wiring (initAnnotations) and mode toggle — moved to views/annotations.js.
-let initAnnotations = async () => {};
-
 // UI modes (<body> data-* flags) — extracted to components/ui-modes.js. Bound once in init().
 let applyUiModes = async () => {};
 
@@ -621,6 +631,14 @@ let applyUiModes = async () => {};
     await loadComponentModules();
     initSearch();
     await loadViewModules();
+    // The components' chrome into the page's slots, and their stylesheets: before anything looks
+    // for their elements (doc tabs, their own startup).
+    const { PageSlots } = await import("./core/ui/PageSlots.js");
+    new PageSlots(document, extensions).mount();
+    // Customize mode: the tools arranged on the page (the footer's ✎ Customize, Settings → Tools).
+    const { CustomizeMode } = await import("./components/customize-mode.js");
+    CustomizeMode.shared = new CustomizeMode({ document, pageMode });
+    CustomizeMode.shared.init();
     await applyUiModes();
     initThemeToggle();
     initNavToggle();
@@ -633,7 +651,7 @@ let applyUiModes = async () => {};
     const { initDocTabs } = await import("./components/doc-tabs.js");
     initDocTabs({
       openPath: async (path) => { router.setCurrentPath(path || null); await reloadCurrentView({ historyMode: "push" }); },
-      normalizeNavPath, projectStorageScope,
+      normalizeNavPath, projectStorageScope, events: extensions.events,
     });
     // Page links in the document: a preview card on hover, and (when turned on) stacked pages.
     const { PageRenderer } = await import("./components/page-render.js");
@@ -641,12 +659,13 @@ let applyUiModes = async () => {};
     const { initLinkPreview } = await import("./components/link-preview.js");
     initLinkPreview(pageRenderer);
     const { initPageStack } = await import("./components/page-stack.js");
-    initPageStack({ renderer: pageRenderer, loadFile: (...a) => loadFile(...a), normalizeNavPath });
+    initPageStack({ renderer: pageRenderer, loadFile: (...a) => loadFile(...a), normalizeNavPath, pageMode });
     initWorkTreeFolders();
     initReviewPickerHeader();
     initReviewWidgets();
     const initialView = router.setCurrentPath(null);
-    await initAnnotations();
+    // Each component's startup (annotations, so far), in the order they registered.
+    await extensions.runStartup();
     await restoreActiveReviewFromStorage();
     const treeContainer = getTreeScrollContainer();
     if (treeContainer) {

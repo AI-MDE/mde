@@ -12,7 +12,7 @@ test("no configuration file: every plugin on, every project allowed", () => {
   const dir = scratch();
   const config = loadWorkbenchConfig({ project: dir });
   assert.equal(config.file, null);
-  assert.deepEqual(config.plugins, { changedFiles: true, edit: true, aiAssist: "live", logs: true, searchIndex: "memory" });
+  assert.deepEqual(config.plugins, { changedFiles: true, edit: true, aiAssist: "live", logs: true, searchIndex: "memory", diagramLayout: "elk" });
   assert.equal(config.site, false);
   assert.ok(config.allows(path.join(os.tmpdir(), "anything")));
 });
@@ -21,7 +21,7 @@ test("workbench.config.json in the project folder switches plugins one by one", 
   const dir = writeConfig(scratch(), { plugins: { changedFiles: false, aiAssist: "demo", logs: false } });
   const config = loadWorkbenchConfig({ project: dir });
   assert.equal(config.file, path.join(dir, "workbench.config.json"));
-  assert.deepEqual(config.plugins, { changedFiles: false, edit: true, aiAssist: "demo", logs: false, searchIndex: "memory" });
+  assert.deepEqual(config.plugins, { changedFiles: false, edit: true, aiAssist: "demo", logs: false, searchIndex: "memory", diagramLayout: "elk" });
 });
 
 test("plugins.searchIndex chooses content search: memory (the default), disk or off; anything else is an error", () => {
@@ -32,7 +32,7 @@ test("plugins.searchIndex chooses content search: memory (the default), disk or 
 });
 
 test("the site preset, from the file or --site, switches every plugin off and AI Assist to demo", () => {
-  const off = { changedFiles: false, edit: false, aiAssist: "demo", logs: false, searchIndex: "memory" };
+  const off = { changedFiles: false, edit: false, aiAssist: "demo", logs: false, searchIndex: "memory", diagramLayout: "elk" };
   const fromFile = writeConfig(scratch(), { site: true, plugins: { edit: true } });
   assert.deepEqual(loadWorkbenchConfig({ project: fromFile }).plugins, off, "the preset wins over the plugins");
   assert.deepEqual(loadWorkbenchConfig({ project: scratch(), site: true }).plugins, off);

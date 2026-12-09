@@ -296,3 +296,18 @@ test("getFile: a review's page lists the feedback by answer in reading order, ke
     assert.doesNotMatch(html.split("<details>")[0], /gone-quiet/, "a removed page without a finding is not listed (the JSON source below still has it)");
   } finally { cleanup(); }
 });
+
+test("putFile refuses any file under a dot-folder: .git/config can make git run a command", () => {
+  const { appConfigDir, service, cleanup } = makeAppDir();
+  try {
+    write(appConfigDir, ".git/config", "[core]\n");
+    write(appConfigDir, ".github/workflows/ci.yml", "on: push\n");
+    write(appConfigDir, "docs/.hidden-ok.md", "# A dot-file in a normal folder\n");
+    const refused = service.putFile(".git/config", "[core]\n\tfsmonitor = calc.exe\n", "any");
+    assert.equal(refused.error, 403);
+    assert.equal(fs.readFileSync(path.join(appConfigDir, ".git", "config"), "utf8"), "[core]\n", "unchanged");
+    assert.equal(service.putFile(".github/workflows/ci.yml", "on: pull_request\n", "any").error, 403);
+    const dotFile = service.getFile("docs/.hidden-ok.md");
+    assert.ok(!("error" in service.putFile("docs/.hidden-ok.md", "# Edited\n", dotFile.version)), "a dot-file outside a dot-folder is the project's own");
+  } finally { cleanup(); }
+});

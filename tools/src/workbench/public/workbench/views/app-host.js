@@ -1,10 +1,11 @@
 // Live app view — extracted from app.js: the persistent #appHost iframe, Start/Refresh controls,
-// app status pill, and the postMessage bridge that routes app-page annotations into
-// views/annotations.js (injected below).
+// app status pill, and the postMessage bridge. The bridge reports the embedded page to the core
+// (CurrentPage, and the Embedded* events); it calls no other component.
 
 import { getJson, projectApiUrl } from "../services/api-client.js";
 import { escapeHtml } from "../services/dom.js";
 import { getCurrentPath, setCurrentPath } from "../services/router.js";
+import { WorkbenchEvent } from "../core/extensions/WorkbenchEvent.js";
 
 let exitDocEdit = () => {};
 let syncBrowserHistory = () => {};
@@ -12,15 +13,38 @@ let renderBreadcrumb = () => {};
 let clearTracePanel = () => {};
 let loadFileDetails = () => {};
 let applyNavSelection = () => {};
-let getAnnotationState = () => ({});
-let scheduleAnnotationsRender = () => {};
-let handleAppPositions = () => {};
-let getAnnotationApi = () => null;
-let openAnnotationEditor = () => {};
+/** @type {import("../core/extensions/EventBus.js").EventBus | null} */
+let events = null;
+/** @type {import("../core/CurrentPage.js").CurrentPage | null} */
+let currentPage = null;
+// The app view's navigation path: what CurrentPage pairs the embedded page with.
+const APP_VIEW = "app";
 
 export function init(deps) {
-  ({ exitDocEdit, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, applyNavSelection, getAnnotationState, scheduleAnnotationsRender, handleAppPositions, getAnnotationApi, openAnnotationEditor } = deps);
+  ({ exitDocEdit, syncBrowserHistory, renderBreadcrumb, clearTracePanel, loadFileDetails, applyNavSelection, currentPage } = deps);
+  events = deps.extensions.events;
+  // Another view took the main panel: the app host steps aside.
+  events.on(WorkbenchEvent.ViewShown, ({ view }) => { if (view !== APP_VIEW) hideAppHost(); });
+  // A component asks for an embedded page ("app:<route>"): show the app at that route.
+  events.on(WorkbenchEvent.OpenEmbeddedPage, ({ pagePath }) => { if (String(pagePath || "").startsWith("app:")) showAppRoute(pagePath.slice("app:".length) || "/"); });
 }
+
+// Opens the app view if it isn't showing, then points the iframe at `route`.
+async function showAppRoute(route) {
+  if (getCurrentPath() !== APP_VIEW) await loadApp();
+  const frame = document.getElementById("appFrame");
+  if (!frame || !appBaseUrl) return;
+  // An ABSOLUTE url from the known app origin: never read or assign contentWindow.location
+  // (cross-origin throws; a freshly reloaded iframe is about:blank, against which a relative path
+  // would resolve wrongly).
+  let next;
+  try { next = new URL(route, appBaseUrl).href; } catch (_) { next = appBaseUrl; }
+  // Only re-point if the iframe isn't already showing that exact url.
+  if (frame.src !== next) frame.src = next;
+}
+
+// The embedded page the bridge reports, as the core names it.
+const embeddedPagePath = (route) => `app:${route}`;
 
 // ---- Live app view (SPIKE) -----------------------------------------------
 // Embeds the running project app in an iframe and bridges its annotations into
@@ -301,29 +325,27 @@ window.addEventListener("message", (event) => {
     appCurrentRoute = appIframePagePath(data.pagePath || "/");
     const status = document.getElementById("appStatus");
     setAppStatus("loaded", "App connected — click Annotate, then click an element.");
-    // The iframe (re)loaded a route — redraw markers for any notes on this page.
-    getAnnotationState().listRenderKey = "";
-    scheduleAnnotationsRender();
+    // The iframe (re)loaded a route: the current page is that route (announced, so per-page
+    // panels such as annotations redraw).
+    currentPage.setEmbedded(APP_VIEW, embeddedPagePath(appCurrentRoute));
     return;
   }
   if (data.type === "mde-annotate-positions") {
-    if (data.pagePath) appCurrentRoute = appIframePagePath(data.pagePath);
-    handleAppPositions(Array.isArray(data.positions) ? data.positions : []);
+    if (data.pagePath) {
+      appCurrentRoute = appIframePagePath(data.pagePath);
+      currentPage.setEmbedded(APP_VIEW, embeddedPagePath(appCurrentRoute), { announce: false });
+    }
+    events.emit(WorkbenchEvent.EmbeddedPositions, { positions: Array.isArray(data.positions) ? data.positions : [] });
     return;
   }
   if (data.type !== "mde-annotation") return;
-  if (!getAnnotationApi() || !data.target) return;
-  // Route this note to the app page, not the WB "app" view path.
+  if (!data.target) return;
+  // The element belongs to the app page, not the Workbench's "app" view path.
   appCurrentRoute = appIframePagePath(data.pagePath || appCurrentRoute || "/");
-  getAnnotationState().appPagePath = `app:${appCurrentRoute}`;
-  openAnnotationEditor(data.target);
+  currentPage.setEmbedded(APP_VIEW, embeddedPagePath(appCurrentRoute), { announce: false });
+  events.emit(WorkbenchEvent.EmbeddedAnnotateRequested, { pagePath: embeddedPagePath(appCurrentRoute), target: data.target });
   const status = document.getElementById("appStatus");
   setAppStatus(null, `Add a note for <${data.target.tagName}> → see the right panel.`);
 });
 
-// App-frame state for views/annotations.js (focus-navigation into the embedded app).
-function getAppFrameContext() {
-  return { appBaseUrl, appCurrentRoute, loadApp };
-}
-
-export { hideAppHost, loadApp, getAppFrameContext };
+export { hideAppHost, loadApp };

@@ -5,7 +5,7 @@ import { LazyRuntimePlugin } from "./lazy-runtime.ts";
 import { sendError } from "./http.ts";
 import { buildContext, type CliArgs, type Ctx } from "./context.ts";
 import { createDesignRoutes } from "./dispatch.ts";
-import { allowedOrigin, setCorsHeaders } from "./cors.ts";
+import { CorsPolicy } from "../core/server/CorsPolicy.ts";
 
 export interface ProjectBundle {
   ctx: Ctx;
@@ -44,6 +44,7 @@ export async function getOrBuildBundle(appConfigPath: string, cliArgs: CliArgs, 
     const specsPrefix = path.relative(ctx.appConfigDir, path.dirname(ctx.requirementsDir)).split(path.sep).join("/");
     const inSpecs = (p: string) => !specsPrefix || p === specsPrefix || p.startsWith(`${specsPrefix}/`);
     handleDesignRequest.liveReload.onChanges((paths, unknown) => { if (unknown || paths.some(inSpecs)) runtime.reload(); });
+    const cors = new CorsPolicy();
     const dispatch = async (req: IncomingMessage, res: ServerResponse) => {
       try {
         // The edit plugin off (workbench-config.ts): every write is refused here, in one place,
@@ -61,8 +62,8 @@ export async function getOrBuildBundle(appConfigPath: string, cliArgs: CliArgs, 
         if (await handleDesignRequest(req, res)) return;
         // What reaches the runtime is its API: open it to a local development frontend (cors.ts).
         // The Workbench's own routes, handled above, are never opened.
-        const origin = ctx.workbenchMode === "execution" ? allowedOrigin(req.headers.origin) : null;
-        if (origin) setCorsHeaders(res, origin);
+        const origin = ctx.workbenchMode === "execution" ? cors.allowedOrigin(req.headers.origin) : null;
+        if (origin) cors.applyHeaders(res, origin);
         if (req.method === "OPTIONS" && req.headers.origin) { res.statusCode = origin ? 204 : 403; res.end(); return; }
         if (await runtime.handleRequest(req, res)) return;
         res.statusCode = 404; res.end("Not found");

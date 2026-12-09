@@ -41,11 +41,18 @@ function listFiles(dir, extensions) {
     .map((entry) => entry.name);
 }
 
+// The client's modules, and a family folder's stylesheets too (public/workbench/families/<id>/):
+// the folders below, with their subfolders.
 function clientModules() {
   const found = [];
-  for (const dir of ["components", "views", "services"]) {
-    for (const name of listFiles(path.join(clientRoot, dir), [".js", ".mjs"])) found.push(`${dir}/${name}`);
-  }
+  const walk = (dir, extensions) => {
+    const full = path.join(clientRoot, dir);
+    if (!fs.existsSync(full)) return;
+    for (const name of listFiles(full, extensions)) found.push(`${dir}/${name}`);
+    for (const entry of fs.readdirSync(full, { withFileTypes: true })) if (entry.isDirectory()) walk(`${dir}/${entry.name}`, extensions);
+  };
+  for (const dir of ["components", "views", "services", "core"]) walk(dir, [".js", ".mjs"]);
+  walk("families", [".js", ".mjs", ".css"]);
   for (const name of listFiles(clientRoot, [".js", ".mjs"])) found.push(name);
   return found.sort();
 }
@@ -171,6 +178,55 @@ test("every family server module is in the registry's switchable list", async ()
   const source = fs.readFileSync(path.join(familyPluginsDir, "index.ts"), "utf8");
   const { FamilyId } = await import("../src/server/families.ts");
   const registered = [...source.matchAll(/family: FamilyId\.(\w+)/g)].map((match) => FamilyId[match[1]]).sort();
-  const withModule = manifest.families.filter((family) => family.serverModule).map((family) => family.id).sort();
+  const withModule = manifest.families.filter((family) => family.serverModule || family.folder).map((family) => family.id).sort();
   assert.deepEqual(registered, withModule);
+});
+
+// A family with a folder of its own (src/families/<id>/, families.json's "folder") holds its whole
+// server part. It imports the core and its own folder only; the core reaches it only through the
+// family plugin registry (specs/architecture/workbench.md).
+const srcDir = path.join(workbench, "src");
+const familiesDir = path.join(srcDir, "families");
+function sourceFilesUnder(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === "test" ? [] : sourceFilesUnder(full);
+    return [".ts", ".js", ".mjs"].includes(path.extname(entry.name)) ? [full] : [];
+  });
+}
+const relativeImportsOf = (file) => [...fs.readFileSync(file, "utf8").matchAll(/(?:from|import)\s*\(?\s*"(\.[^"]+)"/g)].map((match) => path.resolve(path.dirname(file), match[1]));
+const posixFromSrc = (file) => path.relative(srcDir, file).split(path.sep).join("/");
+
+test("every folder under src/families/ is a family's folder in the manifest", () => {
+  const onDisk = fs.existsSync(familiesDir) ? fs.readdirSync(familiesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => `families/${e.name}`).sort() : [];
+  const listed = manifest.families.map((family) => family.folder).filter(Boolean).sort();
+  assert.deepEqual(onDisk, listed);
+});
+
+test("a family's folder imports only the core and itself: no other family, no route module, no other family plugin", () => {
+  const violations = [];
+  for (const family of manifest.families.filter((f) => f.folder)) {
+    const own = path.join(srcDir, family.folder) + path.sep;
+    for (const file of sourceFilesUnder(path.join(srcDir, family.folder))) {
+      for (const target of relativeImportsOf(file)) {
+        const rel = posixFromSrc(target);
+        const ownFile = target.startsWith(own);
+        const otherFamily = rel.startsWith("families/") && !ownFile;
+        const route = rel.startsWith("routes/");
+        const familyPlugin = rel.startsWith("server/family-plugins/") && rel !== "server/family-plugins/server-plugin.ts";
+        if (otherFamily || route || familyPlugin) violations.push(`${posixFromSrc(file)} imports ${rel}`);
+      }
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+test("the core reaches a family's folder only through the family plugin registry", () => {
+  const violations = [];
+  for (const file of sourceFilesUnder(srcDir).filter((f) => !posixFromSrc(f).startsWith("families/"))) {
+    if (posixFromSrc(file) === "server/family-plugins/index.ts") continue;
+    for (const target of relativeImportsOf(file)) if (posixFromSrc(target).startsWith("families/")) violations.push(`${posixFromSrc(file)} imports ${posixFromSrc(target)}`);
+  }
+  assert.deepEqual(violations, []);
 });

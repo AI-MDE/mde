@@ -245,7 +245,6 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   };
   const seedFile = withDefault("seed", "data/seed.json");
   const dataFile = withDefault("data", "data/data.json");
-  const notesFile = withDefault("notes", "work/notes/annotations.jsonl");
   const architectureFile = resolveAppPath(specs.architecture) || path.join(appConfigDir, "architecture.json");
   // specs.roles may point at a single roles.json OR a directory of one file per role
   // (loadRoles handles both) — resolveAppPath doesn't care which.
@@ -280,22 +279,6 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   const missing = configuredPaths.filter(([, value]) => !value.includes("*") && !fs.existsSync(path.resolve(appConfigDir, value)));
   if (missing.length) warn(`workbench.json paths not found (not created yet, or a typo):\n${missing.map(([label, value]) => `    ${label}: ${value}`).join("\n")}`);
 
-  // Page-anchored annotations — a different concept from notes.jsonl's entity/use-case-targeted
-  // notes (an element-anchored comment on a rendered page), so it gets its own sibling file. Both
-  // notes.jsonl's OWN content (loadNotes) and page-annotations.jsonl's content stay here in core
-  // (not the runtime plugin): they're Workbench-authored review/annotation state, not application
-  // knowledge the Dynamic API executes — a Workbench built WITHOUT the runtime plugin still wants
-  // annotations to work.
-  const pageAnnotationsFile = path.join(path.dirname(notesFile), "page-annotations.jsonl");
-  const annotationScreenshotsDir = resolveAppPath(specs.annotationScreenshots) || path.join(appConfigDir, "work", "notes");
-  let pageAnnotations = fs.existsSync(pageAnnotationsFile)
-    ? fs.readFileSync(pageAnnotationsFile, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line))
-    : [];
-  const savePageAnnotations = () => {
-    fs.mkdirSync(path.dirname(pageAnnotationsFile), { recursive: true });
-    fs.writeFileSync(pageAnnotationsFile, pageAnnotations.map((a) => JSON.stringify(a)).join("\n") + (pageAnnotations.length ? "\n" : ""));
-  };
-
   return {
     root, appConfigDir, appConfigPath, packageInfo, instanceId, startupNumber, workbenchMode,
     // The runtime's settings for this project: its own .env over the Workbench's environment.
@@ -303,16 +286,20 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
     aiAgentConfig, uiModes, hasManifest,
     // Which plugin families are on (workbench.config.json's "families"; families.ts).
     families: workbenchConfig.families,
-    notesFile, entityViewsFile, pageAnnotationsFile, architectureFile, rolesFile, diagramFile, layoutFile, accessLogFile, runtimeLogFile, dataFile, seedFile,
-    pageAnnotations, savePageAnnotations, annotationScreenshotsDir,
+    entityViewsFile, architectureFile, rolesFile, diagramFile, layoutFile, accessLogFile, runtimeLogFile, dataFile, seedFile,
+    // A path the project's configuration sets (workbench.json's Application.specs), resolved, or
+    // null: how a component finds its own files without the core knowing them.
+    configuredPath: (key: string): string | null => (typeof specs[key] === "string" && specs[key] ? path.resolve(appConfigDir, specs[key]) : null),
     navigation: appConfig.navigation || {},
     // The places navigation.yaml names with @ (services/navigation/NavigationModel.ts): the areas
     // mde.json names, and MDE's own documentation when this project may read it. Project-relative.
-    areas: {
-      specs: hasManifest ? manifest.specs : ".", app: hasManifest ? manifest.app : ".", work: hasManifest ? manifest.work : ".", method: hasManifest ? manifest.method : ".",
+    // A folder without mde.json has none: it is not an MDE project, and its navigation is its files
+    // (navigation.folder.yaml).
+    areas: hasManifest ? {
+      specs: manifest.specs, app: manifest.app, work: manifest.work, method: manifest.method,
       evidence: typeof manifest.evidence === "string" && manifest.evidence.trim() ? manifest.evidence : "./evidence",
       ...(mdeDocs["MDE Docs"] ? { "mde-docs": mdeDocs["MDE Docs"] } : {}),
-    } as Record<string, string>,
+    } as Record<string, string> : {},
     // workbench.json writes its own "navigation": the tree is that, until a navigation.yaml is written.
     customNavigation: Boolean(configured.navigation),
     // Folder names the navigation tree and search never descend into, in addition to what the

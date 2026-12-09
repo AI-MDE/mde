@@ -25,6 +25,21 @@ export const FamilyId = {
 } as const;
 export type FamilyId = typeof FamilyId[keyof typeof FamilyId];
 
+/** A setting a family declares (specs/design/workbench/settings.md): saved in the configuration's "plugins". */
+export interface SettingDeclaration {
+  key: string;
+  label: string;
+  description: string;
+  kind: "boolean" | "choice";
+  choices?: { value: string; label: string }[];
+  default: boolean | string;
+  /** Its value in the read-only site preset; absent, the default. */
+  site?: boolean | string;
+}
+
+/** A view a family can turn off: `key` is its id in the client's view registry, `links` what opens it. */
+export interface ViewDeclaration { key: string; label: string; description: string; links: string; }
+
 export interface FamilyDefinition {
   id: string;
   class: FamilyClass;
@@ -39,9 +54,18 @@ export interface FamilyDefinition {
   serverPlugins: string[];
   // The family's server plugin module, relative to src/server/family-plugins/, or null.
   serverModule: string | null;
+  // The family's own folder, relative to src/ (families/<id>), holding its whole server part: its
+  // plugin class, routes, services and tests. Absent while the family is still spread over
+  // family-plugins/, routes/ and services/ (specs/architecture/workbench.md).
+  folder?: string | null;
   // An older key in the Workbench configuration's "plugins" that also switches the family off
   // ("aiAssist": "off"), or null. Every family but the core is switched by "families": { id: false }.
+  // It names one of the family's own settings.
   switch: string | null;
+  /** The settings it declares, shown with it on the Settings page. */
+  settings?: SettingDeclaration[];
+  /** The views it can turn off. */
+  views?: ViewDeclaration[];
 }
 
 export class FamilyManifest {
@@ -81,6 +105,14 @@ export class FamilyManifest {
   allPages(): string[] { return this.families.flatMap((family) => family.pages); }
   allRoutes(): string[] { return this.families.flatMap((family) => family.routes); }
   allServerPlugins(): string[] { return this.families.flatMap((family) => family.serverPlugins); }
+  /** Every declared setting, with the family declaring it, in the manifest's order. */
+  allSettings(): { family: FamilyDefinition; setting: SettingDeclaration }[] {
+    return this.families.flatMap((family) => (family.settings || []).map((setting) => ({ family, setting })));
+  }
+  /** Every declared view, with the family declaring it. */
+  allViews(): { family: FamilyDefinition; view: ViewDeclaration }[] {
+    return this.families.flatMap((family) => (family.views || []).map((view) => ({ family, view })));
+  }
 
   // Structural problems with the manifest itself: what the boundary test reports first.
   problems(): string[] {
@@ -104,6 +136,23 @@ export class FamilyManifest {
     reportRepeats("route", this.allRoutes());
     reportRepeats("server plugin", this.allServerPlugins());
     reportRepeats("server module", this.families.map((family) => family.serverModule).filter(Boolean) as string[]);
+    reportRepeats("folder", this.families.map((family) => family.folder).filter(Boolean) as string[]);
+    reportRepeats("setting", this.allSettings().map(({ setting }) => setting.key));
+    reportRepeats("view", this.allViews().map(({ view }) => view.key));
+    for (const { family, setting } of this.allSettings()) {
+      const where = `family "${family.id}" setting "${setting.key}"`;
+      if (setting.kind !== "boolean" && setting.kind !== "choice") problems.push(`${where} has an unknown kind "${setting.kind}"`);
+      const allowed = setting.kind === "choice" ? (setting.choices || []).map((c) => c.value) : [true, false];
+      if (setting.kind === "choice" && !allowed.length) problems.push(`${where} is a choice without choices`);
+      if (!allowed.includes(setting.default as never)) problems.push(`${where} has a default that is not allowed`);
+      if (setting.site !== undefined && !allowed.includes(setting.site as never)) problems.push(`${where} has a site value that is not allowed`);
+    }
+    for (const family of this.families) {
+      if (family.switch && !(family.settings || []).some((setting) => setting.key === family.switch)) problems.push(`family "${family.id}" is switched by "${family.switch}", which it does not declare`);
+    }
+    for (const { family, view } of this.allViews()) {
+      if (!view.links) problems.push(`family "${family.id}" view "${view.key}" names nothing that opens it`);
+    }
     return problems;
   }
 }

@@ -1,14 +1,17 @@
-// The navigation controls shown and the built-in views turned on (workbench.config.json's
-// "navigation" and "views", src/server/workbench-settings.ts), applied to the page: on every load
-// (app.js), and by the Settings page when it saves, so neither needs a restart.
+// The views turned on and the tools' arrangement (workbench.config.json's "views" and "tools",
+// src/server/workbench-settings.ts), applied to the page: on every load (app.js), and by the
+// Settings page when it saves, so neither needs a restart.
 //
-// What is hidden is hidden by one stylesheet of the selectors the server names (each control's
-// `selector`, each view's `links`), not by setting `hidden` on elements: other code shows and hides
-// the same elements (the Work section, the notes count), and the stylesheet wins over all of it.
+// A view that is off hides what opens it by one stylesheet of the selectors its family declares
+// (each view's `links`, families.json), not by setting `hidden` on elements: other code shows and
+// hides the same elements, and the stylesheet wins over all of it.
 // A view turned off is also turned off in the view registry: opened anyway, it says so.
+// The tools' arrangement in the page's blocks ("tools", the customizer) goes to ToolLayout, which
+// PageSlots applies once the components' tools are in, and which is applied again here on a save.
 
 import { getJson } from "./api-client.js";
 import { ViewRegistry } from "./view-registry.js";
+import { ToolLayout } from "../core/ui/ToolLayout.js";
 
 const STYLE_ID = "navPreferencesStyle";
 
@@ -19,12 +22,17 @@ export class NavPreferences {
     catch { /* every control shown, every view on */ }
   }
 
-  // `state`: /api/workbench-settings's answer ({ display, navigation, views }).
+  // The settings this process runs with (/api/workbench-settings's `running.plugins`): read by the
+  // components that apply one in the page, such as the diagram layout. Empty until loaded.
+  static running = {};
+
+  // `state`: /api/workbench-settings's answer ({ display, views, running }).
   static apply(state) {
-    const display = state?.display || { navigation: {}, views: {} };
-    const hiddenControls = (state?.navigation || []).filter((control) => display.navigation[control.key] === false);
-    const offViews = (state?.views || []).filter((view) => display.views[view.key] === false);
-    const selectors = [...hiddenControls.map((control) => control.selector), ...offViews.map((view) => view.links)].filter(Boolean);
+    NavPreferences.running = state?.running?.plugins || {};
+    const display = state?.display || { views: {}, tools: {} };
+    ToolLayout.shared.update(display.tools || {}).apply(document);
+    const offViews = (state?.views || []).filter((view) => display.views?.[view.key] === false);
+    const selectors = offViews.map((view) => view.links).filter(Boolean);
     NavPreferences.writeStyle(selectors);
     ViewRegistry.shared?.turnOff(new Map(offViews.map((view) => [view.key, view.label])));
   }

@@ -7,7 +7,8 @@
 // The document stays the first pane, and it is what the right panel, annotations and editing follow.
 // A pane's ⤢ makes its page the document (the panes after it stay); any other navigation closes the
 // panes. Ctrl/Cmd+click and middle click still open a tab (components/doc-tabs.js). Not on narrow
-// windows, and not while annotating or suggesting, where a click in the page means something else.
+// windows, and not while a page mode is on (core/PageMode.js: annotating, suggesting), where a click
+// in the page means something else.
 import { getCurrentPath } from "../services/router.js";
 import { escapeHtml } from "../services/dom.js";
 import { anchorOf } from "./page-render.js";
@@ -30,9 +31,11 @@ class PageStack {
   #doc = null;
   #toggle = null;
   #mainSpine = null;
+  #pageMode = null;
 
-  constructor({ renderer, loadFile, normalizeNavPath = (p) => p }) {
+  constructor({ renderer, loadFile, normalizeNavPath = (p) => p, pageMode = null }) {
     this.#renderer = renderer;
+    this.#pageMode = pageMode;
     this.#loadFile = loadFile;
     this.#normalize = (p) => String(normalizeNavPath(p) || "").replace(/^\.\//, "");
   }
@@ -87,7 +90,7 @@ class PageStack {
   #onClick(e) {
     if (!this.#enabled || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     if (window.innerWidth < NARROW_PX) return;
-    if (document.body.classList.contains("annotation-mode") || document.body.classList.contains("suggest-mode")) return;
+    if (this.#pageMode?.isOn()) return;
     const link = e.target instanceof Element ? e.target.closest("a[data-workbench-file]") : null;
     const origin = link?.closest("#doc, .stack-pane");
     if (!origin || !this.#body.contains(origin)) return;

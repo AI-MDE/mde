@@ -8,8 +8,43 @@
 // renderMermaid/looksLikeMermaid: inline ```mermaid code blocks (or keyword-detected ones) in
 // rendered markdown, via the vendored mermaid.js global (window.mermaid) — no import, same as
 // cytoscape in concepts-view.js.
+//
+// MermaidLayout: the layout the diagrams are drawn with, the core setting "Diagram layout"
+// (plugins.diagramLayout, families.json; specs/design/workbench/diagrams.md). ELK, the default,
+// is the vendored @mermaid-js/layout-elk (vendor/mermaid-layout-elk/), loaded on the first diagram;
+// if it cannot be loaded the diagrams are drawn with Mermaid's standard layout.
 import { getJson } from "../services/api-client.js";
 import { escapeHtml } from "../services/dom.js";
+import { NavPreferences } from "../services/nav-preferences.js";
+
+const DiagramLayout = Object.freeze({ Elk: "elk", Standard: "standard" });
+const ELK_LOADERS = "/vendor/mermaid-layout-elk/mermaid-layout-elk.esm.min.mjs";
+// ELK's options for Mermaid: edges between the same boxes share a line, and boxes are placed to
+// keep edges short and straight (the network-simplex strategy).
+const ELK_OPTIONS = Object.freeze({ mergeEdges: true, nodePlacementStrategy: "NETWORK_SIMPLEX" });
+
+class MermaidLayout {
+  static shared = new MermaidLayout();
+
+  #elk = null; // the promise of ELK's registration: true when registered, false when it failed
+
+  // Mermaid's configuration for the chosen layout; ELK is registered with Mermaid once, first.
+  async ready() {
+    if (MermaidLayout.chosen() !== DiagramLayout.Elk) return { layout: "dagre" };
+    return (await this.registerElk()) ? { layout: "elk", elk: ELK_OPTIONS } : { layout: "dagre" };
+  }
+
+  static chosen() {
+    return NavPreferences.running?.diagramLayout === DiagramLayout.Standard ? DiagramLayout.Standard : DiagramLayout.Elk;
+  }
+
+  registerElk() {
+    this.#elk ??= import(ELK_LOADERS)
+      .then(({ default: loaders }) => { mermaid.registerLayoutLoaders(loaders); return true; })
+      .catch((err) => { console.warn("[workbench] ELK layout could not be loaded; using the standard layout", err); return false; });
+    return this.#elk;
+  }
+}
 
 let loadFile = () => {};
 
@@ -118,10 +153,13 @@ export function renderMermaid(root) {
 
   if (converted.length && window.mermaid) {
     try {
-      mermaid.initialize({ startOnLoad: false, securityLevel: "loose" });
       // mermaid.run is a promise; on parse error surface the source fallback so the
       // panel is never blank.
-      Promise.resolve(mermaid.run({ nodes: converted.map((c) => c.div) }))
+      MermaidLayout.shared.ready()
+        .then((layout) => {
+          mermaid.initialize({ startOnLoad: false, securityLevel: "loose", ...layout });
+          return mermaid.run({ nodes: converted.map((c) => c.div) });
+        })
         .then(() => converted.forEach((c) => c.fallback.remove()))
         .catch((err) => {
           console.warn("[workbench] mermaid render failed; showing source", err);

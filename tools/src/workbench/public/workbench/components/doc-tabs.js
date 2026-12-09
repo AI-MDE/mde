@@ -6,10 +6,13 @@
 //     *preview* tab (italic, with a 📌), replacing what it showed: walking forty pages leaves one tab.
 //   - A tab is *kept* (stays until closed) when the user clicks its 📌, double-clicks it,
 //     double-clicks the page in the tree, opens the page with Ctrl/Cmd+click or a middle click, or
-//     edits, annotates, or suggests on it. The next plain navigation then opens a new preview.
+//     edits it, or a component starts work on it (WorkbenchEvent.PageWorkStarted: annotating,
+//     suggesting). The next plain navigation then opens a new preview.
 //   - A page already open in a tab activates that tab.
 //   - Home is no tab: going there leaves every tab inactive.
 //   - Each tab remembers its scroll position; the set is remembered per project, in this browser.
+import { WorkbenchEvent } from "../core/extensions/WorkbenchEvent.js";
+
 const STORE = "mde-workbench:tabs";
 const MAX_TABS = 30;
 const DOUBLE_CLICK_MS = 450;
@@ -327,7 +330,8 @@ export function initDocTabs(deps) {
   document.addEventListener("mousedown", (e) => { if (e.button === 1 && pathOf(e.target)) e.preventDefault(); }); // no autoscroll
 
   // Working on a page keeps its tab: editing, annotating, suggesting.
-  for (const id of ["docEditToggle", "annotationMode", "suggestMode"]) document.getElementById(id)?.addEventListener("click", () => keep());
+  document.getElementById("docEditToggle")?.addEventListener("click", () => keep());
+  deps.events?.on(WorkbenchEvent.PageWorkStarted, () => keep());
 
   // The page's title fills in after it loads: the active tab follows it.
   const title = document.getElementById("docTitle");

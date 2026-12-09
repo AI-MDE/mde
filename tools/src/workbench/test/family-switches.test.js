@@ -72,7 +72,7 @@ test("a family switched off cannot be opened by its URL: its pages and scripts a
   assert.ok(switches.isPublicPathOff("/views/review.js"));
   assert.ok(switches.isPublicPathOff("/views%2Freview.js"), "an escaped path is decoded first");
   assert.ok(!switches.isPublicPathOff("/index.html"), "the core's page");
-  assert.ok(!switches.isPublicPathOff("/views/annotations.js"), "a family that is on");
+  assert.ok(!switches.isPublicPathOff("/families/annotations/annotations.js"), "a family that is on");
   assert.ok(!switches.isPublicPathOff("/style.css"), "a file no family lists");
   assert.ok(!switches.isPublicPathOff("/%E0%A4%A"), "a malformed escape is no family's file");
   assert.ok(!FamilySwitches.allOn(manifest).isPublicPathOff("/entity-data.html"), "every family on");

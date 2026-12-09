@@ -1,15 +1,18 @@
 // Right-panel Details tab — extracted from app.js: per-file metadata from GET /api/file-details
 // (type, status, size/dates, tags, "Referenced by"/"Derives from" relationships), plus the
-// re-parenting of the persistent #pageReview / #details-page-annotations-section nodes into it.
+// placing of the components' Details slot (core/ui/Slot.js DetailsSections) inside it.
 
 import { getJson } from "../services/api-client.js";
 import { escapeHtml, formatIsoDate as _formatIsoDate } from "../services/dom.js";
+import { WorkbenchEvent } from "../core/extensions/WorkbenchEvent.js";
+import { Slot } from "../core/ui/Slot.js";
 
 let bindWorkbenchFileLinks = () => {};
-let renderAnnotationsForPage = () => {};
+/** @type {import("../core/extensions/ClientExtensions.js").ClientExtensions | null} */
+let extensions = null;
 
 export function init(deps) {
-  ({ bindWorkbenchFileLinks, renderAnnotationsForPage } = deps);
+  ({ bindWorkbenchFileLinks, extensions } = deps);
 }
 
 // Renders "Derives from" (this file's own outgoing [text](href) links)
@@ -75,31 +78,28 @@ function _formatEpochSeconds(value) {
   }
 }
 
-// Holds #pageReview / #details-page-annotations-section OUTSIDE #detailsPanel
-// while loadFileDetails() is between renders, so panel.innerHTML = "..."
-// (which runs at several points below) never deletes them outright. They
-// are real, persistent DOM nodes (their listeners/state must survive every
-// file navigation) -- the first render moved them straight into the panel's
-// generated slot with no safe parent to fall back to in between, so the
-// SECOND render's innerHTML wipe destroyed them along with the rest of the
-// old markup, and nothing thereafter could find them to re-append. Rescuing
-// them here first, before any wipe, fixes that permanently.
-let _detailsPersistentNodesHome = null;
+// The components' Details slot (index.html, data-slot="details-sections") holds their sections about
+// the page: annotations, review. It is held OUTSIDE #detailsPanel while loadFileDetails() is
+// between renders, so panel.innerHTML = "..." (which runs at several points below) never deletes
+// it: the sections are persistent DOM nodes whose listeners and state survive every navigation.
+// It is moved as one node; this file never names what is in it.
+let _detailsSlotHome = null;
+function _detailsSlot() {
+  return document.querySelector(`[data-slot="${Slot.DetailsSections}"]`);
+}
 function _rescueDetailsPersistentNodes() {
-  if (!_detailsPersistentNodesHome) {
-    _detailsPersistentNodesHome = document.createElement("div");
-    _detailsPersistentNodesHome.hidden = true;
-    document.body.appendChild(_detailsPersistentNodesHome);
+  if (!_detailsSlotHome) {
+    _detailsSlotHome = document.createElement("div");
+    _detailsSlotHome.hidden = true;
+    document.body.appendChild(_detailsSlotHome);
   }
-  const pageReviewEl = document.getElementById("pageReview");
-  const detailsPageAnnotationsEl = document.getElementById("details-page-annotations-section");
-  if (pageReviewEl) _detailsPersistentNodesHome.appendChild(pageReviewEl);
-  if (detailsPageAnnotationsEl) _detailsPersistentNodesHome.appendChild(detailsPageAnnotationsEl);
+  const slot = _detailsSlot();
+  if (slot) _detailsSlotHome.appendChild(slot);
 }
 
 // Two loadFileDetails() calls CAN overlap (e.g. two navigations in quick
 // succession, as happens on a fast back/forward/back): each one rescues
-// #pageReview/#details-page-annotations-section, awaits a fetch, then wipes
+// the Details slot, awaits a fetch, then wipes
 // and rebuilds panel.innerHTML. Without a generation guard, an OLDER call
 // that resumes after a NEWER one has already finished (rescued the nodes,
 // rebuilt, re-appended them) would rescue them again out from under the
@@ -188,14 +188,10 @@ async function loadFileDetails(path, options = {}) {
     <dt>Size</dt><dd>${data.size != null ? escapeHtml(`${data.size.toLocaleString()} bytes`) : "—"}</dd>
   </dl>`);
 
-  // Review status/notes/prev-next (when a review is active) and this
-  // page's annotations go HERE -- right below file info, above
-  // Relationships -- per the review-behavior spec. #pageReview and
-  // #details-page-annotations-section are real, persistent DOM nodes
-  // (defined once in index.html, outside this panel) that get re-parented
-  // into this slot below rather than rebuilt, so their listeners/state
-  // survive every re-render of the rest of this panel.
-  out.push(`<div id="detailsReviewSlot"></div>`);
+  // The components' sections about the page (annotations, review) go HERE -- right below file
+  // info, above Relationships -- per the review-behavior spec: the Details slot is moved into this
+  // place below rather than rebuilt, so their listeners/state survive every re-render.
+  out.push(`<div id="detailsSlotPlace"></div>`);
 
   // "Referenced by" (incoming links, grouped by concept type) and "Derives
   // from" (this file's own outgoing links, from _renderFileTrace's old
@@ -245,18 +241,13 @@ async function loadFileDetails(path, options = {}) {
   const hasTrace = path.toLowerCase().endsWith(".md") || path.toLowerCase().endsWith(".markdown");
   if (hasTrace) _renderFileTrace(path, document.getElementById("detailsDerivesFrom"));
 
-  // Annotations ABOVE Review -- append order below is the
-  // resulting DOM/visual order.
-  const reviewSlot = document.getElementById("detailsReviewSlot");
-  const pageReviewEl = document.getElementById("pageReview");
-  const detailsPageAnnotationsEl = document.getElementById("details-page-annotations-section");
-  if (reviewSlot) {
-    if (detailsPageAnnotationsEl) reviewSlot.appendChild(detailsPageAnnotationsEl);
-    if (pageReviewEl) reviewSlot.appendChild(pageReviewEl);
-  }
-  // The annotations list lives in this panel but is otherwise only redrawn by the <main>
+  // The slot keeps its components' order (annotations before review: their slot order).
+  const place = document.getElementById("detailsSlotPlace");
+  const slot = _detailsSlot();
+  if (place && slot) place.appendChild(slot);
+  // A component's section lives in this panel but may otherwise only be redrawn by the <main>
   // mutation observer, which can fire before the selected item's path/details are in place.
-  renderAnnotationsForPage();
+  extensions?.events.emit(WorkbenchEvent.DetailsShown, {});
 }
 
 export { loadFileDetails };

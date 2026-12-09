@@ -1,0 +1,25 @@
+# The Workbench's left panel for a folder that is not an MDE project (it has no mde.json):
+# its files, and the Activity tab. A folder changes it with its own navigation.yaml:
+# Settings > Navigation starts from this file and saves the folder's.
+
+# Each key is a part of the panel, as it is shown. Leave a part out to hide it.
+
+notes:
+find:
+filters: [type, status]
+
+tabs:
+  - id: files
+    label: Files
+    items:
+      - { id: files, label: Files, folder: "." }
+
+  - id: activity
+    label: Activity
+    items:
+      - { id: timeline, view: timeline }
+      - { id: reviews, list: reviews }
+      - { id: releases, list: releases }
+      - { id: git-issues, list: git-issues }
+
+buttons: [types, tags, graph, settings]

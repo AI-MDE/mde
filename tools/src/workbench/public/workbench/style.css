@@ -118,12 +118,31 @@
   display: none !important;
 }
 
+/* The page's slots (core/ui/Slot.js): a component's chrome sits in the surrounding layout as if
+   written there. */
+.slot { display: contents; }
+/* A tool the Workbench's customizer hides (core/ui/ToolLayout.js, workbench.config.json "tools"):
+   !important, because tools show and hide themselves (Live, Edit) and this wins over them. */
+[data-slot-hidden] { display: none !important; }
+/* Customize mode (components/customize-mode.js): every tool shows by its first element, outlined,
+   even one hidden now; a hidden one faded. Each block starts with its name; a bar on top. */
+body[data-customizing] [data-slot] > [data-customize-handle]:is([hidden], [data-slot-hidden]) { display: inline-flex !important; }
+body[data-customizing] :is([data-slot="details-sections"], [data-slot="panel-sections"]) > [data-customize-handle]:is([hidden], [data-slot-hidden]) { display: block !important; }
+body[data-customizing] [data-customize-handle] { outline: 2px dashed var(--accent, #4f7cff); outline-offset: 2px; cursor: grab; }
+body[data-customizing] [data-customize-handle]:focus-visible { outline-style: solid; }
+body[data-customizing] [data-customize-handle][data-slot-hidden] { opacity: 0.4; text-decoration: line-through; }
+.customize-block-label { align-self: center; font-size: 11px; font-weight: 600; color: var(--accent, #4f7cff); padding: 0 6px; white-space: nowrap; }
+.customize-bar { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 10000; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 8px 14px; border-radius: 10px; border: 1px solid var(--accent, #4f7cff); background: var(--bg-panel); color: var(--text); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18); font-size: 13px; }
+.customize-bar button { height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-panel); color: var(--text); font: inherit; cursor: pointer; }
+.customize-bar .customize-save { background: var(--accent, #4f7cff); border-color: transparent; color: #fff; }
+.customize-status { color: var(--muted); }
+.customize-btn { height: 26px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-panel); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+
 /* App-level modes — applyUiModes()
    in app.js sets these data-* attributes on <body> once at startup from GET /api/ui-modes.
-   !important because #docLiveBtn/#docEditToggle also toggle their own `hidden` property per
+   !important because #docEditToggle also toggles their own `hidden` property per
    document (see setDocLiveButtonMode/loadFile) — this has to win regardless of that per-document
    state when a mode is off, not just set a default that per-document logic then overrides. */
-body[data-spec-mode="off"] #annotationMode,
 body[data-spec-mode="off"] #docEditToggle {
   display: none !important;
 }
@@ -139,10 +158,10 @@ body[data-ai-assist="off"] #aiAssistPanel {
 }
 
 /* A plugin family switched off (workbench.config.json "families"; services/families.js sets
-   data-families-off on <body>): its chrome in index.html, tagged data-family="<id>", is hidden.
-   The annotations family's chrome was already tagged data-annotations-ui. */
+   data-families-off on <body>): its chrome, tagged data-family="<id>", is hidden: in index.html, and
+   what it added through the page's slots (core/ui/PageSlots.js tags it). */
 body[data-families-off~="review"] [data-family="review"],
-body[data-families-off~="annotations"] [data-annotations-ui],
+body[data-families-off~="annotations"] [data-family="annotations"],
 body[data-families-off~="ai-assist"] [data-family="ai-assist"],
 body[data-families-off~="engineering-views"] [data-family="engineering-views"],
 body[data-families-off~="entity-data"] [data-family="entity-data"],
@@ -150,7 +169,6 @@ body[data-families-off~="running-app"] [data-family="running-app"] {
   display: none !important;
 }
 
-body[data-data-mode="off"] #docLiveBtn,
 body[data-data-mode="off"] #rightTabDetails,
 body[data-data-mode="off"] #rightTabSystem,
 body[data-data-mode="off"] #right-pane-details,
@@ -368,24 +386,6 @@ textarea {
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #newAppSubmit {
   align-self: flex-start;
   padding: 9px 16px;
@@ -470,7 +470,6 @@ body > header {
 }
 
 
-
 body > header h1 {
   margin: 0;
   font-size: 20px;
@@ -526,10 +525,6 @@ body > header p {
 }
 
 
-
-
-
-
 /* Theme toggle (Light/Dark/Auto) — sits at the end of the header. */
 .theme-toggle {
   display: inline-flex;
@@ -564,7 +559,19 @@ body > header p {
 .settings-actions .settings-save { background: var(--accent, #4f7cff); border-color: transparent; color: #fff; }
 .settings-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
 .settings-status { font-size: 12px; color: var(--muted); }
-/* The page's tabs: Navigation, Views, Plugins, This project. */
+/* Plugins and tools: one group per component (its switch, settings, views, tools). */
+.settings-subtitle { margin: 12px 0 2px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.settings-tool-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.settings-tool-actions .settings-help { grid-column: auto; }
+.settings-component-switch { border-bottom: 1px solid var(--border); }
+/* The tools of a component, each shown or not, with the block it is in. */
+.settings-tool-list { list-style: none; margin: 4px 0 8px; padding: 0; }
+.settings-tool { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.settings-tool:last-child { border-bottom: none; }
+.settings-tool .settings-label { flex: 1; }
+.settings-tool-own { height: 26px; min-width: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-panel); color: var(--text); font: inherit; cursor: pointer; }
+.settings-tool-own:disabled { opacity: 0.5; cursor: not-allowed; }
+/* The page's tabs: Navigation, Plugins and tools, This project. */
 .settings-tabs { display: flex; gap: 2px; margin: 0 0 12px; border-bottom: 1px solid var(--border); }
 .settings-tab { padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); background: transparent; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
 .settings-tab:hover { color: var(--text); }
@@ -988,40 +995,6 @@ mark.search-hit.search-hit-current {
 }
 .review-picker-clear:hover { background: var(--bg-hover); color: var(--text); }
 
-/* [Annotate] button, next to the doc-toolbar's TOC toggle -- reuses
-   .doc-toolbar-icon-btn's placement/sizing conventions but needs its own
-   width (the label is real text, not a single icon glyph). */
-.annotation-bar-btn {
-  width: auto;
-  flex: 0 0 auto;
-  padding: 0 12px;
-  font-size: 13px;
-  color: var(--text);
-  white-space: nowrap;
-}
-body.annotation-mode .annotation-bar-btn {
-  background: var(--accent, var(--success));
-  border-color: var(--accent, var(--success));
-  color: var(--text-on-accent, #fff);
-}
-
-/* Annotation note count, pinned to the top of the left panel's Nav Tree
-   (the scrollable section holding #tree) -- clicking it opens the full
-   project-wide annotations list in the main panel (loadAnnotationsView). */
-.annotation-tree-count {
-  display: block;
-  width: 100%;
-  margin: 8px 0 6px;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-panel);
-  color: var(--text-muted);
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-}
-.annotation-tree-count:hover { background: var(--bg-hover); color: var(--text); }
 
 /* Version/index status + Theme selector, pinned to the bottom of the left
    panel (was in the header). */
@@ -1270,17 +1243,7 @@ aside, .center {
   min-height: 0;
 }
 
-/* #right-pane-annotations's ID selector outranks a bare .right-pane[hidden] rule
-   regardless of source order, so the [hidden] override must be written at the same
-   ID specificity or the annotations pane stays visible (flex) UNDER the active tab's
-   pane instead of collapsing — the two panes render stacked/overlapping. */
-#right-pane-annotations {
-  display: flex;
-  flex-direction: column;
-}
-
-.right-pane[hidden],
-#right-pane-annotations[hidden] {
+.right-pane[hidden] {
   display: none;
 }
 
@@ -1325,12 +1288,6 @@ aside, .center {
 }
 
 /* Referenced-by list (Trace tab): other pages citing an object on this page. */
-
-
-
-
-
-
 
 
 .right-toggle {
@@ -1420,9 +1377,6 @@ button,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-
-
 
 
 .file-link:hover {
@@ -1974,7 +1928,6 @@ button,
 .dash-line a:hover { text-decoration: underline; }
 
 
-
 /* Category index page (when a Method-card category row is clicked) */
 .category-heading {
   margin: 0 0 8px;
@@ -2063,8 +2016,6 @@ button,
 /* ---------- Plan detail (single-plan page) ------------------------------ */
 
 
-
-
 .empty-state {
   padding: 12px;
   color: var(--muted);
@@ -2124,9 +2075,6 @@ button,
 .app-status-via { color: var(--text-faint); font-size: 10px; }
 .app-status-msg { color: var(--text-muted); font-size: 12px; }
 @keyframes app-status-pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
-
-
-
 
 
 input {
@@ -2478,35 +2426,6 @@ body.doc-width-resizing, body.doc-width-resizing * { cursor: col-resize !importa
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 :is(#doc, .doc-render) h1, :is(#doc, .doc-render) h2, :is(#doc, .doc-render) h3 {
   line-height: 1.2;
 }
@@ -2575,11 +2494,6 @@ body.doc-width-resizing, body.doc-width-resizing * { cursor: col-resize !importa
   border-bottom: 1px dotted var(--link);
   position: relative;
 }
-
-
-
-
-
 
 
 /* Object previews are generated from {{kind:id}} render metadata only; the
@@ -2932,11 +2846,6 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
 }
 
 
-
-
-
-
-
 .task {
   padding: 6px 0;
   border-bottom: 1px solid var(--bg-hover);
@@ -2947,7 +2856,6 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
   display: block;
   color: var(--muted);
 }
-
 
 
 /* Commands panel — select + revealed detail block. */
@@ -2962,10 +2870,6 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
   margin-bottom: 8px;
   cursor: pointer;
 }
-
-
-
-
 
 
 .command-run-btn {
@@ -3048,7 +2952,6 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
 }
 
 
-
 .manifest-table {
   border-collapse: collapse;
   width: 100%;
@@ -3079,30 +2982,7 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
 /* ---- Friendly JSON view -------------------------------------------------- */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* ---- Tree toolbar ------------------------------------------------------- */
-
-
 
 
 /* ---- Prototype launcher ------------------------------------------------- */
@@ -3139,39 +3019,9 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
 .trace { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 .right-trace-panel {
   font-size: 12px;
 }
-
-
-
 
 
 /* Details tab: type/status badges, key-value facts, referenced-by grouped
@@ -3250,20 +3100,20 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
   margin-bottom: 16px;
 }
 
-/* Per-page review widget (#pageReview) and this-page annotations
-   (#details-page-annotations-section) inside the Details tab -- same
+/* Per-page review widget (#pageReview) and the components' sections about the page
+   (.details-plugin-section, in the Details slot) inside the Details tab -- same
    section-heading treatment as .details-section, since they're now
    siblings of it there instead of living in the (removed) Annotations-tab
    review panel. */
 #pageReview,
-#details-page-annotations-section {
+.details-plugin-section {
   margin: 0 0 16px 0;
   padding: 14px;
   border-top: 1px solid var(--border-soft, var(--border));
 }
 
 #pageReview h3,
-#details-page-annotations-section h3 {
+.details-plugin-section h3 {
   margin: 0 0 8px 0;
   font-size: 11px;
   font-weight: 600;
@@ -3355,49 +3205,6 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
   font-size: 11px;
 }
 
-
-
-#annotations-section {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  margin-bottom: 0;
-}
-
-
-.annotation-editor button {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-subtle);
-  color: var(--text);
-  cursor: pointer;
-  font: inherit;
-  padding: 4px 8px;
-}
-
-
-.annotation-count {
-  margin-top: 6px;
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.annotation-saved-to {
-  margin-top: 3px;
-  color: var(--text-muted);
-  font-family: "Menlo", "Consolas", monospace;
-  font-size: 10px;
-  overflow-wrap: anywhere;
-}
-
-.annotation-editor {
-  margin-top: 10px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-panel);
-}
 
 #reviewMode.is-active {
   background: var(--review-teal-bg);
@@ -3509,8 +3316,6 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
 #pageReview .page-review-diff { margin-top: 4px; padding-top: 12px; }
 #pageReview .page-review-diff summary { font-size: 14px; padding: 4px 0; }
 #pageReview .page-review-diff-body { font-size: 13px; line-height: 1.6; }
-
-
 
 
 .review-list {
@@ -3777,248 +3582,11 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
   accent-color: var(--accent);
 }
 
-.annotation-target-meta {
-  margin-bottom: 6px;
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.annotation-editor textarea {
-  width: 100%;
-  box-sizing: border-box;
-  resize: vertical;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 7px;
-  font: inherit;
-  font-size: 13px;
-}
-
-.annotation-editor-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.annotation-screenshot-preview {
-  position: relative;
-  margin-top: 8px;
-  display: inline-block;
-}
-
-.annotation-screenshot-preview img {
-  max-width: 100%;
-  max-height: 160px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  display: block;
-}
-
-.annotation-screenshot-remove {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  width: 20px;
-  height: 20px;
-  line-height: 18px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  cursor: pointer;
-  font-size: 13px;
-}
-
-.annotation-note-thumb {
-  display: block;
-  max-width: 100%;
-  max-height: 60px;
-  border-radius: 4px;
-  margin-bottom: 4px;
-  border: 1px solid var(--border);
-}
-
-.annotation-editor-actions button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.annotation-editor #annotationSave {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--text-on-accent);
-}
-
-.annotation-editor button:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-.annotation-editor #annotationDelete {
-  border-color: var(--error-border);
-  background: var(--error-bg);
-  color: var(--error-strong);
-}
-
-.annotation-editor #annotationDone.is-done {
-  border-color: var(--success-border);
-  background: var(--success-bg);
-  color: var(--success);
-}
-
-.annotation-marker {
-  position: fixed;
-  z-index: 8999;
-  width: 22px;
-  height: 22px;
-  border: 2px solid var(--bg-panel);
-  border-radius: 999px;
-  background: var(--warning);
-  color: var(--text);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.3);
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 16px;
-}
-
-.annotation-target-flash {
-  outline: 3px solid var(--warning) !important;
-  outline-offset: 3px;
-  transition: outline-color 0.2s ease;
-}
-
-.annotation-list {
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 0;
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-}
-
-.annotation-list li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
-  align-items: start;
-}
-
-.annotation-list [data-annotation-focus] {
-  border: 1px solid var(--border);
-  background: var(--bg-subtle);
-  color: var(--text);
-  text-align: left;
-  overflow-wrap: anywhere;
-  border-radius: 6px;
-  padding: 6px;
-  cursor: pointer;
-  width: 100%;
-}
-
-
-.annotation-note {
-  display: block;
-}
-
-
-.annotation-note {
-  color: var(--text);
-  font-size: 12px;
-}
-
-/* Per-item operation buttons (Edit / Delete / Close) stacked in the second
-   grid column. */
-.annotation-ops {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: stretch;
-}
-
-.annotation-op {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  padding: 3px 8px;
-  white-space: nowrap;
-}
-
-.annotation-op-edit {
-  width: 28px;
-  min-width: 28px;
-  height: 28px;
-  padding: 0;
-  font-size: 16px;
-  line-height: 1;
-}
-
-.annotation-op:hover { background: var(--bg-hover); }
-
-
-
-
-/* A closed/done annotation stays visible but reads as resolved. */
-.annotation-list li.annotation-done .annotation-note {
-  text-decoration: line-through;
-  color: var(--text-faint);
-}
-.annotation-list li.annotation-done [data-annotation-focus] {
-  opacity: 0.7;
-}
-
-/* While editing a note inline, stack everything in a single full-width column
-   (override the base two-column `.annotation-list li` grid — note the matching
-   specificity so this actually wins). The textarea spans 100% and the
-   Save/Cancel buttons sit on their own row beneath it. */
-
-
-
-
-
-
-
-.annotation-empty {
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.annotation-active-note {
-  margin: 0;
-  padding: 0 12px 12px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-
-
-
-
 
 .trace-artifact-link { text-decoration: none; color: inherit; }
 
 .trace-tag { padding: 1px 6px; border-radius: 3px; font-size: 10px; background: var(--bg-hover); color: var(--text-secondary); }
 .trace-arrow { color: var(--text-faint); font-size: 10px; }
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* === Product Dashboard (5 core memory categories) === */
@@ -4159,68 +3727,19 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
 /* Onboarding — business-requirements story panel */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* Onboarding — example dropdown, mode branch, guide overlay */
-
-
-
-
-
-
-
 
 
 /* Onboarding — manual "run this command" box */
 
 
-
-
-
-
 /* Onboarding — both build options side by side */
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* Onboarding — goal row */
 
 
-
-
-
 /* Auto-pilot setup form */
-
-
-
-
-
 
 
  
@@ -4228,48 +3747,22 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
 /* Auto-pilot run monitor */
 
 
-
-
-
-
 /* Run monitor — call transcript (loop→agent list + selected response) */
-
-
-
-
-
-
-
 
 
 @keyframes runpulse { 0%,100%{opacity:.35} 50%{opacity:1} }
 
 
-
-
-
-
 /* Stop button */
-
 
 
 /* Guide status view (project underway) */
 
 
-
-
-
-
-
 /* Run transcript — readability + prompt block */
 
 
-
-
-
-
 /* the call list a touch larger too */
-
 
 
 /* Types view (borrowed from the okf-viewer npm tool): concepts grouped by
@@ -5092,10 +4585,6 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
 /* "Git Issues" synthetic view (Work tree). */
 
 
-
-
-
-
 .timeline-branch-chip {
   display: inline-block;
   margin-left: 6px;
@@ -5615,8 +5104,6 @@ p.workstatus-goal { margin: 0; font-size: 13px; }
   background: var(--accent-soft-bg-strong, var(--bg-hover));
   color: var(--link-strong, var(--text));
 }
-
-
 
 
 .split-list table, .entity-grid-table {
@@ -6457,36 +5944,6 @@ a.evidence-card-title:hover { text-decoration: underline; }
 .evidence-bar-step.is-disabled { opacity: 0.35; }
 .evidence-bar-count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
-/* ============================================================================
-   Text markup (annotation-core.mjs applyMarkups): a reader's suggested changes,
-   drawn on the page; the file itself is never changed. Click one to open it.
-   ============================================================================ */
-.mk-del, .mk-ins, .mk-comment { cursor: pointer; border-radius: 2px; }
-.mk-del { color: var(--error, #b91c1c); text-decoration: line-through; text-decoration-thickness: 2px; background: color-mix(in srgb, var(--error, #b91c1c) 8%, transparent); }
-.mk-ins { color: var(--success, #15803d); text-decoration: underline; text-decoration-thickness: 2px; background: color-mix(in srgb, var(--success, #15803d) 10%, transparent); margin-left: 2px; }
-.mk-comment { background: color-mix(in srgb, #facc15 40%, transparent); color: inherit; }
-.annotation-markup { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
-.annotation-markup-kinds { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; }
-.annotation-markup-kinds label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
-.annotation-markup textarea[hidden] { display: none; }
-
-/* The Annotate button: the annotation icon alone; its label is for screen readers (and the tooltip). */
-#annotationMode { display: inline-flex; align-items: center; justify-content: center; padding: 2px 4px; }
-#annotationMode .annotate-icon { width: 28px; height: 28px; display: block; }
-#annotationMode .annotation-mode-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-#annotationMode.is-annotating { background: var(--accent-soft-bg-strong, #dbeafe); box-shadow: 0 0 0 2px var(--accent, #2563eb); border-radius: 6px; }
-
-/* While annotating, the pointer is the annotation icon; its pencil tip (14,24) is the click point.
-   The Workbench's own controls keep their usual pointer. */
-body.annotation-mode main,
-body.annotation-mode main * { cursor: url("/icons/annotate-cursor.png") 14 24, crosshair; }
-body.annotation-mode [data-annotations-ui],
-body.annotation-mode [data-annotations-ui] * { cursor: pointer; }
-
-/* Suggest mode: the page's text is editable in place; edited blocks become markup on Done. */
-body.suggest-mode #doc .suggest-editable { outline: 1px dashed color-mix(in srgb, var(--accent, #2563eb) 45%, transparent); outline-offset: 2px; border-radius: 2px; cursor: text; }
-body.suggest-mode #doc .suggest-editable:focus { outline: 2px solid var(--accent, #2563eb); background: color-mix(in srgb, var(--accent, #2563eb) 5%, transparent); }
-#suggestMode.is-suggesting { background: var(--accent, #2563eb); color: var(--text-on-accent, #fff); border-color: var(--accent, #2563eb); }
 
 /* The Evidence page's outline (evidence-outline.mjs): boxes no run has measured yet are pending;
    boxes of a stage not reached are later. */

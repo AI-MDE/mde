@@ -1,0 +1,7 @@
+/* The entity-data family's styles in the main Workbench (families/entity-data/). Linked by the core
+   when the family is on (EntityDataTools.js, core/ui/PageSlots.js). */
+
+/* The data mode off (app.js applyUiModes) hides Live, whatever the open document. */
+body[data-data-mode="off"] #docLiveBtn {
+  display: none !important;
+}

@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import { FamilyId, FamilySwitches } from "./families.ts";
-import { isSearchIndexMode, SearchIndexMode } from "../services/ContentSearch.ts";
+import { FamilyManifest, FamilySwitches } from "./families.ts";
+import { DeclaredSettings } from "./family-settings.ts";
+import { type SearchIndexMode } from "../services/ContentSearch.ts";
 
 // The Workbench's own configuration: one file for the Workbench process, applying to every project
 // it serves (a project's workbench.json configures that project; this configures the Workbench).
@@ -11,7 +12,8 @@ import { isSearchIndexMode, SearchIndexMode } from "../services/ContentSearch.ts
 //     "port": 3091,              // the Workbench's port: --port wins over it, it wins over MDE_WORKBENCH_PORT (read by the CLI)
 //     "host": "0.0.0.0",         // the address it listens on, the same way (MDE_WORKBENCH_HOST)
 //     "site": false,              // the preset: true switches every plugin below off (AI Assist to demo)
-//     "plugins": {
+//     "plugins": {               // the settings the families declare (families.json "settings",
+//                                 // family-settings.ts); these are the core's and AI Assist's:
 //       "changedFiles": true,     // file watching: the changed-files list and live refresh
 //       "edit": true,             // the edit icon and every write, but annotations, notes, reviews and AI Assist
 //       "aiAssist": "live",       // "live", "demo" (answers with the prompt, calls no AI), or "off"
@@ -23,12 +25,14 @@ import { isSearchIndexMode, SearchIndexMode } from "../services/ContentSearch.ts
 //     "families": {               // the plugin families (src/workbench/families.json): false turns one
 //       "review": false           // off, client and server; absent, it is on. The core ("shell") cannot
 //     },                          // be. "ai-assist": false and "aiAssist": "off" are the same switch.
-//     "navigation": {             // navigation controls hidden (workbench-settings.ts NAV_CONTROLS);
-//       "graph": false            // absent, shown. Read by the client on each page load, no restart.
+//     "views": {                  // views turned off (each family's "views" in families.json), with
+//       "timeline": false         // what opens them. Read by the client on each page load, no restart.
 //     },
-//     "views": {                  // built-in views turned off (workbench-settings.ts VIEW_SETTINGS),
-//       "timeline": false         // with what opens them; the same, no restart.
-//     },
+//     "tools": {                  // the customizer (tool-layout.ts): the tools in the page's blocks,
+//       "document-tools": {       // only what differs from their own place; the same, no restart.
+//         "core.contents": { "order": 5 }, "entity-data-live": { "hidden": true }
+//       }
+//     },                          // (an older "navigation": { "search": false } is read as hidden tools)
 //     "accessRoot": "C:/work/apps",   // only projects inside this folder are served
 //     "folders": ["hr", "crm"]        // only these project folders (relative to accessRoot, or to this file)
 //   }
@@ -52,9 +56,6 @@ export interface WorkbenchConfig {
   allows(project: string): boolean;
 }
 
-const ALL_ON: WorkbenchPlugins = { changedFiles: true, edit: true, aiAssist: "live", logs: true, searchIndex: SearchIndexMode.Memory };
-// A site writes nothing on its machine, so its content search stays in memory.
-const SITE: WorkbenchPlugins = { changedFiles: false, edit: false, aiAssist: "demo", logs: false, searchIndex: SearchIndexMode.Memory };
 
 export function configFileFor(cliArgs: { config?: unknown; project?: unknown }): string | null {
   const target = configTargetFor(cliArgs);
@@ -103,21 +104,22 @@ export function loadWorkbenchConfig(cliArgs: { config?: unknown; project?: unkno
  * plugin to the preset's). Throws on a value that is not allowed. Startup and the Settings page
  * (workbench-settings.ts) read a file the same way.
  */
-export function settingsFrom(raw: any, site: boolean, file: string | null): { plugins: WorkbenchPlugins; families: FamilySwitches } {
-  let plugins: WorkbenchPlugins;
-  if (site) plugins = { ...SITE };
-  else {
-    const given = raw?.plugins || {};
-    const flag = (key: "changedFiles" | "edit" | "logs") => (typeof given[key] === "boolean" ? given[key] : ALL_ON[key]);
-    const aiAssist: AiAssistMode = ["live", "demo", "off"].includes(given.aiAssist) ? given.aiAssist : ALL_ON.aiAssist;
-    const searchIndex = given.searchIndex === undefined ? ALL_ON.searchIndex : given.searchIndex;
-    if (!isSearchIndexMode(searchIndex)) throw new Error(`Workbench configuration ${file}: plugins.searchIndex must be "memory", "disk" or "off", not ${JSON.stringify(searchIndex)}.`);
-    plugins = { changedFiles: flag("changedFiles"), edit: flag("edit"), aiAssist, logs: flag("logs"), searchIndex };
-  }
-  // "aiAssist": "off" and "families": { "ai-assist": false } are one switch: either turns the other off.
-  let families: FamilySwitches;
-  try { families = FamilySwitches.fromConfig(raw?.families, plugins.aiAssist === "off" ? [FamilyId.AiAssist] : []); }
+export function settingsFrom(raw: any, site: boolean, file: string | null, manifest: FamilyManifest = FamilyManifest.load()): { plugins: WorkbenchPlugins; families: FamilySwitches } {
+  // The settings are the families' (families.json "settings", family-settings.ts): their values,
+  // checked against what each declares; on a site, each one's site value.
+  const declared = new DeclaredSettings(manifest);
+  let values: Record<string, boolean | string>;
+  try { values = declared.valuesFrom(raw?.plugins, site); }
   catch (error) { throw new Error(`Workbench configuration ${file}: ${(error as Error).message}`); }
-  if (!families.isOn(FamilyId.AiAssist)) plugins = { ...plugins, aiAssist: "off" };
-  return { plugins, families };
+  // A family's switch setting off and the family off are one switch: either turns the other off
+  // ("aiAssist": "off" and "families": { "ai-assist": false }).
+  const switchedOff = manifest.families.filter((family) => family.switch && DeclaredSettings.isOff(values[family.switch])).map((family) => family.id);
+  let families: FamilySwitches;
+  try { families = FamilySwitches.fromConfig(raw?.families, switchedOff, manifest); }
+  catch (error) { throw new Error(`Workbench configuration ${file}: ${(error as Error).message}`); }
+  for (const family of manifest.families) {
+    if (family.switch && !families.isOn(family.id)) values[family.switch] = declared.offValue(family.switch);
+  }
+  // The values the core still reads by name (WorkbenchPlugins), until each moves to its family.
+  return { plugins: values as unknown as WorkbenchPlugins, families };
 }

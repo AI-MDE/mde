@@ -54,7 +54,9 @@
         <h1>MDE Workbench</h1>
         <p></p>
       </div>
-      <div class="project-switcher">
+      <!-- The title tools block (core/ui/Slot.js TitleTools): beside the title. -->
+      <div class="slot" data-slot="title-tools">
+      <div class="project-switcher" data-slot-item="core.project-switcher" data-slot-label="Project switcher">
         <button id="projectSwitcherBtn" class="project-switcher-btn" type="button" aria-haspopup="true" aria-expanded="false">
           <span class="project-switcher-icon" aria-hidden="true">&#128193;</span>
           <span class="project-switcher-label">Select folder</span>
@@ -62,17 +64,20 @@
         </button>
         <div id="projectSwitcherMenu" class="project-switcher-menu" hidden></div>
       </div>
+      </div>
     </div>
     <!-- Review mode: where the open page is in the active review (views/review.js renderReviewChrome). -->
     <div id="reviewHeaderBar" class="review-header-bar" data-testid="review-header-bar" data-family="review" hidden></div>
-    <div class="review-picker-wrap" data-family="review">
+    <!-- The header tools block (core/ui/Slot.js HeaderTools): review's picker is still written here until review moves. -->
+    <div class="slot" data-slot="header-tools">
+    <div class="review-picker-wrap" data-family="review" data-slot-item="review-picker" data-slot-label="Review picker" data-slot-order="50">
       <button id="reviewPickerBtn" class="review-picker-btn no-active" type="button" aria-haspopup="true" aria-expanded="false">
         <span class="review-picker-title">No active review</span>
         <span class="review-picker-chevron">&#9662;</span>
       </button>
       <div id="reviewPickerDropdown" class="review-picker-dropdown" hidden></div>
     </div>
-    <div class="header-search">
+    <div class="header-search" data-slot-item="core.search" data-slot-label="Search box">
       <select id="searchScope" title="Search scope">
         <option value="all">All</option>
         <option value="specs">Specs</option>
@@ -84,7 +89,7 @@
       <input id="searchBox" placeholder="Search..." />
       <div id="searchResults" class="header-search-results"></div>
     </div>
-    <div class="current-user-wrap">
+    <div class="current-user-wrap" data-slot-item="core.current-user" data-slot-label="Current user" data-slot-order="110">
       <button id="currentUserToggle" class="current-user-toggle" type="button" title="Set the user and role you act as" aria-label="Set user"><span class="user-avatar user-avatar-empty" aria-hidden="true">&#128100;</span></button>
       <div id="currentUserPopover" class="current-user-popover" hidden>
         <label class="notes-field-label">Name<input id="currentUserName" class="roles-actor-name"></label>
@@ -92,6 +97,7 @@
         <label class="current-user-bypass" title="Development only: the runtime skips its role checks for the Workbench's own requests"><input type="checkbox" id="currentUserBypass"> Bypass authorization (development)</label>
         <div class="roles-toolbar"><button type="button" id="currentUserSave" class="command-run-btn">Save</button></div>
       </div>
+    </div>
     </div>
     <button type="button" id="aiAssistToggle" class="ai-assist-toggle" data-family="ai-assist" title="Ask AI for help on this page" aria-label="Ask AI for help">✨</button>
   </header>
@@ -104,7 +110,7 @@
   <main>
     <aside class="left">
       <section class="left-scroll-section">
-        <button id="annotationCountBtn" disabled class="annotation-tree-count" type="button" data-testid="annotation-count" title="Show all annotations" data-annotations-ui>0 notes</button>
+        <div class="slot" data-slot="tree-tools"></div>
         <!-- nav_buttons (Jinja loop) dropped — same reasoning as the menus nav above. -->
         <div class="tree-filter" role="search" aria-label="Filter the tree">
           <div class="tree-filter-row">
@@ -172,7 +178,11 @@
           <span class="index-status-spinner" aria-hidden="true"></span>
           <span class="index-status-text">v…</span>
         </div>
-        <label class="theme-toggle" title="Color theme">
+        <!-- Customize mode (components/customize-mode.js): the tools arranged on the page; hidden on a read-only site. -->
+        <button id="customizeBtn" class="customize-btn" type="button" hidden title="Customize the Workbench's tools on the page: move them, hide or show them">✎ Customize</button>
+        <!-- The footer tools block (core/ui/Slot.js FooterTools). -->
+        <div class="slot" data-slot="footer-tools">
+        <label class="theme-toggle" title="Color theme" data-slot-item="core.theme" data-slot-label="Theme selector">
           <span class="theme-toggle-label">Theme</span>
           <select id="themeToggle">
             <option value="system">Auto</option>
@@ -183,6 +193,7 @@
             <option value="garden">Garden</option>
           </select>
         </label>
+        </div>
       </section>
       <div class="left-version-tag" title="Workbench version">workbench</div>
       <div id="appConfigPathTag" class="left-appconfig-tag" title=""></div>
@@ -196,17 +207,18 @@
           <strong id="docTitle">Select a file</strong>
           <nav id="docBreadcrumb" class="doc-breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
-        <button id="docLiveBtn" type="button" class="doc-toolbar-icon-btn" data-family="entity-data" title="Open the live version of this artifact" hidden>⚡ Live</button>
-        <button id="annotationMode" class="doc-toolbar-icon-btn annotation-bar-btn" type="button" data-testid="annotation-mode" title="Annotate: click part of the page, or select text to mark it up" data-annotations-ui><img class="annotate-icon" src="/icons/annotate.png" alt="" width="28" height="28"><span class="annotation-mode-label">Annotate</span></button>
-        <!-- Suggest mode (views/annotations.js): edit the text in place; Done turns the edits into markup annotations. -->
-        <button id="suggestMode" class="doc-toolbar-icon-btn suggest-btn" type="button" data-testid="suggest-mode" title="Suggest edits: change the text in place; your edits become markup, and the file is not changed" data-annotations-ui>✍ Suggest</button>
-        <button id="suggestCancel" class="doc-toolbar-icon-btn suggest-btn" type="button" data-testid="suggest-cancel" title="Discard these edits" data-annotations-ui hidden>Cancel</button>
-        <button id="docEditToggle" type="button" class="doc-toolbar-icon-btn" title="Edit" hidden aria-label="Edit">✏️</button>
-        <button id="docEditSave" type="button" class="doc-toolbar-text-btn doc-toolbar-text-btn-primary" hidden>Save</button>
-        <button id="docEditCancel" type="button" class="doc-toolbar-text-btn" hidden>Cancel</button>
-        <button id="docTocToggle" type="button" class="doc-toolbar-icon-btn" title="Table of contents" hidden aria-label="Table of contents">📑</button>
-        <!-- Stacked pages (components/page-stack.js): links open beside the page instead of replacing it. -->
-        <button id="docStackToggle" type="button" class="doc-toolbar-icon-btn" title="Stacked pages: open links beside this page instead of replacing it" aria-label="Stacked pages" aria-pressed="false">⫼</button>
+        <!-- The document tools block: every tool for the open document. The core's own are written
+             here, each with its id, label and position (data-slot-item, data-slot-label,
+             data-slot-order: the customizer, core/ui/ToolLayout.js, may move or hide it); a component inserts its own icon at its
+             position (core/ui/Slot.js DocumentTools): Live at 5 (entity data), Annotate and Suggest at 10. -->
+        <div class="slot" data-slot="document-tools">
+          <button id="docEditToggle" type="button" class="doc-toolbar-icon-btn" data-slot-item="core.edit" data-slot-label="Edit (with Save and Cancel)" data-slot-order="100" title="Edit" hidden aria-label="Edit">✏️</button>
+          <button id="docEditSave" type="button" class="doc-toolbar-text-btn doc-toolbar-text-btn-primary" data-slot-item="core.edit" data-slot-order="100" hidden>Save</button>
+          <button id="docEditCancel" type="button" class="doc-toolbar-text-btn" data-slot-item="core.edit" data-slot-order="100" hidden>Cancel</button>
+          <button id="docTocToggle" type="button" class="doc-toolbar-icon-btn" data-slot-item="core.contents" data-slot-label="Contents" data-slot-order="110" title="Table of contents" hidden aria-label="Table of contents">📑</button>
+          <!-- Stacked pages (components/page-stack.js): links open beside the page instead of replacing it. -->
+          <button id="docStackToggle" type="button" class="doc-toolbar-icon-btn" data-slot-item="core.stacked-pages" data-slot-label="Stacked pages" data-slot-order="120" title="Stacked pages: open links beside this page instead of replacing it" aria-label="Stacked pages" aria-pressed="false">⫼</button>
+        </div>
       </div>
       <div class="doc-body">
         <article id="doc"></article>
@@ -250,47 +262,15 @@
           <div id="detailsPanel" class="right-details-panel"></div>
         </section>
 
-        <!-- This page's annotations (element-anchored notes on the current
-             file only). The editor here is the SAME editor the old
-             Annotations tab had (same ids) -- moved, not duplicated. -->
-        <section id="details-page-annotations-section" data-annotations-ui>
-          <h3>Annotations on this page</h3>
-          <div id="annotationSavedTo" class="annotation-saved-to" data-testid="annotation-saved-to" hidden></div>
-          <div id="annotationEditor" class="annotation-editor" data-testid="annotation-editor" hidden>
-            <div id="annotationTargetMeta" class="annotation-target-meta"></div>
-            <!-- Text markup (annotation-core.mjs describeTextSelection): shown when the annotation is on
-                 selected text; the file is never changed, the page only shows the markup. -->
-            <div id="annotationMarkup" class="annotation-markup" data-testid="annotation-markup" hidden>
-              <div class="annotation-markup-kinds" role="radiogroup" aria-label="Suggested change">
-                <label><input type="radio" name="annotationMarkupKind" value="replace" checked> Replace</label>
-                <label><input type="radio" name="annotationMarkupKind" value="delete"> Delete</label>
-                <label><input type="radio" name="annotationMarkupKind" value="insert"> Insert after</label>
-                <label><input type="radio" name="annotationMarkupKind" value="comment"> Comment</label>
-              </div>
-              <textarea id="annotationMarkupText" data-testid="annotation-markup-text" rows="2" placeholder="New text"></textarea>
-            </div>
-            <textarea id="annotationNote" data-testid="annotation-note" rows="3" placeholder="Reviewer note..."></textarea>
-            <div id="annotationScreenshotPreview" class="annotation-screenshot-preview" hidden>
-              <img id="annotationScreenshotImg" alt="Captured screenshot">
-              <button id="annotationScreenshotRemove" type="button" class="annotation-screenshot-remove" title="Remove screenshot" aria-label="Remove screenshot">×</button>
-            </div>
-            <div class="annotation-editor-actions">
-              <button id="annotationScreenshot" type="button" data-testid="annotation-screenshot" title="Attach a screenshot">📷 Screenshot</button>
-              <button id="annotationSave" type="button" data-testid="annotation-save">Save</button>
-              <button id="annotationCancel" type="button">Cancel</button>
-              <button id="annotationDelete" type="button" class="annotation-delete-action" disabled>Delete</button>
-              <button id="annotationDone" type="button" class="annotation-close-action" disabled>Close</button>
-            </div>
-          </div>
-          <ul id="detailsPageAnnotationList" class="annotation-list"></ul>
-          <p id="annotationActiveNote" class="annotation-active-note"></p>
-        </section>
 
+        <!-- Sections about the page, from the components (core/ui/Slot.js DetailsSections); file-details.js
+             places this slot under the file's information. Review's section is still written here. -->
+        <div class="slot" data-slot="details-sections">
         <!-- Per-page review status/note/prev-next: shown only while a
              review is active (see reviewState.activeReviewId, set via the
              header Review picker or the Work tree's Reviews node) -- moved
              here from the old Annotations-tab review panel, which is gone. -->
-        <section id="pageReview" class="page-review" data-testid="page-review" data-family="review" hidden>
+        <section id="pageReview" class="page-review" data-testid="page-review" data-family="review" data-slot-item="review-feedback" data-slot-label="Review feedback" hidden>
           <h3>Your feedback</h3>
           <div id="reviewProgress" class="review-progress"></div>
           <p id="pageReviewOutside" class="review-findings-outside" hidden>This page is not part of the review.</p>
@@ -322,6 +302,7 @@
             Show only review pages
           </label>
         </section>
+        </div>
 
         <section id="trace-section" hidden>
           <div id="tracePanel" class="right-trace-panel"></div>
@@ -336,7 +317,9 @@
           <div id="selected"></div>
         </section>
 
-        <section id="changes-section" hidden>
+        <!-- The panel sections block (core/ui/Slot.js PanelSections): sections about the project. -->
+        <div class="slot" data-slot="panel-sections">
+        <section id="changes-section" data-slot-item="core.changed-files" data-slot-label="Changed files" hidden>
           <div class="changes-header">
             <h2>Changed files</h2>
             <div class="changes-actions">
@@ -346,6 +329,7 @@
           </div>
           <ul id="changesList" class="changes-list"></ul>
         </section>
+        </div>
       </div>
 
       <!-- System: server/runtime info (app name, persistence, current role, model

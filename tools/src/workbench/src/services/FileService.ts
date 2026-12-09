@@ -950,6 +950,9 @@ export class FileService {
       // the project's own files: a project's editor never changes the installed tools.
       target = resolveWithin(appConfigDir, appConfigDir, requested);
       if (!target && resolveWithin(root, appConfigDir, requested)) return { error: 403, message: "Only the project's own files can be edited here" };
+      // Never a file under a dot-folder (.git, .github, .vscode, .claude…): .git/config alone can
+      // make git run a command, and the Workbench runs git.
+      if (target && path.relative(appConfigDir, target).split(path.sep).slice(0, -1).some((segment) => segment.startsWith("."))) return { error: 403, message: "Files under a dot-folder (.git, .github…) can't be edited here" };
     }
     if (!target || !fs.existsSync(target)) return { error: 404, message: "Not found" };
     // Entity/use-case saves must still be valid, loadable artifacts — a malformed edit would
