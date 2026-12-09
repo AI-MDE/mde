@@ -13,6 +13,21 @@ The test model: a `Customer` (name, tier enum, active boolean, credit number), a
 - C2 `GET /use-cases` lists the use cases; `GET /capabilities` the capabilities and their ABEs.
 - C3 Entities read from ABE folders and from `requirements/entities/` both appear; a relationship across ABEs is a reference.
 
+## What the application says of itself: `/meta`
+
+The runtime schemas (`@ai-mde/runtime/schemas/`; mde `specs/design/framework/runtime-schemas.md`). C1 and C2 stay: they
+are the runtime's compiled view, which their callers (the Workbench, the pages) rely on.
+
+- M1 `GET /meta` lists the parts `data-model`, `use-cases`, `access-control` and `ui`, each with its runtime schema's
+  id and its URLs.
+- M2 `GET /meta/data-model` and `GET /meta/use-cases` are the capability designs (`{ designs: [{ capability, … }] }`),
+  each valid against the capability design schema, which `/meta/data-model/schema` serves.
+- M3 `GET /meta/access-control` is `specs/design/authorization.json`, valid against `access-control.schema.json`. An
+  invalid one stops the start, every problem listed.
+- M4 `GET /meta/ui` is the UI definition (`specs/design/ui.json`, with a capability design's dashboards merged in),
+  valid against `ui.schema.json`; `/meta/ui/catalog` is the page catalog. An invalid one stops the start.
+- M5 A path under `/meta` that is no part is `404`; a caller who must log in and has not is `401`.
+
 ## Reading
 
 - C4 `GET /api/<Entity>` lists records, each with `_labels` naming its references by their display label.

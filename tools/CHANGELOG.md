@@ -2,6 +2,11 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-09 — 0.4.57 — `/meta` built on the existing design: the data model and use cases are the capability design schema's, access control is the Method's authorization format with a schema (`@ai-mde/runtime` 0.15.0).
+
+- **The runtime contract's scenarios** gain M1 to M5, for `/meta`, beside C1 to C3, which stay (`test/runtime-contract/SCENARIOS.md`).
+- **Spec:** `specs/design/framework/runtime-schemas.md` records what each runtime schema reuses: the capability design schema, the authorization format, the parked BPMN processes for the workflow, and the existing API contract and OpenAPI Feature.
+
 2026-12-09 — 0.4.56 — Runtime schemas and `/meta`: an application on the runtime describes itself, starting with its UI (`@ai-mde/runtime` 0.14.0, Method 0.7.1).
 
 - **Runtime schemas** are formal artifacts shipped with the runtime (`@ai-mde/runtime/schemas/`), one per concern: UI first, then the data model, use cases, workflow and access control. "Capability" stays the business capability.

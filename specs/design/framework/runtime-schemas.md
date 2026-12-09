@@ -8,29 +8,43 @@ describes itself, through one API, in formal artifacts, not documents.
 | Decision | Choice |
 |---|---|
 | What describes an application | **Runtime schemas**: formal artifacts, one per concern, shipped with and versioned with the runtime (`@ai-mde/runtime/schemas/*`, the package's `schemas/` folder). Not documentation, and not one schema for everything |
-| The concerns | **UI**, **data model**, **use cases**, **workflow**, **access control** (roles, and who may run each action) |
+| The concerns | **UI**, **data model**, **use cases**, **access control** (roles, and who may run each action). **Workflow** is OWF's (bpmnServer4), not the runtime's: skipped for now |
 | An application's part | its **definition**: one per runtime schema, in its `specs/design/`, valid against that schema, which it names (`$schema`). The runtime validates each when it starts |
 | How it is discovered | **`/meta`** at the application's root. `GET /meta` is the index; `GET /meta/<part>` is the definition; `GET /meta/<part>/schema` is the runtime schema |
 | Words | "capability" means a **business** capability only. Roles and who may do what are **access control** |
 | The first | the **UI** schema. The others follow, one at a time |
 
-## The parts
+## The parts, and what each reuses
 
-| Part | Runtime schema | The application's definition | State |
-|---|---|---|---|
-| `ui` | `ui.schema.json` | `specs/design/ui.json` | **built** (runtime 0.14.0) |
-| `data-model` | the capability design's (`capability-design.schema.json`), its entities and rules | `specs/design/capabilities/*/design.json` | served from the capability design; its own schema to come |
-| `use-cases` | to come | the capability designs' `useCases` today | not yet |
-| `workflow` | to come | not designed yet: a Method change (the requirements' workflows, compiled) | not yet |
-| `access-control` | to come | `specs/design/authorization.json` | not yet |
+The schemas are not new ideas. Each reuses what the Method and the runtime already defined, implemented and
+tested; only the UI is new.
+
+| Part | Runtime schema | The application's definition | Reuses | State |
+|---|---|---|---|---|
+| `data-model` | `capability-design.schema.json` | the capability designs (`specs/design/capabilities/*/design.json`): entities, attributes, relationships, states and transitions, operations, rules, events | the Method's capability design schema (`metamodel/design/model/`), which the runtime already validated every design against | **served** (runtime 0.15.0) |
+| `use-cases` | `capability-design.schema.json` | the capability designs' `useCases` | the same schema | **served** |
+| `access-control` | `access-control.schema.json` | `specs/design/authorization.json` | the Method's authorization format (`authorization.md`), unchanged; the schema is new, and both existing files are valid against it | **served**, checked at start |
+| `ui` | `ui.schema.json` | `specs/design/ui.json` | the capability design schema's `measure` and `conditions`, copied unchanged (a test keeps them equal) | **built** (runtime 0.14.0) |
+| `workflow` | **OWF's, not the runtime's** | **Decided 2026-12-09:** workflow is OWF's (bpmnServer4), skipped for now. OWF owns its workflow definitions, their instances and the tasks it manages; the MDE runtime defines no workflow schema of its own | when OWF is integrated, `/meta` names OWF's workflow description as a part, as it is (the processes on mdex's `bpmn-integration` branch were a first integration) | **skipped** |
+
+**What stays as it was.** `GET /model`, `GET /use-cases` and `GET /capabilities` are the runtime's compiled view of
+the model, the runtime contract its callers rely on (`test/runtime-contract/SCENARIOS.md`, C1 to C3: the Workbench's
+entity data, system tab, roles view and walkthrough, and the pages). They stay. `/meta` adds the parts as defined,
+each valid against its schema (M1 to M5 in the same scenarios).
+
+**Also existing, for later:**
+- The Method's API Contract concept and the `openapi-contract` Feature, with the runtime's roadmap item "OpenAPI
+  from the design" (`GET /openapi.json`): the application's API as a machine-readable contract.
+- An older behavioural use-case schema with steps, conditions and branches (`use-case-dsl.schema.json`, in
+  `c:\mde\dev\.mde\mde-meta-model\schemas\`), if use cases need more than the design's `useCases`.
 
 ## `/meta`
 
 | Request | Answers |
 |---|---|
 | `GET /meta` | `{ application, runtime, parts: [{ part, schema, version, definition, url }] }`: what the application describes, and where |
-| `GET /meta/ui` | the application's UI definition, valid against `ui.schema.json` |
-| `GET /meta/ui/schema` | `ui.schema.json` itself |
+| `GET /meta/<part>` | the part: `data-model` and `use-cases` (`{ designs: [{ capability, … }] }`), `access-control`, `ui` |
+| `GET /meta/<part>/schema` | its runtime schema |
 | `GET /meta/ui/catalog` | the page catalog: the UI's pages resolved against the data model and access control (who may use each, and what it performs) |
 
 A caller is signed in, as for every request about the application. Every signed-in caller sees the whole
