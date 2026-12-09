@@ -2,6 +2,12 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-09 — 0.4.59 — The workflow part of `/meta`: the capability designs' processes, each BPMN 2.0, for OWF to run (`@ai-mde/runtime` 0.17.0, Method 0.7.2).
+
+- **The design schema's `processes`** (Method 0.7.2), from the `bpmn-process-mode` branch, unchanged. The runtime's shipped copy is the same, as its test checks.
+- **The runtime contract:** scenarios M6 (`/meta/api`) and M7 (`/meta/workflow`).
+- **Spec:** `specs/design/framework/runtime-schemas.md`, the workflow part, to be verified by the OWF side.
+
 2026-12-09 — 0.4.58 — The application's API as OpenAPI 3.1, generated from the model and served at `/meta/api` (`@ai-mde/runtime` 0.16.0).
 
 - Spec: `specs/design/framework/runtime-schemas.md`, the `api` part. It builds on the Method's API Contract concept, the `openapi-contract` Feature and the runtime roadmap's "OpenAPI from the design".

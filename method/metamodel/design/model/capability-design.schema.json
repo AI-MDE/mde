@@ -71,6 +71,16 @@
         "$ref": "#/$defs/subscription"
       },
       "description": "This capability's reactions to business events, its own or another capability's."
+    },
+    "processes": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/process"
+      },
+      "description": "This capability's processes: each executable workflow of its requirements, realized as a BPMN process (the Executable workflow Feature), by its workflow's file name."
     }
   },
   "$defs": {
@@ -1136,6 +1146,39 @@
         "active": {
           "type": "boolean",
           "description": "false pauses it: occurrences wait, and are delivered when it is active again."
+        }
+      }
+    },
+    "process": {
+      "type": "object",
+      "description": "A BPMN process realizing an executable workflow: its file beside the design, and the version deployed (a deployed version never changes).",
+      "required": [
+        "realizes",
+        "title",
+        "version",
+        "file"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "realizes": {
+          "$ref": "#/$defs/path",
+          "description": "The executable workflow it realizes."
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+          "description": "The version deployed: a changed process is the next one."
+        },
+        "file": {
+          "type": "string",
+          "pattern": "^processes/[a-z0-9]+(-[a-z0-9]+)*\\.bpmn$",
+          "description": "The BPMN file, relative to the design: processes/<key>.bpmn."
+        },
+        "why": {
+          "$ref": "#/$defs/text"
         }
       }
     }

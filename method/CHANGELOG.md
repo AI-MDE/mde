@@ -2,6 +2,12 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-12-09 — 0.7.2 — A capability design keeps its processes: the workflows, as BPMN, for OWF to run.
+
+- **[Capability design](metamodel/design/model/capability-design.md), its schema:** the `processes` section, as built on the `bpmn-process-mode` branch, unchanged. Each executable workflow of the capability is a process: `realizes` (the workflow), `title`, `version`, and `file` (`processes/<key>.bpmn`, beside the design), realizing the workflow element for element.
+- **Workflow is OWF's** (bpmnServer4): it runs the definitions and owns their instances and tasks. The MDE runtime serves them at `/meta/workflow` and does not run them.
+- **For an application:** `mde update`. No migration: a design with no processes has none.
+
 2026-12-09 — 0.7.1 — On the MDE runtime, pages are the application's UI definition, not the capability design's.
 
 - **[Capability design](metamodel/design/model/capability-design.md), Pages:** on the MDE runtime, a capability design's `pages` stay `{}`. The application's pages are its UI definition, `specs/design/ui.json`, valid against the runtime schema `@ai-mde/runtime/schemas/ui.schema.json` (MDE `specs/design/framework/runtime-schemas.md`). A profile page per main entity needs no definition; a dashboard and a page of the application's own are entries there.

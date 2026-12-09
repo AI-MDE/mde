@@ -193,6 +193,12 @@ Delivery is after commit, at least once (a consumer is idempotent by the occurre
 
 One entry per use case of the capability, by its file name: `realizes`, `title`, `goal`, `steps` (the main flow, one sentence each), `alternatives` (optional, one sentence each), all compiled from the use case; `actors` (role ids), `operations` (`Entity.operation`, the ones the use case invokes), `pages` (the pages that carry it out). The [Authorization](authorization.md) is derived from these.
 
+### Processes
+
+One entry per executable workflow of the capability, by the workflow's file name: `realizes` (the workflow's path), `title`, `version` (the version deployed; a changed process is the next one, and a deployed version never changes), and `file`, the BPMN process beside the design (`processes/<key>.bpmn`). The process realizes the [workflow](../../requirements/behavior/workflow.md) element for element: a person's step a user task (its candidate group a declared role), the system's a service task naming an operation (`implementation="<Entity>.<operation>"`), a wait a message catch, a deadline a timer, an outcome an end event. It is started, advanced and woken by the capability's subscriptions (`do: { process }`).
+
+**Workflow is OWF's** (bpmnServer4): the BPMN is its definition, and OWF runs it, owning its instances and the tasks it manages. The MDE runtime serves the definitions at `/meta/workflow` and does not execute them (MDE `specs/design/framework/runtime-schemas.md`). This section is the one built on the `bpmn-process-mode` branch, unchanged.
+
 ### Pages
 
 **On the MDE runtime, pages are not here** (Method 0.7.1). They are the application's **UI definition**, `specs/design/ui.json`, valid against the runtime schema `@ai-mde/runtime/schemas/ui.schema.json` and served at `/meta/ui` (MDE `specs/design/framework/runtime-schemas.md`). A profile page per main entity needs no definition; a dashboard (its `measures`) and a page of the application's own are entries of `ui.json`'s `pages`. This section stays `{}`. A capability design that still has pages is read: its dashboards are merged into the UI definition. What follows describes a page as a full-stack build designs it.

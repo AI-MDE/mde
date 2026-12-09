@@ -27,6 +27,10 @@ are the runtime's compiled view, which their callers (the Workbench, the pages) 
 - M4 `GET /meta/ui` is the UI definition (`specs/design/ui.json`, with a capability design's dashboards merged in),
   valid against `ui.schema.json`; `/meta/ui/catalog` is the page catalog. An invalid one stops the start.
 - M5 A path under `/meta` that is no part is `404`; a caller who must log in and has not is `401`.
+- M6 `GET /meta/api` is the application's API as OpenAPI 3.1, generated from the model: every route the runtime
+  serves for it, each operation with its id, rules (`x-mde-rules`) and roles (`x-mde-roles`).
+- M7 `GET /meta/workflow` is every process of the capability designs (`processes`), each with its BPMN 2.0, for OWF to
+  run. A process whose file is missing, or is not BPMN 2.0, stops the start.
 
 ## Reading
 
