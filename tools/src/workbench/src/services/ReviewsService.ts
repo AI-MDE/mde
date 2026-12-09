@@ -55,7 +55,7 @@ function cleanOptions(value: unknown): ReviewOptions {
 
 // The order a reviewer reads the pages in: top down, the way the business is explained. In the
 // requirements: the domain, the roles, then each capability (its overview, workflows, use cases,
-// then each ABE, Primary Entity first, then its rules and events), then the diagrams; then the
+// then its entities, each main entity before its parts, then its rules and events), then the diagrams; then the
 // architecture, the design, and the app. Alphabetical within each.
 const AREAS = ["specs/requirements/", "specs/architecture/", "specs/design/", "app/"];
 const CAPABILITY_PARTS: Record<string, number> = { "overview.md": 0, workflows: 1, "use-cases": 2, "business-rules": 4, events: 5 };

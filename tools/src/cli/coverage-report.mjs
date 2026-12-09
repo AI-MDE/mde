@@ -229,7 +229,7 @@ export function analyzeSurfaces({ project, manifest = {} }) {
     const by = passingUi.filter((s) => usesPage(s, name) || (p.useCase && s.tags.includes(`@${p.useCase}`)));
     const deferral = scope.deferralOf(`page:${name}`, p.capability || null, true);
     const proof = by.length ? 'proven' : 'none';
-    return { page: name, kind: p.kind || null, abe: p.abe || null, useCase: p.useCase || null, file, dataSource, entities: (p.entities || []).map(String), operations: (p.operations || []).map(String), useCases: [p.useCase, ...(p.useCases || [])].filter(Boolean), built, scenarios: by.map(({ steps, tags, ...s }) => s), deferral, state: stateOf(built, proof, deferral) };
+    return { page: name, kind: p.kind || null, entity: p.entity || p.abe || null, useCase: p.useCase || null, file, dataSource, entities: (p.entities || []).map(String), operations: (p.operations || []).map(String), useCases: [p.useCase, ...(p.useCases || [])].filter(Boolean), built, scenarios: by.map(({ steps, tags, ...s }) => s), deferral, state: stateOf(built, proof, deferral) };
   }).filter((row) => !row.deferral?.outOfScope); // pages outside the Goal's scope are not counted
   const specEntities = readEntities(path.resolve(project, manifest.specs || 'specs'));
   const onPages = (pick) => new Set(pageRows.filter((r) => r.built).flatMap(pick));
@@ -367,7 +367,7 @@ export function writePagesCoverage({ project, manifest = {}, reportFile }) {
   ];
   if (p.mapped) {
     lines.push('## Pages reported', '', '| Page | Kind | Data | Entities | Operations | State | Tested by |', '|---|---|---|---|---|---|---|',
-      ...p.rows.map((x) => `| ${x.file ? `[${cell(x.page)}](${fromReport(x.file)})` : cell(x.page)} | ${cell(x.kind || '—')}${x.abe ? ` (${cell(x.abe)})` : x.useCase ? ` (${cell(x.useCase)})` : ''} | ${x.dataSource === 'api' ? 'real API' : `⚠️ ${cell(x.dataSource)}`} | ${x.entities.map(cell).join(', ') || '—'} | ${x.operations.map(cell).join(', ') || '—'} | ${STATE[x.state]}${x.state === 'deferred' && x.deferral?.until ? ` until ${cell(x.deferral.until)}` : ''} | ${x.scenarios.map(link).join('<br>') || '—'} |`), '');
+      ...p.rows.map((x) => `| ${x.file ? `[${cell(x.page)}](${fromReport(x.file)})` : cell(x.page)} | ${cell(x.kind || '—')}${x.entity ? ` (${cell(x.entity)})` : x.useCase ? ` (${cell(x.useCase)})` : ''} | ${x.dataSource === 'api' ? 'real API' : `⚠️ ${cell(x.dataSource)}`} | ${x.entities.map(cell).join(', ') || '—'} | ${x.operations.map(cell).join(', ') || '—'} | ${STATE[x.state]}${x.state === 'deferred' && x.deferral?.until ? ` until ${cell(x.deferral.until)}` : ''} | ${x.scenarios.map(link).join('<br>') || '—'} |`), '');
   }
   lines.push('## Entities', '', '| Entity | On a page | Pages |', '|---|---|---|',
     ...p.entities.rows.map((e) => `| ${cell(e.entity)} | ${e.onPage ? '✅' : '❌'} | ${e.pages.map(cell).join(', ') || '—'} |`), '',

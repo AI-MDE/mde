@@ -30,7 +30,7 @@ It governs: the application's pages and their navigation, and its UI conventions
 | Output | Where | When |
 |---|---|---|
 | The page designs | the `pages` of each capability's `specs/design/capabilities/<capability>/design.json`: route, kind, entity or use case, roles, fields, actions, links, one per page of the page set ([Capability Design](../../metamodel/design/model/capability-design.md)) | with the page set, before the pages are built |
-| The pages | the application's frontend (for example `app/frontend/`), built from the page designs | per ABE, use case, and role |
+| The pages | the application's frontend (for example `app/frontend/`), built from the page designs | per root entity (a profile), use case, and role |
 | UI conventions that differ from the Method's | the application's architecture (`specs/architecture/`) | when one differs |
 | A decision for one page | its line in the page set, `specs/design/page-set.md`, with its reason | when the conventions do not make it |
 
@@ -51,7 +51,7 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 ### Page baseline recommendations  `[feature: page-defaulting]`
 
-Generate the pages by the conventions: a list and a detail page per ABE, a flow per use case, a landing page per role (its dashboard when it has success factors). Understand the purpose, actors, inputs, actions, and navigation the requirements give before choosing patterns; parent-child, task, and matching pages are the conventions' shapes where a use case calls for them. No page specification is written: the generated pages are the design. A deviation for one page is noted on its line in the page set, with its reason.
+Generate the pages by the conventions: a profile page per root entity (its list, the chosen record, and the records that refer to it, its compositions edited in place), a flow per use case, a landing page per role (its dashboard when it has success factors). Understand the purpose, actors, inputs, actions, and navigation the requirements give before choosing patterns; parent-child, task, and matching pages are the conventions' shapes where a use case calls for them. No page specification is written: the generated pages are the design. A deviation for one page is noted on its line in the page set, with its reason.
 
 ### Role success factors and dashboards  `[feature: role-success-factors]`
 

@@ -569,7 +569,7 @@ function renderTreeNode(node, parentId) {
   const chevron = el("span", { class: "chevron", text: isCollapsed ? "▸" : "▾" });
   const label = el("span", { class: "folder-label", text: node.label || node.name });
   header.appendChild(chevron);
-  // A typed folder (an ABE) shows its type's icon before its name.
+  // A typed folder shows its type's icon before its name.
   if (node.icon) {
     const icon = el("span", { class: "tree-type-icon", text: node.icon });
     icon.setAttribute("aria-hidden", "true");
@@ -686,8 +686,8 @@ function renderFileLink(file) {
   if (file.type) icon.title = `${file.type.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}${file.typeDescription ? `: ${file.typeDescription}` : ""}`;
   link.appendChild(icon);
   // Hovering a concept says what it is: its description, then its name, type, and path.
-  if (file.title) link.title = `${file.description ? `${file.description}\n\n` : ""}${file.title} (${file.primary ? "Primary Entity" : file.type}) · ${file.path}`;
-  // An ABE's Primary Entity: listed first in its folder (by the server), and shown in bold.
+  if (file.title) link.title = `${file.description ? `${file.description}\n\n` : ""}${file.title} (${file.primary ? "owner of its folder" : file.type}) · ${file.path}`;
+  // The entity an entity's folder is named after: listed first in its folder (by the server), in bold.
   if (file.primary) link.classList.add("file-link-primary");
   link.appendChild(treeFileLabelNode(treeFileLabel(file)));
   const changedIcon = el("span", { class: "review-changed-icon", "data-changed-path": file.path, text: "●" });

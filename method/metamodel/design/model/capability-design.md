@@ -17,7 +17,7 @@ A Capability Design is the **complete, concrete design** of one [Capability](../
 
 ## Location
 
-One file per capability: `specs/design/capabilities/<capability>/design.json`. An entity's design is in the design of the capability its ABE belongs to. The application-wide design stays in the [Design Catalog](design-catalog.md) (`specs/design/catalog.json`) and the [Authorization](authorization.md) (`specs/design/authorization.json`).
+One file per capability: `specs/design/capabilities/<capability>/design.json`. An entity's design is in the design of its home capability. The application-wide design stays in the [Design Catalog](design-catalog.md) (`specs/design/catalog.json`) and the [Authorization](authorization.md) (`specs/design/authorization.json`).
 
 ## Structure
 
@@ -130,7 +130,7 @@ One file per capability: `specs/design/capabilities/<capability>/design.json`. A
 
   Every attribute of the requirement is here, and no other: a column no attribute gives (a version, an audit column a Feature adds) is in `extra`.
 - **extra**: columns no attribute gives, each with its `type` and the Feature that adds it (`{ "version": { "type": "integer", "feature": "optimistic-concurrency" } }`).
-- **relationships**: one entry per to-one relationship the entity holds, by the relationship's name in the requirement: `title` and `description` (optional, from the requirement's row), `column`, `references` (the entity), `nullable`, `onDelete` (`restrict`, `cascade`, `set-null`, as the requirement's cascade says), `index`.
+- **relationships**: one entry per to-one relationship the entity holds, by the relationship's name in the requirement: `title` and `description` (optional, from the requirement's row), `column`, `references` (the entity), `nullable`, `onDelete` (`restrict`, `cascade`, `set-null`, as the requirement's cascade says), `index`, and `kind`: the requirement's Kind, from the Relationships row of the entity it references. `composition` says this record belongs to that one and has no life of its own: it is listed and edited inside its parent's profile page, and deleting the parent deletes it (`onDelete: cascade`). `association` (the default when absent) and `reference` link two records that each have their own life.
 - **label**: the attributes that label a record in lists, lookups, and references, realizing the requirement's Display label.
 - **states**: `null` when the entity has no lifecycle; otherwise `{ "attribute": "status", "values": [...], "initial": "...", "transitions": [{ "from": "...", "to": "...", "operation": "..." }] }`, realizing the requirement's states and transitions.
 - **features**: the optional Features and model properties the entity applies (`unique`, `index`, `check`), each with its options, as before; the catalog's defaults are listed in the catalog, not repeated.
@@ -194,6 +194,8 @@ Delivery is after commit, at least once (a consumer is idempotent by the occurre
 One entry per use case of the capability, by its file name: `realizes`, `title`, `goal`, `steps` (the main flow, one sentence each), `alternatives` (optional, one sentence each), all compiled from the use case; `actors` (role ids), `operations` (`Entity.operation`, the ones the use case invokes), `pages` (the pages that carry it out). The [Authorization](authorization.md) is derived from these.
 
 ### Pages
+
+**On the MDE runtime, pages are not here** (Method 0.7.1). They are the application's **UI definition**, `specs/design/ui.json`, valid against the runtime schema `@ai-mde/runtime/schemas/ui.schema.json` and served at `/meta/ui` (MDE `specs/design/framework/runtime-schemas.md`). A profile page per main entity needs no definition; a dashboard (its `measures`) and a page of the application's own are entries of `ui.json`'s `pages`. This section stays `{}`. A capability design that still has pages is read: its dashboards are merged into the UI definition. What follows describes a page as a full-stack build designs it.
 
 One entry per page of the [page set](../README.md) (`specs/design/page-set.md`) that belongs to the capability, by its anchor in `page-set.md`: `realizes` (the page-set entry), `title`, `description` (optional), `route`, `kind` (`dashboard`, `list`, `detail`, `form`, `wizard`), `entity` or `useCase`, `roles`, `fields` (attributes and relationships shown or entered, by name), `actions` (`Entity.operation`), `links` (other pages, by anchor). A dashboard has its `measures`, each compiled from the role success factor or page-set entry it shows: `title`, `entity`, `aggregate` (`count`, `sum`, `avg`, `min`, `max`), `attribute` (for all but `count`), and optionally `where` (a condition, as a rule's) and `by` (an attribute to group by). A page that spans capabilities (the home dashboard) is in the capability of its main entity, or in the first capability when it has none.
 

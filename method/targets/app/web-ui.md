@@ -105,7 +105,7 @@ The UI conventions say which model applies (or, for one page, its line in the pa
 
 ### Live-page navigation  `[feature: live-page-navigation]`
 
-- Each page has real client-routing links to the primary pages (each role's landing page, and the lists of the Primary Entities the role works with), with the current page active and every target existing; a decorative menu with dead links does not count.
+- Each page has real client-routing links to the primary pages (each role's landing page, and the profile pages of the root entities the role works with), with the current page active and every target existing; a decorative menu with dead links does not count.
 
 ### Object identity and metadata presentation  `[feature: object-info-metadata]`
 

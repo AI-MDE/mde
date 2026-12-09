@@ -219,19 +219,18 @@ export class NavigationService {
         if (typeDescription) file.typeDescription = typeDescription; // the type icon's hover
         present.set(concept.type, (present.get(concept.type) || 0) + 1);
       }
-      // An ABE: a folder directly inside a capability folder (capabilities/<capability>/<abe>), other
-      // than the capability's own use-cases/, business-rules/, events/. Its Primary Entity (the
-      // entity spec named after the folder) is listed first.
-      const abe = node.path?.replace(/\\/g, "/").match(/(?:^|\/)requirements\/capabilities\/[^/]+\/([^/]+)$/)?.[1];
-      if (abe && !CAPABILITY_RESERVED_FOLDERS.has(abe.toLowerCase())) {
-        node.type = "abe";
-        const icon = icons.get("abe");
-        if (icon) node.icon = icon;
-        const at = node.files.findIndex((f) => f.type === "entity" && path.posix.basename(f.path, ".md").toLowerCase() === abe.toLowerCase());
+      // An entity's folder (Method 0.7.0, Entity, Location): a folder under a capability folder, at any
+      // depth (capabilities/<capability>/<entity>/...), other than the capability's own use-cases/,
+      // business-rules/, events/, workflows/: the entity's spec and its parts'. A folder has no type; the
+      // entity it is named after is listed first, marked as the folder's owner.
+      const relative = node.path?.replace(/\\/g, "/").match(/(?:^|\/)requirements\/capabilities\/[^/]+\/(.+)$/)?.[1];
+      const named = relative?.split("/").pop();
+      if (relative && named && !CAPABILITY_RESERVED_FOLDERS.has(relative.split("/")[0].toLowerCase()) && named.toLowerCase() !== "events") {
+        const at = node.files.findIndex((f) => f.type === "entity" && path.posix.basename(f.path, ".md").toLowerCase() === named.toLowerCase());
         if (at >= 0) {
-          const [primary] = node.files.splice(at, 1);
-          primary.primary = true;
-          node.files.unshift(primary);
+          const [owner] = node.files.splice(at, 1);
+          owner.primary = true;
+          node.files.unshift(owner);
         }
       }
       node.folders.forEach(annotate);

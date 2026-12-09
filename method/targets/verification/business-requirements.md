@@ -11,14 +11,6 @@ title: Verification — business-requirements
      HERE and nowhere else. targets/requirements\business-requirements.md holds the
      generation behavior; targets/audit/business-requirements.md holds the audit concerns. -->
 
-### ABEs  `[feature: business-requirements-abe]`
-
-- `business-requirements-abe/entity-placement` [business-requirements · check] Is every entity in an ABE folder under its home capability, with one Primary Entity per ABE (named after its folder), and is every entity name unique (`mde verify`, Entity placement row)?
-  ```check
-  Given the application has requirements
-  Then every `entity` must be in an ABE folder under its capability, each ABE with its Primary Entity, and every entity name used once
-  ```
-
 ### Business Rule  `[feature: business-requirements-business-rule]`
 
 - `business-requirements-business-rule/rule-ids` [business-requirements · check] Is every rule of its own file linked from an entity it governs, and every rule id used once (`mde verify`, Business rules row)?
@@ -29,15 +21,15 @@ title: Verification — business-requirements
 
 ### Capability  `[feature: business-requirements-capability]`
 
-- `business-requirements-capability/overview-lists` [business-requirements · check] Does each capability's overview list the ABEs it uses, its own first, and link each of its workflows (`mde verify`, Capabilities row)?
+- `business-requirements-capability/overview-lists` [business-requirements · check] Does each capability's overview list the entities it uses (`## Entities`; `## ABEs` in an overview from before Method 0.7.0), its own first, and link each of its workflows (`mde verify`, Capabilities row)?
   ```check
   Given the application has requirements
-  Then every `capability` must have its overview, listing its own ABEs first and linking its workflows
+  Then every `capability` must have its overview, listing its own entities first and linking its workflows
   ```
 
 ### Diagrams  `[feature: business-requirements-diagrams]`
 
-- `business-requirements-diagrams/requirements-diagrams-delivered` [business-requirements · check] Are the diagrams the Method requires of the requirements (the conceptual data model, a logical data model per ABE, the use-case diagram, a behavior diagram per use case, a state diagram per entity with business states) delivered, and every SVG rendered from DOT current (`mde verify`, Requirements diagrams row)?
+- `business-requirements-diagrams/requirements-diagrams-delivered` [business-requirements · check] Are the diagrams the Method requires of the requirements (the conceptual data model, a logical data model per capability, the use-case diagram, a behavior diagram per use case, a state diagram per entity with business states) delivered, and every SVG rendered from DOT current (`mde verify`, Requirements diagrams row)?
   ```check
   Then every diagram the Method requires of the requirements must be delivered, and every rendered SVG current
   ```
@@ -66,6 +58,14 @@ title: Verification — business-requirements
   ```check
   Given the application has requirements
   Then every `operation` that changes something must be invoked by some `use-case`
+  ```
+
+### Entity placement  `[feature: business-requirements-entity-placement]`
+
+- `business-requirements-entity-placement/entity-placement` [business-requirements · check] Is every entity under its home capability (directly, or in an entity's folder that holds that entity's spec), and is every entity name unique (`mde verify`, Entity placement row)?
+  ```check
+  Given the application has requirements
+  Then every `entity` must be under its capability, each folder there holding the spec of the entity it is named after, and every entity name used once
   ```
 
 ### Role  `[feature: business-requirements-role]`

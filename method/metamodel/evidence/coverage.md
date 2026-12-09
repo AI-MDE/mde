@@ -46,7 +46,7 @@ The items read as counts, for example *Pages built: 16 of 16 pages on the real A
     "rule:each-technician-holds-every-required-skill": { "rule": ["app/backend/src/rules/technicians-qualify.ts"] }
   },
   "pages": [
-    { "page": "Service request detail", "kind": "detail", "abe": "service-request", "file": "app/frontend/src/pages/ServiceRequestDetail.jsx",
+    { "page": "Service request detail", "kind": "detail", "entity": "ServiceRequest", "file": "app/frontend/src/pages/ServiceRequestDetail.jsx",
       "dataSource": "api", "capability": "service-request-management",
       "entities": ["ServiceRequest", "WorkEffort", "TimeEntry"], "operations": ["ServiceRequest.submit", "ServiceRequest.accept", "WorkEffort.create"] },
     { "page": "Log service request", "kind": "wizard", "useCase": "log-service-request", "file": "app/frontend/src/wizards/LogServiceRequest.jsx",
@@ -57,7 +57,7 @@ The items read as counts, for example *Pages built: 16 of 16 pages on the real A
 
 Requirement keys are `use-case:<use case file name>`, `rule:<rule, as its slug>`, `operation:<Entity>.<operation>`, and `feature:<id>` (the retired `term:<id>` defers nothing); layers are named by the Architecture.
 
-The **page inventory** lists every page the application generated: its name (as end-to-end steps name it), its `kind` (`list`, `detail`, `wizard`, `dashboard`, …), its `abe` or `useCase` when it has one, its file, its `dataSource` (`api`, or the substitute it still reads, `prototype`), the `entities` it shows, the `operations` its controls perform, and the `useCases` it serves. The UI conventions ([architecture/ui.md](../../architecture/ui.md)) say what to generate; the inventory says what was generated.
+The **page inventory** lists every page the application generated: its name (as end-to-end steps name it), its `kind` (`list`, `detail`, `wizard`, `dashboard`, …), its `entity` (the main entity a list, detail or profile page is about; `abe` in an inventory from before Method 0.7.0) or `useCase` when it has one, its file, its `dataSource` (`api`, or the substitute it still reads, `prototype`), the `entities` it shows, the `operations` its controls perform, and the `useCases` it serves. The UI conventions ([architecture/ui.md](../../architecture/ui.md)) say what to generate; the inventory says what was generated.
 
 ## Code exercised by the tests
 

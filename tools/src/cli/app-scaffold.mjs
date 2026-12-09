@@ -4,6 +4,7 @@ import { resolveMdeDirectory } from '../paths.mjs';
 import { snapshotBaseline, methodVersion } from './method-baseline.mjs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { Starter } from '@ai-mde/runtime/starter';
 
 function exists(p) { try { return fs.existsSync(p); } catch { return false; } }
 function isFile(p) { try { return fs.statSync(p).isFile(); } catch { return false; } }
@@ -435,6 +436,23 @@ ${agentsMdContents()}`);
   const gitignorePath = path.join(project, '.gitignore');
   if (!isFile(gitignorePath)) write('.gitignore', gitignoreContents());
   else if (!/^\/?\.env\s*$/m.test(fs.readFileSync(gitignorePath, 'utf8'))) fs.appendFileSync(gitignorePath, '\n# This machine\'s configuration; .env.example is committed\n.env\n');
+
+  // On the MDE runtime, the framework's starter: the App Runner's commands, the application's class,
+  // the pages' shell and data-access module, a first test (@ai-mde/runtime/starter). Nothing the folder
+  // already has is overwritten (mde specs/architecture/framework-first.md, step 3).
+  if (opts.stack?.id === 'mde-runtime') {
+    const starter = new Starter({ name, project });
+    for (const [file, contents] of Object.entries(starter.files())) if (!isFile(path.join(project, file))) write(file, contents);
+    for (const envFile of ['.env', '.env.example']) {
+      const full = path.join(project, envFile);
+      const text = isFile(full) ? fs.readFileSync(full, 'utf8') : '';
+      const missing = starter.env().filter((line) => line.startsWith('#') ? false : !new RegExp(`^${line.split('=')[0]}=`, 'm').test(text));
+      if (missing.length) fs.appendFileSync(full, `${text.endsWith('\n') || !text ? '' : '\n'}${starter.env().filter((line) => line.startsWith('#') || missing.includes(line)).join('\n')}\n`);
+    }
+    const ignore = fs.readFileSync(gitignorePath, 'utf8');
+    const lines = starter.gitignore().filter((line) => !ignore.split(/\r?\n/).includes(line));
+    if (lines.length) fs.appendFileSync(gitignorePath, `\n# The application on the MDE runtime\n${lines.join('\n')}\n`);
+  }
 
   let committed = false;
   if (opts.gitOptions?.commit !== false && opts.gitOptions?.mode !== 'none') {

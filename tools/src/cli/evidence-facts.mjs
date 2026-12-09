@@ -167,7 +167,7 @@ const section = (text, heading) => {
 /**
  * The diagrams the Method requires of these Specs (metamodel/requirements/*-diagram.md and
  * design/physical-data-model-diagram.md), each { kind, name, file, exists }:
- * the conceptual data model; a logical data model per ABE; the use-case diagram; a behavior
+ * the conceptual data model; a logical data model per capability (or one per main entity with parts); the use-case diagram; a behavior
  * diagram per use case; a state diagram per entity with business states; the physical data model.
  */
 export function diagramInventory(project, manifest = {}) {
@@ -181,9 +181,17 @@ export function diagramInventory(project, manifest = {}) {
   const out = [];
   const entities = entityFiles(specs);
   const capabilitiesDir = path.join(specs, 'requirements', 'capabilities');
-  const abes = [...new Set(entities.map((f) => path.relative(capabilitiesDir, f).split(path.sep)).filter((parts) => parts.length >= 3).map((parts) => parts[1]))].sort();
-  if (abes.length) out.push(need('Conceptual data model', 'all ABEs', path.join(req, 'erd.md')));
-  for (const abe of abes) out.push(need('Logical data model', abe, path.join(req, `erd-${abe}.md`)));
+  // One logical data model per capability with entities (erd-<capability>.md), or, split, one page per main
+  // entity with parts (erd-<entity folder>.md: an ABE's page before Method 0.7.0 is one).
+  const placed = entities.map((f) => path.relative(capabilitiesDir, f).split(path.sep)).filter((parts) => parts.length >= 2 && parts[0] !== '..');
+  const capabilities = [...new Set(placed.map((parts) => parts[0]))].sort();
+  if (capabilities.length) out.push(need('Conceptual data model', 'all capabilities', path.join(req, 'erd.md')));
+  for (const capability of capabilities) {
+    const whole = need('Logical data model', capability, path.join(req, `erd-${capability}.md`));
+    const folders = [...new Set(placed.filter((parts) => parts[0] === capability && parts.length >= 3).map((parts) => parts[1]))];
+    const split = folders.length > 0 && folders.every((folder) => fs.existsSync(path.join(req, `erd-${folder}.md`)));
+    out.push(whole.exists || !split ? whole : { ...whole, exists: true, file: rel(path.join(req, `erd-${folders[0]}.md`)) });
+  }
   const useCases = useCaseFiles(specs);
   if (useCases.length) out.push(need('Use-case diagram', 'all use cases', path.join(req, 'use-cases.md')));
   for (const uc of useCases) out.push(need('Use-case behavior', path.basename(uc, '.md'), path.join(req, 'use-cases', path.basename(uc))));

@@ -22,7 +22,7 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 ## Impact on web-ui
 
-- Each page has real client-routing links to the primary pages (each role's landing page, and the lists of the Primary Entities the role works with), with the current page active and every target existing; a decorative menu with dead links does not count.
+- Each page has real client-routing links to the primary pages (each role's landing page, and the profile pages of the root entities the role works with), with the current page active and every target existing; a decorative menu with dead links does not count.
 
 ## Audit
 

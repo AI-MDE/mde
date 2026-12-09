@@ -2,6 +2,42 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-12-09 — 0.7.1 — On the MDE runtime, pages are the application's UI definition, not the capability design's.
+
+- **[Capability design](metamodel/design/model/capability-design.md), Pages:** on the MDE runtime, a capability design's `pages` stay `{}`. The application's pages are its UI definition, `specs/design/ui.json`, valid against the runtime schema `@ai-mde/runtime/schemas/ui.schema.json` (MDE `specs/design/framework/runtime-schemas.md`). A profile page per main entity needs no definition; a dashboard and a page of the application's own are entries there.
+- **For an application:** `mde update`. A capability design that still has pages is read: its dashboards are merged into the UI definition. A full-stack build designs its pages as before.
+
+2026-12-09 — 0.7.0 — ABE is retired. The capability groups the entities; composition says which are parts of others.
+
+- **No grouping concept but the capability** ([Entity, Location](metamodel/requirements/model/entity.md#location), [Capability](metamodel/requirements/model/capability.md)):
+  - An entity's spec is under its home capability (`capabilities/<capability>/<entity>.md`).
+  - An entity with parts may have a folder of its own, named after it, holding its spec and its parts' (`<capability>/<entity>/`, at any depth for a part with parts). The folder only keeps the files together.
+  - Entity names stay unique across the application, and each entity has one home capability.
+- **Parts are compositions.** That an entity is part of another is its parent's Relationships row, Kind `composition`, with its Cascade, not where its file sits. A part has no page of its own: it is edited in its parent's profile page.
+- **The diagrams:**
+  - [The conceptual data model](metamodel/requirements/diagrams/conceptual-data-model-diagram.md) shows each capability's main entities (those no composition makes another's part) and how they relate.
+  - [The logical data model](metamodel/requirements/diagrams/logical-data-model-diagram.md) is one per capability (`erd-<capability>.md`), split per main entity (`erd-<entity>.md`) when it would show more than about a dozen entities.
+- **A capability's overview lists `## Entities`**, its own first.
+- **The Feature [Entity placement](features/business-requirements/entity-placement.md)** (`business-requirements-entity-placement`) replaces ABEs (`business-requirements-abe`). Its check is still `entity-placement`: every entity is under its capability, each folder there holds the spec of the entity it is named after, and names are unique. A check tag `@check:business-requirements-abe…` is now `@check:business-requirements-entity-placement…`.
+- **The UI conventions** ([architecture/ui.md](architecture/ui.md), [page defaulting](features/ui-design/page-defaulting.md)): a profile page per main entity (its list, the chosen record, the records that refer to it, its parts edited in place), in place of a list and a detail page per ABE.
+- **The page inventory** names a page's `entity` (`abe` before) ([coverage](metamodel/evidence/coverage.md)).
+- **Removed:** the concept `metamodel/requirements/model/abe.md` and the Feature `features/business-requirements/abe.md`.
+- **Why:** the ABE was a type with no file, defined by a folder convention, between the capability and the entity. The capability already groups entities, and composition, which the requirements state, says what is part of what. A third grouping concept was one too many ("subject folders" were considered and dropped for the same reason).
+- **For an application:** `mde update`. No migration:
+  - An ABE folder is an entity's folder, with its spec named after it.
+  - An overview's `## ABEs` is read as `## Entities`.
+  - An `erd-<abe>.md` is the page of that main entity with its parts.
+  - A page inventory's `abe` is read as `entity`.
+  
+  New entities go directly under their capability, or in their parent's folder when they are its parts.
+
+2026-12-09 — 0.6.1 — A design relationship keeps its Kind: composition, association or reference.
+
+- **`kind` on a design relationship** ([capability design](metamodel/design/model/capability-design.md), its schema): the requirement's Kind, from the Relationships row of the entity referenced. Absent, it is `association`.
+- **Composition:** the record belongs to the one it references and has no life of its own. Deleting the parent deletes it (`onDelete: cascade`), and it is listed and edited inside its parent's profile page.
+- **Why:** the design kept only the foreign key, so composition, which the requirements state, was lost on the way to the runtime. Composition replaces ABE as the way an entity's parts are known (MDE `specs/architecture/framework-first.md`).
+- **For an application:** `mde update`. No migration: a relationship with no `kind` is an association, as every relationship behaved before. The MDE runtime 0.11.0 reads `kind` and applies a composition's cascade.
+
 2026-12-01 — 0.6.0 — The Meta-model is a tree: areas, groups by purpose, types; index.md is its entry.
 
 - **Groups by purpose** inside each area: Requirements › Model (domain, capability, entity, role, glossary), Behavior (use case, workflow, business rule, business event), Diagrams; Architecture › Diagrams; Design › Model (capability design and its schema, design catalog and its vocabulary, entity design, entity class, authorization, data model), Interfaces (API contract, integration), Diagrams; Work › Progress (goal, strategy, targets, current work, status, questions, release notes), Feedback (review, annotation, finding). The types every area uses (Feature, Diagram, Documentation) are in `shared/`. The conventions and tool files stay at the root.

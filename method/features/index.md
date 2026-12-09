@@ -39,7 +39,6 @@ Every build Feature, by area, with the Targets it is compiled into. An agent rea
 
 ## business-requirements
 
-- [ABEs](business-requirements/abe.md) `business-requirements-abe` — business-requirements, prototype
 - [Business Event](business-requirements/business-event.md) `business-requirements-business-event` — business-requirements
 - [Business Rule](business-requirements/business-rule.md) `business-requirements-business-rule` — business-requirements
 - [Business transaction analysis](business-requirements/business-transaction-analysis.md) `business-transaction-analysis` — business-requirements
@@ -47,6 +46,7 @@ Every build Feature, by area, with the Targets it is compiled into. An agent rea
 - [Diagrams](business-requirements/diagrams.md) `business-requirements-diagrams` — business-requirements
 - [Domain](business-requirements/domain.md) `business-requirements-domain` — business-requirements
 - [Entity](business-requirements/entity.md) `business-requirements-entity` — business-requirements
+- [Entity placement](business-requirements/entity-placement.md) `business-requirements-entity-placement` — business-requirements, prototype
 - [Glossary](business-requirements/glossary.md) `business-requirements-glossary` — business-requirements
 - [Industry patterns](business-requirements/industry-patterns.md) `industry-patterns` — business-requirements, prototype
 - [OKF compliance](business-requirements/okf-compliance.md) `okf-compliance` — business-requirements, architecture, application-design

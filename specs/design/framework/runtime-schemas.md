@@ -1,0 +1,89 @@
+# Runtime schemas and `/meta`
+
+**Decided 2026-12-09** with the product owner. An application on the MDE runtime is **fully discoverable**: it
+describes itself, through one API, in formal artifacts, not documents.
+
+## The decisions
+
+| Decision | Choice |
+|---|---|
+| What describes an application | **Runtime schemas**: formal artifacts, one per concern, shipped with and versioned with the runtime (`@ai-mde/runtime/schemas/*`, the package's `schemas/` folder). Not documentation, and not one schema for everything |
+| The concerns | **UI**, **data model**, **use cases**, **workflow**, **access control** (roles, and who may run each action) |
+| An application's part | its **definition**: one per runtime schema, in its `specs/design/`, valid against that schema, which it names (`$schema`). The runtime validates each when it starts |
+| How it is discovered | **`/meta`** at the application's root. `GET /meta` is the index; `GET /meta/<part>` is the definition; `GET /meta/<part>/schema` is the runtime schema |
+| Words | "capability" means a **business** capability only. Roles and who may do what are **access control** |
+| The first | the **UI** schema. The others follow, one at a time |
+
+## The parts
+
+| Part | Runtime schema | The application's definition | State |
+|---|---|---|---|
+| `ui` | `ui.schema.json` | `specs/design/ui.json` | **built** (runtime 0.14.0) |
+| `data-model` | the capability design's (`capability-design.schema.json`), its entities and rules | `specs/design/capabilities/*/design.json` | served from the capability design; its own schema to come |
+| `use-cases` | to come | the capability designs' `useCases` today | not yet |
+| `workflow` | to come | not designed yet: a Method change (the requirements' workflows, compiled) | not yet |
+| `access-control` | to come | `specs/design/authorization.json` | not yet |
+
+## `/meta`
+
+| Request | Answers |
+|---|---|
+| `GET /meta` | `{ application, runtime, parts: [{ part, schema, version, definition, url }] }`: what the application describes, and where |
+| `GET /meta/ui` | the application's UI definition, valid against `ui.schema.json` |
+| `GET /meta/ui/schema` | `ui.schema.json` itself |
+| `GET /meta/ui/catalog` | the page catalog: the UI's pages resolved against the data model and access control (who may use each, and what it performs) |
+
+A caller is signed in, as for every request about the application. Every signed-in caller sees the whole
+definition. What a role may use is the catalog's `roles`, which the pages apply.
+
+## The UI schema
+
+`specs/design/ui.json`, all optional but `$schema`:
+
+```json
+{
+  "$schema": "@ai-mde/runtime/schemas/ui.schema.json",
+  "version": 1,
+  "style": { "accent": "#2457c5", "density": "comfortable" },
+  "navigation": {
+    "manager": { "landing": "sales-dashboard", "menu": ["order", "customer"] }
+  },
+  "profiles": {
+    "StatusType": { "omit": true },
+    "Order": { "columns": ["number", "customer", "status"], "hidden": ["internalNote"], "children": ["orderLines"], "tabs": true }
+  },
+  "pages": {
+    "sales-dashboard": { "kind": "dashboard", "title": "Sales", "roles": ["manager"],
+      "measures": [{ "title": "Open orders", "entity": "Order", "aggregate": "count", "where": { "status": "Open" } }] },
+    "shipping-desk": { "kind": "page", "title": "Shipping desk", "roles": ["manager"],
+      "serves": [{ "entity": "Order", "function": "ship" }], "record": "order" }
+  }
+}
+```
+
+- **`style`**: the accent and the density.
+- **`navigation`**: per role, the landing page and the menu (page ids). A role with none gets its dashboards,
+  then every page it may use.
+- **`profiles`**: the overrides of the profile pages the conventions give, per entity (`omit`, `columns`,
+  `hidden`, `children`, `tabs`).
+- **`pages`**: every page that is not a profile, by id:
+  - `dashboard`, with its `measures` (`{ title, entity, aggregate, attribute?, where?, by? }`);
+  - `page`, one of the application's own, with what it `serves` (`{ entity, function }`) and its `record`
+    parameter.
+  
+  Both have `title` and `roles`.
+- **Pages move here from the capability design.** A capability design's `pages` (before runtime 0.14.0) are
+  still read: its dashboards are merged into the UI definition, and `ui.json` wins on the same id. A new
+  design puts its pages in `ui.json`.
+
+**Validated at start.** An invalid `ui.json` stops the application with every problem listed, as an invalid
+design does. An unknown entity, role, page id in the navigation, or field in an override is a problem too.
+
+## What the framework does with it
+
+- **The page catalog** (`PageCatalog`, [pages by convention](pages-by-convention.md#the-page-catalog)) is
+  built from the UI definition with the data model and access control, and served at `/meta/ui/catalog`.
+  `mde pages` writes it to `specs/design/page-catalog.json`.
+- **The pages** (`@ai-mde/pages`, `RuntimeApp`) read `/meta/ui` and `/meta/ui/catalog`.
+- **The guide** (mdex `docs/building-an-application.md`) explains the UI definition. It is a document; the
+  schema is the artifact.

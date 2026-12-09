@@ -20,7 +20,6 @@ The MDE Meta-Model: every kind of thing an application's knowledge is made of, a
   - [Model](requirements/model/README.md) — What the application is about: its domain and capabilities, the entities and their tree of subjects, the roles, and the words it uses.
     - [🌐 Domain](requirements/model/domain.md) — The overall business domain, purpose, boundaries, and capability decomposition served by an application.
     - [🧭 Capability](requirements/model/capability.md) — A meaningful business ability or area of responsibility supported by the application.
-    - [🧱 ABE](requirements/model/abe.md) — An Aggregate Business Entity, a cohesive set of entities around one primary business concept, under its capability.
     - [📦 Entity](requirements/model/entity.md) — A durable business concept with identity, information, behavior, relationships, or lifecycle.
     - [👤 Role](requirements/model/role.md) — A business responsibility or actor classification relevant to permissions and use cases.
     - [📖 Glossary](requirements/model/glossary.md) — The authoritative, plain-language definitions of the application's business terms.
@@ -32,8 +31,8 @@ The MDE Meta-Model: every kind of thing an application's knowledge is made of, a
   - [Diagrams](requirements/diagrams/README.md) — The requirements drawn: who does what, inside one use case, the data at two levels, and lifecycles.
     - [👥 Use-Case Diagram](requirements/diagrams/use-case-diagram.md) — The actors of the application and the use cases each performs.
     - [🪜 Use-Case Behavior Diagram](requirements/diagrams/use-case-behavior-diagram.md) — What happens inside one use case — its steps, branches, and outcomes.
-    - [🗺️ Conceptual Data Model Diagram](requirements/diagrams/conceptual-data-model-diagram.md) — The application's ABEs, grouped by capability, and how they relate.
-    - [⛓️ Logical Data Model Diagram](requirements/diagrams/logical-data-model-diagram.md) — The entities of one ABE, their business attributes, and their relationships, independent of storage technology.
+    - [🗺️ Conceptual Data Model Diagram](requirements/diagrams/conceptual-data-model-diagram.md) — The application's capabilities, the main entities of each, and how they relate.
+    - [⛓️ Logical Data Model Diagram](requirements/diagrams/logical-data-model-diagram.md) — The entities of one capability, their business attributes, and their relationships, independent of storage technology.
     - [🔀 State-Transition Diagram](requirements/diagrams/state-transition-diagram.md) — The lifecycle states of an entity or workflow, with the events or operations and guards that move it between them.
 - **[Architecture](architecture/README.md)** — A durable engineering decision or constraint affecting multiple features, components, or future changes.
   - [Diagrams](architecture/diagrams/README.md) — The architecture drawn: its components and layers, and how they talk for the main request path.

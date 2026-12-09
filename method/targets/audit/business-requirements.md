@@ -33,13 +33,6 @@ most-severe first** with their fix. A `fake` on an in-scope artifact is a real d
 plainly; do not soften it to "could be improved". "It exists / it responded 200 / the section is
 filled" is never a genuine verdict on its own.
 
-### ABEs  `[feature: business-requirements-abe]`
-
-- Is every entity in an ABE folder under its home capability, with exactly one Primary Entity per ABE (the spec named after the folder), and entity names unique across the application?
-- Does each Primary Entity's spec state the ABE's purpose, its cross-entity rules, and (when it has more detail than one level) its `## Levels`, and are only the entities at the application's level specified?
-- Does every entity list its relationships as the table, each row with Role, Cardinality, Kind, and Cascade?
-- Does each capability's overview list the ABEs it uses, its own first?
-
 ### Optional Features in the requirements  `[feature: business-requirements-aspects]`
 
 - **Optional Features:** Was every in-scope concept considered against the Features that apply to it? Does each applied Feature name a catalog id (never a former name) valid for that kind of object and for the requirements, with its options chosen? Is each grounded in a business need, and is each unclear need an open question with a default?
@@ -58,7 +51,7 @@ filled" is never a genuine verdict on its own.
 
 ### Diagrams  `[feature: business-requirements-diagrams]`
 
-- **Diagrams:** Does every element in a diagram exist as a concept, and does every concept in scope appear? Does every ABE have its logical data model, and does every line between ABEs in the conceptual data model correspond to an entity relationship that crosses them? Is each diagram its own page, typed with its kind, and readable (split by capability when it is not)? Is each SVG rendered from its current DOT source (`mde render-diagrams --check`)?
+- **Diagrams:** Does every element in a diagram exist as a concept, and does every concept in scope appear? Does every capability have its logical data model, and does every line between main entities in the conceptual data model correspond to an entity relationship between them or their parts? Is each diagram its own page, typed with its kind, and readable (split by capability when it is not)? Is each SVG rendered from its current DOT source (`mde render-diagrams --check`)?
 
 ### Domain  `[feature: business-requirements-domain]`
 
@@ -67,6 +60,13 @@ filled" is never a genuine verdict on its own.
 ### Entity  `[feature: business-requirements-entity]`
 
 - **Entity:** Are required entities and relationships present and semantically complete? Does every entity declare a Display label naming the attributes people recognize a record by, never the technical id, and a code only when people really know the record by it? Are scoped operations explicit, including prohibited behavior and domain operations? Does every operation a role needs have a use case that invokes it with that role as actor, without invented roles? Is the spec free of design (no Authorization table, Design Semantics, or Storage View)? Do operations, rules, and access refer to concepts that are actually declared?
+
+### Entity placement  `[feature: business-requirements-entity-placement]`
+
+- Is every entity under its home capability, each folder inside a capability named after the entity whose spec it holds, and entity names unique across the application?
+- Is every part of another entity a `composition` row of the parent's Relationships table, with its Cascade, and every link to an entity with its own life a `reference` or `association`?
+- Does each entity with parts state the rules across its parts and (when it has more parts than one level needs) its `## Levels`, and are only the parts at the application's level specified?
+- Does each capability's overview list the entities it uses, its own first?
 
 ### Glossary  `[feature: business-requirements-glossary]`
 

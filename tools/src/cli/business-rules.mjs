@@ -1,8 +1,8 @@
 // The application's Business Rules, from the requirements (method/metamodel/requirements/behavior/business-rule.md):
 // each rule with its id, as the scenarios that prove it are tagged (`@rule:<id>`) and a refusal names
-// it (`error.rule`). A rule lives with its entity when it can, in the entity's `## Rules` (or its ABE's
-// Primary Entity's), written `- **Team membership** — …` (its id: `team-membership`); only a rule that
-// spans ABEs has its own file, under `rules/` or `business-rules/` (its id: the file name).
+// it (`error.rule`). A rule lives with its entity when it can, in the entity's `## Rules` (or, across an entity and its parts, the
+// owning entity's), written `- **Team membership** — …` (its id: `team-membership`); only a rule that
+// spans entities that are not one's parts has its own file, under `rules/` or `business-rules/` (its id: the file name).
 import fs from 'node:fs';
 import path from 'node:path';
 import { entityFiles } from './entity-files.mjs';

@@ -649,14 +649,7 @@
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "always: every ABE lives under one"
-      },
-      {
-        "output": "ABE (a folder, with its Primary Entity)",
-        "resolves": null,
-        "path": "",
-        "perEach": "",
-        "when": "always"
+        "when": "always: every entity lives under one"
       },
       {
         "output": "Entity",
@@ -752,7 +745,7 @@
       {
         "id": "entity-placement",
         "title": "Entity placement",
-        "proves": "Every entity is in an ABE folder under its capability, each ABE has its Primary Entity, and entity names are unique.",
+        "proves": "Every entity is under its home capability, each folder there holds the spec of the entity it is named after, and entity names are unique.",
         "needs": null
       },
       {
@@ -794,7 +787,7 @@
       {
         "id": "capabilities",
         "title": "Capabilities",
-        "proves": "Each capability's overview lists its ABEs, its own first, and links its workflows.",
+        "proves": "Each capability's overview lists its entities, its own first, and links its workflows.",
         "needs": null
       },
       {
@@ -805,22 +798,6 @@
       }
     ],
     "checks": [
-      {
-        "id": "business-requirements-abe/entity-placement",
-        "alias": "business-requirements-abe.1",
-        "feature": "business-requirements-abe",
-        "text": "Is every entity in an ABE folder under its home capability, with one Primary Entity per ABE (named after its folder), and is every entity name unique (`mde verify`, Entity placement row)?",
-        "needs": [],
-        "measures": [
-          "Entity placement"
-        ],
-        "target": "business-requirements",
-        "route": "check",
-        "steps": [
-          "Given the application has requirements",
-          "Then every `entity` must be in an ABE folder under its capability, each ABE with its Primary Entity, and every entity name used once"
-        ]
-      },
       {
         "id": "business-requirements-business-rule/rule-ids",
         "alias": "business-requirements-business-rule.1",
@@ -841,7 +818,7 @@
         "id": "business-requirements-capability/overview-lists",
         "alias": "business-requirements-capability.1",
         "feature": "business-requirements-capability",
-        "text": "Does each capability's overview list the ABEs it uses, its own first, and link each of its workflows (`mde verify`, Capabilities row)?",
+        "text": "Does each capability's overview list the entities it uses (`## Entities`; `## ABEs` in an overview from before Method 0.7.0), its own first, and link each of its workflows (`mde verify`, Capabilities row)?",
         "needs": [],
         "measures": [
           "Capabilities"
@@ -850,14 +827,14 @@
         "route": "check",
         "steps": [
           "Given the application has requirements",
-          "Then every `capability` must have its overview, listing its own ABEs first and linking its workflows"
+          "Then every `capability` must have its overview, listing its own entities first and linking its workflows"
         ]
       },
       {
         "id": "business-requirements-diagrams/requirements-diagrams-delivered",
         "alias": "business-requirements-diagrams.1",
         "feature": "business-requirements-diagrams",
-        "text": "Are the diagrams the Method requires of the requirements (the conceptual data model, a logical data model per ABE, the use-case diagram, a behavior diagram per use case, a state diagram per entity with business states) delivered, and every SVG rendered from DOT current (`mde verify`, Requirements diagrams row)?",
+        "text": "Are the diagrams the Method requires of the requirements (the conceptual data model, a logical data model per capability, the use-case diagram, a behavior diagram per use case, a state diagram per entity with business states) delivered, and every SVG rendered from DOT current (`mde verify`, Requirements diagrams row)?",
         "needs": [],
         "measures": [
           "Requirements diagrams"
@@ -930,6 +907,22 @@
         "steps": [
           "Given the application has requirements",
           "Then every `operation` that changes something must be invoked by some `use-case`"
+        ]
+      },
+      {
+        "id": "business-requirements-entity-placement/entity-placement",
+        "alias": "business-requirements-entity-placement.1",
+        "feature": "business-requirements-entity-placement",
+        "text": "Is every entity under its home capability (directly, or in an entity's folder that holds that entity's spec), and is every entity name unique (`mde verify`, Entity placement row)?",
+        "needs": [],
+        "measures": [
+          "Entity placement"
+        ],
+        "target": "business-requirements",
+        "route": "check",
+        "steps": [
+          "Given the application has requirements",
+          "Then every `entity` must be under its capability, each folder there holding the spec of the entity it is named after, and every entity name used once"
         ]
       },
       {
@@ -2622,7 +2615,7 @@
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "per ABE, use case, and role"
+        "when": "per root entity (a profile), use case, and role"
       },
       {
         "output": "UI conventions that differ from the Method's",

@@ -273,3 +273,22 @@ test("createApp: writes .env.example and .env with the project's ports, and git 
   assert.equal(fs.readFileSync(path.join(kept, ".env"), "utf8"), "WEB_PORT=4000\n", "an existing .env is kept");
   assert.match(fs.readFileSync(path.join(kept, ".gitignore"), "utf8"), /node_modules\/[\s\S]*^\.env$/m, "an existing .gitignore gains .env");
 });
+
+test("on the MDE runtime, init writes the framework's starter: the App Runner's commands, the application's class, the pages' shell, a first test", () => {
+  const project = path.join(makeScratchDir("mde-starter-"), "Leave Desk");
+  const result = createApp({ project, frameworkDir: FRAMEWORK_DIR, stack: { id: "mde-runtime" }, strategy: { id: "prototype" }, gitOptions: { mode: "none" } });
+  assert.equal(result.ok, true);
+  const pkg = JSON.parse(fs.readFileSync(path.join(project, "package.json"), "utf8"));
+  for (const command of ["start", "stop", "status", "restart", "build", "verify"]) assert.equal(pkg.scripts[command], `mdex-app ${command}`);
+  assert.match(pkg.dependencies["@ai-mde/runtime"], /^(file:|\^)/, "the framework, by path from its repository or by version");
+  assert.match(fs.readFileSync(path.join(project, "app", "backend", "app.ts"), "utf8"), /export class LeaveDesk extends Application/);
+  for (const file of ["app/frontend/index.html", "app/frontend/src/api.ts", "app/tests/health.test.ts", "tsconfig.json"]) assert.ok(fs.existsSync(path.join(project, file)), file);
+  assert.match(fs.readFileSync(path.join(project, ".env"), "utf8"), /^MDE_RUNTIME_PORT=3092$/m);
+  assert.match(fs.readFileSync(path.join(project, ".gitignore"), "utf8"), /^app\/logs\/$/m);
+});
+
+test("on another stack, init writes no runtime starter", () => {
+  const project = makeScratchDir("mde-nostarter-");
+  createApp({ project, frameworkDir: FRAMEWORK_DIR, stack: { id: "nest-carbon" }, gitOptions: { mode: "none" } });
+  assert.equal(fs.existsSync(path.join(project, "package.json")), false);
+});

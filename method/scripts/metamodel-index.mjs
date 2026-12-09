@@ -27,7 +27,7 @@ const AREAS = [
     order: ['feature', 'diagram', 'documentation'] },
   { dir: 'requirements', title: 'Requirements', groups: [
     { dir: 'model', title: 'Model', about: 'What the application is about: its domain and capabilities, the entities and their tree of subjects, the roles, and the words it uses.',
-      order: ['domain', 'capability', 'abe', 'entity', 'role', 'glossary'] },
+      order: ['domain', 'capability', 'entity', 'role', 'glossary'] },
     { dir: 'behavior', title: 'Behavior', about: 'What happens: the use cases people perform, the workflows across them, the rules that govern them, and the events the business recognizes.',
       order: ['use-case', 'workflow', 'business-rule', 'business-event'] },
     { dir: 'diagrams', title: 'Diagrams', about: 'The requirements drawn: who does what, inside one use case, the data at two levels, and lifecycles.',

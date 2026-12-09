@@ -47,15 +47,17 @@ export const steps = [
 
   // ---- The requirements ----
   {
-    pattern: 'every `entity` must be in an ABE folder under its capability, each ABE with its Primary Entity, and every entity name used once',
+    pattern: 'every `entity` must be under its capability, each folder there holding the spec of the entity it is named after, and every entity name used once',
     run: (facts) => {
       const files = facts.specs.entityFiles;
       if (!files.length) return { missing: 'no entities yet' };
       const out = [];
-      for (const f of files) if (!under(caps(facts), f)) out.push({ where: f, problem: 'not in an ABE folder under its capability (specs/requirements/capabilities/<capability>/<abe>/)' });
-      for (const dir of facts.specs.entityFolders.filter((d) => under(caps(facts), d))) {
-        const primary = doc(facts, `${dir}/${dir.split('/').pop()}.md`);
-        if (!primary || primary.fields.type !== 'entity') out.push({ where: dir, problem: `no Primary Entity: the ABE's entity spec is named after its folder (\`${dir.split('/').pop()}.md\`)` });
+      for (const f of files) if (!under(caps(facts), f)) out.push({ where: f, problem: 'not under its capability (specs/requirements/capabilities/<capability>/<entity>.md)' });
+      // A folder inside a capability (at any depth) is an entity's folder: it holds the spec of the entity it is named after, and its parts.
+      const capDirs = new Set(facts.specs.dirs.filter((d) => dirOf(d).toLowerCase() === caps(facts).toLowerCase()).map((d) => d.toLowerCase()));
+      for (const dir of facts.specs.entityFolders.filter((d) => under(caps(facts), d) && !capDirs.has(d.toLowerCase()))) {
+        const owner = doc(facts, `${dir}/${dir.split('/').pop()}.md`);
+        if (!owner || owner.fields.type !== 'entity') out.push({ where: dir, problem: `a folder inside a capability is an entity's folder: it holds that entity's spec, named after it (\`${dir.split('/').pop()}.md\`), and its parts` });
       }
       const names = new Map();
       for (const f of files) { const n = doc(facts, f)?.fields.title || base(f); names.set(n.toLowerCase(), [...(names.get(n.toLowerCase()) || []), f]); }
@@ -196,7 +198,7 @@ export const steps = [
     },
   },
   {
-    pattern: "every `capability` must have its overview, listing its own ABEs first and linking its workflows",
+    pattern: "every `capability` must have its overview, listing its own entities first and linking its workflows",
     run: (facts) => {
       const capDirs = facts.specs.dirs.filter((d) => dirOf(d).toLowerCase() === caps(facts).toLowerCase());
       if (!capDirs.length) return { missing: 'no capabilities yet' };
@@ -205,12 +207,17 @@ export const steps = [
         const overview = doc(facts, `${cap}/overview.md`);
         if (!overview) { out.push({ where: cap, problem: 'no `overview.md`' }); continue; }
         const p = (problem) => out.push({ where: overview.file, problem });
-        const own = facts.specs.dirs.filter((d) => dirOf(d).toLowerCase() === cap.toLowerCase() && !RESERVED.has(d.split('/').pop().toLowerCase()));
-        const listed = sectionLinks(overview, 'ABEs').map((l) => l.target);
+        // Its own main entities: the entity specs directly in its folder, and each entity's folder (listed by its spec).
+        const folders = facts.specs.dirs.filter((d) => dirOf(d).toLowerCase() === cap.toLowerCase() && !RESERVED.has(d.split('/').pop().toLowerCase()));
+        const own = [...folders, ...facts.specs.entityFiles.filter((f) => dirOf(f).toLowerCase() === cap.toLowerCase())];
+        const mine = (l) => own.some((o) => under(o, l) || l.toLowerCase() === o.toLowerCase());
+        // Its entities: `## Entities`, or `## ABEs` in an overview from before Method 0.7.0.
+        const heading = section(overview.text, 'Entities') !== null ? 'Entities' : section(overview.text, 'ABEs') !== null ? 'ABEs' : null;
+        const listed = heading ? sectionLinks(overview, heading).map((l) => l.target) : [];
         if (own.length) {
-          if (section(overview.text, 'ABEs') === null) p('no `## ABEs` section listing the ABEs it uses');
-          for (const abe of own) if (!listed.some((l) => under(abe, l) || l.toLowerCase() === abe.toLowerCase())) p(`does not list its own ABE \`${abe.split('/').pop()}\``);
-          if (listed.length && !own.some((abe) => under(abe, listed[0]))) p("its first ABE listed is another capability's: list its own first");
+          if (!heading) p('no `## Entities` section listing the entities it uses');
+          for (const o of own) if (!listed.some((l) => under(o, l) || l.toLowerCase() === o.toLowerCase())) p(`does not list its own entity \`${base(o)}\``);
+          if (listed.length && !mine(listed[0])) p("its first entity listed is another capability's: list its own first");
         }
         const workflows = facts.specs.docs.filter((d) => dirOf(d.file).toLowerCase() === `${cap}/workflows`.toLowerCase());
         const all = overview.links.filter((l) => !l.external).map((l) => l.target.toLowerCase());

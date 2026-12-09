@@ -300,6 +300,14 @@
                   "set-null"
                 ]
               },
+              "kind": {
+                "description": "The requirement's Kind, from the referenced entity's side: composition (this record belongs to the one it references, with no life of its own), association, or reference. Absent: association.",
+                "enum": [
+                  "composition",
+                  "association",
+                  "reference"
+                ]
+              },
               "index": {
                 "type": "boolean"
               }

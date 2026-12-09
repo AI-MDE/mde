@@ -12,7 +12,7 @@ A Business Event is a fact that has occurred, named in the past tense, that some
 ## Location
 
 ```text
-specs/requirements/capabilities/<capability>/<abe>/events/<event>.md
+specs/requirements/capabilities/<capability>/<entity>/events/<event>.md
 specs/requirements/capabilities/<capability>/events/<event>.md
 ```
 

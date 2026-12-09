@@ -61,16 +61,15 @@ test("/capabilities lists the capability's ABEs, each with its Primary Entity fi
   } finally { await wb.close(); }
 });
 
-test("the tree marks ABE folders, lists the Primary Entity first, and gives concept files their type and icon", async () => {
+test("the tree lists an entity's folder with that entity first, gives the folder no type, and gives concept files their type and icon", async () => {
   const wb = await boot();
   try {
     const { body } = await wb.get("/api/tree?menu=knowledge");
     const find = (nodes, name) => { for (const n of nodes) { if (n.name === name) return n; const r = find(n.folders || [], name); if (r) return r; } };
     const resource = find(body.tree, "resource");
-    assert.equal(resource.type, "abe");
-    assert.ok(resource.icon, "the ABE folder has the ABE icon");
-    assert.deepEqual(resource.files.map((f) => [f.title, Boolean(f.primary)]), [["Resource", true], ["Availability", false]]);
-    assert.equal(find(body.tree, "use-cases").type, undefined, "use-cases/ is not an ABE");
+    assert.equal(resource.type, undefined, "a folder never has a type (Method 0.7.0)");
+    assert.deepEqual(resource.files.map((f) => [f.title, Boolean(f.primary)]), [["Resource", true], ["Availability", false]], "the entity the folder is named after first, then its parts");
+    assert.equal(find(body.tree, "use-cases").type, undefined);
     assert.ok(resource.files.every((f) => f.type === "entity" && f.icon));
     const types = Object.fromEntries(body.types.map((t) => [t.type, t.count]));
     assert.equal(types.entity, 4);

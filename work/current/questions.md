@@ -8,3 +8,6 @@ For the user. Answered questions move into the specs they decide.
 4. **`work/workbench enhancements.md` and `work/to-do.txt`** at `work/`'s root: the same question.
 5. **Customizer, named profiles** (requirement C10): wanted, or not?
 6. **`work/current/workbench-separation-plan.md`** is superseded: its content is now in `specs/` (architecture and design) and `status.md`. It is not in Git, so deleting it leaves no copy. Delete it?
+7. **Pages by convention, its open decisions:**
+   - the default design system (Carbon, a neutral theme, or a choice at `mde init`);
+   - whether the profile page replaces separate list and detail pages everywhere, or is only the default.

@@ -218,7 +218,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
   fs.mkdirSync(checksDir, { recursive: true });
   fs.writeFileSync(diagramsReport, [
     '# Diagrams — required, delivered, current', '',
-    `**${diagramParts.join('; ')}.** The Method requires a conceptual data model, a logical data model per ABE, the use-case diagram, a behavior diagram per use case, a state diagram per entity with business states, and, once there is a design, the physical data model.`, '',
+    `**${diagramParts.join('; ')}.** The Method requires a conceptual data model, a logical data model per capability, the use-case diagram, a behavior diagram per use case, a state diagram per entity with business states, and, once there is a design, the physical data model.`, '',
     '| Diagram | Of | File | Delivered |', '|---|---|---|---|',
     ...inventory.map((d) => `| ${d.kind} | ${d.name} | \`${d.file}\` | ${d.exists ? '✅' : '❌ missing'} |`), '',
     ...(diagrams.diagrams.length ? ['## Rendered from DOT', '', '| SVG | Status |', '|---|---|', ...diagrams.diagrams.map((d) => `| \`${d.svg}\` | ${d.status === 'current' ? '✅ current' : `❌ ${d.status}`} |`), ''] : []),

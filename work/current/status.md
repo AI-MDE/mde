@@ -1,7 +1,7 @@
 # Status: Workbench separation and customization
 
-Updated 2026-12-08. Tools 0.4.45, uncommitted, on branch `workbench-core-plugins`. Tests and build
-for 0.4.35–0.4.45 are to be run by the user.
+Updated 2026-12-09. Tools 0.4.46 on branch `workbench-core-plugins`: 0.4.33–0.4.45 committed
+(`445610f`), 0.4.46 uncommitted. Tests and build for 0.4.35–0.4.46 are to be run by the user.
 
 ## Done
 
@@ -19,8 +19,23 @@ for 0.4.35–0.4.45 are to be run by the user.
 | 0.4.43 | Customizer release 2: Customize mode on the live page | [customizer](../../specs/design/workbench/customizer.md#customize-mode-release-2-built-in-0443) |
 | 0.4.44 | Settings by component: each declares its settings and views (`families.json`); Plugins and tools in one tab; header, footer and panel controls are tools | [settings](../../specs/design/workbench/settings.md) |
 | 0.4.45 | Mermaid diagrams laid out with ELK (core setting Diagram layout: ELK or Standard); `@mermaid-js/layout-elk` 0.2.3 vendored | [diagrams](../../specs/design/workbench/diagrams.md) |
+| 0.4.56 | Runtime schemas and `/meta`: the UI schema (`ui.schema.json`), the UI definition `specs/design/ui.json` checked at start, pages moved there; `/meta`, `/meta/ui`, `/meta/ui/schema`, `/meta/ui/catalog` (`@ai-mde/runtime` 0.14.0, Method 0.7.1) | [runtime schemas](../../specs/design/framework/runtime-schemas.md) |
+| 0.4.55 | The page catalog: every page and what it does; a link names an entity and a function; `mde pages` | [pages by convention](../../specs/design/framework/pages-by-convention.md#the-page-catalog) |
+| 0.4.54 | Framework first, step 7: designed dashboards drawn by convention; the application's UI choices in `specs/design/ui.json` (navigation per role, style, profile overrides), served at `GET /ui` (`@ai-mde/pages` 0.3.0, `@ai-mde/runtime` 0.13.2) | [pages by convention](../../specs/design/framework/pages-by-convention.md) |
+| 0.4.53 | Framework first, step 8: the guide to building on the runtime (mdex `docs/building-an-application.md`); step 9 set up in `samples/hr-runtime2` with a short prompt, to run in a new session | [framework first](../../specs/architecture/framework-first.md) |
+| 0.4.52 | ABE retired (Method 0.7.0): the capability groups entities, composition says which are parts, an entity with parts may have a folder; no new grouping concept. `mde verify`, the Workbench tree and entity data, and the runtime's reader (`@ai-mde/runtime` 0.13.0) follow it, and old layouts read with no migration | [framework first](../../specs/architecture/framework-first.md) |
+| 0.4.51 | The pages moved into mdex as `@ai-mde/pages` 0.2.0, beside the runtime and tested with it; the starter depends on it like the other packages (`@ai-mde/runtime` 0.12.1) | [framework first](../../specs/architecture/framework-first.md) |
+| 0.4.50 | Framework first, step 7: `page-framework` 0.1.0 reads the runtime's model and draws a profile page for each root; `RuntimeApp`; the starter's pages are it (`@ai-mde/runtime` 0.12.0) | [pages by convention](../../specs/design/framework/pages-by-convention.md) |
+| 0.4.49 | Framework first, step 6, first part: composition. Method 0.6.1 keeps a relationship's `kind`; the runtime cascades a parent's delete to its composition children (`@ai-mde/runtime` 0.11.0). Removing ABE is inventoried in the spec, to do | [framework first](../../specs/architecture/framework-first.md) |
+| 0.4.48 | Framework first, steps 3–5: `mde init --stack mde-runtime` writes the runtime's starter; the App Runner (`mdex-app`); the runtime serves `mde probe`'s endpoints (`@ai-mde/runtime` 0.10.0) | [framework first](../../specs/architecture/framework-first.md) |
+| 0.4.47 | Framework first decided and begun: step 1 (mdex studied) and step 2 (the runtime's three defects fixed, `@ai-mde/runtime` 0.9.1; the tools test the runtime's shipped schema) | [framework first](../../specs/architecture/framework-first.md) |
+| 0.4.46 | `mde cost`: a build's cost from the agent's transcripts, subagents included; reproduces hr-dot-net3's $87.70. Set up the hr-runtime trial (`samples/hr-runtime`: hr-dot-net2's requirements, the fixed prompt) | [build cost](../../specs/design/tools/build-cost.md) |
 
 ## Next
+
+**First: framework first, phase 1** (decided 2026-12-09; [framework first](../../specs/architecture/framework-first.md)). Its nine steps, in order, are in that spec, starting with step 1, studying mdex. Small Workbench items alongside: CodeMirror for editing `.md`; create `mde.json` when a new folder has none.
+
+**Then, or alongside: the Workbench separation:**
 
 | # | Step | Done when |
 |---|---|---|

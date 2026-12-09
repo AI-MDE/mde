@@ -11,9 +11,13 @@ An Entity is a durable business concept with identity, information, behavior, re
 
 ## Location
 
-One file per entity, in the MDE Markdown DSL, in its [ABE](abe.md)'s folder under the ABE's capability: `specs/requirements/capabilities/<capability>/<abe>/<entity>.md`. The entity whose file is named after the folder is the ABE's **Primary Entity**; its spec also carries what belongs to the ABE as a whole (its Rules across entities and its `## Levels`).
+One file per entity, in the MDE Markdown DSL, under its home [Capability](capability.md): `specs/requirements/capabilities/<capability>/<entity>.md`. The capability is what groups entities; there is no other grouping concept.
 
-Applications created before ABEs keep their entities in `specs/requirements/entities/<entity>.md`; the runtime reads both. Entity names are unique across the application, wherever the file sits.
+- **Parts are compositions.** That an entity is part of another (a Resource's Availability) is said by the parent's Relationships row, Kind `composition`, with its Cascade. Deleting the parent deletes its parts, and a part has no page of its own: it is edited inside its parent's profile page.
+- **An entity's folder.** An entity with parts may have a folder of its own, named after it, holding its spec and its parts' specs: `capabilities/<capability>/<entity>/<entity>.md`, `.../<entity>/<part>.md`. A part with parts of its own may have its folder inside. The folder only keeps the files together; what makes an entity a part is its composition row, not where its file sits. The owning entity's spec also states the rules across its parts and its `## Levels`.
+- **Entity names are unique** across the application, wherever the file sits; an entity is named, not addressed by its path. Each entity has one home capability; another capability that uses it links to it.
+
+Earlier layouts read the same way, with no migration: an ABE folder (`<capability>/<abe>/`, before Method 0.7.0) is an entity's folder, and `specs/requirements/entities/<entity>.md` is still read.
 
 ## Structure
 
@@ -59,7 +63,7 @@ The MDE runtime runs an entity from this spec as written (so a prototype, and th
 - **States**: `- **Active** — …`, the first being the initial state, held by the `enum` attribute whose values are the states.
 - **Transitions**: `- Active → Inactive: Deactivate`, from one or several states (`Draft, Submitted → Cancelled: Cancel`); the named operation performs it.
 
-**Rules** holds the [Business Rules](../behavior/business-rule.md) about this entity (and, in a Primary Entity, those across its ABE), one entry each: `- **Team membership** — …`, its name in bold (which gives its id), then when it applies and what happens when it does not hold. A rule that spans ABEs has its own file, linked here. Who may run an operation (the Authorization) and what an input must be (the attributes) are not rules. Rules stay prose; the runtime does not execute them.
+**Rules** holds the [Business Rules](../behavior/business-rule.md) about this entity (and, in an entity with parts, those across its parts), one entry each: `- **Team membership** — …`, its name in bold (which gives its id), then when it applies and what happens when it does not hold. A rule that spans entities that are not one's parts has its own file, linked here. Who may run an operation (the Authorization) and what an input must be (the attributes) are not rules. Rules stay prose; the runtime does not execute them.
 
 ## Relationships
 

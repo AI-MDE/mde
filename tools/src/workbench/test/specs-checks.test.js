@@ -60,7 +60,7 @@ test("requirements: each check finds what it is for", async () => {
   assert.match(problems(r.roles), /a role outside specs\/requirements\/roles\//);
   assert.match(problems(r.roles), /the actor of no use case/);
   assert.match(problems(r["business-rules"]), /linked from no entity/);
-  assert.match(problems(r.capabilities), /no `## ABEs` section|does not list its own ABE `order`/);
+  assert.match(problems(r.capabilities), /no `## Entities` section|does not list its own entity `order`/);
   assert.match(problems(r.domain), /`## Purpose` is not written yet/);
 });
 

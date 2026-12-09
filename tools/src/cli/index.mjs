@@ -17,6 +17,8 @@ import { migrateFeatures } from './migrate-features.mjs';
 import { verify } from './verify.mjs';
 import { runProbe, writeProbeReport } from './probe.mjs';
 import { methodChanges } from './changelog.mjs';
+import { BuildCost } from './build-cost.ts';
+import { PageCatalogFile } from './page-catalog.ts';
 
 import { packageRoot, workbenchRoot, resolveMdeDirectory, knowledgeRoot, sourceMethodDir } from '../paths.mjs';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -366,6 +368,40 @@ async function cmdProbe(opts) {
   return result.status === 'passed' ? 0 : result.status === 'unavailable' ? 2 : 1;
 }
 
+// `mde cost`: what building the application cost, from the coding agent's transcripts of the
+// project's folder, subagents included (build-cost.ts). Writes evidence/cost/cost.md and cost.json.
+function cmdCost(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  let manifest = {};
+  try { manifest = JSON.parse(fs.readFileSync(path.join(project, 'mde.json'), 'utf8')); } catch { /* defaults */ }
+  const cost = BuildCost.of(project, { transcriptsDir: opts.transcripts });
+  if (!cost.transcripts.length) {
+    log(`No transcripts found for ${project}${cost.folder ? ` in ${cost.folder}` : ''}. Name the folder with --transcripts <dir>.`);
+    return 2;
+  }
+  const j = cost.toJSON();
+  log(`Build cost: $${j.total.cost.toFixed(2)} (sessions $${j.sessions.cost.toFixed(2)}, ${j.subagents.count} subagents $${j.subagents.cost.toFixed(2)}); ${j.total.calls} model calls, ${j.total.prompts} prompts, ${j.total.workedMinutes} min worked; ${j.total.models.join(', ')}`);
+  if (opts.dryRun) return 0;
+  const file = cost.write(path.resolve(project, manifest.evidence || 'evidence'));
+  log(`Report: ${path.relative(project, file)}`);
+  return 0;
+}
+
+// `mde pages`: the page catalog (page-catalog.ts): every page and what it does, written to
+// specs/design/page-catalog.json (--dry-run: printed only).
+function cmdPages(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  let manifest = {};
+  try { manifest = JSON.parse(fs.readFileSync(path.join(project, 'mde.json'), 'utf8')); } catch { /* defaults */ }
+  let catalog;
+  try { catalog = PageCatalogFile.of(path.resolve(project, manifest.specs || 'specs'), path.join(knowledgeRoot, 'method')); }
+  catch (e) { log(`No page catalog: ${e.problems ? e.problems.join('\n  ') : e.message}`); return 1; }
+  for (const line of catalog.lines()) log(line);
+  if (opts.dryRun) return 0;
+  log(`Written: ${path.relative(project, catalog.write())}`);
+  return 0;
+}
+
 // `mde check`: the Features' checks, run from their steps over the facts (feature-checks.mjs), from
 // the application's own Method copy. Writes evidence/checks/feature-checks.md.
 async function cmdCheck(opts) {
@@ -508,6 +544,8 @@ Usage:
   mde authorization [project] [--check]
   mde probe [project]
   mde check [project]
+  mde cost [project] [--transcripts <dir>] [--dry-run]
+  mde pages [project] [--dry-run]
   mde migrate-features [project] [--write]
   mde workbench [project] [--port <n>] [--host <h>] [--mode <knowledge|execution>] [--site] [--config <file>]
   mde runtime [project] [--port <n>] [--host <h>]
@@ -547,6 +585,14 @@ use cases invoke is exposed, each role is let through or refused (403) as the us
 anonymous caller is refused (401), and every 4xx answer has one error body. It reads the routes
 from {api}/__mde/operations (or mde-probe.json) and a session per role from {api}/__mde/session,
 and writes evidence/probe/authorization.md. It starts nothing; mde verify runs it too.
+pages writes the page catalog to specs/design/page-catalog.json: every page of an application on the MDE
+runtime (a profile per main entity, a dashboard per designed one, the application's own declared in
+specs/design/ui.json) and what it performs for which entity and roles. A link names an entity and a
+function, and the catalog says which page performs it. --dry-run prints it only.
+cost reports what building the application cost: every transcript the coding agent (Claude Code)
+kept for the project's folder, subagents included, each model call counted once, priced at the
+stated rates. Writes evidence/cost/cost.md and cost.json (--dry-run: prints only), so the figure
+outlives the agent's clean-up of old transcripts. --transcripts names the agent's folder instead.
 check runs the Features' checks written as steps (method/verification/steps.mjs) over the facts:
 the requirements, the design, the page set, the Authorization, and the database's catalog. It
 lists each check's result, counts those proved by test, lint, or ask and those not yet proved, and
@@ -581,7 +627,7 @@ ${architectures.length ? architectures.map((a) => `  ${a.id}${a.default ? ' (rec
 export function parseArgs(argv) {
   const [command, ...raw] = argv;
   const rest = raw.flatMap(arg => arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg]);
-  const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode', '--config', '--target', '--since']);
+  const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode', '--config', '--target', '--since', '--transcripts']);
   for (let i = 0; i < rest.length; i++) if (valueFlags.has(rest[i]) && (!rest[i + 1] || rest[i + 1].startsWith('--'))) throw new Error(`${rest[i]} requires a value`);
   const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, write: false, noCommit: false, allowDowngrade: false, check: false, site: false, config: null, port: null, host: null, mode: null };
   for (let i = 0; i < rest.length; i++) {
@@ -601,6 +647,7 @@ export function parseArgs(argv) {
     else if (a === '--config') opts.config = rest[++i] ?? null;
     else if (a === '--target') opts.target = rest[++i] ?? null;
     else if (a === '--since') opts.since = rest[++i] ?? null;
+    else if (a === '--transcripts') opts.transcripts = rest[++i] ?? null;
     else if (a === '--port') opts.port = rest[++i] ?? null;
     else if (a === '--host') opts.host = rest[++i] ?? null;
     else if (a === '--mode') {
@@ -632,6 +679,8 @@ export async function main(argv) {
     case 'authorization': return cmdAuthorization(opts);
     case 'probe': return await cmdProbe(opts);
     case 'check': return await cmdCheck(opts);
+    case 'cost': return cmdCost(opts);
+    case 'pages': return cmdPages(opts);
     case 'migrate-features': return cmdMigrateFeatures(opts);
     case 'workbench': return await cmdStartWorkbench(opts);
     case 'runtime': return await cmdStartRuntime(opts);

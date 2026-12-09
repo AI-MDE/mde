@@ -12,7 +12,7 @@ The Physical Data Model (PDM) shows how the business entities are persisted in t
 
 ## Owner and location
 
-Design owns it, in `specs/design/diagrams/pdm.md`. When one diagram would be unreadable, split it one page per capability (`pdm-<capability>.md`); tables realize entities across ABEs, so the physical model is not split by ABE as the [logical data models](../../requirements/diagrams/logical-data-model-diagram.md) are.
+Design owns it, in `specs/design/diagrams/pdm.md`. When one diagram would be unreadable, split it one page per capability (`pdm-<capability>.md`); tables realize entities across capabilities, so the physical model is not split by main entity as the [logical data models](../../requirements/diagrams/logical-data-model-diagram.md) are.
 
 ## Content
 

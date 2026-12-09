@@ -6,8 +6,8 @@ The requirements drawn: who does what, inside one use case, the data at two leve
 
 - [👥 Use-Case Diagram](use-case-diagram.md) — The actors of the application and the use cases each performs.
 - [🪜 Use-Case Behavior Diagram](use-case-behavior-diagram.md) — What happens inside one use case — its steps, branches, and outcomes.
-- [🗺️ Conceptual Data Model Diagram](conceptual-data-model-diagram.md) — The application's ABEs, grouped by capability, and how they relate.
-- [⛓️ Logical Data Model Diagram](logical-data-model-diagram.md) — The entities of one ABE, their business attributes, and their relationships, independent of storage technology.
+- [🗺️ Conceptual Data Model Diagram](conceptual-data-model-diagram.md) — The application's capabilities, the main entities of each, and how they relate.
+- [⛓️ Logical Data Model Diagram](logical-data-model-diagram.md) — The entities of one capability, their business attributes, and their relationships, independent of storage technology.
 - [🔀 State-Transition Diagram](state-transition-diagram.md) — The lifecycle states of an entity or workflow, with the events or operations and guards that move it between them.
 
 Up: [Requirements](../README.md) · [Meta-model](../../index.md)

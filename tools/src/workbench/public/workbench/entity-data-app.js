@@ -1,6 +1,6 @@
 // The Entity Data window (entity-data.html), the prototype as the user tries it. On the left, the
-// ABEs, each with its entities (no capabilities: the prototype is about the data and who uses it),
-// the entities no ABE holds under Other, then the roles, each with the use cases it performs; in
+// main entities, each with its parts (no capabilities: the prototype is about the data and who uses it),
+// the entities under no capability under Other, then the roles, each with the use cases it performs; in
 // the middle, the selected entity's records (the Workbench's own entity data view), a data model
 // diagram, or a use case walked as a wizard against the live data (views/use-case-walkthrough.js);
 // on the right, the selected record's System details (key, audit, history, notes), or the use
@@ -94,7 +94,7 @@ function useCaseLink(name) {
 }
 
 function entityLink(name, primary = false) {
-  return `<li><a href="#" data-entity="${escapeHtml(name)}"${primary ? ' class="entity-data-primary" title="Primary Entity"' : ""}>${escapeHtml(model[name]?.label || name)}</a></li>`;
+  return `<li><a href="#" data-entity="${escapeHtml(name)}"${primary ? ' class="entity-data-primary" title="A main entity"' : ""}>${escapeHtml(model[name]?.label || name)}</a></li>`;
 }
 
 function diagramLink(path, group, label) {
@@ -111,12 +111,16 @@ function performs(useCase, role) {
   });
 }
 
-// The ABEs, whatever capability holds them: each is its Primary Entity, in bold (with a ◇ link to
-// the ABE's logical data model), its other entities indented beneath; led by the conceptual data model.
-// Entities no ABE holds (an application from before ABEs, or one not placed yet) are under Other.
+// The main entities, whatever capability holds them (Method 0.7.0): each in bold (with a ◇ link to its
+// logical data model), its parts indented beneath; led by the conceptual data model. Entities under no
+// capability (an application with requirements/entities/, or one not placed yet) are under Other.
 // Then the roles, each with the use cases it performs; use cases no role performs follow them.
 function renderList(capabilities, roles, useCases) {
-  const abes = capabilities.flatMap((c) => c.abes || []).sort((a, b) => (a.primary || a.id).localeCompare(b.primary || b.id));
+  // A capability's main entities (the runtime's `mainEntities`; its deprecated `abes` from a runtime before 0.13).
+  const groups = (c) => c.mainEntities
+    ? c.mainEntities.map((m) => ({ id: m.folder || m.entity, primary: m.entity, entities: [...(m.entity ? [m.entity] : []), ...m.parts], dataModel: m.dataModel }))
+    : c.abes || [];
+  const abes = capabilities.flatMap(groups).sort((a, b) => (a.primary || a.id).localeCompare(b.primary || b.id));
   const inAbes = new Set(abes.flatMap((a) => a.entities));
   const others = Object.keys(model).filter((n) => !inAbes.has(n)).sort((a, b) => a.localeCompare(b));
   const conceptual = capabilities.map((c) => c.dataModel).find((p) => p && /\/erd\.md$/.test(p));
@@ -126,7 +130,7 @@ function renderList(capabilities, roles, useCases) {
     const rest = a.entities.filter((n) => n !== primary);
     const modelLink = a.dataModel ? `<a href="#" class="entity-data-diagram entity-data-abe-model" data-diagram="${escapeHtml(a.dataModel)}" data-group="${escapeHtml(a.id)}" title="${escapeHtml(a.primary || a.id)}: its logical data model" aria-label="${escapeHtml(a.primary || a.id)} logical data model">◇</a>` : "";
     const head = primary
-      ? `<div class="entity-data-abe-row"><a href="#" data-entity="${escapeHtml(primary)}" class="entity-data-primary" title="Primary Entity">${escapeHtml(model[primary]?.label || primary)}</a>${modelLink}</div>`
+      ? `<div class="entity-data-abe-row"><a href="#" data-entity="${escapeHtml(primary)}" class="entity-data-primary" title="A main entity">${escapeHtml(model[primary]?.label || primary)}</a>${modelLink}</div>`
       : `<div class="entity-data-abe-row"><span class="entity-data-abe-name">${escapeHtml(a.id)}</span>${modelLink}</div>`;
     return `
       <li class="entity-data-abe">${head}${rest.length ? `<ul>${rest.map((n) => entityLink(n)).join("")}</ul>` : ""}</li>`;

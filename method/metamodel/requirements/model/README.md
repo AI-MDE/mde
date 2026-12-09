@@ -6,7 +6,6 @@ What the application is about: its domain and capabilities, the entities and the
 
 - [🌐 Domain](domain.md) — The overall business domain, purpose, boundaries, and capability decomposition served by an application.
 - [🧭 Capability](capability.md) — A meaningful business ability or area of responsibility supported by the application.
-- [🧱 ABE](abe.md) — An Aggregate Business Entity, a cohesive set of entities around one primary business concept, under its capability.
 - [📦 Entity](entity.md) — A durable business concept with identity, information, behavior, relationships, or lifecycle.
 - [👤 Role](role.md) — A business responsibility or actor classification relevant to permissions and use cases.
 - [📖 Glossary](glossary.md) — The authoritative, plain-language definitions of the application's business terms.

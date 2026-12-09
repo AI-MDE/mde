@@ -88,11 +88,20 @@ test("authorization: mde authorization writes the file; --check and the verify c
   assert.ok(check.failures.some((f) => /authorization\.json is not the one the use cases derive; run `mde authorization`/.test(f)), check.failures.join("\n"));
 });
 
-test("entity-files: a capability's workflows/ folder is not an ABE", () => {
+test("entity-files: a capability's workflows/ folder holds no entities", () => {
   const { dir, write } = project();
   write("specs/requirements/capabilities/sales/workflows/order-to-cash.md", "---\ntype: workflow\ntitle: Order to cash\n---\n");
   write("specs/requirements/capabilities/sales/workflows/stray.md", "---\ntype: entity\ntitle: Stray\n---\n");
   assert.deepEqual(entityFiles(path.join(dir, "specs")).map((f) => path.basename(f)), ["order.md"]);
+});
+
+test("entity-files: entities directly under their capability, and in entities' folders with their parts, at any depth; events/ holds none", () => {
+  const { dir, write } = project();
+  write("specs/requirements/capabilities/sales/customer.md", "---\ntype: entity\ntitle: Customer\n---\n");
+  write("specs/requirements/capabilities/sales/order/order-line.md", "---\ntype: entity\ntitle: Order line\n---\n");
+  write("specs/requirements/capabilities/sales/order/order-line/line-discount.md", "---\ntype: entity\ntitle: Line discount\n---\n");
+  write("specs/requirements/capabilities/sales/order/events/order-placed.md", "---\ntype: business-event\ntitle: Order placed\n---\n");
+  assert.deepEqual(entityFiles(path.join(dir, "specs")).map((f) => path.basename(f)).sort(), ["customer.md", "line-discount.md", "order-line.md", "order.md"]);
 });
 
 test("authorization: a role whose spec says reads: all reads every entity", () => {

@@ -2,6 +2,94 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-09 — 0.4.56 — Runtime schemas and `/meta`: an application on the runtime describes itself, starting with its UI (`@ai-mde/runtime` 0.14.0, Method 0.7.1).
+
+- **Runtime schemas** are formal artifacts shipped with the runtime (`@ai-mde/runtime/schemas/`), one per concern: UI first, then the data model, use cases, workflow and access control. "Capability" stays the business capability.
+- **The UI definition** is `specs/design/ui.json`, valid against `ui.schema.json` and checked when the runtime starts. Pages move there from the capability design: dashboards and the application's own pages.
+- **`/meta`** serves the index, `/meta/ui`, `/meta/ui/schema` and `/meta/ui/catalog`.
+- **`mde pages`** reads the UI definition as the runtime does.
+- The test of the runtime's shipped schema follows the rename `contract/` → `schemas/`.
+- Spec: `specs/design/framework/runtime-schemas.md` (new).
+
+2026-12-09 — 0.4.55 — `mde pages`: the page catalog, every page and what it does, written to `specs/design/page-catalog.json` (`@ai-mde/runtime` 0.13.3).
+
+- A link names an entity and a function, and the catalog says which page performs it for the person's roles.
+- The catalog is the runtime's `PageCatalog`; the file is generated, never edited.
+- Spec: `specs/design/framework/pages-by-convention.md`, "The page catalog".
+
+2026-12-09 — 0.4.54 — Framework first, step 7 continued: designed dashboards drawn by convention, and the application's UI choices in `specs/design/ui.json` (`@ai-mde/pages` 0.3.0, `@ai-mde/runtime` 0.13.2).
+
+- **Dashboards:** a designed dashboard's `measures` are drawn as tiles, for its roles.
+- **`specs/design/ui.json`:** style, navigation per role (landing page and menu), and profile overrides. It is the AI's recommendation for navigation and style, for the user to approve.
+- Spec: `specs/design/framework/pages-by-convention.md` (the decisions and what is built), `specs/architecture/framework-first.md` (progress).
+
+2026-12-09 — 0.4.53 — Framework first, step 8: the one-page guide to building on the runtime, and the re-run of the trial set up (`@ai-mde/runtime` 0.13.1).
+
+- **The guide** is mdex `docs/building-an-application.md`, read instead of the framework's source. In the first trial, reading the source cost about $16 of $27.45.
+- **The re-run is set up** in `samples/hr-runtime2`:
+  - hr-dot-net2's requirements, unchanged;
+  - the framework's starter, written without the Method's process files;
+  - a short fixed prompt in `work/build-prompt.md`, pointing at the guide.
+- Spec: `specs/architecture/framework-first.md` (progress), `specs/design/tools/build-cost.md` (the re-run).
+
+2026-12-09 — 0.4.52 — ABE retired (Method 0.7.0): the capability groups entities, composition says which are parts (`@ai-mde/runtime` 0.13.0).
+
+- **`mde verify`:**
+  - **Entity files** (`cli/entity-files.mjs`) are read directly under each capability and in entities' folders at any depth; a folder's `events/` holds none.
+  - **Entity placement** checks that each folder inside a capability holds the spec of the entity it is named after. The capability's overview lists `## Entities` (`## ABEs` still read).
+  - **The diagram inventory** asks one logical data model per capability, or one page per main entity with parts (an `erd-<abe>.md` counts).
+  - **The coverage report** reads a page's `entity` (`abe` still read).
+- **The Workbench:**
+  - **The tree** gives a folder no type (the `abe` type is gone), and lists an entity's folder with that entity first.
+  - **Entity data** lists the main entities with their parts, from the runtime's `mainEntities`.
+- Tests updated: `abe-runtime`, `specs-checks`, `authorization-cli` (a new case: entities directly under a capability, nested parts, `events/`).
+- Framework first, step 6 done (`specs/architecture/framework-first.md`).
+
+2026-12-09 — 0.4.51 — The framework's pages moved into mdex as `@ai-mde/pages`, beside the runtime (`@ai-mde/runtime` 0.12.1).
+
+- `mde init --stack mde-runtime` gives an application `@ai-mde/pages` like the framework's other packages, and its `main.tsx` is `RuntimeApp`.
+- Specs: `specs/architecture/framework-first.md` and `specs/design/framework/pages-by-convention.md` name `@ai-mde/pages`.
+
+2026-12-09 — 0.4.50 — Framework first, step 7: the page framework draws an application on the runtime (`page-framework` 0.1.0, `@ai-mde/runtime` 0.12.0).
+
+- **`page-framework` reads the runtime:**
+  - its `GET /model` becomes the framework's model;
+  - a profile page for each root entity, by convention;
+  - the runtime's API is the pages' source;
+  - `RuntimeApp` draws the whole application, with a menu by role.
+- **`mde init --stack mde-runtime`** writes an application whose pages are `RuntimeApp`, with `page-framework` by path, when it is beside the framework.
+- Specs: `specs/design/framework/pages-by-convention.md` (what is built, what is left) and `specs/architecture/framework-first.md` (progress).
+
+2026-12-09 — 0.4.49 — Composition: Method 0.6.1 keeps a design relationship's Kind, and the runtime cascades a parent's delete to its composition children (`@ai-mde/runtime` 0.11.0).
+
+- Framework first, step 6, first part. Removing ABE from the Method is the step's second part, inventoried in `specs/architecture/framework-first.md`.
+
+2026-12-09 — 0.4.48 — `mde init --stack mde-runtime` writes the framework's starter; the runtime runs, starts and probes every application the same way (`@ai-mde/runtime` 0.10.0).
+
+- **`mde init --stack mde-runtime`** writes the runtime's starter (`@ai-mde/runtime/starter`):
+  - `package.json`, whose `start`, `stop`, `status`, `restart`, `build` and `verify` are the App Runner's (`mdex-app`);
+  - the application's class, the pages' shell and data-access module, and a first test;
+  - `tsconfig.json`, and the `.env` lines (`MDE_RUNTIME_PORT`, `MDE_PROBE_URL`, `AUTH_MODE`).
+  
+  A file the folder already has is kept. Other stacks are unchanged.
+- **The runtime serves `mde probe`'s two endpoints** (`/api/__mde/operations`, `/api/__mde/session`), so an application on it is probed with nothing of its own.
+- Framework first: steps 3 to 5 done (`specs/architecture/framework-first.md`). Tests: two in `test/app-scaffold.test.js`.
+
+2026-12-09 — 0.4.47 — Framework first, phase 1 begun: the plan, and the runtime's three defects fixed (in mdex, `@ai-mde/runtime` 0.9.1).
+
+- **The direction is decided:** `specs/architecture/framework-first.md`. Each architecture has a runtime framework, generated once. An application is a thin layer on it: the framework provides the tooling, the App Runner, login, authorization and pages by convention, and the AI provides the design, the style and the navigation, and code only where the framework has none. Composition replaces ABE. A state transition table is proposed: every state move is a named action, never `update`.
+- **Step 1, mdex studied:** `specs/design/framework/pages-by-convention.md` gains "What exists today".
+  - hr-prototypex already has generic list, profile, wizard and dashboard pages, driven by a hand-written copy of `GET /model`.
+  - The runtime serves pages but does not draw them.
+  - A design's relationships keep no Kind, and no cascade is applied.
+- **Step 2, the runtime's defects:** see mdex's `CHANGELOG.md`. A new tools test, `test/runtime-shipped-contract.test.js`, checks that the design schema and Feature catalog the runtime ships are the Method's.
+
+2026-12-09 — 0.4.46 — `mde cost`: what building an application cost, from the coding agent's transcripts, measured the same way for every build.
+
+- **`mde cost [project] [--transcripts <dir>] [--dry-run]`** (new, `src/cli/build-cost.ts`): reads every Claude Code transcript of the project's folder, subagents included; counts each model call once by its message id; prices the tokens once at fixed rates (input $5, output $25, cache read $0.50, cache write $6.25 and $10 per million, the rates the earlier comparisons used). Also reports model calls, the person's prompts, the models and the time worked. Writes `evidence/cost/cost.md` and `cost.json`, so the figure outlives Claude Code's 30-day transcript clean-up.
+- Checked against hr-dot-net3, the one earlier build whose transcripts remain: $87.70, as the independent evaluation found.
+- Spec: `specs/design/tools/build-cost.md` (the measure, the command, the rules of a fair comparison, and the hr-runtime trial). Test: `test/build-cost.test.js`.
+
 2026-12-08 — 0.4.45 — Workbench: Mermaid diagrams are laid out with ELK, so large data models have far fewer crossing lines.
 
 - **Diagram layout** (new core setting, Settings → Plugins and tools → Shell and navigation; `plugins.diagramLayout`): `ELK` (the default) or `Standard` (Mermaid's own layout). ELK places boxes so fewer lines cross and routes edges around boxes; edges between the same two boxes share one line. The spec files do not change: no `layout: elk` in them, and they still render anywhere Mermaid does.

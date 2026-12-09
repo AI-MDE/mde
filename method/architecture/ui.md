@@ -14,7 +14,7 @@ The conventions are applied in the design, and what they give is written down: e
 
 The conventions, unless the application's architecture says otherwise:
 
-- **Each ABE** has a list of its Primary Entity and a detail page for one record. The detail page shows the record, its lifecycle actions, and its ABE's other entities as panels of it; a related entity of another ABE is a reference that opens that entity's own page.
+- **Each root entity** (one that no composition makes another's part) has a **profile page**: the list of its records, the chosen record with its lifecycle actions, and below them the records that refer to it. A composition child is listed and edited there, in place, and has no page of its own; a record related by an association or a reference opens its own root's profile.
 - **Each use case** is a flow its actors start from their landing page: a guided wizard when it has steps (choose, enter, review, act, outcome), otherwise the operation's action on the record's page.
 - **Each role** has a landing page: its dashboard when the role has critical success factors (one panel per factor, its measure against its target, leading to the records behind it and the action), and the launcher of its use cases.
 - **Actions** appear only where the role may run them (the authorization) and the record's state allows them (the lifecycle).

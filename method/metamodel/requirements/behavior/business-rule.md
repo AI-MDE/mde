@@ -13,9 +13,9 @@ Three things are not Business Rules, and have their own place: who may run an op
 
 ## Location
 
-With its entity, when it can be: a rule about one entity is an entry of that entity's `## Rules`; a rule across the entities of one [ABE](../model/abe.md), of its Primary Entity's `## Rules`. An entry is `- **Team membership** — …`: its name in bold, then the rule, saying when it applies and what happens when it does not hold.
+With its entity, when it can be: a rule about one entity is an entry of that entity's `## Rules`; a rule across an entity and its parts, of that entity's `## Rules` ([Entity, Location](../model/entity.md#location)). An entry is `- **Team membership** — …`: its name in bold, then the rule, saying when it applies and what happens when it does not hold.
 
-Only a rule that spans ABEs or capabilities has its own file: `specs/requirements/rules/<rule>.md`, or under its capability (`specs/requirements/capabilities/<capability>/business-rules/`). The entities it governs link it from their `## Rules`.
+Only a rule that spans entities that are not one's parts, or capabilities, has its own file: `specs/requirements/rules/<rule>.md`, or under its capability (`specs/requirements/capabilities/<capability>/business-rules/`). The entities it governs link it from their `## Rules`.
 
 ## Identity
 
