@@ -25,6 +25,7 @@ tested; only the UI is new.
 | `use-cases` | `capability-design.schema.json` | the capability designs' `useCases` | the same schema | **served** |
 | `access-control` | `access-control.schema.json` | `specs/design/authorization.json` | the Method's authorization format (`authorization.md`), unchanged; the schema is new, and both existing files are valid against it | **served**, checked at start |
 | `ui` | `ui.schema.json` | `specs/design/ui.json` | the capability design schema's `measure` and `conditions`, copied unchanged (a test keeps them equal) | **built** (runtime 0.14.0) |
+| `api` | OpenAPI 3.1, the standard's own schema (named, not shipped) | generated from the model on each request (`meta/OpenApiDocument.ts`), never written: every route the runtime serves for the model, each operation with its id (`<Entity>.<operation>`), the rules it can refuse with (`x-mde-rules`), the roles the access control gives it (`x-mde-roles`), and the runtime's refusal body | the Method's API Contract concept and `openapi-contract` Feature, and the runtime roadmap's "OpenAPI from the design" | **served** (runtime 0.16.0) |
 | `workflow` | **OWF's, not the runtime's** | **Decided 2026-12-09:** workflow is OWF's (bpmnServer4), skipped for now. OWF owns its workflow definitions, their instances and the tasks it manages; the MDE runtime defines no workflow schema of its own | when OWF is integrated, `/meta` names OWF's workflow description as a part, as it is (the processes on mdex's `bpmn-integration` branch were a first integration) | **skipped** |
 
 **What stays as it was.** `GET /model`, `GET /use-cases` and `GET /capabilities` are the runtime's compiled view of
@@ -33,8 +34,6 @@ entity data, system tab, roles view and walkthrough, and the pages). They stay. 
 each valid against its schema (M1 to M5 in the same scenarios).
 
 **Also existing, for later:**
-- The Method's API Contract concept and the `openapi-contract` Feature, with the runtime's roadmap item "OpenAPI
-  from the design" (`GET /openapi.json`): the application's API as a machine-readable contract.
 - An older behavioural use-case schema with steps, conditions and branches (`use-case-dsl.schema.json`, in
   `c:\mde\dev\.mde\mde-meta-model\schemas\`), if use cases need more than the design's `useCases`.
 

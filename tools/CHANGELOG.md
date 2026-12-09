@@ -2,6 +2,10 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-09 — 0.4.58 — The application's API as OpenAPI 3.1, generated from the model and served at `/meta/api` (`@ai-mde/runtime` 0.16.0).
+
+- Spec: `specs/design/framework/runtime-schemas.md`, the `api` part. It builds on the Method's API Contract concept, the `openapi-contract` Feature and the runtime roadmap's "OpenAPI from the design".
+
 2026-12-09 — 0.4.57 — `/meta` built on the existing design: the data model and use cases are the capability design schema's, access control is the Method's authorization format with a schema (`@ai-mde/runtime` 0.15.0).
 
 - **The runtime contract's scenarios** gain M1 to M5, for `/meta`, beside C1 to C3, which stay (`test/runtime-contract/SCENARIOS.md`).
