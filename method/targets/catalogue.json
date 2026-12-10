@@ -1501,6 +1501,137 @@
     "path": "app/integration.md"
   },
   {
+    "id": "mdex",
+    "appliesWhen": [
+      "the application is built on the MDE runtime (the `mde-runtime` stack)"
+    ],
+    "title": "An application on the MDE runtime",
+    "requires": [],
+    "stage": "capabilities",
+    "needs": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "output": "Entity Classes, only for what the design can't say",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "as a capability needs one"
+      },
+      {
+        "output": "Sample records",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "with the first capability"
+      },
+      {
+        "output": "Tests of the rules and of who may do what, through the API",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "with each capability"
+      },
+      {
+        "output": "Pages of the application's own, only where a profile page can't serve",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "when one is needed"
+      },
+      {
+        "output": "The starter's files, as the starter wrote them",
+        "resolves": null,
+        "path": "",
+        "perEach": "",
+        "when": "from `mde init --stack mde-runtime`"
+      }
+    ],
+    "evidence": [],
+    "checks": [
+      {
+        "id": "app-runtime-scripts/roles-from-starter",
+        "alias": "app-runtime-scripts.1",
+        "feature": "app-runtime-scripts",
+        "text": "On the runtime: is every role declared, each the App Runner's?",
+        "needs": [],
+        "measures": [],
+        "target": "mdex",
+        "route": "check",
+        "steps": [
+          "Then every runtime role must be a real script, with destructive resets kept apart"
+        ]
+      },
+      {
+        "id": "framework-first/framework-not-rewritten",
+        "alias": "framework-first.1",
+        "feature": "framework-first",
+        "text": "Does the application hold only its design, its Entity Classes, its seed, its tests and pages of its own where a profile page can't serve: no server, router, data access, SQL, login or authorization code, and no replaced starter file?",
+        "needs": [],
+        "measures": [],
+        "target": "mdex",
+        "route": "ask"
+      },
+      {
+        "id": "mdex-entity-classes/entity-class-scope",
+        "alias": "mdex-entity-classes.1",
+        "feature": "mdex-entity-classes",
+        "text": "Does each Entity Class hold only code rules' methods, custom operations and hooks, each named in the design, changing records only through `ctx.tx.run`?",
+        "needs": [],
+        "measures": [],
+        "target": "mdex",
+        "route": "ask"
+      },
+      {
+        "id": "mdex-pages/pages-built",
+        "alias": "mdex-pages.1",
+        "feature": "mdex-pages",
+        "text": "Did the last `mde:build` (the pages, for production) pass?",
+        "needs": [],
+        "measures": [],
+        "target": "mdex",
+        "route": "check",
+        "steps": [
+          "Then the last `mde:build` must have passed"
+        ]
+      },
+      {
+        "id": "mdex-pages/pages-by-framework",
+        "alias": "mdex-pages.2",
+        "feature": "mdex-pages",
+        "text": "Are the pages the framework's, with a page of the application's own only where a profile page can't serve, written as page JSON, each passing the page check, every call through `api.ts`?",
+        "needs": [],
+        "measures": [],
+        "target": "mdex",
+        "route": "ask"
+      },
+      {
+        "id": "mdex-tests/tests-passed",
+        "alias": "mdex-tests.1",
+        "feature": "mdex-tests",
+        "text": "Did the last `mde:test` pass?",
+        "needs": [],
+        "measures": [],
+        "target": "mdex",
+        "route": "check",
+        "steps": [
+          "Then the last `mde:test` must have passed"
+        ]
+      },
+      {
+        "id": "mdex-tests/rules-and-roles-tested",
+        "alias": "mdex-tests.2",
+        "feature": "mdex-tests",
+        "text": "Is each business rule proven accepted and refused, and each operation allowed and refused per role, through the API?",
+        "needs": [],
+        "measures": [],
+        "target": "mdex",
+        "route": "ask"
+      }
+    ],
+    "path": "app/mdex.md"
+  },
+  {
     "id": "method-change",
     "appliesWhen": [
       "the work changes anything under `method/`, or documentation that explains it",
@@ -1845,11 +1976,11 @@
         "when": "step 3, including when step 4 is omitted"
       },
       {
-        "output": "The pages, optional: a generated frontend calling the runtime's API",
+        "output": "The pages: on the runtime the framework's, with what the conventions leave open in `ui.json` and pages of the application's own only where needed; on a full stack, a generated frontend",
         "resolves": null,
         "path": "",
         "perEach": "",
-        "when": "step 4, when the user wants them"
+        "when": "step 4"
       }
     ],
     "evidence": [],

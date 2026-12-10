@@ -2,6 +2,11 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-10 — 0.4.76 — `AGENTS.md` and `CLAUDE.md`, as `mde init` writes them, tell the agent never to take control of the user's computer (Method 0.7.4's bootstrap says the same). In the requirements benchmark (`benchmarks/req`), a Codex agent twice reached for the user's desktop: to open Claude Code, which a prompt file named by mistake, and to check the prototype's pages in the user's own browser by computer control. The user stopped both.
+
+- **What they now say:** don't drive the user's desktop, their own browser or their other applications, and don't read outside the project but the framework it uses. To see the application, use its API, its tests, or a headless browser of the agent's own (Playwright); when only a person can judge it, ask the user to look.
+- **Existing applications** get it through the Method's bootstrap (`mde update`); their `AGENTS.md` and `CLAUDE.md` aren't rewritten (mde `specs/architecture/agent-sequence-flow.md`, gap 3).
+
 2026-12-09 — 0.4.75 — The App view's Pages tab builds the application's pages with `@ai-mde/pages`' `templatePages` (0.17.0), as the application's own `RuntimeApp` does: the built-in templates (dashboards, profiles), then any registered. Before, it named `ProfilePages` and `DashboardPages` itself. On the pages demo the same 16 pages, identical. Templates an application registers in its own browser code aren't known to the Workbench.
 
 2026-12-09 — 0.4.74 — Markdown is edited in **CodeMirror 6** (MIT): highlighting, line numbers, undo, find and replace, folding, wrapping, in the Workbench's theme ([editor](../specs/design/workbench/editor.md)). **Ctrl+S** saves and goes on editing, in CodeMirror and in the plain text box.

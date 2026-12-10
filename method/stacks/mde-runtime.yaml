@@ -1,25 +1,45 @@
 name: mde-runtime
 
-description: Prototype on the MDE runtime. The entity specs run as written against JSON data, with no backend code, SQL, or database to install; optional pages in React call the runtime's API.
+description: The MDE runtime (@ai-mde/runtime). The application is its design, read as data; the framework gives the API, the pages, logins, the tooling and the App Runner. The AI writes the design, Entity Classes only for what the design can't say, the seed, and tests. For a prototype on JSON data, or for the application itself (JSON or PostgreSQL).
 
 language: typescript
 runtime: node
-backend: mde-runtime   # the MDE runtime, its own server (`mde runtime`, MDE_RUNTIME_PORT, default 3092): no backend code
-api: mde-runtime       # GET /model; /api/<entity>[/<id>] to read and change; POST /api/<entity>/<operation>; see the Prototype Target
-database: json         # app/data/seed.json, loaded into app/data/data.json; or postgres (MDE_PERSISTENCE)
-scenarios: app/tests/features  # Gherkin in the runtime's steps, run by mdex-scenarios in mde:test, on JSON and PostgreSQL
-log: app/logs/runtime.log  # MDE_LOG_LEVEL: error, warn (refusals, with code and rule), info (every request; default), debug (what the engine did)
-auth: mde-auth          # @ai-mde/auth: AUTH_MODE none (x-role, before users) or local (logins, once an entity applies user-account); AUTH_SECRET, AUTH_BYPASS, AUTH_ADMIN_ROLE; /auth routes
-help: mde-help         # @ai-mde/help: the runtime serves /help/route?path= (the user guide's section, and the design's facts for the caller); <HelpPanel> from @ai-mde/help/react beside the page
-frontend: react        # step 4 only, optional; plain pages when none is wanted
-app-code: app/backend/app.ts  # the application's code for the runtime: its Entity Classes (metamodel/design/model/entity-class.md)
-build: vite
 
-# The Targets in scope for a prototype on this stack (method/targets/).
+# What the framework gives: never written by the application.
+backend: mde-runtime   # @ai-mde/runtime runs specs/design/ (capability designs, authorization.json, ui.json): the API, validation, rules, transactions, refusals. No backend code but Entity Classes
+api: mde-runtime       # /api/<Entity>[/<id>] to read and change; POST /api/<Entity>/<operation>; /meta (the application describing itself; /meta/api is its OpenAPI 3.1); /model
+frontend: mde-pages    # @ai-mde/pages: a profile page per main entity, dashboards and navigation from ui.json, designed in place (layouts saved in ui.json); a page of the application's own only where a profile page cannot serve
+database: json         # app/data/seed.json, loaded into app/data/data.json at the first start; or postgres (MDE_PERSISTENCE)
+auth: mde-auth          # @ai-mde/auth: AUTH_MODE none (x-role, before users) or local (logins, once an entity applies user-account); AUTH_SECRET, AUTH_BYPASS, AUTH_ADMIN_ROLE, AUTH_SUPER_USER_ROLE; /auth routes
+help: mde-help         # @ai-mde/help: the user guide's section beside each page, and the design's facts for the caller; the pages' "?" from each attribute's description
+log: app/logs/runtime.log  # MDE_LOG_LEVEL: error, warn (refusals, with code and rule), info (every request; default), debug
+
+# The starter (mde init --stack mde-runtime writes it): package.json, app/backend/app.ts, app/frontend/, app/tests/,
+# .env, tsconfig.json. Its scripts are the App Runner's, and the Method's roles over them
+# (features/server/app-runtime-scripts.md): mde:install npm install, mde:build mdex-app build, mde:test mdex-app test,
+# mde:start mdex-app start, mde:health mdex-app status.
+starter: mde init --stack mde-runtime
+runner: mdex-app       # npm start (in the background, on MDE_RUNTIME_PORT from .env, default 3092), npm stop, npm run status, restart, build, verify (starts it, then the tests)
+
+# What the AI writes, and nothing else.
+app-code: app/backend/app.ts  # the application's class; Entity Classes (metamodel/design/model/entity-class.md) only for a code rule's method, a custom operation, a hook
+tests: app/tests/*.test.ts    # through the API, against the running application (MDE_APP_URL): each rule accepted and refused, each operation allowed and refused per role
+
+# Read this, not the framework's source: what to write, in what format, and what the framework already does.
+guide: https://github.com/AI-MDE/mdex/blob/main/docs/building-an-application.md   # with the framework by path, the same file in the mdex folder beside the project
+
+# The Targets for building on this stack (Guided). A prototype takes its own three (strategy/prototype.md).
+# mdex (targets/app/mdex.md) takes the place of api, persistence, server, web-ui, testing and run-app, whose
+# Features describe code the framework already is; persistence-design and api-design likewise (storage and the API
+# are the runtime's, from the design). The design itself is held by application-design and ui-design.
 targets:
   - business-requirements
+  - architecture
+  - application-design
   - ui-design
-  - prototype
+  - mdex
+  - evidence
+  - documentation
 
 # The optional Features the runtime realizes on this stack. An application may apply others; the
 # runtime's model says which of an entity's Features it does not realize (`realization`).

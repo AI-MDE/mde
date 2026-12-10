@@ -293,6 +293,9 @@ an application is reconciled to, so the next update starts there.
 
 ## Gaps found while writing this (2026-12-09)
 
+**Gaps 1 and 2 fixed in Method 0.7.4** (2026-12-10): the `mde-runtime` stack describes the runtime as it is, points to its
+guide, and puts the new `mdex` Target in scope, whose Framework first Feature states the rule. Gap 3 stays open.
+
 1. **The `mde-runtime` stack is out of date for the runtime as it is now** (runtime 0.20, pages 0.17). It still
    says:
    - `mde runtime` on port 3092, with "optional pages in React, step 4 only".

@@ -2,6 +2,31 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-12-10 — 0.7.4 — The MDE runtime as it is now, and a Target of its own: **`mdex`**, what a good application on the runtime looks like. On the runtime the application is its design and the framework (the API, persistence, logins, the pages, the tooling, the App Runner); the AI writes the design, Entity Classes only for what the design can't say, the seed, and tests.
+
+- **[The `mdex` Target](targets/app/mdex.md)** (new), compiled from four new Features in `features/mdex/` and the runtime-scripts Feature:
+  - [Framework first](features/mdex/framework-first.md): what the application writes and what it never writes;
+  - [Entity Classes](features/mdex/entity-classes.md): only a code rule's method, a custom operation, a hook;
+  - [Tests](features/mdex/tests.md): through the API, against the running application;
+  - [The framework's pages](features/mdex/pages.md): pages of its own only where a profile page can't serve;
+  - [Runtime scripts](features/server/app-runtime-scripts.md): the starter's roles, each the App Runner's.
+
+  Its checks: the roles declared, the last `mde:build` and `mde:test` passed. Its asks, for the audit: nothing the framework gives written again, the Entity Classes' scope, the tests' reach, the pages.
+- **[The `mde-runtime` stack](stacks/mde-runtime.yaml)** rewritten for the runtime as it is: the starter (`mde init --stack mde-runtime`), the App Runner (`npm start`, `mdex-app`), `@ai-mde/pages`, `/meta`, and the runtime's guide (`docs/building-an-application.md` in the mdex repository). **It is now a stack to build on:** its Targets are business requirements, architecture, application design, UI design, `mdex`, evidence and documentation. `mdex` takes the place of API, persistence, server, web UI, testing and run-app, and of the API and persistence designs, which describe code the framework already is.
+- **The Prototype Strategy and the [Prototype](targets/app/prototype.md) Target on the runtime:**
+  - the pages are the framework's: step 4 chooses what the conventions leave open (`ui.json`) and pages of the application's own only where needed;
+  - the application runs with `npm start`, not in the Workbench's views;
+  - the tests go through the API;
+  - a prototype on the runtime can become the application itself under Guided.
+- **Script roles on the runtime:** `mde:install` `npm install`, `mde:build` `mdex-app build`, `mde:test` `mdex-app test`, `mde:start` `mdex-app start`, `mde:health` `mdex-app status` (`@ai-mde/runtime` 0.21.0's starter writes them). `mde:test` starts nothing: start the application (`npm start`) before `mde verify`.
+- **[Entity Class](metamodel/design/model/entity-class.md):** the App Runner runs the application's class (`mde runtime` was named).
+- **[The bootstrap](bootstrap.md), a new guardrail: never take control of the user's computer.** No driving their desktop, their own browser or their other applications, and no reading outside the project but the framework it uses. To see the application: its API, its tests, or a headless browser of the agent's own (Playwright); when only a person can judge it, ask the user to look. In the requirements benchmark a Codex agent reached for the user's desktop twice (`mde init` 0.4.76 writes the same in `AGENTS.md` and `CLAUDE.md`).
+
+**What an application on the runtime must do:**
+1. Add the five script roles above to its `package.json`, if the starter didn't write them (an application made before runtime 0.21).
+2. In `specs/architecture/overview.md`, replace the runtime stack's old Targets (business requirements, UI design, prototype) with the stack's list above when it builds under Guided. A prototype keeps its three.
+3. Make any role written by hand match the list (an agent may have written one before the starter did).
+
 2026-12-09 — 0.7.3 — A project manifest need only name the paths that differ: a path `mde.json` leaves out takes its conventional folder (`./specs`, `./app`, `./work`, `./evidence`, `./method`). See [README](README.md#project-manifest).
 
 2026-12-09 — 0.7.2 — A capability design keeps its processes: the workflows, as BPMN, for OWF to run.

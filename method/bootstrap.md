@@ -47,6 +47,14 @@ Read the Specs top down, a level at a time: a capability's overview first (it li
 
 ## Authority and boundaries
 
+**Never take control of the user's computer.** Don't drive their desktop, their own browser, or their other
+applications (computer use, desktop or browser control, opening an app), and don't read or change anything outside
+the project. To see what the application shows, use its API, its tests, or a headless browser started in its own
+process for the check (Playwright); when only a person can judge it, ask the user to look. The project's folder
+is the agent's workspace: nothing beside it or above it is its to read, but the framework it uses (its packages
+and their guide, such as the MDE runtime's) and the installed Method.
+
+
 The user remains in control of the Initiative and may select a new Strategy for a new Goal or waive a control.
 
 Strategy guides Activities; it does not impose a universal engineering workflow. Do not infer mandatory sequencing merely from framework documentation, commands, Meta-model definitions, defaults, or architecture guidance.

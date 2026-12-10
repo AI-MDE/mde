@@ -1,6 +1,6 @@
 ---
 title: Prototype
-description: Show the application before building it: requirements and UI design to the same Targets as any Strategy, run on the MDE runtime against JSON data instead of a built backend. Evidence is optional.
+description: Show the application before building it: requirements and UI design to the same Targets as any Strategy, run on the MDE runtime against JSON data, its pages the framework's, instead of a built backend. Evidence is optional.
 order: 1
 targets: [business-requirements, ui-design, prototype]
 verification: optional
@@ -14,18 +14,18 @@ Use this Strategy when the current Goal is to discover, demonstrate, or refine a
 
 ## How a prototype is made
 
-By default a prototype runs on the MDE runtime, in the Workbench, against JSON data, with no backend code and no SQL: the [`mde-runtime`](../stacks/mde-runtime.yaml) stack, which installs nothing beyond the pages of step 4. It follows the [Prototype](../targets/app/prototype.md) Target, which this Strategy always applies, in four steps, each shown to the user and corrected before the next. The steps are this Strategy's stages: Status names the step the work is in, and moving on from one is the user's approval, as for any stage:
+By default a prototype runs on the MDE runtime against JSON data, with no backend code and no SQL: the [`mde-runtime`](../stacks/mde-runtime.yaml) stack, begun from its starter (`mde init --stack mde-runtime`), whose pages are the framework's (`@ai-mde/pages`) and which the App Runner runs (`npm start`, or the Workbench's App view). It follows the [Prototype](../targets/app/prototype.md) Target, which this Strategy always applies, in four steps, each shown to the user and corrected before the next. The steps are this Strategy's stages: Status names the step the work is in, and moving on from one is the user's approval, as for any stage:
 
 1. **Use cases and the data model**, as diagrams: the main entities and how they relate, then each capability's entities.
 2. **The data, with navigation**: the primary entities, each with a data profile and connected sample data the user browses, from a list to a record to its related records.
 3. **The site navigation**: the page set the UI conventions give, proposed for the user to confirm, and drawn as the [navigation diagram](../metamodel/design/diagrams/navigation-diagram.md).
-4. **The web pages**, optional: a frontend the AI generates from the agreed page set, in the chosen stack's frontend technology (for example a React app), calling the runtime's API against the same data.
+4. **The web pages**: on the runtime, the framework's, drawn from the design with no page written: a profile page per main entity, dashboards and a menu per role, chosen in `ui.json` and designed in place. A page of the application's own only where a profile page can't serve. On a full stack, a frontend the AI generates from the agreed page set.
 
-The prototype is usable as soon as the sample data of step 2 exists: the runtime runs the entity specs as written, and the user tries the application live in the Workbench with no code. Step 4 is optional, for when the user wants the application's own pages.
+The prototype is usable as soon as the sample data of step 2 exists: the runtime runs the design as written, and the user tries the application in its own pages (`npm start`), with no code. Step 4 is then about choosing what the conventions leave open (`ui.json`), and pages of the application's own where they're needed.
 
-Everything behind the pages comes from the Specs and the JSON data; a correction about meaning is made there, and a correction about the pages in the generated frontend.
+Everything behind the pages comes from the Specs and the JSON data; a correction about meaning is made there, and a correction about the pages in `ui.json`, the designer, or a page of the application's own.
 
-Choosing the build's stack is optional during a prototype. Steps 1 to 3 do not depend on it; for step 4 the pages are written in the chosen stack's frontend technology and UI profile (for example React with Carbon), or as plain pages with a neutral style when none is chosen yet. With a stack chosen, the generated frontend can be carried into the build: its pages call the runtime only through one data-access module, so the build replaces that module with one calling the real API, and the pages stay.
+Choosing the build's stack is optional during a prototype. On the runtime, the prototype can become the application itself: a Guided Goal on the same `mde-runtime` stack builds on it ([the `mdex` Target](../targets/app/mdex.md)). For a full stack, steps 1 to 3 carry over, and the build writes its own pages in its frontend technology and UI profile (for example React with Carbon).
 
 When the user chooses a full stack instead (for example to try the real technology), the prototype is built as the application itself; see [On a full stack](#on-a-full-stack).
 
@@ -40,9 +40,9 @@ A prototype takes the outcomes the build's [steps](guided.md#the-work) produce; 
 | Requirements | the business requirements, as in every Strategy: capabilities and their entities, roles with their Critical Success Factors, use cases, rules: step 1 | the same |
 | Architecture | none: the `mde-runtime` stack | minimal: languages and frameworks per tier, the database, how it runs |
 | Design | the UI design, as in every Strategy: the page set and each role's dashboard (step 3); Authorization from the use cases; no other design | the same |
-| App skeleton and tooling | none: the Workbench hosts the prototype | generated, runnable with one command |
+| App skeleton and tooling | the starter (`mde init --stack mde-runtime`), run by the App Runner | generated, runnable with one command |
 | Backend | the runtime, and the seed data: step 2 | generated |
-| Frontend | the Workbench's Live view, or an AI-generated frontend calling the runtime's API: step 4 | generated |
+| Frontend | the framework's pages (`@ai-mde/pages`), and pages of its own only where needed: step 4 | generated |
 | Testing | none required; informal checks welcome | none required; the run before reporting |
 | Docs | optional | optional |
 
@@ -72,4 +72,4 @@ The verification of the whole is optional: no Evidence Package, coverage report,
 
 ## Completing the Goal
 
-Demonstrate the result (on the runtime, the four steps in the Workbench; on a full stack, the running application) and ask the user to judge whether it meets the Prototype Goal. Record that decision and material limitations in Work. If the next Goal is to build the application, select the [Guided](guided.md) Strategy: the prototype's Specs (requirements, data profiles, page set) and its pages carry over as the starting point, the recorded page set preserving the agreed navigation even when no frontend was generated. Follow the [transition assessment](guided.md#from-a-prototype): the requirements and UI design already meet their Targets, so it is about the rest of the build (the architecture and full stack, the application, API, and persistence designs, the frontend's move from the runtime); prior approval covers only what the user saw, and nothing the prototype showed is verified Evidence.
+Demonstrate the result (on the runtime, the running application's pages, with its diagrams and page set; on a full stack, the running application) and ask the user to judge whether it meets the Prototype Goal. Record that decision and material limitations in Work. If the next Goal is to build the application, select the [Guided](guided.md) Strategy: on the runtime, the prototype is its starting point as it stands ([the `mdex` Target](../targets/app/mdex.md)); on a full stack, the prototype's Specs (requirements, data profiles, page set) carry over, the recorded page set preserving the agreed navigation. Follow the [transition assessment](guided.md#from-a-prototype): the requirements and UI design already meet their Targets, so it is about the rest of the build (on the runtime, the application design, the tests and the `mdex` Target; on a full stack, the architecture, the application, API, and persistence designs, and the frontend); prior approval covers only what the user saw, and nothing the prototype showed is verified Evidence.

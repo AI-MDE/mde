@@ -94,6 +94,13 @@ Every build Feature, by area, with the Targets it is compiled into. An agent rea
 - [Reconciliation path](integration/reconciliation-path.md) `reconciliation-path` — integration
 - [Secrets and timeouts](integration/secrets-and-timeouts.md) `secrets-and-timeouts` — integration
 
+## mdex
+
+- [Entity Classes, only for what the design can't say](mdex/entity-classes.md) `mdex-entity-classes` — mdex
+- [Framework first](mdex/framework-first.md) `framework-first` — mdex
+- [Tests through the API, against the running application](mdex/tests.md) `mdex-tests` — mdex
+- [The framework's pages](mdex/pages.md) `mdex-pages` — mdex
+
 ## method
 
 - [Commands stay target/feature-agnostic](method/commands-stay-target-agnostic.md) `commands-stay-target-agnostic` — method-change
@@ -143,7 +150,7 @@ Every build Feature, by area, with the Targets it is compiled into. An agent rea
 - [Engineering for reuse](server/engineering-for-reuse.md) `engineering-for-reuse` — server, persistence, application-design
 - [Logging](server/logging.md) `logging` — server
 - [Readiness logs](server/readiness-logs.md) `dev-setup-readiness-logs` — dev-setup
-- [Runtime automation integration](server/app-runtime-scripts.md) `app-runtime-scripts` — run-app
+- [Runtime automation integration](server/app-runtime-scripts.md) `app-runtime-scripts` — run-app, mdex
 - [Source traceability](server/source-trace-header.md) `source-trace-header` — server
 - [Stack-conformant source](server/stack-conformant-source.md) `stack-conformant-source` — server
 - [Thin routes, fat services](server/thin-routes-fat-services.md) `thin-routes-fat-services` — server

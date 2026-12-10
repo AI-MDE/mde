@@ -38,7 +38,7 @@ export class HRPrototype extends Application {
 if (import.meta.main) Application.main(HRPrototype);
 ```
 
-`mde runtime` runs that class, as `node app/backend/app.ts` does; a module that exports only `entityClasses` runs as a plain Application. A replaced component extends the runtime's, adding to it (an authorizer decides after the grants, never instead of them).
+The App Runner runs that class (`npm start`, `mdex-app start`), as `node app/backend/app.ts` (`npm run dev`) does; a module that exports only `entityClasses` runs as a plain Application. A replaced component extends the runtime's, adding to it (an authorizer decides after the grants, never instead of them).
 
 An application from before `app/backend/app.ts` may keep an Entity Class per file, `app/classes/<Entity>.ts`, which the runtime still loads.
 

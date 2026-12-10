@@ -6,6 +6,7 @@ title: Runtime automation integration
 origin: mde
 impacts:
   - run-app
+  - mdex
 default: n/a
 ---
 
@@ -35,9 +36,29 @@ The application declares its operations as scripts named by role, which callers,
 - No role reinstalls dependencies on its own: `mde:build`, `mde:test`, and `mde:start` use what `mde:install` installed. Reinstalling under a running application fails on Windows (its native binaries are locked) and costs minutes in every run.
 - A stack without npm declares equivalent commands with the same roles. Declare only roles that really work: a script that does nothing and exits 0 is a defect, and an unsupported operation is visible, not a successful no-op.
 
+## Impact on mdex
+
+On the MDE runtime the roles are the starter's, each filled by the App Runner (`mdex-app`); the application
+writes none of them:
+
+| Role | Script |
+|---|---|
+| `mde:install` | `npm install` |
+| `mde:build` | `mdex-app build`: the pages for production, recorded in `evidence/tests/raw/build.json` (the backend isn't built: the runtime runs its TypeScript) |
+| `mde:test` | `mdex-app test`: `app/tests/` against the running application, starting nothing (start it first, `npm start`, before `mde verify`); JUnit results in `$MDE_RESULTS_DIR` |
+| `mde:start` | `mdex-app start`: in the background on `MDE_RUNTIME_PORT`, returning once it answers; `npm stop` stops it |
+| `mde:health` | `mdex-app status`: exit 0 when it runs |
+
+An application made before the starter declared them (runtime 0.21) adds these five lines to its `package.json`.
+
 ## Verify
 
 - `roles-declared` [run-app · check] Is every runtime role (`mde:install`, `mde:build`, `mde:test`, `mde:start`, `mde:health`) a real script, with no successful no-op and no destructive reset inside another role (`mde verify`, Runtime scripts row)?
+  ```check
+  Then every runtime role must be a real script, with destructive resets kept apart
+  ```
+
+- `roles-from-starter` [mdex · check] On the runtime: is every role declared, each the App Runner's?
   ```check
   Then every runtime role must be a real script, with destructive resets kept apart
   ```

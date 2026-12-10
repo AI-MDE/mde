@@ -12,7 +12,7 @@ A preset identifier alone is a starting selection. Resolved Specs govern subsequ
 
 ## Available presets
 
-- `mde-runtime.yaml` — a prototype on the MDE runtime: the entity specs run against JSON data, no backend code or database; optional React pages calling the runtime's API. The [Prototyping Strategy](../strategy/prototype.md)'s stack; the build later selects one of the full stacks below, and the prototype's pages carry over to it.
+- `mde-runtime.yaml` — the MDE runtime: the application is its design and the framework (the API, persistence, logins, the pages, the tooling and the App Runner), and the AI writes the design, Entity Classes only for what the design can't say, the seed, and tests ([the `mdex` Target](../targets/app/mdex.md); the runtime's [guide](https://github.com/AI-MDE/mdex/blob/main/docs/building-an-application.md)). JSON data or PostgreSQL. The [Prototyping Strategy](../strategy/prototype.md)'s stack, and a stack to build on: a prototype on it becomes the application, or carries over to one of the full stacks below.
 - `web-default.yaml` — TypeScript, Node.js, Express, REST/JSON, PostgreSQL, React, Vite.
 - `web-pug.yaml` — TypeScript, Node.js, Express, REST/JSON, PostgreSQL, Pug.
 - `cloudflare.yaml` — TypeScript-oriented Cloudflare deployment using Workers-compatible services.
