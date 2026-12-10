@@ -2,6 +2,25 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-10 — 0.4.80 — **The PostgreSQL stack** (Method 0.7.9; runtime 0.22.0).
+
+- **`mde prepare`:**
+  - prepares `mde-runtime` (JSON files) and `mde-runtime-postgres`, and writes `MDE_PERSISTENCE` from the stack;
+  - on PostgreSQL, it asks for the database's settings (only the user can give them), creates the database when missing, and makes MDX's own tables;
+  - the smoke step runs the skeleton on the project's persistence: on PostgreSQL in a scratch database, dropped after;
+  - the dry run waits for the migrations (skipped, saying so, until `app/migrations/*.sql` exist), and empties the tables after when they were empty before;
+  - the steps' order is now env, persistence, then smoke.
+- **`mde init` and the setup wizard:** an architecture naming several stacks (`stacks:`) offers only those, the first the default. `mdex-runtime` offers the two. On `mde-runtime-postgres`, `.env.example` gains `MDE_PERSISTENCE=postgres` and a `DATABASE_URL` to fill in.
+- **`mde prepare`'s last line** says which step was left for later, instead of failing on a step not run.
+
+2026-12-10 — 0.4.79 — **The checks read an entity's attributes table by its header,** so Method 0.7.8's Name column (`Attribute | Name | Type | …`) doesn't shift Type and Description. **And `mde prepare` moves the application off a port another program holds.** `.env.example` names 3092; when another application already runs there, the port step writes the next free port after it to `.env` (`MDE_RUNTIME_PORT`, with a comment saying why) and passes, instead of failing and leaving the agent to edit `.env` itself. The other program is left alone ([prepare](../specs/design/tools/prepare.md), step 7).
+
+2026-12-10 — 0.4.78 — **An architecture that names its stack chooses it** (Method 0.7.6's `mdex-runtime` preset, `stack: mde-runtime`).
+
+- **`mde init`:** after the architecture, the stack isn't asked; it prints *Stack: mde-runtime, chosen by the mdex-runtime architecture*. A different `--stack` is refused, before anything is written.
+- **The Workbench's setup wizard:** the Tech Stack step is passed over, either way, and the review shows the architecture's stack.
+- **`mdex-application`** (the contract for any stack) still asks for the stack.
+
 2026-12-10 — 0.4.77 — **`mde prepare`**: the environment made ready before the build, on the `mde-runtime` stack ([prepare](../specs/design/tools/prepare.md); Method 0.7.5). The agent runs it once the architecture is confirmed and the design complete. Each step reports what it found, and a failure stops the steps after it:
 
 - **project:** `mde.json`; the Method against the installed one.

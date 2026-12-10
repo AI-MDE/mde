@@ -19,6 +19,7 @@ Updated 2026-12-09. Tools 0.4.46 on branch `workbench-core-plugins`: 0.4.33–0.
 | 0.4.43 | Customizer release 2: Customize mode on the live page | [customizer](../../specs/design/workbench/customizer.md#customize-mode-release-2-built-in-0443) |
 | 0.4.44 | Settings by component: each declares its settings and views (`families.json`); Plugins and tools in one tab; header, footer and panel controls are tools | [settings](../../specs/design/workbench/settings.md) |
 | 0.4.45 | Mermaid diagrams laid out with ELK (core setting Diagram layout: ELK or Standard); `@mermaid-js/layout-elk` 0.2.3 vendored | [diagrams](../../specs/design/workbench/diagrams.md) |
+| 0.4.78 | An architecture naming its stack chooses it: `mdex-runtime` selects `mde-runtime` in `mde init` and the setup wizard (Method 0.7.6) | [architecture presets](../../method/architecture/README.md) |
 | 0.4.77 | `mde prepare`: the runtime environment readied before the build (smoke test, `.env`, persistence, port, dry run); `mde init` leaves `.env` to it (Method 0.7.5) | [prepare](../../specs/design/tools/prepare.md) |
 | 0.4.76 | `AGENTS.md`/`CLAUDE.md` from `mde init`: never take control of the user's computer (Method 0.7.4) | [agent instructions](../../specs/architecture/agent-sequence-flow.md) |
 | 0.4.75 | The App view's pages built by `@ai-mde/pages`' `templatePages`, as the application builds them | [running app](../../specs/design/workbench/running-app.md) |
@@ -55,6 +56,15 @@ Updated 2026-12-09. Tools 0.4.46 on branch `workbench-core-plugins`: 0.4.33–0.
 ## Next
 
 **First: framework first, phase 1** (decided 2026-12-09; [framework first](../../specs/architecture/framework-first.md)). Its nine steps, in order, are in that spec, starting with step 1, studying mdex. Small Workbench items alongside: CodeMirror for editing `.md`; create `mde.json` when a new folder has none.
+
+**Then: an agent connected by MCP** (decided 2026-12-10; [agent hand-off](../../specs/architecture/agent-handoff.md)). The Workbench hands a Goal to an agent in two ways: A, the folder (copy and paste the prompt; built), and B, MCP, to build. The Workbench serves the project as an MCP server:
+
+- **tools:** `bootstrap`, `read`, `list`, `write` (only under the Method's paths), `run` (named `mde` commands only, no shell), `status`;
+- **access:** a key per project and Goal, with an expiry, and every call logged and shown live;
+- **the hand-off:** a "Connect an agent" screen with the URL, the key and a prompt to paste;
+- **reaching it:** a tunnel for a local Workbench.
+
+Open when built: transport and authorization, whole-file writes or edits, who starts the tunnel, and the cost against the folder.
 
 **Then, or alongside: the Workbench separation:**
 

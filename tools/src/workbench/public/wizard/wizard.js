@@ -46,6 +46,8 @@ const state = {
 };
 
 function setStep(n) {
+  // the Tech Stack step (2) is the architecture's when it names one: passed over, either way
+  if (n === 2 && architectureStack()) n = n > state.step ? 3 : 1;   // one stack, chosen by the architecture: not asked
   state.step = n;
   state.maxStepReached = Math.max(state.maxStepReached, n);
   render();
@@ -128,8 +130,21 @@ function effectiveArchitecture() {
   const list = state.setup.architectures;
   return state.answers.architecture || list.find((a) => a.default) || list[0] || null;
 }
+// An architecture that names its stack (mdex-runtime: the MDE runtime) chooses it, and its step is skipped.
+// The stacks the architecture runs on: one chooses it (the step is passed over); several are the only ones offered.
+function architectureStacks() {
+  const ids = effectiveArchitecture()?.stacks ?? [];
+  return ids.map((id) => state.setup.stacks.find((s) => s.id === id)).filter(Boolean);
+}
+function architectureStack() {
+  const only = architectureStacks();
+  return only.length === 1 ? only[0] : null;
+}
 function effectiveStack() {
   const list = state.setup.stacks;
+  if (architectureStack()) return architectureStack();
+  const allowed = architectureStacks();
+  if (allowed.length) return allowed.find((s) => s.id === state.answers.stack?.id) || allowed[0];
   if (state.answers.stack) return state.answers.stack;
   if (effectiveStrategy()?.id === "prototype") return list.find((s) => s.id === "mde-runtime") || null;
   return list.find((s) => s.default) || null;
@@ -234,7 +249,7 @@ function stackCardHtml(stack, selected) {
     </div>`;
 }
 function renderStackStep() {
-  const stacks = state.setup.stacks;
+  const stacks = architectureStacks().length ? architectureStacks() : state.setup.stacks;
   const selected = effectiveStack();
   const recommended = stacks.filter((s) => selected && s.id === selected.id);
   const others = stacks.filter((s) => !selected || s.id !== selected.id);

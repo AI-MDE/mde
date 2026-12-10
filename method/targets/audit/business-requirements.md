@@ -59,7 +59,7 @@ filled" is never a genuine verdict on its own.
 
 ### Entity  `[feature: business-requirements-entity]`
 
-- **Entity:** Are required entities and relationships present and semantically complete? Does every entity declare a Display label naming the attributes people recognize a record by, never the technical id, and a code only when people really know the record by it? Are scoped operations explicit, including prohibited behavior and domain operations? Does every operation a role needs have a use case that invokes it with that role as actor, without invented roles? Is the spec free of design (no Authorization table, Design Semantics, or Storage View)? Do operations, rules, and access refer to concepts that are actually declared?
+- **Entity:** Are required entities and relationships present and semantically complete? Is every attribute's Name what the business calls it (not the identifier with spaces)? Does every entity declare a Display label naming the attributes people recognize a record by, never the technical id, and a code only when people really know the record by it? Are scoped operations explicit, including prohibited behavior and domain operations? Does every operation a role needs have a use case that invokes it with that role as actor, without invented roles? Is the spec free of design (no Authorization table, Design Semantics, or Storage View)? Does every entity, attribute, and rule trace to the user's brief, inputs or answers, or the chosen industry pattern, with anything else proposed as a Question rather than written in? Do operations, rules, and access refer to concepts that are actually declared?
 
 ### Entity placement  `[feature: business-requirements-entity-placement]`
 

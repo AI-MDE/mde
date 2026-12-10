@@ -75,7 +75,9 @@ export function listArchitecturePresets(frameworkDir) {
       if (!frontmatter) return null;
       const parsed = parseFlatYaml(frontmatter);
       if (!parsed.name) return null;
-      return { ...parsed, id: parsed.name, file: path.join(dir, f), description: parsed.description || '', default: parsed.default === 'true', layers: parseYamlList(frontmatter, 'layers') };
+      // The stacks it runs on (`stacks:`, a list; or one `stack:`): one chooses it, several are the only ones offered.
+      const stacks = parseYamlList(frontmatter, 'stacks');
+      return { ...parsed, id: parsed.name, file: path.join(dir, f), description: parsed.description || '', default: parsed.default === 'true', layers: parseYamlList(frontmatter, 'layers'), stacks: stacks.length ? stacks : parsed.stack ? [parsed.stack] : [] };
     })
     .filter(Boolean)
     .sort((a, b) => a.id.localeCompare(b.id));
@@ -435,7 +437,8 @@ ${agentsMdContents()}`);
   // .env, this machine's: on the MDE runtime `mde prepare` writes it, from .env.example and the design, once the
   // architecture is confirmed and the design complete (mde specs/design/tools/prepare.md); on another stack, until it
   // has a preparer of its own, init writes it here.
-  if (opts.stack?.id !== 'mde-runtime' && !isFile(path.join(project, '.env'))) write('.env', envContents(opts.strategy?.id));
+  const onRuntime = /^mde-runtime(-postgres)?$/.test(opts.stack?.id ?? '');
+  if (!onRuntime && !isFile(path.join(project, '.env'))) write('.env', envContents(opts.strategy?.id));
   const gitignorePath = path.join(project, '.gitignore');
   if (!isFile(gitignorePath)) write('.gitignore', gitignoreContents());
   else if (!/^\/?\.env\s*$/m.test(fs.readFileSync(gitignorePath, 'utf8'))) fs.appendFileSync(gitignorePath, '\n# This machine\'s configuration; .env.example is committed\n.env\n');
@@ -443,7 +446,7 @@ ${agentsMdContents()}`);
   // On the MDE runtime, the framework's starter: the App Runner's commands, the application's class,
   // the pages' shell and data-access module, a first test (@ai-mde/runtime/starter). Nothing the folder
   // already has is overwritten (mde specs/architecture/framework-first.md, step 3).
-  if (opts.stack?.id === 'mde-runtime') {
+  if (onRuntime) {
     const starter = new Starter({ name, project });
     for (const [file, contents] of Object.entries(starter.files())) if (!isFile(path.join(project, file))) write(file, contents);
     for (const envFile of ['.env.example']) {   // .env: mde prepare's
@@ -451,6 +454,12 @@ ${agentsMdContents()}`);
       const text = isFile(full) ? fs.readFileSync(full, 'utf8') : '';
       const missing = starter.env().filter((line) => line.startsWith('#') ? false : !new RegExp(`^${line.split('=')[0]}=`, 'm').test(text));
       if (missing.length) fs.appendFileSync(full, `${text.endsWith('\n') || !text ? '' : '\n'}${starter.env().filter((line) => line.startsWith('#') || missing.includes(line)).join('\n')}\n`);
+    }
+    // On PostgreSQL: the persistence, and where the database's settings go (the user's; mde prepare asks for them)
+    if (opts.stack.id === 'mde-runtime-postgres') {
+      const example = path.join(project, '.env.example');
+      const text = isFile(example) ? fs.readFileSync(example, 'utf8') : '';
+      if (!/^MDE_PERSISTENCE=/m.test(text)) fs.appendFileSync(example, `${text.endsWith('\n') || !text ? '' : '\n'}# PostgreSQL (the mde-runtime-postgres stack): the database's settings are yours; it is created when missing\nMDE_PERSISTENCE=postgres\n# DATABASE_URL=postgres://user:password@127.0.0.1:5432/${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}\n`);
     }
     const ignore = fs.readFileSync(gitignorePath, 'utf8');
     const lines = starter.gitignore().filter((line) => !ignore.split(/\r?\n/).includes(line));

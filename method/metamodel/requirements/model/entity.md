@@ -33,7 +33,7 @@ Earlier layouts read the same way, with no migration: an ABE folder (`<capabilit
 
 An entity spec holds the business meaning only. How the entity is realized is design, in its capability's [Capability Design](../../design/model/capability-design.md), in the [Design Catalog](../../design/model/design-catalog.md)'s terms; who may run its operations is the [Authorization](../../design/model/authorization.md) the use cases derive. Neither is repeated here, so reading the requirements does not load them.
 
-Attributes use `Attribute | Type | Required | Description`, optionally followed by Features (the optional Features applied to that attribute, such as `attachments`).
+Attributes use `Attribute | Name | Type | Required | Description`, optionally followed by Features (the optional Features applied to that attribute, such as `attachments`). **Attribute** is the identifier the design and the code use (`fullName`); **Name** is what people call it, in the business's words (`Full name`): the label on every screen, list and message. The author writes it; nothing derives it from the identifier.
 
 **Display label.** Every entity says how people recognize one of its records, in lists, lookups, and wherever a related record is shown: a line under the Attributes table, `**Display label:** fullName`, naming the attribute, or several in order when the label is made of them (`**Display label:** firstName lastName`), optionally followed by a note after a dash. It is the record's business-facing identity, how people know it, not what the database keys on: never the technical id, and a code or number only when people really know the record by it (an order number quoted on the phone). An entity everyone knows by a name says so (`**Display label:** name`).
 

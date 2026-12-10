@@ -6,4 +6,9 @@ Technology choices are the [stacks](../stacks/README.md)': what MDE supports on 
 
 ## Choosing it
 
-A file here whose frontmatter has a `name` is offered by `mde init` and the setup wizard. Today there is one, [`mdex-application`](overview.md), the contract; an application records it in `specs/architecture/overview.md` with its own proposal. The application's resolved Specs are authoritative; later edits here do not change an application's decisions.
+A file here whose frontmatter has a `name` is offered by `mde init` and the setup wizard. There are two:
+
+- [`mdex-application`](overview.md), the contract, for an application on any stack: the builder proposes its architecture, and the stack is chosen;
+- [`mdex-runtime`](mdex-runtime.md), an application on the MDE runtime: the framework is the architecture, and it names its stack (`stack: mde-runtime`), so the stack isn't asked.
+
+An application records its choice in `specs/architecture/overview.md`. A preset that names a `stack` in its front matter chooses it. The application's resolved Specs are authoritative; later edits here do not change an application's decisions.

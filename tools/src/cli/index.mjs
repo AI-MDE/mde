@@ -214,9 +214,25 @@ async function cmdInitApp(opts) {
     if (!architectureResult.ok) return 1;
     architecture = architectureResult.value;
 
-    const stackResult = await pickFromCatalog('stack', 'mde/method/stacks/', stacks, opts.stack, opts.nonInteractive, 'Decide later');
-    if (!stackResult.ok) return 1;
-    stack = stackResult.value;
+    // An architecture that names its stacks (mdex-runtime: the MDE runtime, on JSON files or PostgreSQL) chooses
+    // among them only: one is taken without asking, several are the only ones offered (the first the default).
+    if (architecture?.stacks?.length) {
+      const allowed = architecture.stacks.map((id) => stacks.find((s) => s.id === id)).filter(Boolean);
+      const absent = architecture.stacks.filter((id) => !stacks.some((s) => s.id === id));
+      if (absent.length) { process.stderr.write(`The ${architecture.id} architecture names the ${absent.join(", ")} stack(s), which aren't installed.\n`); return 1; }
+      if (opts.stack && !architecture.stacks.includes(opts.stack)) { process.stderr.write(`The ${architecture.id} architecture runs on ${architecture.stacks.join(" or ")}, not ${opts.stack}: leave --stack out, or choose another architecture.\n`); return 1; }
+      if (allowed.length === 1) { stack = allowed[0]; log(`Stack: ${stack.id}, chosen by the ${architecture.id} architecture`); }
+      else {
+        const choices = allowed.map((s, i) => ({ ...s, default: i === 0 }));
+        const stackResult = await pickFromCatalog('stack', `the ${architecture.id} architecture's stacks`, choices, opts.stack, opts.nonInteractive, `${choices[0].id} (the default)`);
+        if (!stackResult.ok) return 1;
+        stack = stackResult.value ?? choices[0];
+      }
+    } else {
+      const stackResult = await pickFromCatalog('stack', 'mde/method/stacks/', stacks, opts.stack, opts.nonInteractive, 'Decide later');
+      if (!stackResult.ok) return 1;
+      stack = stackResult.value;
+    }
 
     gitOptions = await promptGitOptions(project, opts.nonInteractive);
   } finally {
@@ -398,8 +414,10 @@ async function cmdPrepare(opts) {
   try { installedMethodDir = path.join(resolveMdeDirectory(FRAMEWORK_DIR), 'method'); } catch { /* no Method found */ }
   log(`Preparing ${project}`);
   const report = await new Preparer(project, { installedMethodDir, log }).run();
+  // Not prepared: a step failed, or one was left for later (on PostgreSQL the dry run waits for the migrations).
   const failed = report.steps.find((s) => s.status === 'failed');
-  log(report.passed ? 'Prepared: build on it.' : `Not prepared: ${failed.step} failed: ${failed.detail}`);
+  const later = report.steps.find((s) => s.status === 'skipped');
+  log(report.passed ? 'Prepared: build on it.' : failed ? `Not prepared: ${failed.step} failed: ${failed.detail}` : `Not prepared yet: ${later.step} not run: ${later.detail}`);
   return report.passed ? 0 : 1;
 }
 

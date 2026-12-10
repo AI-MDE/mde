@@ -1,0 +1,61 @@
+name: mde-runtime-postgres
+
+description: The MDE runtime (@ai-mde/runtime). The application is its design, read as data; the framework gives the API, the pages, logins, the tooling and the App Runner. The AI writes the design, Entity Classes only for what the design can't say, the seed, and tests. Its data in PostgreSQL, relational throughout: each entity a table, from the migrations the AI writes (app/migrations/*.sql); MDX's own data (the users, the history, the business events) in its own mde_ tables. For the application itself. The same on JSON files is the mde-runtime stack.
+
+language: typescript
+runtime: node
+
+# What the framework gives: never written by the application.
+backend: mde-runtime   # @ai-mde/runtime runs specs/design/ (capability designs, authorization.json, ui.json): the API, validation, rules, transactions, refusals. No backend code but Entity Classes
+api: mde-runtime       # /api/<Entity>[/<id>] to read and change; POST /api/<Entity>/<operation>; /meta (the application describing itself; /meta/api is its OpenAPI 3.1); /model
+frontend: mde-pages    # @ai-mde/pages: a profile page per main entity, dashboards and navigation from ui.json, designed in place (layouts saved in ui.json); a page of the application's own only where a profile page cannot serve
+database: postgres     # MDE_PERSISTENCE=postgres, written by mde prepare; DATABASE_URL, or DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, in .env (the user's: never invented). At start the runtime applies app/migrations/*.sql not yet applied, in name order (recorded in mde_migrations), makes its own mde_ tables, and loads app/data/seed.json when every entity's table is empty
+auth: mde-auth          # @ai-mde/auth: AUTH_MODE none (x-role, before users) or local (logins, once an entity applies user-account); AUTH_SECRET, AUTH_BYPASS, AUTH_ADMIN_ROLE, AUTH_SUPER_USER_ROLE; /auth routes
+help: mde-help         # @ai-mde/help: the user guide's section beside each page, and the design's facts for the caller; the pages' "?" from each attribute's description
+log: app/logs/runtime.log  # MDE_LOG_LEVEL: error, warn (refusals, with code and rule), info (every request; default), debug
+
+# The starter (mde init --stack mde-runtime writes it): package.json, app/backend/app.ts, app/frontend/, app/tests/,
+# .env, tsconfig.json. Its scripts are the App Runner's, and the Method's roles over them
+# (features/server/app-runtime-scripts.md): mde:install npm install, mde:build mdex-app build, mde:test mdex-app test,
+# mde:start mdex-app start, mde:health mdex-app status.
+starter: mde init --stack mde-runtime-postgres
+runner: mdex-app       # npm start (in the background, on MDE_RUNTIME_PORT from .env, default 3092), npm stop, npm run status, restart, build, verify (starts it, then the tests)
+
+# What the AI writes, and nothing else.
+app-code: app/backend/app.ts  # the application's class; Entity Classes (metamodel/design/model/entity-class.md) only for a code rule's method, a custom operation, a hook
+migrations: app/migrations/*.sql  # the AI writes them: one table per entity, a column per attribute, by the design's names (storage.table, each attribute's column; else snake case); keys, NOT NULL, UNIQUE and REFERENCES as the design says; a new file for each change, never an applied one edited
+tests: app/tests/*.test.ts    # through the API, against the running application (MDE_APP_URL): each rule accepted and refused, each operation allowed and refused per role
+
+# Read this, not the framework's source: what to write, in what format, and what the framework already does.
+guide: https://github.com/AI-MDE/mdex/blob/main/docs/building-an-application.md   # with the framework by path, the same file in the mdex folder beside the project
+
+# The Targets for building on this stack (Guided). A prototype takes its own three (strategy/prototype.md).
+# mdex (targets/app/mdex.md) takes the place of api, persistence, server, web-ui, testing and run-app, whose
+# Features describe code the framework already is; persistence-design and api-design likewise (storage and the API
+# are the runtime's, from the design). The design itself is held by application-design and ui-design.
+targets:
+  - business-requirements
+  - architecture
+  - application-design
+  - ui-design
+  - mdex
+  - evidence
+  - documentation
+
+# The optional Features the runtime realizes on this stack. An application may apply others; the
+# runtime's model says which of an entity's Features it does not realize (`realization`).
+features:
+  - online-help
+  - audit-trail
+  - optimistic-concurrency
+  - soft-delete
+  - immutable-record
+  - state-machine
+  - aggregate-transaction
+  - role-based-access
+  - own-records-only
+  - standard-errors
+  - partial-update
+  - restricted-delete
+  - last-write-wins
+  - user-account

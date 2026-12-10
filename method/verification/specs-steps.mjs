@@ -66,7 +66,7 @@ export const steps = [
     },
   },
   {
-    pattern: 'every `entity` must have typed attributes, a key, a `display-label` naming its attributes, its relationships as the table, and its states held by an enum attribute',
+    pattern: 'every `entity` must have typed attributes, each with a business name, a key, a `display-label` naming its attributes, its relationships as the table, and its states held by an enum attribute',
     run: (facts) => {
       const files = facts.specs.entityFiles;
       if (!files.length) return { missing: 'no entities yet' };
@@ -77,9 +77,11 @@ export const steps = [
         const d = doc(facts, f), text = d.text, p = (problem) => out.push({ where: f, problem });
         const attrs = table(section(text, 'Attributes'));
         if (!attrs) { p('no `## Attributes` table'); continue; }
+        if (!attrs.head.includes('name')) p('the Attributes table has no `Name` column: `Attribute | Name | Type | Required | Description`, Name being what people call each attribute');
         const typeOf = (r) => String(r.type || '').replace(/[`*]/g, '').trim();
         for (const r of attrs.rows) {
           const t = typeOf(r), lower = t.toLowerCase();
+          if (!String(r.name || '').replace(/[`*]/g, '').trim()) p(`attribute \`${String(r.attribute).replace(/[`*]/g, '')}\` has no business name: the Name column says what people call it`);
           if (!(TYPES.has(lower) || /^enum\s*\(.+\)$/i.test(t) || names.has(lower) || names.has(lower.replace(/\s+ref$/, '')))) p(`attribute \`${r.attribute}\` has type \`${t}\`, which is not a type of the Method or an entity`);
         }
         if (!attrs.rows.some((r) => /^id$/i.test(String(r.attribute).replace(/[`*]/g, '')) || typeOf(r).toLowerCase() === 'uuid')) p('no key: an `id` attribute, or a `uuid` one');

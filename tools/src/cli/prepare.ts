@@ -7,18 +7,23 @@
 //
 // The steps, in order (a failure stops those after it, the record aside):
 //   project      mde.json; the Method against the installed one
-//   stack        the stack the architecture names (only mde-runtime has a preparer yet)
+//   stack        the stack the architecture names: mde-runtime (JSON files) or mde-runtime-postgres; it sets the persistence
 //   design       the design (or, before one, the requirements) loads as the runtime will load it
 //   framework    the starter's files and the Method's script roles; the framework packages declared
 //   install      npm install, when node_modules is missing or package.json changed since the last prepare
+//   env          .env: from .env.example when missing; MDE_PERSISTENCE from the stack; logins from the design
+//                (user-account), written by prepare; on PostgreSQL the database's settings must be the user's
+//   persistence  json: the data folder writable; postgres: the database reachable (created when missing), MDX's own
+//                tables made
 //   smoke        the skeleton application (mdex apps/skeleton), in a scratch folder on a free port, with the
-//                project's packages: started, its tests, stopped. It passes when the framework and its install work
-//   env          .env: from .env.example when missing; logins from the design (user-account), written by prepare
-//   persistence  json: the data folder writable; postgres: the database reachable (created when missing), the
-//                runtime's own tables
-//   port         MDE_RUNTIME_PORT free, or held by this same application
+//                project's packages and persistence (on PostgreSQL a scratch database, dropped after): started, its
+//                tests, stopped. It passes when the framework and its install work
+//   port         MDE_RUNTIME_PORT free, or held by this same application; held by another program, the next free
+//                port after it is written to .env (the other program is left alone)
 //   dry run      started (unless it runs already); /health with the design's entities; with logins a session, a
-//                read, 401 with none, 403 for a role without the grant; the pages built; the tests; stopped again
+//                read, 401 with none, 403 for a role without the grant; the pages built; the tests; stopped again.
+//                Its records are no one's: removed after (JSON: data.json; PostgreSQL: the tables emptied, when
+//                they were empty before). On PostgreSQL, before the application's migrations exist, not run
 //   record       evidence/prepare/prepare.json, and a line in Status
 import fs from "node:fs";
 import path from "node:path";
@@ -29,6 +34,7 @@ import { spawnSync } from "node:child_process";
 import { AppRunner } from "@ai-mde/runtime/runner";
 import { Starter } from "@ai-mde/runtime/starter";
 import { loadApplication, loadModel, hasModel } from "@ai-mde/runtime/meta";
+import { PostgresDocuments, PostgresStore, connectionFrom } from "@ai-mde/runtime/store";
 
 export type StepStatus = "passed" | "failed" | "skipped";
 export type StepResult = { step: string; status: StepStatus; detail: string; data?: Record<string, unknown> };
@@ -39,6 +45,8 @@ const ROLES: Record<string, string> = {
   "mde:start": "mdex-app start", "mde:health": "mdex-app status",
 };
 const FRAMEWORK = ["@ai-mde/runtime", "@ai-mde/auth", "@ai-mde/help", "@ai-mde/pages"];
+/** The stacks prepare readies, and the persistence each takes. */
+const STACKS: Record<string, "json" | "postgres"> = { "mde-runtime": "json", "mde-runtime-postgres": "postgres" };
 type Json = Record<string, any>;
 
 /** A project's .env: read, and lines added or one value set, keeping every other line as it is. */
@@ -76,6 +84,7 @@ export class Preparer {
   #steps: StepResult[] = [];
   #manifest: Json = {};
   #stack: string | null = null;
+  #persistenceMode: "json" | "postgres" = "json";
   #design: { source: string; entities: string[]; userAccounts: string[]; roles: string[]; grants: Json } | null = null;
 
   constructor(project: string, { installedMethodDir = null, log = (l: string) => console.log(l) }: { installedMethodDir?: string | null; log?: (line: string) => void } = {}) {
@@ -92,8 +101,8 @@ export class Preparer {
   async run(): Promise<PrepareReport> {
     const steps: [string, () => Promise<StepResult | null> | StepResult | null][] = [
       ["project", () => this.#project()], ["stack", () => this.#stackStep()], ["design", () => this.#designStep()],
-      ["framework", () => this.#framework()], ["install", () => this.#install()], ["smoke", () => this.#smoke()],
-      ["env", () => this.#envStep()], ["persistence", () => this.#persistence()], ["port", () => this.#port()],
+      ["framework", () => this.#framework()], ["install", () => this.#install()],
+      ["env", () => this.#envStep()], ["persistence", () => this.#persistence()], ["smoke", () => this.#smoke()], ["port", () => this.#port()],
       ["dry run", () => this.#dryRun()],
     ];
     let failed: string | null = null;
@@ -131,8 +140,9 @@ export class Preparer {
     const text = fs.existsSync(overview) ? fs.readFileSync(overview, "utf8") : "";
     this.#stack = text.match(/^stack:\s*([\w-]+)/m)?.[1] ?? text.match(/Selected stack:\s*`?([\w-]+)`?/)?.[1] ?? null;
     if (!this.#stack) return { step: "stack", status: "failed", detail: "the architecture names no stack (specs/architecture/overview.md): confirm the architecture first" };
-    if (this.#stack !== "mde-runtime") return { step: "stack", status: "failed", detail: `no preparer for the ${this.#stack} stack yet: only mde-runtime` };
-    return { step: "stack", status: "passed", detail: this.#stack };
+    if (!STACKS[this.#stack]) return { step: "stack", status: "failed", detail: `no preparer for the ${this.#stack} stack yet: only ${Object.keys(STACKS).join(" and ")}` };
+    this.#persistenceMode = STACKS[this.#stack];
+    return { step: "stack", status: "passed", detail: `${this.#stack} (persistence: ${this.#persistenceMode === "json" ? "JSON files" : "PostgreSQL"})`, data: { stack: this.#stack, persistence: this.#persistenceMode } };
   }
 
   async #designStep(): Promise<StepResult> {
@@ -212,22 +222,25 @@ export class Preparer {
     const modules = path.join(dir, "node_modules");
     const port = await freePort();
     let runner: AppRunner | null = null;   // made once .env is written: it reads the port when it is made
+    const scratch = this.#persistenceMode === "postgres" ? await ScratchDatabase.create(this.#env().entries()) : null;
     try {
       fs.cpSync(source, dir, { recursive: true, filter: (f) => !/[\\/](node_modules|logs|evidence)([\\/]|$)|data\.json$/.test(f) });
       fs.symlinkSync(path.join(this.project, "node_modules"), modules, "junction");
       fs.writeFileSync(path.join(dir, ".env"), [`MDE_RUNTIME_PORT=${port}`, "NODE_ENV=development", "AUTH_MODE=local",
-        `AUTH_SECRET=${crypto.randomBytes(32).toString("hex")}`, "AUTH_BYPASS=1", `AUTH_DEV_PASSWORD=${crypto.randomBytes(12).toString("base64url")}`, "AUTH_ADMIN_ROLE=admin"].join("\n") + "\n");
+        `AUTH_SECRET=${crypto.randomBytes(32).toString("hex")}`, "AUTH_BYPASS=1", `AUTH_DEV_PASSWORD=${crypto.randomBytes(12).toString("base64url")}`, "AUTH_ADMIN_ROLE=admin",
+        ...(scratch ? ["MDE_PERSISTENCE=postgres", `DATABASE_URL=${scratch.url}`] : [])].join("\n") + "\n");
       runner = new AppRunner(dir, { log: () => {} });
       await runner.start();
       const results = path.join(dir, "results");
       const ok = withResultsDir(results, () => runner!.test());
       return ok
-        ? { step: "smoke", status: "passed", detail: `the skeleton started on port ${port} and its tests passed (logins, rules, roles, composition): the framework and its install work` }
+        ? { step: "smoke", status: "passed", detail: `the skeleton started on port ${port}${scratch ? ` on PostgreSQL (a scratch database, its migrations applied)` : ""} and its tests passed (logins, rules, roles, composition): the framework and its install work` }
         : { step: "smoke", status: "failed", detail: `the framework or its install is broken, not the project: the skeleton's ${failuresIn(results)}` };
     } catch (e) {
       return { step: "smoke", status: "failed", detail: `the skeleton didn't run: ${(e as Error).message} (the framework or its install, not the project)` };
     } finally {
       await runner?.stop().catch(() => {});
+      await scratch?.drop().catch(() => {});
       try { fs.rmSync(modules, { force: true }); } catch { /* the link only */ }
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -243,6 +256,15 @@ export class Preparer {
       wrote.push(`.env from ${fs.existsSync(example) ? ".env.example" : "the starter"}`);
     }
     const e = this.#env();
+    if (e.get("MDE_PERSISTENCE") !== this.#persistenceMode) {
+      const was = e.get("MDE_PERSISTENCE");
+      e.set("MDE_PERSISTENCE", this.#persistenceMode, `The stack's persistence (${this.#stack})`);
+      wrote.push(`MDE_PERSISTENCE=${this.#persistenceMode}${was ? ` (was ${was}: the stack decides)` : ""}`);
+    }
+    if (this.#persistenceMode === "postgres" && !e.get("DATABASE_URL") && !e.get("DB_NAME")) {
+      e.save();
+      return { step: "env", status: "failed", detail: "the mde-runtime-postgres stack needs its database, which only you can give: set DATABASE_URL (postgres://user:password@host:5432/name), or DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASSWORD, in .env; the database itself is created when missing" };
+    }
     const logins = (this.#design?.userAccounts.length ?? 0) > 0;
     const setIfMissing = (key: string, value: string, comment: string) => { if (e.get(key) === undefined || e.get(key) === "") { e.set(key, value, comment); wrote.push(key); } };
     if (logins) {
@@ -294,11 +316,11 @@ export class Preparer {
       created = true;
       client = await connect(config);
     }
-    // The runtime's own tables, as PostgresStore makes them, so the first login and history don't wait on it.
-    await client.query("CREATE TABLE IF NOT EXISTS mde_documents (collection text NOT NULL, id text NOT NULL, data jsonb NOT NULL, PRIMARY KEY (collection, id))");
-    await client.query("CREATE TABLE IF NOT EXISTS mde_history (entity text NOT NULL, record_id text NOT NULL, at timestamptz NOT NULL, action text NOT NULL, actor text NOT NULL, record jsonb NOT NULL)");
+    // MDX's own tables (the users, the history, the business events), as the runtime makes them at start.
+    await client.query(`${PostgresDocuments.ddl}\n${PostgresStore.historyDdl}`);
     await client.end();
-    return { step: "persistence", status: "passed", detail: `postgres: ${created ? "the database created; " : ""}reachable, the runtime's tables ready`, data: { mode, created } };
+    const migrations = this.#migrationFiles();
+    return { step: "persistence", status: "passed", detail: `postgres: ${created ? "the database created; " : ""}reachable; MDX's own tables ready; ${migrations.length ? `${migrations.length} migration(s) in app/migrations, applied by the runtime at start` : "no migrations yet (app/migrations/*.sql: the agent writes them with the build)"}`, data: { mode, created, migrations } };
   }
 
   async #port(): Promise<StepResult> {
@@ -306,15 +328,30 @@ export class Preparer {
     const status = await runner.status();
     const port = Number(this.#env().get("MDE_RUNTIME_PORT") || 3092);
     if (status.status === "running") return { step: "port", status: "passed", detail: `${port}: this application runs there already; the dry run uses it and leaves it running`, data: { port, running: true } };
-    if (await portInUse(port)) return { step: "port", status: "failed", detail: `${port} is held by another program: free it, or set MDE_RUNTIME_PORT in .env` };
-    return { step: "port", status: "passed", detail: `${port} free`, data: { port, running: false } };
+    if (!(await portInUse(port))) return { step: "port", status: "passed", detail: `${port} free`, data: { port, running: false } };
+    // Held by another program (another application, most often): this project moves, the other is left alone.
+    for (let next = port + 1; next < port + 100; next++) {
+      if (await portInUse(next)) continue;
+      const env = this.#env();
+      env.set("MDE_RUNTIME_PORT", String(next), `This application's port: ${port} was held by another program when mde prepare ran`);
+      env.save();
+      return { step: "port", status: "passed", detail: `${port} is held by another program; this application moved to ${next} (MDE_RUNTIME_PORT in .env)`, data: { port: next, moved: port, running: false } };
+    }
+    return { step: "port", status: "failed", detail: `${port} and the 99 ports after it are held by other programs: set a free MDE_RUNTIME_PORT in .env` };
+  }
+
+  #migrationFiles(): string[] {
+    const dir = path.join(this.project, this.#manifest.app || "app", "migrations");
+    return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort() : [];
   }
 
   async #dryRun(): Promise<StepResult> {
+    const postgres = this.#persistenceMode === "postgres";
+    if (postgres && !this.#migrationFiles().length) return { step: "dry run", status: "skipped", detail: "on PostgreSQL the application needs its tables first: write the migrations (app/migrations/*.sql), then run mde prepare again" };
     const runner = new AppRunner(this.project, { log: (l) => this.#log(`  ${l}`) });
     const wasRunning = (await runner.status()).status === "running";
     const dataFile = path.join(this.project, this.#manifest.app || "app", "data", "data.json");
-    const hadData = fs.existsSync(dataFile);
+    const hadData = postgres ? await DatabaseRecords.any(this.#env().entries()) : fs.existsSync(dataFile);
     const checks: string[] = [];
     const fail = (what: string) => ({ step: "dry run", status: "failed" as const, detail: `${what}${checks.length ? ` (passed before it: ${checks.join(", ")})` : ""}` });
     try {
@@ -343,7 +380,10 @@ export class Preparer {
     } finally {
       if (!wasRunning) await runner.stop().catch(() => {});
       // the dry run's records are no one's: the first real start loads the seed afresh
-      if (!wasRunning && !hadData) fs.rmSync(dataFile, { force: true });
+      if (!wasRunning && !hadData) {
+        if (postgres) await DatabaseRecords.empty(this.#env().entries()).catch(() => {});
+        else fs.rmSync(dataFile, { force: true });
+      }
     }
   }
 
@@ -462,4 +502,57 @@ function portInUse(port: number): Promise<boolean> {
     socket.once("error", () => resolve(false));
     socket.setTimeout(1000, () => { socket.destroy(); resolve(false); });
   });
+}
+
+/** A database of its own for the skeleton on PostgreSQL, on the project's server; dropped after. */
+class ScratchDatabase {
+  readonly url: string;
+  readonly #admin: Json;
+  readonly #name: string;
+  private constructor(url: string, admin: Json, name: string) { this.url = url; this.#admin = admin; this.#name = name; }
+
+  static async create(env: Record<string, string>): Promise<ScratchDatabase> {
+    const { default: pg } = await import("pg");
+    const base = connectionFrom(env) as Json;
+    const name = `mde_smoke_${process.pid}_${crypto.randomBytes(3).toString("hex")}`;
+    const admin = base.connectionString ? { connectionString: base.connectionString.replace(/\/[^/?]*(\?|$)/, "/postgres$1") } : { ...base, database: "postgres" };
+    const client = new pg.Client(admin);
+    await client.connect();
+    await client.query(`CREATE DATABASE "${name}"`);
+    await client.end();
+    const url = base.connectionString
+      ? base.connectionString.replace(/\/[^/?]*(\?|$)/, `/${name}$1`)
+      : `postgres://${encodeURIComponent(base.user ?? "")}:${encodeURIComponent(base.password ?? "")}@${base.host}:${base.port}/${name}`;
+    return new ScratchDatabase(url, admin, name);
+  }
+
+  async drop() {
+    const { default: pg } = await import("pg");
+    const client = new pg.Client(this.#admin);
+    await client.connect();
+    await client.query(`DROP DATABASE IF EXISTS "${this.#name}" WITH (FORCE)`);
+    await client.end();
+  }
+}
+
+/** The project's database: whether it holds records, and emptied of them (every table but mde_migrations). */
+class DatabaseRecords {
+  static async #tables(env: Record<string, string>, use: (client: any, tables: string[]) => Promise<unknown>) {
+    const { default: pg } = await import("pg");
+    const client = new pg.Client(connectionFrom(env));
+    await client.connect();
+    try {
+      const tables = (await client.query("SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> 'mde_migrations'")).rows.map((r: Json) => `"${String(r.tablename).replace(/"/g, '""')}"`);
+      return await use(client, tables);
+    } finally { await client.end(); }
+  }
+  static async any(env: Record<string, string>): Promise<boolean> {
+    return Boolean(await DatabaseRecords.#tables(env, async (client, tables) => {
+      for (const t of tables) if ((await client.query(`SELECT 1 FROM ${t} LIMIT 1`)).rowCount) return true;
+      return false;
+    }));
+  }
+  static async empty(env: Record<string, string>) {
+    await DatabaseRecords.#tables(env, async (client, tables) => { if (tables.length) await client.query(`TRUNCATE ${tables.join(", ")} CASCADE`); });
+  }
 }

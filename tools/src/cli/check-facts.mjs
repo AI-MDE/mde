@@ -86,7 +86,12 @@ const BUSINESS_TYPES = ['uuid', 'string', 'text', 'number', 'integer', 'decimal'
  */
 function attributeTypes(table) {
   const out = {};
-  for (const [name, typeText = '', , description = ''] of tableRows(table)) {
+  // By the header: a Name column (Method 0.7.8) moves Type and Description along.
+  const head = (table.split('\n').find((l) => /^\s*\|/.test(l)) || '').trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim().toLowerCase());
+  const at = (h, fallback) => (head.indexOf(h) >= 0 ? head.indexOf(h) : fallback);
+  const [ti, di] = [at('type', 1), at('description', 3)];
+  for (const cells of tableRows(table)) {
+    const [name, typeText = '', description = ''] = [cells[0], cells[ti], cells[di]];
     const attribute = name.replace(/[`*]/g, '').trim();
     if (!attribute) continue;
     const type = typeText.toLowerCase().replace(/\(.*\)$/, '').trim() || 'string';
