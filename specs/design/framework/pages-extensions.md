@@ -23,6 +23,37 @@ extended search panel, a gantt chart panel, a kanban"):
   Staffing, Project plan. Once they have been tried, decide whether Board becomes core (as List's `display: 'board'`)
   and whether Gantt does too.
 
+**Taken over by the bpmnServer4 session (2026-12-09)** to build what OWF needs, in the build order below: step 2, then
+step 4, then the rest of step 1.
+
+- **Step 2, built in 0.15.0: context values (2a) and paged reads (2b).** Decided while building:
+  - **A plain value** is `context.<name>: { value: 'string' | 'date' | 'number' | 'range' | [its values] }`. Any panel
+    sets it with `page.set(name, value)`; a list of values refuses any other. A `where` uses it as `'{name}'`: equal,
+    or for a range `"from..to"`, either end open. **Empty, it is no condition**, so the panel shows everything; with
+    `required: true` the panel shows nothing until it is set. It is kept in the address like a choice. A panel can't
+    `choose` a plain value.
+  - **A paged panel** says `read: { pageSize }` (a List or a registered type that draws records; not a Detail, not a
+    list of items). **Any source can be paged:** when the source can't page (no `readPage`, or no
+    `capabilities.page`), the whole list is read once, as before, and paged in the browser. When it can, the page is
+    read from it: `readPage(from, { offset, limit, filters, search, sort })` → `{ rows, total }`.
+  - **The source gets only what its `capabilities` name** (`sort`, `search`, `filters: [ops]`). The rest is applied
+    in the browser to the page it returned: the page then holds fewer rows than its size, and `total` is the source's.
+    The `where`, the filters that apply, the quick search and the list's own search box all go the same way.
+  - **Sorting moved from the List into the orchestrator** (`view(name, term, sort)`), so a paged list is sorted before
+    it is cut, by its source when it can. A view without a term or sort uses the panel's last one, so a title bar's
+    count is the same page, not another read. The title bar counts all the records (`total`), not the page.
+  - **A change in a paged panel goes into the page's draft and its one Save**, kept by record: a change on page 1 is
+    kept while page 2 is shown, drawn again when page 1 comes back, and saved. A Save reads the pages shown again
+    before it finishes, so the list never shows the page from before the Save.
+  - **A chosen record that is not on the page shown** (an address `?case=<id>`, or paging away from it) stays chosen
+    and is read alone (`readOne(from, id)`), so its Detail still shows it. The list is not moved to its page.
+    Nothing chosen: the first record once the page has come.
+  - **A page the source refuses with 403** hides the panel, as a list the page's one read is refused does.
+  - **The runtime doesn't page yet**: `GET /api/<Entity>` takes no offset, limit, sort or search, so `RuntimeSource`
+    declares no capabilities and its paged panels are paged in the browser. Paging in the runtime is still to do.
+  - `pageQuery(records, query)` (`sources.js`) answers a page query over records in memory, for a source that holds
+    them (the sample's, with `paged: { lists }`).
+
 ## The rule
 
 The framework stays **domain-free**. Anything that knows a domain is an extension, not built in: OWF's BPMN diagram and
@@ -137,14 +168,14 @@ A page is one of three kinds:
 
 Each extends something that already exists rather than adding a new idea. The HR demo needs the first four too.
 
-**a. Plain values in the context.** These are filters, a status, a date range, or a diagram element's id. *Partly built in
-0.10.0:* filter values sit beside chosen records and are kept in the address. Still to do:
+**a. Plain values in the context.** These are filters, a status, a date range, or a diagram element's id. *Built in
+0.15.0* (above); filter values since 0.10.0. As planned:
 
 - `page.context.<name>` may declare a plain value, `{ value: 'string' | 'date' | 'range' | <enum> }`;
 - any panel may set one (`page.set(name, value)`), not only Filter;
 - `where` may use it: `{ status: '{status}' }`.
 
-**b. Per-panel, paged reads.** The one-read page stays the default. A panel may instead say `read: { pageSize: 50 }`. Its
+**b. Per-panel, paged reads** (*built in 0.15.0*, above). The one-read page stays the default. A panel may instead say `read: { pageSize: 50 }`. Its
 source then reads it apart, a page at a time, sorted and searched where it is (OWF K2: "only the list scrolls, a page at
 a time").
 
@@ -243,7 +274,7 @@ Each step has a sample extension and tests, and leaves the package working.
 | Step | Builds | Sample | Done when |
 |---|---|---|---|
 | 1 | `Extensions` with the five registries; the built-ins moved into it; the page check, the designer's panel editor and the runtime schema reading it; an error boundary per block | a `Rating` control and a `Note` panel type in `apps/pages-demo` | an extension adds a control and a panel type without touching the package, and the check and designer know them |
-| 2 | context values (2a, rest) and paged reads with source capabilities (2b) | a paged Work item list; a panel that sets a plain value | the draft-across-pages test passes |
+| 2 ✔ 0.15.0 | context values (2a, rest) and paged reads with source capabilities (2b) | a paged Work item list; a panel that sets a plain value | the draft-across-pages test passes |
 | 3 | the Filter panel's quick search, chips and More ▾; views; work queues | Default and "Mine" views on the demo | (changed), Save, Save as new and Revert work; `panelView.js` state lives in the view |
 | 4 | operation input forms (2c); authorization supplied by the application (2d) | Transfer with its form | the input is checked before it is sent; an application's `authorize` hides what it refuses |
 | 5 | the add-on contract; Help | Help on the demo | Help is turned on per page in the designer |
