@@ -2,6 +2,8 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-09 — 0.4.75 — The App view's Pages tab builds the application's pages with `@ai-mde/pages`' `templatePages` (0.17.0), as the application's own `RuntimeApp` does: the built-in templates (dashboards, profiles), then any registered. Before, it named `ProfilePages` and `DashboardPages` itself. On the pages demo the same 16 pages, identical. Templates an application registers in its own browser code aren't known to the Workbench.
+
 2026-12-09 — 0.4.74 — Markdown is edited in **CodeMirror 6** (MIT): highlighting, line numbers, undo, find and replace, folding, wrapping, in the Workbench's theme ([editor](../specs/design/workbench/editor.md)). **Ctrl+S** saves and goes on editing, in CodeMirror and in the plain text box.
 
 - **To build it:** `npm install`, then `npm run vendor:codemirror`. That writes `public/workbench/vendor/codemirror/codemirror.js` and its `LICENSE`; keep them in the repository, like the other vendored libraries. Until then the plain text box is used.

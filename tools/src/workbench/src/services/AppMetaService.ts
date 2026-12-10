@@ -3,8 +3,8 @@
 // starts the application (that is the App Runner's).
 //
 //   read(path)   { running, status, ms, body }: the application's answer, or running: false when nothing answers
-//   pages()      every page the application draws, built as its pages build them (@ai-mde/pages' ProfilePages and
-//                DashboardPages from /model and /meta/ui, saved layouts applied), with who may use each (the catalog)
+//   pages()      every page the application draws, built as its pages build them (@ai-mde/pages' templatePages, from
+//                /model and /meta/ui, saved layouts applied), with who may use each (the catalog)
 //
 // It reads as the Workbench: with the token the runtime wrote beside its log at its start, so every record is seen.
 // With no token, as the application's super-user role when /meta names one.
@@ -56,12 +56,14 @@ export class AppMetaService {
     const [model, ui, catalog] = await Promise.all([this.read("/model"), this.read("/meta/ui"), this.read("/meta/ui/catalog")]);
     if (!model.running) return { running: false, url: this.url, error: model.error };
     if (model.status !== 200) return { running: true, url: this.url, error: `GET /model: ${model.status}` };
-    let framework: { RuntimeModel: { from(m: unknown): unknown }; ProfilePages: new (m: unknown, o?: unknown) => { pages(): Record<string, unknown> }; DashboardPages: new (m: unknown, p?: unknown) => { pages(): Record<string, unknown> } };
+    let framework: { RuntimeModel: { from(m: unknown): unknown }; templatePages(model: unknown, ui: unknown): Record<string, unknown> };
     try { framework = await import("@ai-mde/pages/runtime" as string); }
     catch { return { running: true, url: this.url, error: "The pages framework is not installed in the Workbench: run npm install in the tools folder (it adds @ai-mde/pages)." }; }
     const def = (ui.status === 200 ? ui.body : {}) as { pages?: unknown; profiles?: unknown; layouts?: Record<string, { layout: unknown; panels?: Record<string, unknown> }> };
     const m = framework.RuntimeModel.from(model.body);
-    const built = { ...new framework.DashboardPages(m, def.pages ?? {}).pages(), ...new framework.ProfilePages(m, def.profiles).pages() } as Record<string, { panels?: Record<string, unknown> }>;
+    // The pages its templates make, as the application's RuntimeApp builds them: the built-in ones first (dashboards,
+    // profiles), then any registered. (Templates the application registers in its own browser code aren't known here.)
+    const built = framework.templatePages(m, def) as Record<string, { panels?: Record<string, unknown> }>;
     const roles = new Map(((catalog.body as { pages?: { id: string; roles?: string[] }[] })?.pages ?? []).map((p) => [p.id, p.roles ?? []]));
     const pages = Object.fromEntries(Object.entries(built).map(([id, page]) => {
       const saved = def.layouts?.[id];
