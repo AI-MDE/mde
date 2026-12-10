@@ -59,3 +59,6 @@ features:
   - last-write-wins
   - user-account
   - hierarchy
+  - annotations       # the UI framework's Share component: notes on a page, an element or a record, threads, sent to the AI
+  - messaging
+  - sharing

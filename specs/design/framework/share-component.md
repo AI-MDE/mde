@@ -1,7 +1,7 @@
 ---
 type: design
 title: The Share component — notes, messages and sharing, in the UI framework and the runtime
-status: proposed (2026-12-10)
+status: built (2026-12-10: runtime 0.24.0, UI framework 0.25.0, tools 0.4.81, Method 0.7.11)
 ---
 
 # The Share component
@@ -53,12 +53,14 @@ may see.
 
 | Request | Does |
 |---|---|
+| `GET /api/share` | What the Share button offers here: `{ logins, annotations, sharedNotes, messaging, sharing, agent }` (no login needed) |
 | `GET /api/annotations?page=<route>[&resolved=1]` | The threads on a page, each with its comments: the person's own, and the shared ones |
 | `GET /api/annotations?entity=<Entity>&id=<id>` | The threads on a record (only if the person may read the record) |
 | `POST /api/annotations` `{ page?, entity?, id?, element?, text, shared, screenshot? }` | A thread and its first comment; `element`: its selector (`id`, then `data-testid`, then a DOM path, the Workbench's `describeTarget`); `screenshot`: an image, stored beside it |
 | `POST /api/annotations/<id>/comments` `{ text }` | A reply |
 | `PATCH /api/annotations/<id>` `{ shared?, status? }` | Its author makes it shared or private; anyone who sees it resolves or reopens it |
 | `PATCH`, `DELETE /api/annotations/<id>/comments/<n>` | A comment's author edits or deletes it |
+| `GET /api/annotations/<id>/screenshot` | Its screenshot, for whoever sees the thread |
 | `POST /api/annotations/<id>/agent` | Sends the thread to the project's AI (the Workbench's notes); the agent's answer is added as a reply, authored "AI" |
 | `GET /api/people?q=` | Team members to send to: `{ id, name, roles }`, active users only, no emails |
 | `GET /api/messages?box=in\|sent` | The person's messages; each `{ id, from, to, text, about?, link?, sentAt, readAt? }` |
@@ -93,7 +95,41 @@ Each note and message carries the request's correlation ID.
   read; a share's link; `within-role`: the recipient's read refused when their role can't); the UI's for the panel
   and the inbox.
 
+## Decided while building (2026-12-10)
+
+- **Who sees a shared thread:** on a page, anyone signed in (the runtime doesn't know which roles see which page: the
+  pages decide that); on a record, whoever may read the record (the engine's own read). A thread on a record shows
+  under the record's details wherever it was left, and in the page's list where it was left.
+- **Deleting:** a comment's author deletes it; deleting a thread's first comment deletes the thread, its replies and
+  its screenshot (the pages ask first). A thread is not otherwise deleted.
+- **The catalog's switch:** `"features": { "<id>": { "enabled": false } }` in specs/design/catalog.json turns a Feature
+  off; the annotations Feature's `parameters.sharing: false` keeps every note private. `GET /api/share` says what's on.
+- **Messages:** a message about a page or record carries the page's address as its link; messaging alone allows that.
+  A share is a message with a link and needs messaging or sharing. A link is always inside the application (a path or
+  a query, never another site). The sender may say a message is about a record only when they may read it. A message
+  is never edited; each recipient's `readAt` is theirs (the sender sees who read it; a recipient sees only their own).
+- **Share's "What":** this page as it is now (its address: the chosen record, the filters) or this record. A list
+  chooses one record at a time, so "the records chosen in a list" is the record chosen; several at once is for later.
+- **Send to the agent:** in development only (`NODE_ENV` not `production`). The runtime appends a line to the
+  project's `work/notes/page-annotations.jsonl` (the Workbench's default place; a project that moved it with
+  `Application.specs.notes` isn't followed yet), in the Workbench's shape, with `from` (the application, the thread,
+  the record, the author) and the screenshot copied beside it. The agent writes `answer` when it marks it done (the
+  Method's Annotation); the runtime adds it as a reply authored "AI" the next time the thread is read. The Workbench
+  now reads the file again before each change of its own, so these lines and the agent's edits are never overwritten.
+- **An entity with the same path** (`Message` is `/api/messages`) keeps it: that resource of the component is off in
+  the application, and the log says so.
+- **No logins:** the runtime offers no notes; the pages keep the person's notes in `localStorage` (`LocalNotes`),
+  private, with no screenshot (too big to keep there) and no agent.
+- **Reads:** the stores read all of a collection and filter (the Store interface has no query on documents yet); a
+  query by page, record or person is for when the numbers need it. Postgres keeps everything relational
+  (`mde_annotations`, `mde_annotation_comments`, `mde_messages`, `mde_message_recipients`).
+- **The anchor** (`@ai-mde/pages/anchor`, `Anchor.describe` / `Anchor.find`): `{ id?, testid?, path, text, tag }`;
+  found by id, then test id, then path. The Workbench serves it at `/annotation-anchor.mjs`, and its
+  `annotation-core.mjs` delegates to it (keeping `selector` for what was saved before).
+
 ## Left out (for later)
+
+- The sharing Feature's `withdrawn` promise: a share grants nothing, so there is nothing to withdraw; it comes with grants.
 
 - Grants: sharing a record that the recipient's role can't see (with `own-records-only`).
 - Mentions (`@name` in a note or message), following a record, notifications by email.

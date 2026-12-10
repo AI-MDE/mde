@@ -2,6 +2,11 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-10 — 0.4.81 — **The Share component's Workbench side** (Method 0.7.11; runtime 0.24.0, UI framework 0.25.0; [spec](../specs/design/framework/share-component.md)).
+
+- **The anchoring is the UI framework's:** how a note's element is described and found again (its id, then its `data-testid`, then its DOM path) is `@ai-mde/pages/anchor`, served at `/annotation-anchor.mjs`; `annotation-core.mjs`'s `describeTarget` and `resolveTarget` delegate to it (a saved `selector` still finds its element).
+- **Page annotations are read again before each change** (`PageAnnotationsService`): the running application appends a note sent to the agent to `work/notes/page-annotations.jsonl`, and the agent edits the file; neither is overwritten by the Workbench's next save. An annotation may carry `from` (sent from the application) and `answer` (the agent's, back to the person as a reply).
+
 2026-12-10 — 0.4.80 — **The PostgreSQL stack** (Method 0.7.9; runtime 0.22.0).
 
 - **`mde prepare`:**

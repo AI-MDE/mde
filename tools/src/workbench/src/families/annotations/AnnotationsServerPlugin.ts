@@ -28,6 +28,7 @@ export class AnnotationsServerPlugin implements FamilyServerPlugin {
       annotationScreenshotsDir: this.files.screenshotsDir,
       pageAnnotations: pageStore.load(),
       savePageAnnotations() { pageStore.save(this.pageAnnotations); },
+      reloadPageAnnotations() { this.pageAnnotations = pageStore.load(); },
     });
     const notes = new NotesService(new JsonLinesStore<Note>(this.files.notesFile));
     this.routes = new AnnotationRoutes(pageAnnotations, notes);

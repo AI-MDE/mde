@@ -18,6 +18,10 @@ export interface Annotation {
   done: boolean;
   destination: string;
   createdAt: string;
+  /** The agent's answer, written when it marks the annotation done (one sent from the running application comes back to it as a reply). */
+  answer?: string;
+  /** Where it came from when the running application sent it (its Share component's "Send to the agent"). */
+  from?: { application: string; thread: string; entity?: string; recordId?: string; author: string };
 }
 
 export interface PageAnnotationsServiceContext {
@@ -25,6 +29,8 @@ export interface PageAnnotationsServiceContext {
   annotationScreenshotsDir: string;
   pageAnnotations: Annotation[];
   savePageAnnotations(): void;
+  /** Reads the file again: the running application appends notes to it (its "Send to the agent"), the agent edits it. */
+  reloadPageAnnotations(): void;
 }
 
 function badRequest(message: string) { return Object.assign(new Error(message), { status: 400 }); }
@@ -61,12 +67,14 @@ export class PageAnnotationsService {
   }
 
   list(destination: string) {
+    this.context.reloadPageAnnotations();
     const forDestination = this.context.pageAnnotations.filter((a) => (a.destination || "") === destination);
     return { annotations: forDestination, savedTo: destination, hasMultipleDestinations: false };
   }
 
   create(destination: string, data: { pagePath?: string; target?: unknown; note?: string; screenshot?: string }) {
     if (!data.pagePath || !data.note?.trim()) throw badRequest("pagePath and note are required");
+    this.context.reloadPageAnnotations();
     const id = crypto.randomUUID();
     const annotation: Annotation = {
       id, pagePath: data.pagePath, target: data.target ?? null, note: data.note.trim(),
@@ -80,6 +88,7 @@ export class PageAnnotationsService {
   // Changes one annotation: only the fields given (note, target, screenshot, done). A screenshot
   // replaced or removed takes its old image file with it. Null when there is no such annotation.
   update(id: string, patch: { note?: unknown; target?: unknown; screenshot?: unknown; done?: unknown }): Annotation | null {
+    this.context.reloadPageAnnotations();
     const annotation = this.context.pageAnnotations.find((a) => a.id === id);
     if (!annotation) return null;
     if (patch.note !== undefined) {
@@ -105,6 +114,7 @@ export class PageAnnotationsService {
   // replaceDocument({schemaVersion, app, annotations, destination}) — the whole document for
   // this destination is swapped for the client's copy (already merged/patched client-side).
   replace(destination: string, incomingAnnotations: Annotation[]) {
+    this.context.reloadPageAnnotations();
     const incoming = (Array.isArray(incomingAnnotations) ? incomingAnnotations : []).map((a) => ({ ...a, destination, screenshot: this.persistScreenshot(a.id, a.screenshot) }));
     this.context.pageAnnotations = [...this.context.pageAnnotations.filter((a) => (a.destination || "") !== destination), ...incoming];
     this.context.savePageAnnotations();
@@ -112,6 +122,7 @@ export class PageAnnotationsService {
   }
 
   remove(id: string): boolean {
+    this.context.reloadPageAnnotations();
     const index = this.context.pageAnnotations.findIndex((a) => a.id === id);
     if (index < 0) return false;
     this.removeScreenshotFile(this.context.pageAnnotations[index].screenshot);

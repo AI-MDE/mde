@@ -7,7 +7,16 @@
 // as every other route) rather than this service owning its own routing.
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { html } from "../server/http.ts";
+
+/**
+ * Modules the Workbench's pages import from the framework's packages, by the path they ask for: how a note's element
+ * is described and found again is the UI framework's (@ai-mde/pages/anchor), shared with the applications' pages.
+ */
+const PACKAGE_MODULES: Record<string, string> = {
+  "/annotation-anchor.mjs": "@ai-mde/pages/anchor",
+};
 
 function escapeAttr(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -22,6 +31,14 @@ function escapeAttr(value: string): string {
 export function serveSharedAsset(publicDirectory: string, req: { method?: string }, res: any, url: URL): boolean {
   if (req.method !== "GET" && req.method !== "HEAD") return false;
   const pathname = url.pathname.startsWith("/workbench/") ? url.pathname.slice("/workbench".length) : url.pathname;
+  const fromPackage = PACKAGE_MODULES[pathname];
+  if (fromPackage) {
+    res.statusCode = 200;
+    res.setHeader("content-type", CONTENT_TYPES[".mjs"]);
+    res.setHeader("cache-control", "no-store");
+    res.end(req.method === "HEAD" ? undefined : fs.readFileSync(fileURLToPath(import.meta.resolve(fromPackage))));
+    return true;
+  }
   const ext = path.extname(pathname).toLowerCase();
   if (!ext || ext === ".html" || !CONTENT_TYPES[ext]) return false;
   let decoded: string;

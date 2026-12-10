@@ -1,5 +1,6 @@
 // annotation-core.mjs — imported by families/annotations/annotations.js's initAnnotations(): the annotations
 // REST client and how a clicked element is described and found again.
+import { Anchor } from "/annotation-anchor.mjs";
 
 // Thin REST client over /api/annotations (see src/families/annotations/AnnotationRoutes.ts). `baseUrl` carries the
 // project (?folder=, see families/annotations/annotations.js's buildAnnotationApi) and any ?destination=; every
@@ -30,40 +31,19 @@ export function cssEscape(value) {
   return typeof CSS !== "undefined" && CSS.escape ? CSS.escape(value) : String(value).replace(/[^a-zA-Z0-9_-]/g, (c) => "\\" + c);
 }
 
-// Builds a short, stable path from `root` (or document.body) down to `element`, using each
-// step's tag name plus an nth-of-type index — good enough to re-locate the same element in the
-// same rendered document later (resolveTarget below), without needing ids/classes the target
-// markup may not have. Not resilient to the underlying content changing shape (a different
-// document render can shift the tree), which is inherent to selector-based anchoring, not a bug
-// specific to this implementation.
+// How a clicked element is described and found again is the UI framework's (@ai-mde/pages src/anchor.js, served
+// at /annotation-anchor.mjs), shared with the applications' own notes: its id, then its data-testid, then its DOM path
+// from `root` (or document.body). `selector` keeps the path, as annotations saved before were written.
 export function describeTarget(element, root = null) {
-  if (!(element instanceof Element)) return null;
-  const scopeRoot = root instanceof Element ? root : document.body;
-  const parts = [];
-  let node = element;
-  while (node && node !== scopeRoot && node.parentElement) {
-    const parent = node.parentElement;
-    const siblings = [...parent.children].filter((c) => c.tagName === node.tagName);
-    const index = siblings.indexOf(node) + 1;
-    parts.unshift(`${node.tagName.toLowerCase()}:nth-of-type(${index})`);
-    node = parent;
-  }
-  const selector = parts.join(" > ");
-  return {
-    selector,
-    text: (element.textContent || "").trim().slice(0, 140),
-    tag: element.tagName.toLowerCase(),
-  };
+  const anchor = Anchor.describe(element, root);
+  return anchor ? { ...anchor, selector: anchor.path } : null;
 }
 
-// Reverses describeTarget(): re-selects the element by the same selector, scoped under the
-// current #doc article (app.js always resolves within the currently-rendered document, not an
-// arbitrary root, so `doc` here is a convenience default rather than a real second scope).
+// Reverses describeTarget(): the element under the current #doc article (app.js always resolves within the
+// currently-rendered document), by id, data-testid, then path.
 export function resolveTarget(target, doc = document) {
-  if (!target || !target.selector) return null;
-  const scope = doc.querySelector("#doc") || doc.body || doc;
-  try { return scope.querySelector(target.selector); }
-  catch { return null; }
+  if (!target || !(target.selector || target.path || target.id || target.testid)) return null;
+  return Anchor.find(target, doc.querySelector("#doc") || doc.body || doc);
 }
 
 // ---- Text markup: suggested changes to a page's text, kept as annotations -------------------

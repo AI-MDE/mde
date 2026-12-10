@@ -66,7 +66,7 @@ When the code disagrees with the Specs or the Targets, the code is what changes.
 
 ## Review
 
-The user's feedback in the Workbench ([reviews](../metamodel/work/feedback/review.md) and [annotations](../metamodel/work/feedback/annotation.md)) never holds the work up unless they set it to. Read the open ones, make the changes in the Specs, answer clarifications, record what you could not resolve as Findings, and mark annotations done with where the change went. You never write them.
+The user's feedback in the Workbench ([reviews](../metamodel/work/feedback/review.md) and [annotations](../metamodel/work/feedback/annotation.md)) never holds the work up unless they set it to. Read the open ones, make the changes in the Specs, answer clarifications, record what you could not resolve as Findings, and mark annotations done with where the change went; one sent from the running application (it has `from`) also gets your `answer`, which the person reads there as a reply. You never write them otherwise.
 
 ## From a prototype
 
