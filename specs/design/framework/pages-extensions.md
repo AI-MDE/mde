@@ -12,8 +12,9 @@ extended search panel, a gantt chart panel, a kanban"):
   registered yet.
 - **Search 1, in part:** the Filter panel's quick search (`search`), chips (`chips`), More ▾ (`more`), and what is set
   shown as chips with ×. Date ranges are still a from filter and a to filter; "mine" and "overdue only" are not built.
-- **Help, the first add-on (0.14.0):** the model's descriptions (entities, attributes) as a "?" beside field
-  labels, column headings, filters and panel title bars. On by default; a page turns it off with
+- **Help, the first add-on (0.14.0; one "?" per panel since 0.17.3):** the model's descriptions as one "?" on each
+  panel's title bar, its note the entity's description, then each described field the panel shows. Not beside each
+  field (too many, Ralph 2026-12-10); a panel with nothing described has none. On by default; a page turns it off with
   `"addons": { "help": false }`. The add-on contract (targets, places, its own storage, the designer turning it on) is
   not built: Help is built in, and it reads the model, not a store.
 - **A Chart panel, built in (0.13.0):** records by a field, counted or totalled, bar or pie, the person switching.
