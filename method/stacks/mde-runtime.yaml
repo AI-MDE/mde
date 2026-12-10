@@ -58,3 +58,4 @@ features:
   - restricted-delete
   - last-write-wins
   - user-account
+  - hierarchy
