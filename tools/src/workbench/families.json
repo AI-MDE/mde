@@ -24,8 +24,8 @@
       "settings": [
         { "key": "edit", "label": "Editing", "kind": "boolean", "default": true, "site": false,
           "description": "The edit icon and every write. Off, the Workbench is read-only, except annotations, notes, reviews and AI Assist." },
-        { "key": "changedFiles", "label": "File watching", "kind": "boolean", "default": true, "site": false,
-          "description": "Watches the project for changes: the changed-files list and live refresh of the tree and open page." },
+        { "key": "changedFiles", "label": "Changed files", "kind": "boolean", "default": false, "site": false,
+          "description": "Watches the project for changes: the changed-files list and live refresh of the tree and open page. Off by default: the tree and page are read again when opened, or with Refresh." },
         { "key": "searchIndex", "label": "Content search", "kind": "choice", "default": "memory", "site": "memory",
           "choices": [{ "value": "memory", "label": "Memory" }, { "value": "disk", "label": "Disk" }, { "value": "off", "label": "Off" }],
           "description": "Search inside files. Memory builds the index in the background on load; Disk also keeps it on this machine so a restart re-reads only what changed; Off searches names only." },
@@ -94,9 +94,9 @@
       "id": "running-app",
       "class": "method-plugin",
       "label": "Running application",
-      "client": ["views/app-host.js", "views/app-run-view.js", "views/prototype-view.js"],
+      "client": ["views/app-host.js", "views/app-run-view.js", "views/app-meta-view.js", "views/prototype-view.js"],
       "pages": [],
-      "routes": ["app-run.ts"],
+      "routes": ["app-run.ts", "app-meta.ts"],
       "serverPlugins": [],
       "serverModule": "running-app.ts",
       "switch": null

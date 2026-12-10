@@ -2,6 +2,94 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-09 — 0.4.74 — Markdown is edited in **CodeMirror 6** (MIT): highlighting, line numbers, undo, find and replace, folding, wrapping, in the Workbench's theme ([editor](../specs/design/workbench/editor.md)). **Ctrl+S** saves and goes on editing, in CodeMirror and in the plain text box.
+
+- **To build it:** `npm install`, then `npm run vendor:codemirror`. That writes `public/workbench/vendor/codemirror/codemirror.js` and its `LICENSE`; keep them in the repository, like the other vendored libraries. Until then the plain text box is used.
+- **New:**
+  - `src/workbench/vendor-src/codemirror.js` (the bundle's entry: `createMarkdownEditor`);
+  - `scripts/vendor-codemirror.mjs`;
+  - `views/markdown-editor.js` (`MarkdownEditor`, loaded the first time a file is edited);
+  - `#docEditorCm` in `index.html`.
+- **Development dependencies:** `codemirror`, `@codemirror/{state,view,commands,lang-markdown}` `^6.0.0`, `esbuild` `^0.25.0`.
+- **Tests:** the browser tests type into whichever editor is on screen (`test/browser/editor.js`).
+
+2026-12-09 — 0.4.73 — **Changed files** is a setting, off by default (the user: "'changed files' need to be an option in setting, and default to off"). It is the core's `changedFiles` switch, labelled File watching until now and on by default: watching the project, the Changed files list, and live refresh of the tree and open page. Off, the tree and the page are read when opened, or with Refresh.
+
+- **`families.json`:** `changedFiles` is labelled Changed files, with `default: false`.
+- **A `workbench.config.json` that says `"changedFiles": true` keeps it on**, as `mde/tools/workbench.config.json` does today; turn it off in Settings.
+- **Tests:** `workbench-config.test.js` expects it off with no configuration file; the browser test of the Changed files panel turns it on (`bootCore({ changedFiles: true })`, a configuration of its own through `MDE_WORKBENCH_CONFIG`).
+
+2026-12-09 — 0.4.72 — Fix (regression): Settings was redrawn on every file change in the project. It now redraws only when what it shows changes: the project's `workbench.json`, `navigation.yaml` or `mde.json`. It still never redraws over unsaved changes.
+
+- **The router** passes the files changed since the last refresh to the view's `canReload(paths)`; `null` when they aren't known (a change the OS reported without its files, or **Refresh** clicked), and the view then redraws as before.
+- **`app.js`** gathers the paths from the SSE "changed" messages (`_refreshPaths`) and empties them at each refresh.
+- **The view contract** (`services/view-host.js`): `canReload(paths)`.
+
+2026-12-09 — 0.4.71 — Fix: the App view's running application stayed at "Reading the running application…". `views/app-meta-view.js` (0.4.68) was in the running-app family but not in the client's view plugins (`services/plugins.js` `VIEW_PLUGINS` and its load order), so it was never loaded.
+
+2026-12-09 — 0.4.70 — The Workbench loads a project whose `mde.json` leaves out a path: Specs, App, Work and Method default to `./specs`, `./app`, `./work`, `./method` (Method 0.7.3), instead of refusing the project with "Expected an mde.json manifest with Specs, App, Work, and Method paths". `type` must still be `"mde"`.
+
+2026-12-09 — 0.4.69 — The App view's running application shows every answer, and each page's records, in the Workbench's JSON viewer (json-view), not as raw text.
+
+- **`GET /api/app-meta/<path>?view`** adds `html`: the answer drawn by `renderJsonView` (tables for what repeats, the source folded below).
+- **`app-meta-view.js`:** the JSON button and the Pages tab's Data use it. The Data tab shows all records (the viewer cuts at 1000), not the first 3.
+
+2026-12-09 — 0.4.68 — The App view runs an application on the MDE runtime with the App Runner, and shows it as it describes itself: its server, APIs, meta model and pages. The pages' own Under the hood is removed (`@ai-mde/pages` 0.11.0).
+
+- **Running it:**
+  - for an application whose `start` is `mdex-app start`, `AppRunService` runs the starter's scripts (Start,
+    Restart, Stop, Build, Test as `verify`);
+  - its state is the App Runner's status: running (process, address), stopped or unhealthy, whoever started it,
+    polled every 5 seconds;
+  - Launch opens its address;
+  - `app-run-view.js` draws it.
+- **No second runtime:** the Workbench no longer starts its own runtime for such an application (`AppRuntime`
+  answers 503: start it in the App view).
+- **Reading it:**
+  - `AppMetaService` and `GET /api/app-meta/<path>` (the running-app family) read GET only, of `/health`, `/meta`
+    and its parts, `/model` and `/api/<Entity>`, as the Workbench (the runtime's token);
+  - they never start it;
+  - `/api/app-meta/pages` builds every page as the application's pages do (`@ai-mde/pages/runtime`, a new
+    dependency: run `npm install`).
+- **The App view's `{{appmeta}}`** (`app-meta-view.js`), with four tabs:
+  - **Server:** address, runtime, model, persistence, authentication, designer, super-user role, health;
+  - **APIs:** OpenAPI by entity, with roles and rules, a search, and the runtime's own endpoints;
+  - **Meta model:** the parts with their schemas, and the entities;
+  - **Pages:** each page's data map (drawn: choices, conditions, filters), panels, APIs, and data (shape and JSON).
+  - Any answer can be read as JSON.
+- **Spec:** `specs/design/workbench/running-app.md`.
+- **Checked** against the demo (read only): health, meta, a refused record list read as the Workbench, a refused
+  path, all 16 pages built, nothing on a port, and the App Runner's status.
+
+2026-12-09 — 0.4.67 — Filters as a panel of their own: criteria that narrow the panels they apply to, kept in the address; the list keeps its search box (`@ai-mde/pages` 0.10.0, `@ai-mde/runtime` 0.19.1).
+
+- **Spec:** `specs/design/framework/pages-by-convention.md`, Search and filters.
+
+2026-12-09 — 0.4.66 — The page designer no longer reports an optional field no record has a value for as missing from the page data (`@ai-mde/pages` 0.9.1).
+
+2026-12-09 — 0.4.65 — The super-user: `AUTH_SUPER_USER_ROLE`, a role that passes every authorization check, never the business rules (`@ai-mde/auth` 0.3.0, `@ai-mde/runtime` 0.19.0, `@ai-mde/pages` 0.9.0).
+
+- **Spec:** `specs/design/framework/super-user.md`.
+
+2026-12-09 — 0.4.64 — `mdex-app stop` and `status` find the application by its port when the record of its start is lost (`@ai-mde/runtime` 0.18.2).
+
+2026-12-09 — 0.4.63 — A list a role may not read hides its panels instead of failing the page (`@ai-mde/pages` 0.8.1).
+
+- **Spec:** `specs/design/framework/pages-by-convention.md`, What a role may not read.
+
+2026-12-09 — 0.4.62 — A page's Under the hood: its data map (panels and context, drawn), the APIs it uses, the shape and JSON of its data, and its unsaved changes with what Save will send (`@ai-mde/pages` 0.8.0).
+
+- **Spec:** `specs/design/framework/runtime-schemas.md`, A page's Under the hood.
+
+2026-12-09 — 0.4.61 — Under the hood: a framework page in every application showing the server (address, health), its APIs (OpenAPI, with roles and rules) and its meta model (`@ai-mde/pages` 0.7.0).
+
+- **Spec:** `specs/design/framework/runtime-schemas.md`, Under the hood.
+
+2026-12-09 — 0.4.60 — The page designer in a running application: a page designed there is saved for everyone in `specs/design/ui.json` (`layouts`), and anyone signed in may design (`@ai-mde/runtime` 0.18.0, `@ai-mde/pages` 0.6.0).
+
+- **Spec:** `specs/design/framework/runtime-schemas.md` (`layouts`, `PUT`/`DELETE /meta/ui/layouts/<page>`, who may design); `pages-by-convention.md`, the decision.
+- **A demo:** `mdex/apps/pages-demo`, hr-runtime's design on the starter, port 3094.
+
 2026-12-09 — 0.4.59 — The workflow part of `/meta`: the capability designs' processes, each BPMN 2.0, for OWF to run (`@ai-mde/runtime` 0.17.0, Method 0.7.2).
 
 - **The design schema's `processes`** (Method 0.7.2), from the `bpmn-process-mode` branch, unchanged. The runtime's shipped copy is the same, as its test checks.

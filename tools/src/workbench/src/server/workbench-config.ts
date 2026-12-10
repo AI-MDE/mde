@@ -14,7 +14,7 @@ import { type SearchIndexMode } from "../services/ContentSearch.ts";
 //     "site": false,              // the preset: true switches every plugin below off (AI Assist to demo)
 //     "plugins": {               // the settings the families declare (families.json "settings",
 //                                 // family-settings.ts); these are the core's and AI Assist's:
-//       "changedFiles": true,     // file watching: the changed-files list and live refresh
+//       "changedFiles": true,     // file watching: the changed-files list and live refresh (off by default)
 //       "edit": true,             // the edit icon and every write, but annotations, notes, reviews and AI Assist
 //       "aiAssist": "live",       // "live", "demo" (answers with the prompt, calls no AI), or "off"
 //       "logs": true,             // log files (logs/workbench.log, .server.log); off, the console only

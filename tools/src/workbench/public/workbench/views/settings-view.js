@@ -20,6 +20,8 @@ import { CustomizeMode } from "../components/customize-mode.js";
 const API = "/api/workbench-settings";
 const FOLDER_VIEWS_API = "/api/folder-views";
 const NAVIGATION_API = "/api/navigation";
+// The files the page shows, relative to the project: a change to one redraws it.
+const SETTINGS_FILES = /^(workbench\.json|navigation\.ya?ml|mde\.json)$/;
 const FAMILY_KIND = { plugin: "Plugin", "method-plugin": "Method plugin" };
 
 class SettingsView {
@@ -32,7 +34,10 @@ class SettingsView {
 
   mount(host, context) {
     const page = new SettingsPage(host, context);
-    return { title: "Settings", ready: page.load(), canReload: () => !page.dirty };
+    // Redrawn on a live refresh only when what it shows changed (the project's workbench.json, navigation.yaml,
+    // mde.json), and never over unsaved changes. Other files changing (a spec, the running application's code)
+    // used to redraw it on every save.
+    return { title: "Settings", ready: page.load(), canReload: (paths) => !page.dirty && (!paths || paths.some((p) => SETTINGS_FILES.test(p))) };
   }
 }
 

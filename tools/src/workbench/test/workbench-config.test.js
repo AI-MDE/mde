@@ -8,11 +8,11 @@ import { loadWorkbenchConfig } from "../src/server/workbench-config.ts";
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "mde-wbconfig-"));
 const writeConfig = (dir, config) => { fs.writeFileSync(path.join(dir, "workbench.config.json"), JSON.stringify(config)); return dir; };
 
-test("no configuration file: every plugin on, every project allowed", () => {
+test("no configuration file: every plugin on but Changed files, every project allowed", () => {
   const dir = scratch();
   const config = loadWorkbenchConfig({ project: dir });
   assert.equal(config.file, null);
-  assert.deepEqual(config.plugins, { changedFiles: true, edit: true, aiAssist: "live", logs: true, searchIndex: "memory", diagramLayout: "elk" });
+  assert.deepEqual(config.plugins, { changedFiles: false, edit: true, aiAssist: "live", logs: true, searchIndex: "memory", diagramLayout: "elk" });
   assert.equal(config.site, false);
   assert.ok(config.allows(path.join(os.tmpdir(), "anything")));
 });

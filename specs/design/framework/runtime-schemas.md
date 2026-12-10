@@ -45,9 +45,14 @@ each valid against its schema (M1 to M5 in the same scenarios).
 | `GET /meta/<part>` | the part: `data-model` and `use-cases` (`{ designs: [{ capability, … }] }`), `access-control`, `ui` |
 | `GET /meta/<part>/schema` | its runtime schema |
 | `GET /meta/ui/catalog` | the page catalog: the UI's pages resolved against the data model and access control (who may use each, and what it performs) |
+| `PUT /meta/ui/layouts/<page>` | the page designer saves a page's layout for everyone: `{ layout, panels? }` checked and written to `ui.json`; 200 `{ page, layout }`, or 400 with the problems |
+| `DELETE /meta/ui/layouts/<page>` | back to the original: the page's saved layout removed |
 
 A caller is signed in, as for every request about the application. Every signed-in caller sees the whole
 definition. What a role may use is the catalog's `roles`, which the pages apply.
+
+**Anyone signed in may design a page** (decided 2026-12-09), in development and in production; `/meta` says
+`design: true` when the running application offers it. The only change `/meta` takes is a page's layout.
 
 ## The UI schema
 
@@ -85,6 +90,10 @@ definition. What a role may use is the catalog's `roles`, which the pages apply.
     parameter.
   
   Both have `title` and `roles`.
+- **`layouts`**: written by the page designer, not by hand. By page id, `{ layout, panels? }`: the page's layout
+  tree (`page-framework`'s cells and groups, with an `id`), and the panels it adds or changes. A layout for a page
+  that does not exist is a problem. **Saved layouts live in `ui.json`** (decided 2026-12-09), so they are part of
+  the design, reviewed and versioned with it.
 - **Pages move here from the capability design.** A capability design's `pages` (before runtime 0.14.0) are
   still read: its dashboards are merged into the UI definition, and `ui.json` wins on the same id. A new
   design puts its pages in `ui.json`.
@@ -97,6 +106,15 @@ design does. An unknown entity, role, page id in the navigation, or field in an 
 - **The page catalog** (`PageCatalog`, [pages by convention](pages-by-convention.md#the-page-catalog)) is
   built from the UI definition with the data model and access control, and served at `/meta/ui/catalog`.
   `mde pages` writes it to `specs/design/page-catalog.json`.
-- **The pages** (`@ai-mde/pages`, `RuntimeApp`) read `/meta/ui` and `/meta/ui/catalog`.
+- **The pages** (`@ai-mde/pages`, `RuntimeApp`) read `/meta/ui` and `/meta/ui/catalog`, apply each saved layout
+  to its page, and give the designer (View ▾ → Design this page…) its store: `PUT` and `DELETE /meta/ui/layouts/<page>`.
+  Built in runtime 0.18.0 and pages 0.6.0. The demo is `mdex/apps/pages-demo`.
 - **The guide** (mdex `docs/building-an-application.md`) explains the UI definition. It is a document; the
   schema is the artifact.
+
+## Under the hood: in the Workbench
+
+What a running application is (its server, health, APIs, meta model) and how each of its pages works (its data map,
+panels, APIs, data) is shown in the Workbench's App view, read from `/health` and `/meta`:
+[the running application in the Workbench](../workbench/running-app.md). The pages' own Under the hood (`@ai-mde/pages`
+0.7.0–0.10.0) was removed in 0.11.0: one place, for the people building the application.

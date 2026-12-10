@@ -2,6 +2,7 @@ import { test, expect } from "./fixtures.js";
 import fs from "node:fs";
 import path from "node:path";
 import { bootWorkbench, fileUrl } from "./support.js";
+import { fillDocEditor, docEditorText } from "./editor.js";
 
 test("document saves use versions and preserve edits on conflict", async ({ page }) => {
   const fixture = await bootWorkbench();
@@ -11,7 +12,7 @@ test("document saves use versions and preserve edits on conflict", async ({ page
     await expect(page.locator("#doc")).toContainText("Original");
     expect(fixture.server.bundle.runtime.status).toBe("unloaded");
     await page.locator("#docEditToggle").click();
-    await page.locator("#docEditor").fill("# My edit\n");
+    await fillDocEditor(page, "# My edit\n");
     fixture.app.write("edit.md", "# External edit\n");
     const alert = page.waitForEvent("dialog").then(async dialog => {
       const message = dialog.message();
@@ -20,12 +21,12 @@ test("document saves use versions and preserve edits on conflict", async ({ page
     });
     await page.locator("#docEditSave").click();
     expect(await alert).toContain("changed since it was opened");
-    await expect(page.locator("#docEditor")).toHaveValue("# My edit\n");
+    await expect.poll(() => docEditorText(page)).toBe("# My edit\n");
     expect(fs.readFileSync(path.join(fixture.app.appDir, "edit.md"), "utf8")).toContain("External edit");
     await page.reload();
     await expect(page.locator("#doc")).toContainText("External edit");
     await page.locator("#docEditToggle").click();
-    await page.locator("#docEditor").fill("# Reconciled\n");
+    await fillDocEditor(page, "# Reconciled\n");
     await page.locator("#docEditSave").click();
     await expect(page.locator("#doc")).toContainText("Reconciled");
     expect(fs.readFileSync(path.join(fixture.app.appDir, "edit.md"), "utf8")).toContain("Reconciled");

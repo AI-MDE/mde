@@ -177,3 +177,15 @@ test("mde.json alone resolves custom Specs, App, Work, and Method paths", async 
   assert.equal((await fetch(server.baseUrl + "/")).status, 200);
   assert.ok(!fs.existsSync(path.join(dir, "implementation/workbench.json")));
 });
+
+test("a path mde.json leaves out takes its conventional folder", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mde-manifest-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, "mde.json"), JSON.stringify({ type: "mde", specs: "./specs", app: "./app" }));
+  const server = await startTestServer(dir);
+  t.after(() => server.close());
+  const { "MDE Docs": _docs, ...areas } = server.ctx.navigation;
+  assert.deepEqual(areas, { Specs: "./specs", App: "./app", Work: "./work", Method: "./method" });
+  assert.equal(server.ctx.configuredPath("notes"), path.join(dir, "work/notes/annotations.jsonl"));
+  assert.equal((await fetch(server.baseUrl + "/")).status, 200);
+});

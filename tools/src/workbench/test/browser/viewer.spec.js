@@ -4,6 +4,7 @@
 import { test, expect } from "./fixtures.js";
 import { collectPageErrors, fileUrl } from "./support.js";
 import { bootCore } from "./core.js";
+import { fillDocEditor, docEditorText, expectNoDocEditor } from "./editor.js";
 
 const heading = (page) => page.locator("#doc h2").first();
 const currentPath = (page) => new URL(page.url()).searchParams.get("path");
@@ -91,19 +92,17 @@ test.describe("viewer", () => {
     await page.goto(fileUrl(wb.baseUrl, "specs/design/screens.md"));
     await expect(heading(page)).toHaveText("Screens", { timeout: 10_000 });
     await page.locator("#docEditToggle").click();
-    const editor = page.locator("#docEditor");
-    await expect(editor).toBeVisible();
-    await expect(editor).toHaveValue(/# Screens/);
-    await editor.fill("# Screens\n\nChanged and cancelled.\n");
+    await expect.poll(() => docEditorText(page)).toMatch(/# Screens/);
+    await fillDocEditor(page, "# Screens\n\nChanged and cancelled.\n");
     await page.locator("#docEditCancel").click();
-    await expect(editor).toBeHidden();
+    await expectNoDocEditor(page);
     await expect(page.locator("#doc")).toContainText("The screens of the application.");
 
     await page.locator("#docEditToggle").click();
-    await page.locator("#docEditor").fill("# Screens\n\nSaved from the browser.\n");
+    await fillDocEditor(page, "# Screens\n\nSaved from the browser.\n");
     await page.locator("#docEditSave").click();
     await expect(page.locator("#doc")).toContainText("Saved from the browser.", { timeout: 10_000 });
-    await expect(page.locator("#docEditor")).toBeHidden();
+    await expectNoDocEditor(page);
     const { readFileSync } = await import("node:fs");
     expect(readFileSync(`${wb.app.appDir}/specs/design/screens.md`, "utf8")).toContain("Saved from the browser.");
     expect(errors, errors.join("\n")).toEqual([]);

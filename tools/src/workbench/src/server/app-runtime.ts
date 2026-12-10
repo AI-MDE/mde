@@ -53,6 +53,12 @@ export class AppRuntime {
     } catch { return null; }
   }
 
+  /** Whether the App Runner runs this application: its package.json's start is `mdex-app start` (the starter's). */
+  private runByAppRunner(): boolean {
+    try { return /\bmdex-app\s+start\b/.test(String(JSON.parse(fs.readFileSync(path.join(this.project, "package.json"), "utf8")).scripts?.start ?? "")); }
+    catch { return false; }
+  }
+
   /** The runtime is answering at its address: the one running, or one the Workbench starts. */
   ensure(): Promise<void> {
     return this.starting ??= (async () => {
@@ -63,6 +69,9 @@ export class AppRuntime {
         }
         return;
       }
+      // An application the App Runner runs (its start is `mdex-app start`) is started there, never here: a second
+      // runtime of the Workbench's would hold its port with no record of it (specs/design/workbench/running-app.md).
+      if (this.runByAppRunner()) throw new HttpError(503, `The application is not running at ${this.url.origin}: start it in the App view, or with npm start`);
       const url = this.url;
       fs.mkdirSync(this.logDir, { recursive: true });
       const out = fs.openSync(path.join(this.logDir, "runtime-server.log"), "a");

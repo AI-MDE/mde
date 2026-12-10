@@ -278,6 +278,15 @@ export const VIEW_PLUGINS = [
       mod.init(this.deps(shell));
     },
   },
+  {
+    // the running application as it describes itself: the App view's {{appmeta}} block
+    name: "app-meta-view",
+    path: "../views/app-meta-view.js",
+    deps: () => undefined,
+    apply(mod) {
+      mod.init();
+    },
+  },
 ];
 
 // Loads every component plugin in COMPONENT_PLUGINS order, applying each one's deps/bindings
@@ -304,7 +313,7 @@ export async function loadViewPlugins(shell, families) {
   const byName = Object.fromEntries(VIEW_PLUGINS.map((p) => [p.name, p]));
   for (const name of [
     "page-spec-view", "app-host", "prototype-view", "timeline-view", "current-releases-view", "product-dashboard",
-    "roles-notes-view", "annotations", "app-run-view",
+    "roles-notes-view", "annotations", "app-run-view", "app-meta-view",
   ]) {
     const plugin = byName[name];
     if (!isLoaded(plugin, families)) continue;

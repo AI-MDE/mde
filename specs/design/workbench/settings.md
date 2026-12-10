@@ -37,7 +37,7 @@ In its family's entry:
 | a view | `key` (its id in the view registry), `label`, `description`, `links` (a selector of what opens it, in the component's own markup) | a view that can be turned off; saved in `"views"` as `{ "<key>": false }`; turned off, what opens it is hidden and opening it says it is off |
 | tools | none: a component's tools are its slot contributions ([Page blocks](page-blocks.md#tools)) | listed from the page |
 
-The core family declares the Workbench's own settings (Editing, File watching, Content search, Log
+The core family declares the Workbench's own settings (Editing, Changed files (file watching and live refresh; off by default, decided 2026-12-09), Content search, Log
 files, Diagram layout ([Diagrams](diagrams.md))) and views (Types, Tags, Graph). A declaration is checked when the manifest is read: a key
 used twice, a choice setting without choices, or a default that is not one of them is a problem the
 boundary test reports.

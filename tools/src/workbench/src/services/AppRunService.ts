@@ -3,14 +3,22 @@
 // project root's package.json first, then the App area's). Each action keeps its latest run in
 // memory, with its output, for the Workbench session; nothing is written to the project. A
 // recorded result is `mde verify`'s job: status() also reports its last Evidence Package.
+//
+// An application on the MDE runtime (its package.json's start is `mdex-app start`: the starter's) is run by the App
+// Runner (specs/design/workbench/running-app.md): Build, Test, Start, Restart and Stop are its scripts (build, verify,
+// start, restart, stop), and whether it runs is the App Runner's status, whoever started it. It runs on its own: it
+// outlives the Workbench, as one started from a terminal does.
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { parseEnv } from "node:util";
 import { findScriptsDir } from "../../../cli/verify.mjs";
+import { AppRunner } from "@ai-mde/runtime/runner";
 
 export const APP_ACTIONS = { build: "mde:build", test: "mde:test", start: "mde:start" } as const;
-export type AppAction = keyof typeof APP_ACTIONS;
+// An application on the MDE runtime: the App Runner's commands, as the starter's package.json names them.
+export const RUNNER_ACTIONS = { build: "build", test: "verify", start: "start", restart: "restart", stop: "stop" } as const;
+export type AppAction = keyof typeof RUNNER_ACTIONS;
 type RunStatus = "running" | "passed" | "failed" | "stopped";
 interface Run { action: AppAction; script: string; status: RunStatus; startedAt: string; endedAt?: string; exitCode?: number | null; output: string; stopRequested?: boolean }
 
@@ -34,23 +42,49 @@ export class AppRunService {
     try { return JSON.parse(fs.readFileSync(path.join(this.project, "mde.json"), "utf8")); } catch { return {}; }
   }
 
+  #runner: AppRunner | null = null;
+
+  /** The App Runner, when the application is on the MDE runtime (its start is `mdex-app start`); else null. */
+  runner(): AppRunner | null {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(path.join(this.project, "package.json"), "utf8"));
+      if (/\bmdex-app\s+start\b/.test(String(pkg.scripts?.start ?? ""))) return this.#runner ??= new AppRunner(this.project, { log: () => {} });
+    } catch { /* no package.json */ }
+    return null;
+  }
+
+  /** Each action's script: the App Runner's, or the `mde:` roles. */
+  private actions(): Partial<Record<AppAction, string>> { return this.runner() ? RUNNER_ACTIONS : APP_ACTIONS; }
+
   private scripts() {
+    if (this.runner()) {
+      try { return { dir: this.project, scripts: JSON.parse(fs.readFileSync(path.join(this.project, "package.json"), "utf8")).scripts ?? {} }; } catch { return null; }
+    }
     return findScriptsDir(this.project, this.manifest(), Object.values(APP_ACTIONS)) as { dir: string; scripts: Record<string, string> } | null;
   }
 
+  /** The status, with the application itself when the App Runner runs it: running, stopped or unhealthy, whoever started it. */
+  async withApp() {
+    const status = this.status(), runner = this.runner();
+    if (!runner) return { ...status, app: null };
+    const app = await runner.status().catch((e: Error) => ({ status: "unhealthy" as const, url: runner.url, project: this.project, detail: e.message }));
+    return { ...status, app, launchUrl: app.status === "running" ? app.url : null };
+  }
+
   status() {
-    const found = this.scripts();
+    const found = this.scripts(), actions = this.actions(), runner = this.runner();
     return {
+      runner: !!runner,
       scriptsDir: found ? posix(path.relative(this.project, found.dir)) || "." : null,
-      actions: (Object.keys(APP_ACTIONS) as AppAction[]).map((action) => {
+      actions: (Object.keys(actions) as AppAction[]).map((action) => {
         const run = this.runs.get(action);
         return {
-          action, script: APP_ACTIONS[action], available: Boolean(found?.scripts[APP_ACTIONS[action]]),
+          action, script: actions[action], available: Boolean(found?.scripts[actions[action]!]),
           run: run ? { status: run.status, startedAt: run.startedAt, endedAt: run.endedAt, exitCode: run.exitCode } : null,
         };
       }),
       evidence: this.evidence(),
-      launchUrl: found ? this.launchUrl(found.dir) : null,
+      launchUrl: found && !runner ? this.launchUrl(found.dir) : null,
       accounts: this.accounts(),
     };
   }
@@ -115,12 +149,15 @@ export class AppRunService {
   run(action: string) {
     const name = this.checkAction(action);
     const found = this.scripts();
-    const script = APP_ACTIONS[name];
+    const script = this.actions()[name]!;
     if (!found?.scripts[script]) throw statusError(404, `No "${script}" script in package.json (project root or App area)`);
     if (this.children.has(name)) throw statusError(409, `${script} is already running`);
     // Build and test share the build output, so they never run at the same time.
     const exclusive = name === "build" ? "test" : name === "test" ? "build" : null;
-    if (exclusive && this.children.has(exclusive)) throw statusError(409, `${APP_ACTIONS[exclusive]} is running; wait for it to finish`);
+    if (exclusive && this.children.has(exclusive)) throw statusError(409, `${this.actions()[exclusive]} is running; wait for it to finish`);
+    // The App Runner's start, restart and stop act on the one application: one at a time.
+    const lifecycle = ["start", "restart", "stop"] as AppAction[];
+    if (this.runner() && lifecycle.includes(name) && lifecycle.some((a) => this.children.has(a))) throw statusError(409, "The application is being started or stopped; wait for it to finish");
 
     const run: Run = { action: name, script, status: "running", startedAt: new Date().toISOString(), output: `> npm run ${script}  (in ${posix(path.relative(this.project, found.dir)) || "."})\n\n` };
     this.runs.set(name, run);
@@ -138,12 +175,14 @@ export class AppRunService {
     child.stdout?.on("data", append);
     child.stderr?.on("data", append);
     child.on("error", (error) => { append(Buffer.from(`\n${error.message}\n`)); });
+    const runner = !!this.runner();
     child.on("close", (code) => {
       this.children.delete(name);
       run.exitCode = code;
       run.endedAt = new Date().toISOString();
-      // A started application that ends on request, or by itself without an error, is stopped.
-      run.status = run.stopRequested || (name === "start" && code === 0) ? "stopped" : code === 0 ? "passed" : "failed";
+      // A started application that ends on request, or by itself without an error, is stopped. With the App Runner,
+      // start returns once the application is healthy, and it goes on running: the command passed.
+      run.status = run.stopRequested || (!runner && name === "start" && code === 0) ? "stopped" : code === 0 ? "passed" : "failed";
     });
     return this.status();
   }
@@ -167,7 +206,8 @@ export class AppRunService {
   }
 
   private checkAction(action: string): AppAction {
-    if (!Object.hasOwn(APP_ACTIONS, action)) throw statusError(400, `Unknown action "${action}"; expected one of ${Object.keys(APP_ACTIONS).join(", ")}`);
+    const actions = this.actions();
+    if (!Object.hasOwn(actions, action)) throw statusError(400, `Unknown action "${action}"; expected one of ${Object.keys(actions).join(", ")}`);
     return action as AppAction;
   }
 

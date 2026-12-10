@@ -5,7 +5,8 @@
 //   { title?, ready?, canReload?(), dispose?() }
 //   title      the toolbar title (else the view's own `title`);
 //   ready      a promise settled once its first content is drawn (opening waits for it);
-//   canReload  false while reloading would lose work (the router asks before a live refresh);
+//   canReload  (paths) false while reloading would lose work, or when nothing it shows changed (the router asks
+//              before a live refresh, with the files changed: null when they aren't known);
 //   dispose    called when the page is left: release what mount took (a canvas, listeners).
 // The context carries what a view may use, and nothing of the shell's own:
 //   { address, signal, isCurrent(), fetchJson(url), open(location), bindFileLinks(element) }

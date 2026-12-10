@@ -284,6 +284,10 @@ async function restoreOrReloadCurrentView(historyMode = "replace", { reloadDashb
   }
 }
 
+// The files changed since the current view was last refreshed (the SSE "changed" messages), and whether a change came
+// with no paths (the OS dropped them, or a refresh not caused by files): the view then decides as for any change.
+const _refreshPaths = new Set();
+let _unknownChange = true;
 async function refreshWorkbenchView({ reloadDashboard = true } = {}) {
   if (uiRefreshPromise) {
     uiRefreshQueued = true;
@@ -292,7 +296,10 @@ async function refreshWorkbenchView({ reloadDashboard = true } = {}) {
   uiRefreshPromise = (async () => {
     try {
       await loadTree();
-      if (router.canReloadCurrentView()) await restoreOrReloadCurrentView("replace", { reloadDashboard });
+      // the files changed since the last refresh: a view redraws only when it may (unsaved work) and wants to
+      const paths = _unknownChange ? null : [..._refreshPaths];
+      _refreshPaths.clear(); _unknownChange = false;
+      if (router.canReloadCurrentView(paths)) await restoreOrReloadCurrentView("replace", { reloadDashboard });
     } finally {
       uiRefreshPromise = null;
       if (uiRefreshQueued) {
@@ -371,6 +378,8 @@ function connectSSE() {
       setIndexStatus({ indexing: true });
       // One message carries every path changed in a burst (LiveReloadService batches them).
       const paths = (Array.isArray(d.paths) ? d.paths : [d.path]).map((p) => String(p || "")).filter(Boolean);
+      if (!paths.length) _unknownChange = true;
+      for (const p of paths) _refreshPaths.add(p);
       for (const p of paths) {
         // Re-adding an existing Set entry doesn't move it — delete first so a
         // file changed again is bumped back to "most recent" instead of
@@ -727,6 +736,7 @@ let applyUiModes = async () => {};
   const refreshBtn = document.getElementById("changesRefresh");
   if (refreshBtn) refreshBtn.addEventListener("click", async () => {
     _clearChanges();
+    _unknownChange = true;   // asked for: every view redraws, whatever changed
     await refreshWorkbenchView();
     await checkVersion();
   });

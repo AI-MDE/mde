@@ -102,7 +102,10 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
   // whose "type: entity" .md file just happens to look like a real spec.
   const hasManifest = fs.existsSync(manifestPath);
   const manifest = hasManifest ? JSON.parse(fs.readFileSync(manifestPath, "utf8")) : { type: "mde", specs: ".", app: ".", work: ".", method: "." };
-  if (hasManifest && (manifest.type !== "mde" || ["specs", "app", "work", "method"].some(key => typeof manifest[key] !== "string" || !manifest[key].trim()))) throw new Error("Expected an mde.json manifest with Specs, App, Work, and Method paths");
+  if (hasManifest && manifest.type !== "mde") throw new Error("Expected an mde.json manifest (type \"mde\")");
+  // An area the manifest leaves out (or leaves blank) gets its conventional folder, as `mde init`
+  // lays it out: ./specs, ./app, ./work, ./method. A folder that doesn't exist simply shows nothing.
+  if (hasManifest) for (const key of ["specs", "app", "work", "method"]) if (typeof manifest[key] !== "string" || !manifest[key].trim()) manifest[key] = `./${key}`;
   // The project's Workbench settings live at the project root, beside mde.json: they configure
   // the Workbench for the whole project, not the App area. Its paths are relative to the root.
   // An older app may still keep it in the App area (`mde update-app` moves it); that is read too.

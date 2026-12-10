@@ -80,7 +80,7 @@ test.describe("navigation between nodes", () => {
 
 test.describe("changed files", () => {
   let wb;
-  test.beforeEach(async () => { wb = await bootCore({ withGit: false }); });
+  test.beforeEach(async () => { wb = await bootCore({ withGit: false, changedFiles: true }); });
   test.afterEach(async () => { await wb.close(); });
 
   const list = (page) => page.locator("#changesList .changes-path");

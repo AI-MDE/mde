@@ -72,7 +72,15 @@ export function writeCoreProject({ files = {}, navigation = CORE_NAVIGATION, wit
 
 export async function bootCore(options = {}) {
   const app = writeCoreProject(options);
-  const server = await startTestServer(app.appDir);
+  // Changed files (file watching and live refresh) is off by default: a test of it turns it on, in a
+  // configuration of its own (a dot file: not in the tree).
+  const env = {};
+  if (options.changedFiles) {
+    const file = path.join(app.appDir, ".workbench.config.json");
+    fs.writeFileSync(file, JSON.stringify({ plugins: { changedFiles: true } }));
+    env.MDE_WORKBENCH_CONFIG = file;
+  }
+  const server = await startTestServer(app.appDir, env);
   return {
     app, server, baseUrl: server.baseUrl,
     async close() { await server.close(); app.cleanup(); },

@@ -36,6 +36,18 @@ The bus is `extensions.events` (`core/extensions/EventBus.js`); the catalog is
 | `OpenEmbeddedPage` | a request: show this embedded page | `{ pagePath }` | annotations |
 | `AnnotationsChanged` | the annotations were fetched, added, edited or removed | `{}` | annotations |
 
+## Live refresh: which view redraws
+
+When files change on disk, the shell rebuilds the tree, then asks the view on screen whether to redraw it:
+`canReload(paths)`, with the files changed since the last refresh (`null` when they aren't known: the OS reported a
+change without its files, or **Refresh** was clicked). A view says no while redrawing would lose work (an edit, a form
+with unsaved changes), and a view that shows only certain files says no when none of them changed.
+
+- **Settings** redraws only when the project's `workbench.json`, `navigation.yaml` or `mde.json` changed, and never
+  over unsaved changes (decided 2026-12-09, after it redrew on every save in the project: a regression of the
+  unsaved-changes fix).
+- **A document** redraws on any change, except while it is being edited.
+
 ## The open document
 
 `core/CurrentDocument.js` is the one service that knows which document the main panel shows.

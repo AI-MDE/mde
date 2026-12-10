@@ -52,4 +52,6 @@ export function setCurrentPath(path) {
 }
 export function disposeCurrentView() { activeView?.dispose(); activeView = null; }
 
-export function canReloadCurrentView() { return activeView?.canReload?.() !== false; }
+// paths: the files changed since the last refresh (none known: an unknown change), for a view that redraws only
+// when its own files change (Settings).
+export function canReloadCurrentView(paths = null) { return activeView?.canReload?.(paths) !== false; }

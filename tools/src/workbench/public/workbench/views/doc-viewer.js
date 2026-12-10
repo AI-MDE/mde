@@ -10,6 +10,7 @@ import { initEvidenceRaw, syncEvidenceRawToggle } from "../services/evidence-raw
 import { Address } from "../services/address.js";
 import { DocumentFind } from "../services/document-find.js";
 import { DocumentInfo } from "../core/DocumentInfo.js";
+import { MarkdownEditor } from "./markdown-editor.js";
 initEvidenceRaw(); // the tree hides raw evidence unless the viewer chose to see it
 
 // The shell's view registry (services/view-registry.js): loadFile hands it any address another view
@@ -272,30 +273,42 @@ function announceShown(path) {
   catch (error) { console.error("Page-shown listener failed", error); }
 }
 
-// Swap the rendered #doc article for a raw-text #docEditor textarea. Only
-// ever entered for the file currently loaded (loadFile resets/exits this on
-// every navigation), so there's no cross-file leakage to guard against here.
-function enterDocEdit() {
+// Swap the rendered #doc article for the editor: CodeMirror (#docEditorCm, views/markdown-editor.js) when its
+// vendored file is there, else the raw-text #docEditor textarea. Only ever entered for the file currently loaded
+// (loadFile resets/exits this on every navigation), so there's no cross-file leakage to guard against here.
+// Ctrl+S (Cmd+S) saves in either.
+let _markdownEditor = null;
+async function enterDocEdit() {
   if (!_docEditState.editable || _docEditState.editing) return;
-  _docEditState.editing = true;
-  const editor = document.getElementById("docEditor");
-  editor.value = _docEditState.raw;
-  editor.hidden = false;
+  const editing = _docEditState;
+  editing.editing = true;
   document.getElementById("doc").hidden = true;
   document.getElementById("docEditToggle").hidden = true;
   document.getElementById("docEditSave").hidden = false;
   document.getElementById("docEditCancel").hidden = false;
+  const cm = await MarkdownEditor.open(document.getElementById("docEditorCm"), { doc: editing.raw, onSave: () => saveDocEdit({ stay: true }) });
+  // left, or another file opened, while CodeMirror was loading: nothing to show it in
+  if (_docEditState !== editing || !editing.editing) { cm?.close(); return; }
+  if (cm) { _markdownEditor = cm; cm.focus(); return; }
+  const editor = document.getElementById("docEditor");
+  editor.value = editing.raw;
+  editor.hidden = false;
   editor.focus();
 }
 
 // discard: true drops any unsaved textarea edits (navigating away, or an
 // explicit Cancel). Also the safe no-op path when not currently editing —
 // loadFile calls this unconditionally on every navigation.
-function exitDocEdit({ discard } = {}) {
+// reload: Cancel after a Ctrl+S, the page drawn again as saved (not when leaving for another page: that one loads).
+function exitDocEdit({ discard, reload = false } = {}) {
   if (!_docEditState.editing) return;
   if (!discard) return; // Save calls this only after a successful write
   _docEditState.editing = false;
+  _markdownEditor?.close();
+  _markdownEditor = null;
   document.getElementById("docEditor").hidden = true;
+  // saved with Ctrl+S while editing, then Cancel: the page as saved, read again
+  if (_docEditState.stale) { _docEditState.stale = false; if (reload && getCurrentPath() === _docEditState.path) loadFile(_docEditState.path, { historyMode: "replace" }); }
   document.getElementById("doc").hidden = false;
   document.getElementById("docEditToggle").hidden = !_docEditState.editable;
   document.getElementById("docEditSave").hidden = true;
@@ -308,9 +321,10 @@ function exitDocEdit({ discard } = {}) {
 // lost. Re-renders from the response rather than re-fetching, and updates
 // _docEditState.raw so re-entering Edit without navigating shows the saved
 // text, not the pre-save text.
-async function saveDocEdit() {
+// stay: Ctrl+S, which saves and goes on editing; the Save button saves and shows the page.
+async function saveDocEdit({ stay = false } = {}) {
   const path = _docEditState.path;
-  const content = document.getElementById("docEditor").value;
+  const content = _markdownEditor ? _markdownEditor.text : document.getElementById("docEditor").value;
   const saveBtn = document.getElementById("docEditSave");
   saveBtn.disabled = true;
   try {
@@ -320,7 +334,13 @@ async function saveDocEdit() {
     // only the redundant re-render of a no-longer-shown doc is skipped.
     // Editing state for THIS path is still cleared either way, so a stale
     // textarea can't linger open over whatever the user navigated to.
-    if (_docEditState === editing && getCurrentPath() === path) {
+    if (_docEditState === editing && getCurrentPath() === path && stay) {
+      // Ctrl+S: the page is drawn again when the editor is left (a hidden page draws its diagrams wrongly)
+      _docEditState.raw = content;
+      _docEditState.version = data.version;
+      _docEditState.stale = true;
+    } else if (_docEditState === editing && getCurrentPath() === path) {
+      _docEditState.stale = false;   // drawn here, as saved
       _docEditState.raw = content;
       _docEditState.version = data.version;
       const doc = document.getElementById("doc");
@@ -332,7 +352,7 @@ async function saveDocEdit() {
       renderMermaid(doc);
       renderPanelInventory(doc, path);
     }
-    if (_docEditState === editing) exitDocEdit({ discard: true });
+    if (_docEditState === editing && !stay) exitDocEdit({ discard: true });
     // The saved file is a new version of the open document: announced, so what depends on it follows.
     const open = currentDocument?.document;
     if (open?.path === path && getCurrentPath() === path) {
@@ -551,7 +571,11 @@ function bindAnchorLinks(root) {
 function initDocToolbar() {
   document.getElementById("docEditToggle")?.addEventListener("click", enterDocEdit);
   document.getElementById("docEditSave")?.addEventListener("click", saveDocEdit);
-  document.getElementById("docEditCancel")?.addEventListener("click", () => exitDocEdit({ discard: true }));
+  document.getElementById("docEditCancel")?.addEventListener("click", () => exitDocEdit({ discard: true, reload: true }));
+  // Ctrl+S (Cmd+S) saves in the plain text box too, as in CodeMirror
+  document.getElementById("docEditor")?.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); saveDocEdit({ stay: true }); }
+  });
 
   document.getElementById("docTocToggle")?.addEventListener("click", (e) => {
     const panel = document.getElementById("docToc");

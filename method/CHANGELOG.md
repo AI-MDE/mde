@@ -2,6 +2,8 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-12-09 — 0.7.3 — A project manifest need only name the paths that differ: a path `mde.json` leaves out takes its conventional folder (`./specs`, `./app`, `./work`, `./evidence`, `./method`). See [README](README.md#project-manifest).
+
 2026-12-09 — 0.7.2 — A capability design keeps its processes: the workflows, as BPMN, for OWF to run.
 
 - **[Capability design](metamodel/design/model/capability-design.md), its schema:** the `processes` section, as built on the `bpmn-process-mode` branch, unchanged. Each executable workflow of the capability is a process: `realizes` (the workflow), `title`, `version`, and `file` (`processes/<key>.bpmn`, beside the design), realizing the workflow element for element.

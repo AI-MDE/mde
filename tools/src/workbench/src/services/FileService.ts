@@ -97,6 +97,9 @@ const WORKSTATUS_BLOCK_RE = /\{\{workstatus:([^}]*)\}\}/gi;
 // progress, its output), so the server emits only the container; views/app-run-view.js fills it
 // from /api/app-run and keeps it current.
 const APPSTATUS_BLOCK_RE = /\{\{appstatus\}\}/gi;
+// {{appmeta}} — the running application as it describes itself (specs/design/workbench/running-app.md): its server,
+// APIs, meta model and pages. Live, so the server emits only the container; views/app-meta-view.js fills it.
+const APPMETA_BLOCK_RE = /\{\{appmeta\}\}/gi;
 // {{diagram:<type>}} — the diagram of the project's file declaring that type (for example
 // conceptual-data-model-diagram, use-case-diagram): its Mermaid block, drawn as in the file
 // itself, with a link to open it; a note when the project has not drawn it yet.
@@ -260,6 +263,7 @@ export class FileService {
     let tokenized = markdown.replace(LIST_BLOCK_RE, (_, type) => { const token = `\u0000LISTBLOCK${list.length}\u0000`; list.push(type); return token; });
     tokenized = tokenized.replace(WORKSTATUS_BLOCK_RE, (_, folder) => { const token = `\u0000WORKSTATUSBLOCK${workstatus.length}\u0000`; workstatus.push(folder); return token; });
     tokenized = tokenized.replace(APPSTATUS_BLOCK_RE, "\u0000APPSTATUSBLOCK\u0000");
+    tokenized = tokenized.replace(APPMETA_BLOCK_RE, "\u0000APPMETABLOCK\u0000");
     tokenized = tokenized.replace(DIAGRAM_BLOCK_RE, (_, type) => { const token = `\u0000DIAGRAMBLOCK${diagram.length}\u0000`; diagram.push(type); return token; });
     return { tokenized, pending: { list, workstatus, diagram } };
   }
@@ -295,6 +299,7 @@ export class FileService {
     rendered = rendered.replace(/\u0000WORKSTATUSBLOCK(\d+)\u0000/g, (_, index) => this.renderWorkstatusBlock(pending.workstatus[Number(index)]));
     rendered = rendered.replace(/(<p>)?\u0000DIAGRAMBLOCK(\d+)\u0000(<\/p>)?/g, (_, _open, index) => this.renderDiagramBlock(pending.diagram[Number(index)]));
     rendered = rendered.replace(/(<p>)?\u0000APPSTATUSBLOCK\u0000(<\/p>)?/g, '<div class="appstatus-block" data-app-run><p class="appstatus-loading">Loading the application status…</p></div>');
+    rendered = rendered.replace(/(<p>)?\u0000APPMETABLOCK\u0000(<\/p>)?/g, '<div class="appmeta-block" data-app-meta><p class="appstatus-loading">Reading the running application…</p></div>');
     return rendered;
   }
 

@@ -16,7 +16,7 @@ Framework documentation, Commands, Meta-model definitions, Defaults, Architectur
 
 ## Project manifest
 
-An MDE initiative has a root `mde.json` manifest with `type: "mde"` and paths for `specs`, `app`, `work`, `evidence`, and `method`. Application decisions belong in Specs; Workbench settings belong in App.
+An MDE initiative has a root `mde.json` manifest with `type: "mde"` and paths for `specs`, `app`, `work`, `evidence`, and `method`. A path left out takes its conventional folder (`./specs`, `./app`, `./work`, `./evidence`, `./method`), so a manifest need only name what differs. Application decisions belong in Specs; Workbench settings belong in App.
 
 The manifest is a map, not a duplicate source of project knowledge.
 

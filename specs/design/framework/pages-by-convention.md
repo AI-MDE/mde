@@ -232,5 +232,67 @@ An estimate, to be measured by re-running the hr-runtime trial:
 2. ~~Where the navigation and the overrides live.~~ **Decided 2026-12-09:** one file per application,
    `specs/design/ui.json` (style, navigation, profiles). The design is what the runtime reads, and one
    file is the simplest to recommend and to approve.
-3. Whether the profile replaces the separate list and detail pages everywhere, or is the default with
+3. ~~Where a page designed in the running application is saved, and who may design.~~ **Decided 2026-12-09:**
+   in `specs/design/ui.json` under `layouts`, and anyone signed in
+   ([runtime schemas](runtime-schemas.md#the-ui-schema)).
+4. Whether the profile replaces the separate list and detail pages everywhere, or is the default with
    list and detail pages still available as overrides.
+
+## What a role may not read
+
+A page reads every list its panels and lookups name. A list the person's roles may not read is refused by the runtime
+(403); the page leaves it out, hides its panels, and draws the rest (`@ai-mde/pages` 0.8.1). The runtime is the
+authority, so an application's own authorizer is followed too. An HR administrator's Employee profile, for example,
+has no Performance reviews panel, because only a people manager may read them. A lookup refused leaves its references
+shown by their value. Any other failure of a read still fails the page.
+
+## Search and filters
+
+**Decided 2026-12-09.** The two are different jobs, so they are different things:
+
+- **Search stays in the list.** A list's `search` names the fields its box looks in. Typing narrows that list's rows
+  as read: nothing is sent, nothing else on the page changes, nothing goes into the address.
+- **Filters are a panel of their own: `Filter`.** Criteria that shape the page (status is Open, started after a
+  date, of a department). They narrow every panel they apply to, are kept in the address (`?status=Open`, so a
+  filtered page can be linked and survives back and forward), and are placed, folded and designed like any panel.
+
+### The Filter panel
+
+```json
+"order-filter": {
+  "type": "Filter", "entity": "Order", "title": "Filter",
+  "filters": [
+    { "name": "status", "field": "status", "property": "status", "title": "Status", "op": "equals" },
+    { "name": "placedFrom", "field": "placed", "property": "placed", "title": "Placed from", "op": "from" }
+  ],
+  "applies": ["order-list"]
+}
+```
+
+- **`filters`**: each one a criterion. `name` is its key in the address (by default its `field`); `field` is the
+  data field it tests; `property` is the model's, which gives its control (a choice for an enum, a status or a
+  reference; a date or number input; text otherwise); `op` is how it tests:
+  - `equals` (the default): the field is the value (one of the values, for a list field);
+  - `contains`: the field's text holds the value, any case;
+  - `from` / `to`: the field is at least / at most the value (dates and numbers);
+  - `in`: the field is one of the values, comma-separated.
+- **Empty means no condition.** A filter with no value narrows nothing (unlike a choice, where no record chosen means
+  the panels that depend on it have nothing to show).
+- **`applies`**: the panels it narrows (lists and measures). By default, every List and Measures panel of its entity.
+- **Its values** are page context, as a choice is: kept in the address, given to back and forward, never saved.
+  The orchestrator's `filter(name, value)` sets one; a Clear button empties them all.
+- **What it narrows is what is shown, not what is read.** The page still reads each list whole; filtering on the
+  server (`GET /api/<Entity>?status=Open`) is a later step, for large lists.
+- **A chosen record the filter leaves out** stays chosen; its details stay shown until another is chosen.
+
+### By convention
+
+A profile page gets a Filter panel above its list when the list has something to filter by: its enum and status
+fields and its references, among the list's columns, up to three, each `equals`. An entity with none of them has
+only the search box. The application overrides it in `ui.json` (`profiles.<Entity>.filters`: the fields, or `[]` for
+none).
+
+### Checked
+
+A Filter panel's check: it has filters; each names a property of its entity and a known `op`; names are unique and
+not the page's context names (a choice); each panel in `applies` exists. It reads no data of its own.

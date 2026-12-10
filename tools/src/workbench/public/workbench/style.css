@@ -2421,8 +2421,13 @@ body.doc-width-resizing, body.doc-width-resizing * { cursor: col-resize !importa
   resize: vertical;
 }
 
-.doc-editor[hidden] {
+.doc-editor[hidden], .doc-editor-cm[hidden] {
   display: none;
+}
+
+/* CodeMirror's editor (views/markdown-editor.js): its own look is in its theme (vendor-src/codemirror.js) */
+.doc-editor-cm {
+  width: 100%;
 }
 
 
@@ -6106,3 +6111,52 @@ a.evidence-card-title:hover { text-decoration: underline; }
   left: 0;
   z-index: 2;
 }
+
+/* The running application, as it describes itself (views/app-meta-view.js, the App view's {{appmeta}} block) */
+.appmeta-block { margin: 1rem 0; padding: .75rem 1rem; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); font-size: 13px; }
+.appmeta-tabs { display: flex; align-items: center; gap: .25rem; border-bottom: 1px solid var(--border); margin-bottom: .6rem; }
+.appmeta-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: .35rem .6rem; cursor: pointer; color: var(--muted); font: inherit; }
+.appmeta-tabs button.chosen { color: var(--text-strong); font-weight: 600; border-bottom-color: var(--accent); }
+.appmeta-subtabs { margin-top: .5rem; }
+.appmeta-spacer { flex: 1; }
+.appmeta-note { color: var(--muted); margin: .4rem 0; }
+.appmeta-health, .appmeta-down { display: flex; align-items: center; gap: .5rem; font-weight: 600; margin: .4rem 0 .6rem; }
+.appmeta-dot { width: .7rem; height: .7rem; border-radius: 50%; background: #9aa1ab; display: inline-block; }
+.appmeta-dot.up { background: #1e8e3e; }
+.appmeta-dot.down { background: #c5221f; }
+.appmeta-facts { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1.5rem; margin: .3rem 0 .6rem; }
+.appmeta-facts dt { color: var(--muted); }
+.appmeta-facts dd { margin: 0; overflow-wrap: anywhere; }
+.appmeta-find { width: min(30rem, 100%); padding: .3rem .5rem; margin: .3rem 0 .5rem; }
+.appmeta-table td, .appmeta-table th { vertical-align: top; }
+.appmeta-shape { width: auto; }
+.appmeta-method { display: inline-block; min-width: 3.4rem; text-align: center; font: 600 11px/1.6 ui-monospace, monospace; border-radius: 3px; color: #fff; background: #5f6670; }
+.appmeta-method.get { background: #1a73e8; }
+.appmeta-method.post { background: #1e8e3e; }
+.appmeta-method.put, .appmeta-method.patch { background: #b06000; }
+.appmeta-method.delete { background: #c5221f; }
+.appmeta-chip { display: inline-block; margin: 0 .25rem .15rem 0; padding: 0 .45rem; border-radius: 10px; background: var(--bg-subtle); font-size: .9em; }
+.appmeta-chip.composition { background: var(--bg-selected); font-weight: 600; }
+.appmeta-pagebar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.appmeta-pick select { margin-left: .35rem; max-width: 26rem; }
+.appmeta-pick-row { display: flex; flex-wrap: wrap; gap: .25rem; margin: .4rem 0; }
+.appmeta-pick-row button { border: 1px solid var(--border); background: var(--panel); border-radius: 4px; padding: .15rem .5rem; cursor: pointer; font: inherit; }
+.appmeta-pick-row button.chosen { border-color: var(--accent); background: var(--bg-selected); }
+.appmeta-map { overflow-x: auto; }
+.appmeta-map svg { display: block; }
+.appmeta-node rect { fill: #fff; stroke: #9aa1ab; }
+.appmeta-node.panel { cursor: pointer; }
+.appmeta-node.panel:hover rect { stroke: var(--accent); stroke-width: 2; }
+.appmeta-node.context rect { fill: #fff8e1; stroke: #c99a06; }
+.appmeta-node text { font-size: 12px; fill: var(--text); }
+.appmeta-node .title { font-weight: 600; }
+.appmeta-node .small { font-size: 11px; fill: var(--muted); }
+.appmeta-edge path { fill: none; stroke: #8a929c; stroke-width: 1.3; }
+.appmeta-edge text { font-size: 10.5px; fill: var(--muted); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+#appmeta-arrow path { fill: #8a929c; }
+.appmeta-json { margin-top: .75rem; }
+.appmeta-json-head { display: flex; justify-content: space-between; align-items: center; }
+.appmeta-json pre { max-height: 26rem; overflow: auto; background: var(--bg-code); border: 1px solid var(--border); border-radius: 4px; padding: .6rem; font-size: 12px; }
+.appstatus-app { margin: 0 0 .5rem; }
+.appstatus-app.appstatus-running strong { color: #1e8e3e; }
+.appstatus-app.appstatus-unhealthy strong { color: #b06000; }
