@@ -33,6 +33,9 @@ It changes the MDE runtime (`@ai-mde/runtime`) and the design (the Method). OWF 
 
 ## 1. The outbox: keep it, add OWF's refinements
 
+**Built 2026-12-09 in `@ai-mde/runtime` 0.20.0:** giving up, discard, the correlation id sent out. The Messages view
+waits for the inbox, so it shows both.
+
 The runtime's outbox is OWF's pattern already. What it adds:
 
 - **Give up at once:** a consumer throws `DeliveryGiveUp` for a failure no retry will fix (a 4xx from the receiver), so
