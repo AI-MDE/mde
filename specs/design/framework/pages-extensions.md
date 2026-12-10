@@ -53,6 +53,21 @@ step 4, then the rest of step 1.
     declares no capabilities and its paged panels are paged in the browser. Paging in the runtime is still to do.
   - `pageQuery(records, query)` (`sources.js`) answers a page query over records in memory, for a source that holds
     them (the sample's, with `paged: { lists }`).
+- **Step 4, built in 0.16.0: operation input forms (2c) and authorization from the application (2d).** Decided while
+  building:
+  - **The inputs are the model's**: an operation's `inputs: [{ name, property?, required?, title? }]`, from the
+    runtime's `inputs` (the attributes it takes, required as the attribute is). Each field is drawn by its
+    property's control with its choices (the page's lookups, an enum's values), filled from the record.
+  - **Checked before it is sent**: required, a number, a date, one of the choices. `run()` refuses what doesn't pass and
+    sends nothing; the server still validates.
+  - **The form opens in the Detail**, under its actions; an operation with inputs is a button marked "…". It closes
+    when the operation is done. An operation with no inputs runs at once, as before.
+  - **An application's own form** is registered beside panel types: `Extensions … forms: [{ operation, Component }]`,
+    given `{ page, form, record, submit, cancel }`. Its `submit` still checks and runs.
+  - **`authorize({ roles, entity, operation, record }, byModel)`** returns `true`/`false` or `{ ok, why }`. It is given
+    the model's answer, so it can narrow or widen. It decides per operation and, where there is a record, per record:
+    a Detail's rights and actions, each list row's edit and remove, and `edit`, `remove` and `run`. Its `why` is the
+    page's message. Without it, the model's roles decide.
 
 ## The rule
 
@@ -184,7 +199,7 @@ a time").
 - **A change in a paged panel still goes into the page's draft and its one Save.** The draft is already kept by record,
   not by panel. A test proves it: change a record on page 1, page to 2, come back, Save.
 
-**c. Operations that ask for input.** Some operations need a form or dialog first: Transfer in the HR demo, or Start or
+**c. Operations that ask for input** (*built in 0.16.0*, above). Some operations need a form or dialog first: Transfer in the HR demo, or Start or
 Complete with a form in OWF (T16, T24).
 
 - The operation's **input** comes from the model: its parameters in the capability design.
@@ -192,7 +207,7 @@ Complete with a form in OWF (T16, T24).
   fields and types. The server still validates.
 - An application may register its own form for an operation, as OWF names "the application's own form".
 
-**d. Authorization supplied by the application**, `authorize({ roles, entity, operation, record })`, answering whether
+**d. Authorization supplied by the application** (*built in 0.16.0*, above), `authorize({ roles, entity, operation, record })`, answering whether
 this person may do this. The default is today's check: the model's roles per operation, with the super-user passing
 everything. The UI only shows and hides; the server still decides (OWF B27, B32).
 
@@ -276,7 +291,7 @@ Each step has a sample extension and tests, and leaves the package working.
 | 1 | `Extensions` with the five registries; the built-ins moved into it; the page check, the designer's panel editor and the runtime schema reading it; an error boundary per block | a `Rating` control and a `Note` panel type in `apps/pages-demo` | an extension adds a control and a panel type without touching the package, and the check and designer know them |
 | 2 ✔ 0.15.0 | context values (2a, rest) and paged reads with source capabilities (2b) | a paged Work item list; a panel that sets a plain value | the draft-across-pages test passes |
 | 3 | the Filter panel's quick search, chips and More ▾; views; work queues | Default and "Mine" views on the demo | (changed), Save, Save as new and Revert work; `panelView.js` state lives in the view |
-| 4 | operation input forms (2c); authorization supplied by the application (2d) | Transfer with its form | the input is checked before it is sent; an application's `authorize` hides what it refuses |
+| 4 ✔ 0.16.0 | operation input forms (2c); authorization supplied by the application (2d) | Transfer with its form | the input is checked before it is sent; an application's `authorize` hides what it refuses |
 | 5 | the add-on contract; Help | Help on the demo | Help is turned on per page in the designer |
 | 6 | Annotations and Share | after the store is decided with the Workbench | |
 
