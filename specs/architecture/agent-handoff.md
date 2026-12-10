@@ -48,7 +48,7 @@ The Method's agent works by reading pages, writing files and running checks; the
 ### Safety
 
 - **A key per project and Goal,** with an expiry; revoked from the Workbench.
-- **Writes only under the allowed paths;** nothing outside the project.
+- **Everything under the project folder,** read and write (decided 2026-12-10); nothing outside it.
 - **No shell:** only the named commands.
 - **Every call logged** and shown live in the Workbench: what the agent read, wrote and ran.
 
@@ -56,9 +56,7 @@ The Method's agent works by reading pages, writing files and running checks; the
 
 A remote agent needs the server on the internet: a tunnel for a local Workbench (Cloudflare Tunnel, ngrok), or a hosted Workbench. HTTPS only.
 
-### To decide when designing it
+### Designed
 
-- MCP's transport (Streamable HTTP) and authorization (a bearer key, or OAuth where the agent requires it).
-- Whether `write` takes whole files only, or also edits.
-- The tunnel: started by the Workbench, or by the user.
-- Cost: an agent working by calls reads and writes one file per call, so a Goal costs more tokens than in the folder; to be measured (`mde cost`).
+[The Workbench's MCP server](../design/workbench/mcp-server.md) (2026-12-10): a bearer key, everything under the
+project folder, six tools, the tunnel the user's. Kept simple.
