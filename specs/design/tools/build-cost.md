@@ -117,3 +117,82 @@ learning the framework, writing pages, and tooling.
 - `mde probe` cannot test the application: the runtime does not yet serve `/__mde/session` and
   `/__mde/operations`. Quality is compared by its tests, its code and a review, not the probe.
 - One run. A difference smaller than about 2× is within what single runs vary by.
+
+## Two dimensions: the framework and the Method
+
+**Proposed 2026-12-09** (the user: "we need to measure two dimensions, 1 rich/thin/no fw 2 rich/thin/no method").
+The trials so far changed several things at once. hr-dot-net3 against hr-runtime differs in the Method, the stack
+and the requirements, so its 3× says nothing about any one of them. From here, each run sits in one cell of a 3 × 3
+grid, and two runs are compared only along one axis.
+
+### The axes
+
+| Level | **Framework**: what the AI writes | **Method**: how the AI is instructed |
+|---|---|---|
+| **None** | Everything, on a fixed full stack (.NET 10, layered, PostgreSQL, React; hr-dot-net2's) | One fixed build prompt; "Do not follow the MDE Method's process" (hr-runtime's) |
+| **Thin** | The design JSON, Entity Classes, the seed, tests **and its pages**, on the MDE runtime's engine (hr-runtime's) | `mde init`'s pointers and the bootstrap, the Strategy, Targets and `mde verify --current`, in **one session**, with **no audits and no per-step sub-agents**; the Evidence is information, not a gate (Prototype's rigor) |
+| **Rich** | The design JSON, Entity Classes, the seed and tests **only**: the starter, the App Runner, `@ai-mde/pages` and the builder's guide do the rest (hr-runtime2's) | `mde go <goal>` under Guided: each step and capability in its own sub-agent, verified, the requirements and the first capability audited by a second agent, the Evidence Package |
+
+### What the runs so far tell, per cell
+
+| Framework \ Method | None | Thin | Rich |
+|---|---|---|---|
+| **None** (full code) | hr-dot-net2: about $18, 73 steps, from the earlier comparison; **not measured by `mde cost`**, its transcripts gone | – | hr-dot-net3: **$87.70** by `mde cost`, but with the longer requirements (14,148 words) and **stopped after 1 of 4 capabilities** |
+| **Thin** (the engine) | hr-runtime: **$27.45**, 101 calls, 2 prompts, all 4 capabilities | – | – |
+| **Rich** (engine, pages, starter, guide) | hr-runtime2: set up, not run | – | – |
+
+So no cell is measured fairly yet but hr-runtime's. Its row partner hr-dot-net2 was measured another way, and its
+column partner doesn't exist.
+
+### The rules of each run
+
+The rules of [a fair comparison](#a-fair-comparison) hold for every cell, with these fixed for the whole grid:
+
+- **The requirements:** hr-dot-net2's set (55 files, 7,502 words), copied unchanged into `specs/requirements/`. Not
+  hr-dot-net3's longer set.
+- **The model:** Claude Opus 5.5, medium effort, Claude Code. A new session per run, in the run's folder, used for
+  nothing else.
+- **The prompts:** after the first (the build prompt, or `mde go <goal>` for a Method run), only "continue" or an
+  approval; anything else is a correction, and counted.
+- **Done:** all four capabilities, the application started with one command, its tests passing. A run stopped
+  before that is reported as stopped, with what it built; it isn't averaged in.
+- **The folders:** `samples/hr-<fw>-<method>`, for example `hr-rich-none` (hr-runtime2 becomes it).
+
+### What is measured, and how quality is held equal
+
+- **Cost** by `mde cost` (dollars, model calls, prompts, minutes), kept in each run's `evidence/cost/`.
+- **Lines written,** by the AI, by kind (design, backend, frontend, tests).
+- **Quality, the same way for every cell,** so a cheap run that skipped work doesn't look better:
+  - **The acceptance scenarios** in the requirements (`specs/requirements/scenarios/hr-acceptance.feature`), walked
+    in the browser per role by a reviewing agent with a fixed rubric (passed, failed, missing), after the build.
+  - **Authorization:** each role allowed and refused as the requirements say, through the API.
+  - **A defect count** from that review.
+
+  The Method's own audit is not the measure: the cells with no Method have none.
+
+### Which runs, in order
+
+| # | Cell | Run | Why first |
+|---|---|---|---|
+| 1 | rich fw, no method | hr-runtime2, as set up | completes the framework axis with no Method: none vs thin vs rich |
+| 2 | no fw, no method | a new hr-dot-net2 run, measured by `mde cost` | the framework axis' baseline, measured the same way |
+| 3 | rich fw, rich method | `mde init --stack mde-runtime`, then `mde go` | the Method's full cost on the framework that makes building cheapest |
+| 4 | rich fw, thin method | the same, in Prototype's rigor | the Method axis on that framework: none vs thin vs rich |
+| 5 | no fw, rich method | hr-dot-net3 again, with the shorter requirements, to the end | the Method's cost on full code |
+| 6–9 | the rest | as the first five show worth it | – |
+
+**One run per cell varies by up to about 2×.** Where two cells differ by less than that, both are run a second time
+before anything is concluded.
+
+**The cost:** the grid's first five runs, at the figures so far, about $300 to $500 (most of it runs 3 and 5).
+
+### What must change first
+
+1. **The Method can't run Guided on the runtime yet.** The `mde-runtime` stack puts only the Prototype Targets in scope
+   (business requirements, UI design, prototype). Runs 3 and 5 need it to describe the runtime as it is now: the
+   starter, the App Runner, `@ai-mde/pages`, `/meta`, the builder's guide (mde
+   `specs/architecture/agent-sequence-flow.md`, gap 1). They also need a Guided path on it: which Targets apply when
+   the framework writes the pages and the API.
+2. **The thin Method needs its definition in the Method:** a Strategy, or Prototype's rigor named for the Goal, so
+   run 4's prompt is the Method's, not ours.
+3. **The review rubric** for the acceptance scenarios, fixed before the first run.
