@@ -1,6 +1,6 @@
 # `mde prepare`: the environment made ready before the build
 
-**Proposed 2026-12-10**, for review before it is built (the user: "we need to prepare for next time, to setup the
+**Built 2026-12-10** in tools 0.4.77 and Method 0.7.5 (`mde prepare`, `src/cli/prepare.ts`; the skeleton, mdex `apps/skeleton`). Proposed the same day (the user: "we need to prepare for next time, to setup the
 runtime and dry-run everything … our scripts need to do this before the Agent"; "how about user, user_session?";
 "the mde command will be invoked by the agent once a target is selected and design is completed").
 
@@ -80,6 +80,9 @@ tests of each. Everything agents rely on, in miniature.
 2. **The smoke test runs before every prepare:** the skeleton first, then the project. `mde prepare` without
    `--smoke` is no longer an option; a failed smoke test stops the prepare, naming the framework as the cause.
 
+4. **Persistence stays `.env`'s for now (2026-12-10):** JSON unless `.env` says `MDE_PERSISTENCE=postgres`. Later: the
+   architecture records the persistence (JSON for a prototype; chosen for a build, PostgreSQL for real data), and
+   `mde prepare` follows it, stopping, or assuming local defaults, when PostgreSQL's settings are missing.
 3. **Server-side sessions: later, before production, not part of `mde prepare`.** Stateless sessions serve
    prototypes, demos, benchmarks and internal tools. Before an application with real users goes to production,
    `@ai-mde/auth` gets a session store (the store's documents, beside the users), revoked on logout and when a

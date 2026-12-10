@@ -96,6 +96,7 @@ Every build Feature, by area, with the Targets it is compiled into. An agent rea
 
 ## mdex
 
+- [A prepared environment](mdex/prepared.md) `mdex-prepared` — mdex
 - [Entity Classes, only for what the design can't say](mdex/entity-classes.md) `mdex-entity-classes` — mdex
 - [Framework first](mdex/framework-first.md) `framework-first` — mdex
 - [Tests through the API, against the running application](mdex/tests.md) `mdex-tests` — mdex

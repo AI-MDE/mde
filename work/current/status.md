@@ -19,6 +19,7 @@ Updated 2026-12-09. Tools 0.4.46 on branch `workbench-core-plugins`: 0.4.33–0.
 | 0.4.43 | Customizer release 2: Customize mode on the live page | [customizer](../../specs/design/workbench/customizer.md#customize-mode-release-2-built-in-0443) |
 | 0.4.44 | Settings by component: each declares its settings and views (`families.json`); Plugins and tools in one tab; header, footer and panel controls are tools | [settings](../../specs/design/workbench/settings.md) |
 | 0.4.45 | Mermaid diagrams laid out with ELK (core setting Diagram layout: ELK or Standard); `@mermaid-js/layout-elk` 0.2.3 vendored | [diagrams](../../specs/design/workbench/diagrams.md) |
+| 0.4.77 | `mde prepare`: the runtime environment readied before the build (smoke test, `.env`, persistence, port, dry run); `mde init` leaves `.env` to it (Method 0.7.5) | [prepare](../../specs/design/tools/prepare.md) |
 | 0.4.76 | `AGENTS.md`/`CLAUDE.md` from `mde init`: never take control of the user's computer (Method 0.7.4) | [agent instructions](../../specs/architecture/agent-sequence-flow.md) |
 | 0.4.75 | The App view's pages built by `@ai-mde/pages`' `templatePages`, as the application builds them | [running app](../../specs/design/workbench/running-app.md) |
 | 0.4.74 | Markdown edited in CodeMirror 6 (vendored; `npm run vendor:codemirror`); Ctrl+S saves | [editor](../../specs/design/workbench/editor.md) |

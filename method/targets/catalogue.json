@@ -1606,6 +1606,16 @@
         "route": "ask"
       },
       {
+        "id": "mdex-prepared/prepared",
+        "alias": "mdex-prepared.1",
+        "feature": "mdex-prepared",
+        "text": "Did `mde prepare` pass after the design's last change to persistence, logins or roles (`evidence/prepare/prepare.json`), with no environment work by the agent besides?",
+        "needs": [],
+        "measures": [],
+        "target": "mdex",
+        "route": "ask"
+      },
+      {
         "id": "mdex-tests/tests-passed",
         "alias": "mdex-tests.1",
         "feature": "mdex-tests",

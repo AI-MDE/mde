@@ -2,6 +2,42 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-10 — 0.4.77 — **`mde prepare`**: the environment made ready before the build, on the `mde-runtime` stack ([prepare](../specs/design/tools/prepare.md); Method 0.7.5). The agent runs it once the architecture is confirmed and the design complete. Each step reports what it found, and a failure stops the steps after it:
+
+- **project:** `mde.json`; the Method against the installed one.
+- **stack:** the architecture's; only `mde-runtime` has a preparer yet.
+- **design:** loads as the runtime validates it, or from the requirements before a design.
+- **framework:** the starter's missing files written, none overwritten; the five script roles added when missing; the framework packages declared.
+- **install:** `npm install`, only when `node_modules` is missing or `package.json` changed since the last prepare.
+- **smoke:** the skeleton application (mdex `apps/skeleton`) copied into a scratch folder on a free port, linked to the project's installed packages, started, its tests run, stopped. A failure names the framework, not the project.
+- **env:** `.env` from `.env.example` when missing. When an entity applies `user-account`: `AUTH_MODE=local`, `AUTH_SECRET`, `NODE_ENV=development`, `AUTH_BYPASS`, `AUTH_DEV_PASSWORD`, and `AUTH_ADMIN_ROLE` (from the seed's `$users`, which must hold someone). A value already set is kept.
+- **persistence:** json, the data folder writable; postgres, the database reached (created when missing) and the runtime's own tables made.
+- **port:** free, or held by this same application, whose running instance the dry run then uses and leaves running.
+- **dry run:**
+  - started; `/health` with the design's entities;
+  - with logins: a session for a role, a read, 401 with no session, and 403 for a user none of whose roles may read (checked with `/auth/me`);
+  - `/meta`, the pages built, the tests, stopped;
+  - the dry run's records are removed when there were none before, so the first real start loads the seed.
+- **record:** `evidence/prepare/prepare.json`, and a *Prepared* (or *Not prepared*) line in Status, replaced each time.
+
+**It gives the reason, not where to look.**
+- **The last line says what failed and why:** *Not prepared: design failed: the application has no entity yet…*
+- **The steps a failure stops** are one line, naming it: *not run, since design failed: framework, install, …*
+- **Failing tests are named with their messages,** from the JUnit results (the smoke test's and the application's): *1 test failed: "employees have a manager": Employee e5 has no manager (1 !== 2)*.
+- **A page build that fails gives Vite's error** (runtime 0.21.1): *The pages did not build: Could not resolve "./missing-module.ts" from …*
+- **A design step that fails** says what is missing and when to run it.
+
+Code: `src/cli/prepare.ts` (`Preparer`, `EnvFile`), using the runtime's App Runner, starter and model loader. Tried on a copy of the pages demo (13 entities, logins), every step passing; not yet a test of its own.
+
+- **Fix: `mde init` with no folder no longer makes the current folder the application.** It made whatever folder it ran in an application named after it (`benchmarks/temp` became "temp"). Now:
+  - **with a folder:** that folder;
+  - **with only `--name`:** a folder of that name under the current one;
+  - **with neither:** it asks, *Application name or folder* (a bare name becomes a new folder here, a path is used as given);
+  - **non-interactive, with neither:** it stops and says how to name it.
+
+  `initTarget` (exported) decides it; `app-scaffold.test.js` tests it.
+- **`mde init` on the `mde-runtime` stack writes `.env.example`, not `.env`:** `mde prepare` writes `.env`. Other stacks keep their `.env` from `mde init` until each has a preparer. `app-scaffold.test.js` expects it.
+
 2026-12-10 — 0.4.76 — `AGENTS.md` and `CLAUDE.md`, as `mde init` writes them, tell the agent never to take control of the user's computer (Method 0.7.4's bootstrap says the same). In the requirements benchmark (`benchmarks/req`), a Codex agent twice reached for the user's desktop: to open Claude Code, which a prompt file named by mistake, and to check the prototype's pages in the user's own browser by computer control. The user stopped both.
 
 - **What they now say:** don't drive the user's desktop, their own browser or their other applications, and don't read outside the project but the framework it uses. To see the application, use its API, its tests, or a headless browser of the agent's own (Playwright); when only a person can judge it, ask the user to look.

@@ -52,6 +52,10 @@ filled" is never a genuine verdict on its own.
 - Does any page call the runtime other than through `api.ts`, or name another page directly instead of an entity
   and a function?
 
+### A prepared environment  `[feature: mdex-prepared]`
+
+- Did the agent install, configure `.env`, or probe the environment itself instead of running `mde prepare`?
+
 ### Tests through the API, against the running application  `[feature: mdex-tests]`
 
 - Name each business rule and each operation with no test that accepts and refuses it, or that allows and refuses it

@@ -2,6 +2,15 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-12-10 — 0.7.5 — **`mde prepare` readies the environment before the build, on the MDE runtime;** the agent builds on it and installs, configures or probes nothing itself.
+
+- **[The bootstrap](bootstrap.md):** *Build on a prepared environment*: run `mde prepare` when the step pages say, and when Status records the project as *Prepared*, don't install, configure, or start-probe the environment; when something in it is wrong, run it again or record a Finding.
+- **When:** [Capabilities](strategy/stages/capabilities.md), its skeleton section (on the runtime the skeleton is the starter, readied by `mde prepare` once the architecture is confirmed and the first capability's design is complete); [Prototype](strategy/prototype.md), after its step 2.
+- **[The `mdex` Target](targets/app/mdex.md):** a sixth Feature, [A prepared environment](features/mdex/prepared.md): when, what `mde prepare` does, what the agent then doesn't do, and an ask for the audit.
+- **`.env` on the runtime is `mde prepare`'s:** `mde init` (tools 0.4.77) writes `.env.example`, and `mde prepare` writes `.env` from it and the design (logins when an entity applies `user-account`).
+
+**What an application on the runtime must do:** nothing at once. At its next design change to persistence, logins or roles (or now, to be prepared), the agent runs `mde prepare`.
+
 2026-12-10 — 0.7.4 — The MDE runtime as it is now, and a Target of its own: **`mdex`**, what a good application on the runtime looks like. On the runtime the application is its design and the framework (the API, persistence, logins, the pages, the tooling, the App Runner); the AI writes the design, Entity Classes only for what the design can't say, the seed, and tests.
 
 - **[The `mdex` Target](targets/app/mdex.md)** (new), compiled from four new Features in `features/mdex/` and the runtime-scripts Feature:

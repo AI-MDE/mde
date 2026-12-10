@@ -18,6 +18,7 @@ import { verify } from './verify.mjs';
 import { runProbe, writeProbeReport } from './probe.mjs';
 import { methodChanges } from './changelog.mjs';
 import { BuildCost } from './build-cost.ts';
+import { Preparer } from './prepare.ts';
 import { PageCatalogFile } from './page-catalog.ts';
 
 import { packageRoot, workbenchRoot, resolveMdeDirectory, knowledgeRoot, sourceMethodDir } from '../paths.mjs';
@@ -174,9 +175,28 @@ async function promptGitOptions(project, nonInteractive) {
   return { mode: 'existing', branch: branch || undefined, commit };
 }
 
+// The application's folder: the one named, else one for --name under the current folder, else asked for. Never the
+// current folder by default: `mde init` with nothing named once turned whatever folder it ran in into an application.
+export async function initTarget(opts) {
+  const safe = (n) => n.trim().replace(/[<>:"|?*\x00-\x1f]/g, '-');
+  if (opts.project) return { project: path.resolve(opts.project), name: opts.name?.trim() || null };
+  if (opts.name?.trim()) return { project: path.resolve(process.cwd(), safe(opts.name)), name: opts.name.trim() };
+  if (opts.nonInteractive) return { error: 'Name the application: mde init <folder>, or mde init --name <name> (a folder of that name under the current folder).' };
+  for (;;) {
+    const answer = (await promptAsync('Application name or folder: ')).trim();
+    if (!answer) continue;
+    // a path is used as given; a bare name is a new folder under the current one
+    const isPath = path.isAbsolute(answer) || /[\\/]/.test(answer) || answer.startsWith('.');
+    return isPath ? { project: path.resolve(answer), name: null } : { project: path.resolve(process.cwd(), safe(answer)), name: answer };
+  }
+}
+
 async function cmdInitApp(opts) {
-  const project = path.resolve(opts.project || process.cwd());
-  const name = opts.name?.trim() || path.basename(project);
+  const target = await initTarget(opts);
+  if (target.error) { process.stderr.write(`${target.error}\n`); closePrompts(); return 2; }
+  const project = target.project;
+  const name = target.name || path.basename(project);
+  log(`Application: ${name} (${project})`);
   const stacks = listStackPresets(FRAMEWORK_DIR);
   const strategies = listStrategyPresets(FRAMEWORK_DIR);
   const architectures = listArchitecturePresets(FRAMEWORK_DIR);
@@ -370,6 +390,19 @@ async function cmdProbe(opts) {
 
 // `mde cost`: what building the application cost, from the coding agent's transcripts of the
 // project's folder, subagents included (build-cost.ts). Writes evidence/cost/cost.md and cost.json.
+// `mde prepare`: the environment made ready before the build, run by the agent once the architecture is confirmed
+// and the design complete (prepare.ts; mde specs/design/tools/prepare.md). Exit 0 when every step passed.
+async function cmdPrepare(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  let installedMethodDir = null;
+  try { installedMethodDir = path.join(resolveMdeDirectory(FRAMEWORK_DIR), 'method'); } catch { /* no Method found */ }
+  log(`Preparing ${project}`);
+  const report = await new Preparer(project, { installedMethodDir, log }).run();
+  const failed = report.steps.find((s) => s.status === 'failed');
+  log(report.passed ? 'Prepared: build on it.' : `Not prepared: ${failed.step} failed: ${failed.detail}`);
+  return report.passed ? 0 : 1;
+}
+
 function cmdCost(opts) {
   const project = path.resolve(opts.project || process.cwd());
   let manifest = {};
@@ -544,6 +577,7 @@ Usage:
   mde authorization [project] [--check]
   mde probe [project]
   mde check [project]
+  mde prepare [project]
   mde cost [project] [--transcripts <dir>] [--dry-run]
   mde pages [project] [--dry-run]
   mde migrate-features [project] [--write]
@@ -589,6 +623,13 @@ pages writes the page catalog to specs/design/page-catalog.json: every page of a
 runtime (a profile per main entity, a dashboard per designed one, the application's own declared in
 specs/design/ui.json) and what it performs for which entity and roles. A link names an entity and a
 function, and the catalog says which page performs it. --dry-run prints it only.
+prepare makes the environment ready before the build, run by the agent once the architecture is
+confirmed and the design complete (only the mde-runtime stack yet). It checks the project and its
+stack, loads the design, writes the starter's missing files and script roles, installs when needed,
+runs the skeleton application's smoke test (the framework and its install), writes .env (from
+.env.example, with logins when the design has people who sign in), checks persistence and the port,
+and dry-runs the application (start, health, logins, the pages built, the tests, stop). Writes
+evidence/prepare/prepare.json and a line in Status; exit 1 when a step fails.
 cost reports what building the application cost: every transcript the coding agent (Claude Code)
 kept for the project's folder, subagents included, each model call counted once, priced at the
 stated rates. Writes evidence/cost/cost.md and cost.json (--dry-run: prints only), so the figure
@@ -680,6 +721,7 @@ export async function main(argv) {
     case 'probe': return await cmdProbe(opts);
     case 'check': return await cmdCheck(opts);
     case 'cost': return cmdCost(opts);
+    case 'prepare': return await cmdPrepare(opts);
     case 'pages': return cmdPages(opts);
     case 'migrate-features': return cmdMigrateFeatures(opts);
     case 'workbench': return await cmdStartWorkbench(opts);

@@ -6,6 +6,8 @@ Building the application one capability at a time: the skeleton first, then each
 
 ## The skeleton
 
+**On the MDE runtime, the skeleton is the starter, and `mde prepare` readies it** ([the `mdex` Target](../../targets/app/mdex.md)): run `mde prepare` once the architecture is confirmed and the first capability's design is complete, and again when the stack or the design's persistence, logins or roles change. It installs, writes `.env`, checks persistence and the port, runs the framework's smoke test and a dry run of the application, and records *Prepared* in Status. Don't do any of that yourself. On another stack, the skeleton is built as below.
+
 Before the first capability, the application's runnable shell on the confirmed architecture and stack: its layout, its scripts, its configuration, and its database, meeting the [MDE application contract](../../architecture/overview.md) (items 3–5). It runs from a fresh clone: `mde:install`, `mde:start` (the database created when missing, migrated, seeded, every tier started), `mde:health`; `mde:build` and `mde:test` are declared so `mde verify` can run them. Run it yourself, and fix what fails.
 
 ## Each capability

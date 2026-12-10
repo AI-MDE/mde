@@ -38,6 +38,11 @@ title: Verification — mdex
 - `mdex-pages/pages-by-framework` [mdex · ask] Are the pages the framework's, with a page of the application's own only where a
   profile page can't serve, written as page JSON, each passing the page check, every call through `api.ts`?
 
+### A prepared environment  `[feature: mdex-prepared]`
+
+- `mdex-prepared/prepared` [mdex · ask] Did `mde prepare` pass after the design's last change to persistence, logins or roles
+  (`evidence/prepare/prepare.json`), with no environment work by the agent besides?
+
 ### Tests through the API, against the running application  `[feature: mdex-tests]`
 
 - `mdex-tests/tests-passed` [mdex · check] Did the last `mde:test` pass?

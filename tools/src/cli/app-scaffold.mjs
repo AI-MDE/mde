@@ -432,7 +432,10 @@ ${agentsMdContents()}`);
   // Every port is set in the project's .env (see the Method's configuration contract);
   // .env.example is the committed list of them with their defaults, .env this machine's copy.
   if (!isFile(path.join(project, '.env.example'))) write('.env.example', envContents(opts.strategy?.id));
-  if (!isFile(path.join(project, '.env'))) write('.env', envContents(opts.strategy?.id));
+  // .env, this machine's: on the MDE runtime `mde prepare` writes it, from .env.example and the design, once the
+  // architecture is confirmed and the design complete (mde specs/design/tools/prepare.md); on another stack, until it
+  // has a preparer of its own, init writes it here.
+  if (opts.stack?.id !== 'mde-runtime' && !isFile(path.join(project, '.env'))) write('.env', envContents(opts.strategy?.id));
   const gitignorePath = path.join(project, '.gitignore');
   if (!isFile(gitignorePath)) write('.gitignore', gitignoreContents());
   else if (!/^\/?\.env\s*$/m.test(fs.readFileSync(gitignorePath, 'utf8'))) fs.appendFileSync(gitignorePath, '\n# This machine\'s configuration; .env.example is committed\n.env\n');
@@ -443,7 +446,7 @@ ${agentsMdContents()}`);
   if (opts.stack?.id === 'mde-runtime') {
     const starter = new Starter({ name, project });
     for (const [file, contents] of Object.entries(starter.files())) if (!isFile(path.join(project, file))) write(file, contents);
-    for (const envFile of ['.env', '.env.example']) {
+    for (const envFile of ['.env.example']) {   // .env: mde prepare's
       const full = path.join(project, envFile);
       const text = isFile(full) ? fs.readFileSync(full, 'utf8') : '';
       const missing = starter.env().filter((line) => line.startsWith('#') ? false : !new RegExp(`^${line.split('=')[0]}=`, 'm').test(text));

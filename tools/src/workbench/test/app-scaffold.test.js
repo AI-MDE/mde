@@ -283,7 +283,8 @@ test("on the MDE runtime, init writes the framework's starter: the App Runner's 
   assert.match(pkg.dependencies["@ai-mde/runtime"], /^(file:|\^)/, "the framework, by path from its repository or by version");
   assert.match(fs.readFileSync(path.join(project, "app", "backend", "app.ts"), "utf8"), /export class LeaveDesk extends Application/);
   for (const file of ["app/frontend/index.html", "app/frontend/src/api.ts", "app/tests/health.test.ts", "tsconfig.json"]) assert.ok(fs.existsSync(path.join(project, file)), file);
-  assert.match(fs.readFileSync(path.join(project, ".env"), "utf8"), /^MDE_RUNTIME_PORT=3092$/m);
+  assert.match(fs.readFileSync(path.join(project, ".env.example"), "utf8"), /^MDE_RUNTIME_PORT=3092$/m);
+  assert.equal(fs.existsSync(path.join(project, ".env")), false, "no .env: mde prepare writes it, from .env.example and the design");
   assert.match(fs.readFileSync(path.join(project, ".gitignore"), "utf8"), /^app\/logs\/$/m);
 });
 
@@ -291,4 +292,17 @@ test("on another stack, init writes no runtime starter", () => {
   const project = makeScratchDir("mde-nostarter-");
   createApp({ project, frameworkDir: FRAMEWORK_DIR, stack: { id: "nest-carbon" }, gitOptions: { mode: "none" } });
   assert.equal(fs.existsSync(path.join(project, "package.json")), false);
+});
+
+// `mde init` never makes the current folder an application by default: a folder named, a --name, or asked for.
+test("init's target: the folder named; for --name only, a folder of that name here; with neither, non-interactive refuses", async () => {
+  const { initTarget } = await import("../../cli/index.mjs");
+  const named = await initTarget({ project: "some/where", name: null, nonInteractive: true });
+  assert.equal(named.project, path.resolve("some/where"));
+  const byName = await initTarget({ project: null, name: "Order Desk", nonInteractive: true });
+  assert.equal(byName.project, path.resolve(process.cwd(), "Order Desk"));
+  assert.equal(byName.name, "Order Desk");
+  const neither = await initTarget({ project: null, name: null, nonInteractive: true });
+  assert.match(neither.error, /mde init <folder>/);
+  assert.equal(neither.project, undefined, "never the current folder");
 });
