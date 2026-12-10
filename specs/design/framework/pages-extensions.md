@@ -68,6 +68,20 @@ step 4, then the rest of step 1.
     the model's answer, so it can narrow or widen. It decides per operation and, where there is a record, per record:
     a Detail's rights and actions, each list row's edit and remove, and `edit`, `remove` and `run`. Its `why` is the
     page's message. Without it, the model's roles decide.
+- **The rest of step 1, built in 0.17.0: controls, List hooks, ownData, templates, pages of the application's own.**
+  Decided while building:
+  - **Controls** are registered with `{ name, title, accepts?, default?, View, Editor? }`. The eight built-ins are in
+    the registry, so an application's panel can draw any field as the framework does. `accepts` matches the property's
+    kind, role, type, or the control the model gives it. A page names another control per field (`select[].control`),
+    and the check refuses one that doesn't accept it. `default: true` makes an application's control the default for
+    what it accepts. With no `Editor`, the field is shown read only.
+  - **List hooks** are panel options, not a new type: `toolbar` and `rowActions` (operations, each row its own through
+    `authorize`, a form opened above the list for one with inputs) and `empty`. `cell` is the per-column `control`; a
+    function there is not JSON, so it isn't offered.
+  - **`ownData: true`** on a panel type: the page reads nothing for it and checks no data for it. It is always drawn.
+  - **Templates:** the dashboards and the profiles are the built-in templates. `RuntimeApp` asks the registry, built-ins
+    first. **Pages of the application's own** are `{ id, title, roles?, Component }`, in the same menu and shell, with no
+    designer. The Workbench still names the two generators itself: to change when the Workbench is next touched.
 
 ## The rule
 
@@ -288,7 +302,7 @@ Each step has a sample extension and tests, and leaves the package working.
 
 | Step | Builds | Sample | Done when |
 |---|---|---|---|
-| 1 | `Extensions` with the five registries; the built-ins moved into it; the page check, the designer's panel editor and the runtime schema reading it; an error boundary per block | a `Rating` control and a `Note` panel type in `apps/pages-demo` | an extension adds a control and a panel type without touching the package, and the check and designer know them |
+| 1 ✔ 0.12.0–0.17.0 | `Extensions` with the five registries; the built-ins moved into it; the page check, the designer's panel editor and the runtime schema reading it; an error boundary per block | a `Rating` control and a `Note` panel type in `apps/pages-demo` | an extension adds a control and a panel type without touching the package, and the check and designer know them |
 | 2 ✔ 0.15.0 | context values (2a, rest) and paged reads with source capabilities (2b) | a paged Work item list; a panel that sets a plain value | the draft-across-pages test passes |
 | 3 | the Filter panel's quick search, chips and More ▾; views; work queues | Default and "Mine" views on the demo | (changed), Save, Save as new and Revert work; `panelView.js` state lives in the view |
 | 4 ✔ 0.16.0 | operation input forms (2c); authorization supplied by the application (2d) | Transfer with its form | the input is checked before it is sent; an application's `authorize` hides what it refuses |
