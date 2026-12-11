@@ -52,7 +52,8 @@ test("hosted Workbench requires a distinct key for each project", async t=>{
     // A project routing cookie is not an authentication credential.
     const forged=ca+"; mdex-project="+encodeURIComponent(path.join(insurance,"mde.json"));
     const version=await (await get("/api/version",forged)).json();
-    assert.equal(version.appConfigPath,path.join(hr,"mde.json"));
+    // /api/version reports the Workbench config, not the project manifest.
+    assert.equal(version.appConfigPath,path.join(hr,"workbench.json"));
     assert.equal((await get("/api/version","mdex-project="+encodeURIComponent(path.join(hr,"mde.json")))).status,401);
   } finally {
     if(server)await server.close();
