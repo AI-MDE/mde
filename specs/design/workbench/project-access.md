@@ -1,38 +1,34 @@
 ---
 type: design
-title: Hosted Workbench — root-scoped access
-status: decided (direction 2026-12-11); implementation under review
+title: Hosted Workbench — project-specific access
+status: implementation under review (2026-12-11)
 ---
 
 # Hosted Workbench access
 
 ## Decision
 
-One hosted Workbench instance has one configured filesystem root, one HTTPS URL, and one human access key. The owner logs in once and can browse, open and create projects under that root. No separate human login per project. Desktop mode retains ordinary OS-authorized local folder access. The Workbench remains installed and available; the earlier no-Workbench proposal is withdrawn.
+One hosted Workbench serves multiple independent project folders under an operator-defined workspace root. Each project has its own high-entropy human access key. Entering a key selects and authorizes exactly that folder, not the parent root or siblings. To switch projects, sign out or visit /auth/login and enter the other project's key. Desktop local operation remains unchanged. MCP credentials are separate and must never authorize the browser session.
 
-An external AI agent receives a distinct MCP credential scoped to its selected project and Goal, not the whole Workbench root. A human credential must never authorize MCP or vice versa. Multiple customers/teams use separately isolated Workbench processes with different roots, URLs and keys.
+## Operator workflow
 
-## CLI and operation
+Initialize a project locally with the CLI. For example:
 
-```sh
-mde workbench --root /home/mde/apps --secure
-```
+    mde workbench-key ~/projects/test-app --root ~/projects
+    mde workbench-key ~/projects/insurance --root ~/projects
+    export MDE_WORKBENCH_PUBLIC_ORIGIN=https://wb.omnibuilder.com
+    mde workbench --root ~/projects --secure --host 127.0.0.1 --port 3091
 
-Reuse the existing accessRoot configuration and project picker. --root overrides accessRoot. Secure mode requires an existing root and a loopback listener behind an operator-configured HTTPS reverse proxy on a dedicated origin. No public port, no site preset, no fallback to unrestricted browsing. The operator supplies MDE_WORKBENCH_PUBLIC_ORIGIN (the HTTPS origin) and optionally MDE_WORKBENCH_KEY from a protected secret store; if absent, a terminal startup generates and displays a high-entropy key once. Non-interactive startup without a configured key fails closed. Never put the key in URLs, project configuration, chat or repository. A supplied key permits unattended restart; generated keys rotate on restart. The initial implementation uses in-memory browser sessions and restart-based rotation; persistent key registry and UI-driven revocation remain future work.
+The operator generates or rotates one key per existing project, shown once in an interactive terminal. Store the key securely; never put it in a URL, chat, repository or server logs. The registry defaults to ~/.mde/workbench-keys.json (override MDE_WORKBENCH_KEYS_FILE); only project manifest paths and SHA-256 digests are persisted, mode 0600, outside the workspace. Start/restart the secure service after adding or rotating a key. Restart invalidates all browser sessions and loads the new registry. Serialize operator key changes. No global key or missing-key fallback in secure mode. Persistent individual session revocation and key expiry are not implemented; browser sessions expire after 24 hours.
 
-The login page takes the key, exchanges it for a random, short-lived session in a Secure, HttpOnly, SameSite=Strict cookie, and redirects to the picker. The session belongs to this Workbench instance/root. Logout destroys the session. All HTTP routes, including picker, setup wizard, API, AI Assist, live streams, static project files and rendered pages, must be gated before dispatch. Browser authentication is distinct from development Set User/role headers. Protect against CSRF and guessing, do not cache authenticated responses. Use no global credentials in the project. Existing project-selector cookies are routing hints only.
+## Login and scope
 
-## Root boundary
+The server checks the key, issues an opaque random HttpOnly/Secure/SameSite=Strict session cookie, and directs the browser to the authorized project. The session selects the canonical manifest, independent of the project routing cookie. Every project resolution and rendered-page request must apply that exact folder boundary. The picker lists only the authenticated project; arbitrary open, new, clone, folder browsing and global settings changes are operator-only. Key generation and project creation are CLI-only in this first implementation. Wrong keys are rate limited. Login/logout and writes are same-origin only.
 
-- Canonicalize configured root and each requested folder (including the nearest existing ancestor for a new folder). Reject paths, symlinks, registered IDs, cookies and aliases that resolve outside the root. Reject any folder allowlist entry outside the root. A root-scoped picker lists only allowed projects; the folder browser cannot navigate above the root.
-- Enforce the same restriction on direct rendered-page URLs, raw content and every project route. Do not allow arbitrary outside projects by altering folder tokens.
-- A root allowlist is not an OS sandbox. Project manifests, linked resources, runtime scripts, git commands, AI Assist and generated code may access files through other mechanisms. Before remote deployment, run the hosted Workbench and app execution in appropriate OS isolation under an unprivileged account, with only the intended workspace and required read-only tooling accessible; do not mount credentials or host admin interfaces. Separate the MCP management plane and its project workers. Audit every project file and command path before claiming that files outside the root are inaccessible. Do not expose the review prototype to the Internet before acceptance.
-- Public read-only deployments are separate from secure hosted mode. Do not serve the same private root through another unauthenticated service.
+## Deployment and acceptance
 
-## Acceptance
+Use a dedicated HTTPS origin and loopback listener. Do not publish the Workbench or MCP ports. Keep the Nginx gateway blocked until end-to-end acceptance. Test unauthenticated routes, both projects' keys, cross-project API/raw/view and registered IDs, tampered routing cookies, wrong keys, logout, session expiry, rotation, symlink aliases, picker restrictions, normal workbench functions and HTTPS browser behavior. A root/key gate is not an OS sandbox: project manifests, linked resources, runtime scripts, Git and AI Assist may access other files. Production requires OS isolation of projects/credentials, audit of all file and command paths, session/stream lifecycle enforcement, and full browser/proxy tests. Sandboxed preview iframe compatibility remains to verify. Do not claim hostile cross-project filesystem isolation on the basis of routing checks.
 
-Unauthenticated browser and direct API/raw/view/picker requests denied; valid key allows multiple allowed projects without repeated login; wrong key rejected and rate limited; logout and expired sessions denied; a second browser/root/agent key cannot use the first session; paths through symlinks/IDs/cookies and rendered URLs outside root denied; new projects only inside root; desktop mode unchanged. Exercise browser login, project switching, wizard, SSE, preview iframes, AI Assist, file edit, runtime and app launch behind HTTPS. Verify OS-level isolation against malicious project configurations and code. No production release until these checks pass.
+## Review implementation
 
-## Review implementation results
-
-The CLI flags, canonical root boundary, login middleware, session cookies, project picker sign-out, and authentication before the normal and wizard HTTP dispatch are implemented on the review branch. Hosted mode disables GitHub cloning for now. The filesystem root itself is rejected as a hosted workspace. Two dependency-free tests in `tools/src/workbench/test/hosted-access.test.mjs` passed locally on Node 22.16.0: canonical path containment (including symlink and broken-link cases), and HTTP authentication (including direct-route denial, wrong key, origin checks, session expiry, logout and rate limiting). The HTTP test uses a stub project handler, not the full Workbench. Full Node 24 build, browser/proxy integration, preview iframe compatibility, long-lived stream revocation, OS isolation and the complete route/file/command audit remain unverified. Do not expose this preview remotely until the security acceptance criteria pass.
+The branch implements per-project key generation/rotation, hashed registry, project-bound browser sessions and per-request scope checking in main.ts and the rendered-page route. It replaces the earlier root-wide human key. The new project-keys.test.mjs covers key storage, two independent sessions, folder authorization and alias rejection using a stub HTTP handler; the existing hosted-auth tests now check session binding. The full Workbench integration, Node 24 typecheck/build, production isolation and security acceptance have not yet been run for this revision.
