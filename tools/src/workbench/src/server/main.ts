@@ -57,7 +57,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
     }
     hostedAuth = createHostedAuth({ key, origin: publicOrigin });
   }
-  const pickerRoutes = createPickerRoutes({ allows: config.allows, readOnly: config.site, accessRoot: config.accessRoot, folders: config.folders });
+  const pickerRoutes = createPickerRoutes({ allows: config.allows, readOnly: config.site, accessRoot: config.accessRoot, folders: config.folders, hosted: secure });
   // Plugins and families saved on the Settings page apply at once: every project is built again,
   // with them, on its next request.
   const settings = new WorkbenchSettings(config, cliArgs, () => closeAllBundles());
@@ -237,7 +237,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
   const launchAppConfigPath = resolveAppConfigPath(cliArgs, root);
   if (config.accessRoot && !cliArgs.project && !cliArgs.app) {
     server.listen(port, host, () => logStartup(`MDE Workbench listening on ${host}:${port} — root: ${config.accessRoot}`));
-  } else if (fs.existsSync(launchAppConfigPath) && !config.allows(launchAppConfigPath)) {
+  } else if (!config.allows(launchAppConfigPath)) {
     // A project outside what the configuration allows is never the default: the picker lists what is.
     server.listen(port, host, () => {
       logStartup(`MDE Workbench listening on ${host}:${port} — ${launchAppConfigPath} is outside the configured access, so no default project; open the picker to choose one.`);
