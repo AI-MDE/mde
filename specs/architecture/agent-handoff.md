@@ -32,31 +32,14 @@ The setup wizard (`public/wizard/wizard.js`) creates the project: `bootstrap.md`
 
 After the Goal is set, the wizard's last screen (and the Workbench, for an existing project) offers **Connect an agent**: the MCP URL and a key, and a prompt to paste ("Build the Goal of this project, following its bootstrap"). The user adds the URL and key to the agent as an MCP connector.
 
-### The tools
+### The tools and execution
 
-The Method's agent works by reading pages, writing files and running checks; the tools are those, and nothing else:
+The agent uses the project-scoped MCP interface to read, list, write, delete and search files; run approved engineering programs; poll or cancel jobs; and inspect project status. Commands and tests execute on the server against the same project. See [MCP server design](../design/workbench/mcp-server.md) for the canonical tool contract and acceptance criteria.
 
-| Tool | Does |
-|---|---|
-| `bootstrap` | The project's `bootstrap.md`, the agent's first read |
-| `read` | A file of the project or of its Method, by path |
-| `list` | A folder's entries |
-| `write` | A file, whole; only under the paths the Method lets the agent write (`specs/`, `work/`, `app/`, `diagrams/` …) |
-| `run` | One of the named `mde` commands (`verify --current`, `prepare`, `check` …), its output returned; no shell |
-| `status` | The Goal, the Targets and their state (`work/targets.json`), the last verification |
+### Safety and access
 
-### Safety
-
-- **A key per project and Goal,** with an expiry; revoked from the Workbench.
-- **Everything under the project folder,** read and write (decided 2026-12-10); nothing outside it.
-- **No shell:** only the named commands.
-- **Every call logged** and shown live in the Workbench: what the agent read, wrote and ran.
+The Workbench generates an expiring, revocable key for the selected project and Goal with read/write/execute scopes. The agent receives the MCP URL and configures the key in its client. All paths and jobs are scoped to that project. Commands run in an isolated, non-root environment, not the host. A program allowlist is not a sandbox. Calls and outcomes are logged outside the project. Apache and PM2 deployment are delegated to the proposed MDE deployment command and a restricted privileged helper, not exposed as MCP administration tools.
 
 ### Reaching the Workbench
 
-A remote agent needs the server on the internet: a tunnel for a local Workbench (Cloudflare Tunnel, ngrok), or a hosted Workbench. HTTPS only.
-
-### Designed
-
-[The Workbench's MCP server](../design/workbench/mcp-server.md) (2026-12-10): a bearer key, everything under the
-project folder, six tools, the tunnel the user's. Kept simple.
+Streamable HTTP over HTTPS via an operator-configured proxy or tunnel. Client authentication compatibility must be verified. The first standalone prototype is for loopback development; the Workbench connection UI and production isolation remain to implement.
