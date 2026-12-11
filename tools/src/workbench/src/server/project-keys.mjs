@@ -34,7 +34,7 @@ function readRegistry(file) {
   if (new Set(rows.map(r=>r.manifest)).size !== rows.length || new Set(rows.map(r=>r.digest)).size !== rows.length) throw Error("Duplicate project key records");
   return rows;
 }
-export function loadProjectKeys(root, allows, file) {
+export function loadProjectKeys(root, allows, file = undefined) {
   const rows = readRegistry(registryPath(root, file));
   const result = rows.filter(r => allows(r.manifest) && withinRoot(root, r.manifest) && projectAllows(r.manifest, r.manifest));
   if (!result.length) throw Error("No project keys configured. Run mde workbench-key <project> --root <workspace> first.");
@@ -44,7 +44,7 @@ export function loadProjectKeys(root, allows, file) {
   return result;
 }
 // Operator-only command; generate or rotate, then restart the Workbench.
-export function issueProjectKey(project, root, file) {
+export function issueProjectKey(project, root, file = undefined) {
   const manifest = projectManifest(project);
   const boundary = fs.realpathSync(root);
   if (boundary === path.parse(boundary).root || !withinRoot(boundary, manifest)) throw Error("Project must be inside the configured workspace root");
