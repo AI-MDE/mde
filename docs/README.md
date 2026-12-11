@@ -6,7 +6,7 @@ The documentation is intentionally organized so each topic has one primary home.
 
 ## Start here
 
-1. [Product summary](product-summary.md) — what MDE is and why it exists.
+1. [Product summary](product-summary.md) — what MDE is, its five components, and the Method explained by responsibility.
 2. [Quick start](quickstart.md) — install MDE, create a project, and start working with AI.
 3. [Tutorial](tutorial/Tutorial.md) — follow an application from requirements through design, architecture, build, verification, and Evidence.
 4. [Entering business requirements](guides/entering-business-requirements.md) — describe the business in ordinary language and let AI structure it.

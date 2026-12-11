@@ -72,22 +72,23 @@ The Goal is outcome-oriented. It does not define methodology, prescribe document
 
 > **What result are we trying to achieve now?**
 
-It is written in `work/goal.md`, in the user's words, with its Strategy.
+It is written in `work/goal.md`, in the user's words, with its Strategy. The Goal's result (Requirements, Design, Prototype or Build) and scope determine its Targets and stopping point; see the [Goal results](../method/targets/results.json).
 
 ## Strategy — how MDE orchestrates the work
 
 Strategy is the orchestrator. It interprets the Goal in the light of the Meta-model, the Architecture, the current Specs and Work, and the user's instructions, and decides:
 
 - which stages the work takes, and which it skips;
-- which of the architecture's Targets the Goal is held to;
+- how the Goal's applicable Targets are pursued within its result, scope and architecture;
 - how rigorously, and when, the work is verified and audited;
 - what controls and approvals apply.
 
-MDE has three:
+The current Method supplies two Strategies:
 
-- **Prototype** — show the application before building it: diagrams, sample data, and pages on the MDE runtime, with the lightest touch. Verification is optional.
-- **Guided** — build with momentum: gaps stay visible, controls are advisory; the whole is verified and audited when the user asks, and before a release.
-- **Controlled** — build with rigor: choices confirmed, every stage verified and audited as it completes, releases proven by the Evidence.
+- **Streamlined** (earlier Prototype) — explore requirements or show a prototype; whole-goal Evidence is optional.
+- **Guided** — design or build in capabilities, with staged verification and selected independent audits. Releases are verified.
+
+Both require the agent to verify its own work as written. The choice to pause at each step (`mde proceed`) or give standing approval for passing steps (`mde go`) is independent of Strategy. A unified Strategy with rigor dials is proposed, not implemented.
 
 Strategy answers:
 
@@ -101,7 +102,7 @@ A **Target** is a kind of output and what it must satisfy: business requirements
 
 A **Feature** is a unit of reusable engineering knowledge: what the output must do, how it is verified, and what an audit should judge. Every Feature compiles into the Targets it affects. **Optional Features** (soft delete, audit trail, optimistic concurrency, …) are applied by name to the entities or operations that need them, in the requirements, and the design says how each is realized.
 
-The architecture lists its Targets; the Strategy keeps those the Goal needs; the Goal records them in [`work/targets.json`](../method/metamodel/work/progress/targets.md).
+The Goal result and scope determine the applicable Targets, drawing on the architecture where needed; the Goal records them in [`work/targets.json`](../method/metamodel/work/progress/targets.md).
 
 ## Work — the execution record
 
@@ -151,7 +152,8 @@ The commands are text the user types to the AI, in any agent:
 | Command | Does |
 |---|---|
 | `mde proceed [what]` | start, continue, or move to the next stage |
-| `mde verify` | verify by script and write the Evidence; then hand the audit to a second agent |
+| `mde go [goal]` | continue through passing steps until the Goal is reached or blocked |
+| `mde verify` | verify by script and write Evidence; audit is a separate command |
 | `mde audit` | a second agent judges the work |
 | `mde review` | act on the user's reviews and annotations |
 | `mde release` | prepare a release, with the user's go-ahead |

@@ -2,15 +2,21 @@
 
 **Describe the business. MDE and your AI agent turn it into specifications, a running prototype, a built application, and the evidence that it works.**
 
-MDE gives an AI coding agent (Claude Code, Codex, and others) an engineering method to follow, and gives you a Workbench to see, run, and steer what it builds. It isn't a prompt collection, and it isn't a code generator you have to trust blindly. Every decision is written down where you can read it, every stage waits for your go-ahead, and every claim that something works comes with proof.
+MDE gives an AI coding agent (Claude Code, Codex, and others) an engineering method to follow, and gives you a Workbench to see, run, and steer what it builds. It isn't a prompt collection, and it isn't a code generator you have to trust blindly. Important decisions are recorded where you can review them; you choose how closely to steer the work, and claims of success must be supported by applicable verification.
 
 ![The MDE Workbench: an entity's specification, its relationships, and its history](docs/assets/workbench/entity-spec.png)
+
+## MDE in a nutshell
+
+MDE brings together the **Method** (guides AI), **Workbench** (helps people steer engineering), **MDEX Runtime** and **UI framework** (reusable application components), and **Omni Workflow** (independent business process engine, where needed). Prefer reusable, tested components over repeatedly generating equivalent code.
+
+See the [product summary and component diagrams](docs/product-summary.md#mde-in-a-nutshell) and [what the Method supplies](method/README.md#the-method-in-a-nutshell).
 
 ## What you get
 
 - **Specifications you can read.** The AI writes your business story up as a domain, capabilities, entities, use cases, roles, and business rules, plus the diagrams that show them: the data model, each entity's lifecycle, and who does what. They're plain Markdown in your repository, linked to each other and versioned with the code.
 - **A prototype that runs before anything is built.** The MDE runtime runs the entity specifications as written, against sample data. You browse real-looking records, act as each role, and correct the model while correcting is cheap.
-- **A real application, built to an architecture you chose.** The AI builds the backend, frontend, and database for your stack, following the Method's Targets: what good looks like for an API, for persistence, for a web UI, for tests.
+- **A real application, built to an architecture you chose.** The AI reuses the selected framework's capabilities and builds what is missing, following the Method's Targets: what good looks like for an API, for persistence, for a web UI, for tests.
 - **Evidence instead of claims.** `mde verify` builds the application, runs its tests, measures coverage against the specifications, and writes it all up on one page. You see how many of the specified operations, use cases, and rules are built and tested, and what's still missing. A second agent then audits what no script can judge.
 
 ![The Evidence page: build, tests, and coverage of the specifications](docs/assets/workbench/evidence.png)
@@ -21,13 +27,14 @@ In the serviceProvider sample, that page reads: 87 of 87 API operations tested, 
 
 You set a **Goal** ("Build the first version of the service-provider application") and choose a **Strategy**. Then you type `/proceed`.
 
-The work moves through stages: Requirements → Architecture → Design → Skeleton → Backend → Frontend → Testing → Docs. The AI takes only the stages your Goal needs. After each one it reports where it stands, and **moving on is your decision**. You can correct it at any time, in the chat or by annotating the page in the Workbench.
+The Goal's result (Requirements, Design, Prototype or Build) and scope determine applicable Targets and where the work stops. The selected Strategy determines the approach, verification and audit rigor.
 
-| Strategy | When it checks the work | Choose it to |
-|---|---|---|
-| **Prototype** | when you ask | see the application before building it: diagrams, sample data, and pages on the MDE runtime |
-| **Guided** | when you ask, and before a release | build with momentum; gaps stay visible, and you decide what matters |
-| **Controlled** | at the end of every stage | build with rigor: choices confirmed, every stage verified, releases proven |
+| Strategy | Purpose |
+|---|---|
+| **Streamlined** (earlier Prototype) | Explore requirements or demonstrate a prototype; whole-goal Evidence is optional. |
+| **Guided** | Design or build within the agreed architecture, with staged verification and selected independent audits. |
+
+The agent verifies each piece as written. `mde proceed` pauses at each step; `mde go` continues through passing steps until the Goal is reached or a decision blocks progress. The user owns consequential decisions and release acceptance.
 
 Three kinds of checking, with three different actors:
 
@@ -75,7 +82,7 @@ my-app/
 
 - [Quick start](docs/quickstart.md): install, create a project, and start the work.
 - [The Workbench](docs/workbench.md): reading the project, running it live, the Evidence page, and giving feedback.
-- [Goals and Strategies](docs/goals-and-strategies.md): how the work moves, stage by stage, and how it's checked.
+- [Goals and Strategies](docs/operating-concepts.md#goal--what-outcome-we-are-pursuing): how the work moves, stage by stage, and how it's checked.
 - [Prototyping](docs/prototyping.md): from a business story to a running prototype.
 - [Writing the business story](docs/guides/entering-business-requirements.md): what to tell the AI, with examples.
 - [Product summary](docs/product-summary.md): why MDE, and how teams adopt it.

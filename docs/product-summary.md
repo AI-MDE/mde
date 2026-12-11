@@ -8,6 +8,68 @@ The user works primarily with an AI agent, but MDE is not invisible. Teams need 
 
 > **The team understands and directs the framework. The AI helps apply it.**
 
+## MDE in a nutshell
+
+MDE (Method-Driven Engineering) is an open-source, AI-assisted software engineering environment that turns business knowledge into working, verified applications through structured specifications, reusable engineering guidance and reusable software components. Humans concentrate on what the business needs and consequential decisions; AI applies the Method and performs the engineering work.
+
+### Five cooperating components
+
+| Component | Responsibility | Source |
+|---|---|---|
+| A — Method | Guides AI: what to produce, how to produce it, how to establish quality and how to proceed. | [Method](../method/README.md) |
+| B — Workbench | Helps people navigate knowledge, inspect the application, review Evidence and steer the current Goal. | [Workbench](workbench.md) |
+| C — Runtime | Executes application designs: entities, relationships, rules, authorization, transactions, persistence, APIs and events. | [MDEX runtime](https://github.com/AI-MDE/mdex/tree/main/packages/runtime) |
+| D — UI framework | Renders model-driven pages, layouts, panels and controls; supports extensions. | [MDEX pages](https://github.com/AI-MDE/mdex/tree/main/packages/pages) |
+| E — Workflow engine (OWF) | Executes business processes and manages work, cases and tasks; independent and selected when needed. | [Omni Workflow](https://omniworkflow.com/) |
+
+CLI and verification tools support these components. Authentication and help are reusable MDEX packages. Domain knowledge and industry patterns inform the business specifications.
+
+```mermaid
+flowchart TD
+    H[Human: intent and decisions] <--> W[Workbench]
+    H <--> AI[AI agent]
+    M[Method] --> AI
+    AI --> S[Project Specs / App / Work]
+    S <--> W
+    W <--> P[Plugins and integration contracts]
+    P <--> R[Runtime]
+    P <--> U[UI framework]
+    P -. optional .-> O[OWF workflow engine]
+    S --> R
+    R <--> U
+    R -. optional integration .-> O
+    S --> V[Verification and independent audit]
+    V --> E[Evidence]
+    E --> W
+```
+
+This conceptual map does not prescribe a deployment topology. The Workbench is a development-time companion, not a required dependency of a delivered application. Its generic core remains independent of Method-specific plugins. The Method can guide other architectures and stacks without MDEX. OWF is not mandatory for every application. See [Workbench architecture](../specs/architecture/workbench.md) and the [MDEX roadmap](https://github.com/AI-MDE/mdex/blob/main/docs/roadmap.md).
+
+### The Method: the presentation view
+
+```mermaid
+flowchart TD
+    M[Method: reusable engineering knowledge]
+    M --> P["What to produce: Specs, code, docs, tests"]
+    M --> H["How: schemas, templates, architecture, stacks, Features"]
+    M --> Q["Quality: complete? verified? audited? reviewed?"]
+    M --> S["Strategy: how to proceed and when to stop"]
+    P --> A[AI agent applies the Method to the Goal]
+    H --> A
+    Q --> A
+    S --> A
+```
+
+The diagram explains the Method by responsibility, not by its directory structure. The [Method overview](../method/README.md#the-method-in-a-nutshell) maps these responsibilities to the existing concepts and contracts. Completeness, verification, audit and review remain distinct judgments, with applicable gates set by the selected Strategy.
+
+### Framework first
+
+Prefer reusable, tested components over repeatedly generating equivalent application code. AI maintains the design and writes specialized code only where the chosen framework lacks a capability. The runtime follows the design as written rather than inventing business semantics to cover gaps. See [Framework first](../specs/architecture/framework-first.md).
+
+### The architect's next action
+
+The existing [Status contract](../method/metamodel/work/progress/status.md) records Stage, Approved, Progress and Next in `work/current/status.md`. The agent recommends what to do next and why. The proposed unified architect dashboard would make Goal, Status and Next Action prominent; it is not yet a shipped feature.
+
 ## Value
 
 MDE gives AI-assisted software development a durable engineering context around the code.
@@ -40,19 +102,17 @@ This allows an organization to progressively teach its AI agents how that organi
 
 ## Adjustable rigor
 
-MDE is a suggestive framework, not a rigid methodology. The team chooses the level of discipline appropriate to the work by choosing a [Strategy](operating-concepts.md#strategy--how-mde-orchestrates-the-work):
+The Goal names the desired result: Requirements, Design, Prototype or Build. Its result and scope determine the applicable Targets and where the work stops.
 
-- **Prototype** — show the application before building it: diagrams, sample data, and pages on the MDE runtime, with the lightest touch.
-- **Guided** — build with momentum: gaps stay visible, controls are advisory, and the work is verified when the user asks and before a release.
-- **Controlled** — build with rigor: choices confirmed, every stage verified as it completes, and releases proven by the Evidence.
+The current Method supplies [Streamlined](../method/strategy/prototype.md) (earlier Prototype, with optional whole-goal Evidence) and [Guided](../method/strategy/guided.md) (staged verification and selected independent audits). Both require the agent to verify its own work as written. `mde proceed` pauses at each step; `mde go` supplies standing approval for passing steps, but not waivers, release decisions or other consequential choices.
 
-These are ways of applying the same framework, not separate products. A project owns its copy of the Method, so a team can make particular controls lighter or stronger, or write a Strategy of its own, such as one with the governance, standards, and approvals an enterprise requires.
+A project owns its editable Method. A unified Strategy with configurable rigor dials is [proposed](../specs/design/method/goals-and-strategy.md), not yet implemented.
 
 ## Proof, not claims
 
 Whatever the Strategy, MDE separates three kinds of checking:
 
-- **Verify** — what MDE does by script: `mde verify` builds the application, runs its tests, and measures how much of the specifications is built and tested, on one Evidence page.
+- **Verify** — what MDE does by script: `mde verify` checks applicable Targets and records results; build Goals include implementation and test coverage, while requirements-only Goals need no build.
 - **Audit** — what a second AI agent, one that did not build the work, judges: the concerns no script can settle.
 - **Review** — what people decide: their feedback and approvals, in the Workbench.
 
