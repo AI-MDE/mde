@@ -4,19 +4,18 @@ The MDE Method provides the semantics and reusable assets needed for an AI agent
 
 ## The Method in a nutshell
 
-The Method is reusable engineering knowledge for an AI agent. It tells the agent **what to produce, how to produce it, how to establish quality, and how to proceed** toward the current Goal. It is a visible, versioned collection of instructions, models, rules, guidance and reusable assets; it is not the AI agent or an application workflow engine.
+The Method is the reusable engineering knowledge that guides AI through the Software Factory. It provides four things:
 
-| Question | What the Method supplies |
+| Responsibility | What the Method provides |
 |---|---|
-| What to produce? | Applicable specifications, application realization/code, tests, documentation and Evidence, as determined by the Goal result, scope and Targets. |
-| How to produce it? | Meta-model, schemas, templates and conventions where provided; architecture guidance, stack presets, reusable Features and guidance on framework capabilities. |
-| Is it complete? | Target outputs, required concepts and completeness checks. |
-| Is it verified? | Automated checks, executable tests and measured results. |
-| Is it audited? | Independent AI judgment for concerns a script cannot settle. |
-| Is it reviewed? | Human feedback, decisions and approval where required. |
-| How to proceed? | The selected Strategy determines activities, applicable controls, timing and gates within the Goal. |
+| **Deliverables** | Guides AI in producing specifications, code, documentation and tests. |
+| **Methodology** | Engineering activities, Strategies, guidance and rules. |
+| **Templates** | Reusable templates for application architectures, technology stacks and engineering artifacts. |
+| **Quality gates** | Completeness, automated verification, independent AI audit and human review, as applicable. |
 
-The Method's quality questions are separate; they are not a mandatory linear lifecycle for every artifact. The agent verifies each piece of work as written. The Goal and Strategy determine which further checks, audits and human decisions are due. Only the verification tool writes the Evidence Package, and an unrun check is never a pass.
+The Meta-model structures the artifacts; Targets define applicable outputs and checks; Features supply reusable engineering practices; architecture and stack assets provide templates and guidance; the selected Strategy guides execution and determines applicable gates. The Method is not the AI agent or an application workflow engine.
+
+The quality gates are distinct judgments, not a compulsory sequence for every artifact. The agent verifies each piece as written; the Goal and Strategy determine further verification, audit and human decisions. Only the verification tool writes the Evidence Package, and an unrun check is never a pass. See the [Product Summary](../docs/product-summary.md#a--method-guides-ai) for the presentation view.
 
 ## Core AI contract
 

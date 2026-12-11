@@ -8,7 +8,7 @@ MDE gives an AI coding agent (Claude Code, Codex, and others) an engineering met
 
 ## MDE in a nutshell
 
-MDE brings together the **Method** (guides AI), **Workbench** (helps people steer engineering), **MDEX Runtime** and **UI framework** (reusable application components), and **Omni Workflow** (independent business process engine, where needed). Prefer reusable, tested components over repeatedly generating equivalent code.
+MDE brings together the **Method** (deliverables, methodology, templates and quality gates), **Workbench** (explore, monitor, direct, review and collaborate), **MDEX Runtime** and **UI framework** (reusable application components), and **Omni Workflow** (independent business process engine, where needed). Prefer reusable, tested components over repeatedly generating equivalent code.
 
 See the [product summary and component diagrams](docs/product-summary.md#mde-in-a-nutshell) and [what the Method supplies](method/README.md#the-method-in-a-nutshell).
 

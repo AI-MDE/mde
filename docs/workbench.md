@@ -1,6 +1,16 @@
 # The Workbench
 
-The Workbench is the browser view of a project: its Specs, its Work, its Evidence, and the Method it follows, and, once there is data, the application itself running live. You and the AI work on the same files; the Workbench is where you read them, try the result, and give feedback.
+The Workbench is the human interface to the Software Factory. Its five responsibilities are:
+
+| Responsibility | Purpose |
+|---|---|
+| **Explore** | View the project repository and its artifacts: specifications, models, code, documentation, tests and Evidence. |
+| **Monitor** | Monitor the Goal, work progress, status and quality gates; understand where the work stands. |
+| **Direct** | Instruct and guide AI, make decisions and determine the next action. |
+| **Review** | Review outputs, try the running application, inspect Evidence and provide feedback. |
+| **Collaborate** | Communicate with the team and AI through shared project artifacts, reviews, annotations and available messaging integrations. |
+
+You and the AI work on the same project files. The Workbench shows Specs, Work, Evidence and Method, and the running application when available. Collaboration and AI guidance depend on enabled components and integrations; the agent can also be directed through its own interface. See the [Product Summary](product-summary.md#b--workbench-assists-people) for the presentation view.
 
 Start it from the project folder, or name the folder:
 
