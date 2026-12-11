@@ -666,6 +666,7 @@ Usage:
   mde cost [project] [--transcripts <dir>] [--dry-run]
   mde pages [project] [--dry-run]
   mde migrate-features [project] [--write]
+  mde workbench-key [project] --root <folder>
   mde workbench [project] [--root <folder>] [--secure] [--port <n>] [--host <h>] [--mode <knowledge|execution>] [--site] [--config <file>]
   mde runtime [project] [--port <n>] [--host <h>]
   mde --version
@@ -737,8 +738,8 @@ host, switches its plugins (changedFiles, edit, aiAssist, logs), and restricts w
 it serves (accessRoot, folders). --port wins over the file's port, which wins over MDE_WORKBENCH_PORT. --site serves every project read-only: no file watching, no edits, no log files, and AI
 Assist in demo mode.
 --root restricts project selection to that folder. --secure requires a root and a loopback listener
-behind a dedicated HTTPS origin (MDE_WORKBENCH_PUBLIC_ORIGIN). A key is supplied by the operator
-or generated at interactive startup. Hosted mode is a review prototype, not approved for public exposure.
+behind a dedicated HTTPS origin (MDE_WORKBENCH_PUBLIC_ORIGIN). Generate a distinct key for each
+project with mde workbench-key. Hosted mode is a review prototype, not approved for public exposure.
 In execution mode the Workbench also serves the MDE runtime's API for the application (/model, /api/<entity> and its operations, /use-cases/<name>/run). A frontend on a local development server may call it directly; MDE_RUNTIME_ORIGINS (comma-separated, or *) replaces the allowed local origins.
 --mode knowledge opens Specs and Workbench editing without application persistence or CRUD execution. The default is execution, which loads its runtime plugin only when requested.
 
@@ -816,6 +817,16 @@ export async function main(argv) {
     case 'check-app': return await cmdCheckApp(opts);
     case 'pages': return cmdPages(opts);
     case 'migrate-features': return cmdMigrateFeatures(opts);
+    case 'workbench-key': {
+      if (!opts.root) throw new Error('Usage: mde workbench-key <project> --root <workspace>');
+      if (!process.stdout.isTTY) throw new Error('Run key generation in an interactive terminal');
+      const { issueProjectKey } = await import(pathToFileURL(path.join(workbenchRoot, 'src/server/project-keys.mjs')).href);
+      const issued = issueProjectKey(path.resolve(opts.project || process.cwd()), path.resolve(opts.root));
+      log('Project: ' + issued.manifest);
+      log('Access key (shown once): ' + issued.key);
+      log('Restart the secure Workbench to activate this key and invalidate old sessions.');
+      return 0;
+    }
     case 'workbench': return await cmdStartWorkbench(opts);
     case 'runtime': return await cmdStartRuntime(opts);
     case 'proceed':

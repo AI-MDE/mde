@@ -1,3 +1,4 @@
+import { keyDigest } from "../src/server/project-keys.mjs";
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,9 +11,9 @@ import { createHostedAuth } from '../src/server/hosted-auth.mjs';
 const key='test-only-key-'.repeat(4), origin='https://workbench.example.test';
 async function harness(t) {
   let clock=1000;
-  const auth=createHostedAuth({key,origin,now:()=>clock});
+  const auth=createHostedAuth({projectKeys:[{manifest:"/test/hr/mde.json",digest:keyDigest(key)}],origin,now:()=>clock});
   const server=http.createServer(async(req,res)=>{
-    if(!await auth.handle(req,res,new URL(req.url,origin))) res.end('authorized');
+    if(!await auth.handle(req,res,new URL(req.url,origin))) res.end(auth.projectFor(req));
   });
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   t.after(()=>{server.closeAllConnections();server.close();});
@@ -33,9 +34,9 @@ test('all unauthorized project routes refused',async t=>{
   assert.equal((await call('/')).status,303);
   for(const route of ['/api/version','/picker/projects','/raw/file','/view/project/index.html','/ai/ask-stream']) assert.equal((await call(route)).status,401);
 });
-test('one session opens multiple projects, logout invalidates it',async t=>{
+test('session remains bound to one project, logout invalidates it',async t=>{
   const {call,session}=await harness(t);const cookie=await session();
-  for(const folder of ['one','two']) assert.equal(await (await call('/?folder='+folder,{headers:{cookie}})).text(),'authorized');
+  for(const folder of ['one','two']) assert.equal(await (await call('/?folder='+folder,{headers:{cookie}})).text(),'/test/hr/mde.json');
   assert.equal((await call('/auth/logout',{method:'POST',headers:{cookie,origin}})).status,303);
   assert.equal((await call('/api/version',{headers:{cookie}})).status,401);
 });

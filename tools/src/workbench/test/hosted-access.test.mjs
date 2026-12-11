@@ -1,3 +1,4 @@
+import { keyDigest } from "../src/server/project-keys.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -25,9 +26,9 @@ test("root boundary rejects siblings, traversal, symlinks and broken links; allo
 test("hosted authentication gates routes, issues sessions, rejects cross-origin, expires and logs out", async () => {
   const key="a".repeat(64),origin="https://workbench.example.test";
   let clock=100000;
-  const auth=createHostedAuth({key,origin,now:()=>clock});
+  const auth=createHostedAuth({projectKeys:[{manifest:"/test/hr/mde.json",digest:keyDigest(key)}],origin,now:()=>clock});
   const server=http.createServer(async(req,res)=>{
-    if(!await auth.handle(req,res,new URL(req.url,"http://localhost"))) res.end("private project");
+    if(!await auth.handle(req,res,new URL(req.url,"http://localhost"))) res.end(auth.projectFor(req));
   });
   await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
   const base="http://127.0.0.1:"+server.address().port;
@@ -43,8 +44,8 @@ test("hosted authentication gates routes, issues sessions, rejects cross-origin,
     const header=signed.headers.get("set-cookie");
     assert.match(header,/Secure; HttpOnly; SameSite=Strict/);
     const cookie=header.split(";")[0];
-    assert.equal(await (await get("/?folder=hr",cookie)).text(),"private project");
-    assert.equal(await (await get("/?folder=insurance",cookie)).text(),"private project");
+    assert.equal(await (await get("/?folder=hr",cookie)).text(),"/test/hr/mde.json");
+    assert.equal(await (await get("/?folder=insurance",cookie)).text(),"/test/hr/mde.json");
     assert.equal((await fetch(base+"/api/files",{method:"POST",headers:{cookie,origin:"https://evil.example.test"}})).status,403);
     assert.equal((await fetch(base+"/auth/logout",{method:"POST",headers:{cookie,origin},redirect:"manual"})).status,303);
     assert.equal((await get("/api/files",cookie)).status,401);
