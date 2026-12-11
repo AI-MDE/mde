@@ -600,7 +600,7 @@ async function cmdVerify(opts) {
 // --- workbench -----------------------------------------------------------------------
 
 async function cmdStartWorkbench(opts) {
-  const project = path.resolve(opts.project || process.cwd());
+  const project = path.resolve(opts.project || opts.root || process.cwd());
   const envFile = path.join(project, '.env');
   if (!opts.secure && isFile(envFile)) process.loadEnvFile(envFile);
   // The Workbench's configuration file (workbench-config.ts): --config, MDE_WORKBENCH_CONFIG, or
