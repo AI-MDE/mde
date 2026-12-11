@@ -8,6 +8,8 @@ status: proposed (revised 2026-12-11)
 
 Hand-off B of [agent hand-off](../../architecture/agent-handoff.md): an agent without local access to the project folder works remotely through MCP. MDE supplies the Method; MCP supplies generic engineering services. All writes, commands and tests use the same server-side project and environment.
 
+The human owner first authenticates to the [hosted Workbench root](project-access.md). That single human session can select any project within the root; an issued MCP key remains restricted to one project and Goal. CLI and Workbench should share the authorization service; MCP can run independently of the browser interface.
+
 ## Authorization: connect an agent
 
 In the Workbench, select an existing project and Goal, choose read/write/execute permissions, set an expiry, and generate a random high-entropy key. Show the MCP URL and key once, plus the prompt "Build this project's Goal: start with bootstrap." Configure the key in the client, never in chat or a URL. Store only its hash and scope outside the project. A key is bound to one project and Goal, not a caller-supplied path. Revocation, expiry and scope are enforced on every request; revoke cancels that connection's active jobs. Log tool calls, paths, command arguments, job lifecycle and outcomes without secrets or source contents. Show these in the Workbench. Client-dependent authentication (e.g. OAuth) may require a compatible bridge; a static bearer key is the initial contract, not a guarantee of ChatGPT connector support.
