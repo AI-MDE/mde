@@ -602,7 +602,7 @@ async function cmdVerify(opts) {
 async function cmdStartWorkbench(opts) {
   const project = path.resolve(opts.project || process.cwd());
   const envFile = path.join(project, '.env');
-  if (isFile(envFile)) process.loadEnvFile(envFile);
+  if (!opts.secure && isFile(envFile)) process.loadEnvFile(envFile);
   // The Workbench's configuration file (workbench-config.ts): --config, MDE_WORKBENCH_CONFIG, or
   // workbench.config.json in the project folder. It may set the port and host; a named file that
   // cannot be read is an error (the Workbench reports it when it loads the file).
@@ -613,7 +613,7 @@ async function cmdStartWorkbench(opts) {
   // The port: --port, else the configuration file's, else MDE_WORKBENCH_PORT (.env), else 3091.
   const port = Number(opts.port || fileConfig.port || process.env.MDE_WORKBENCH_PORT || 3091);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be an integer from 1 to 65535');
-  const host = opts.host || (typeof fileConfig.host === 'string' && fileConfig.host) || process.env.MDE_WORKBENCH_HOST || '0.0.0.0';
+  const host = opts.host || (typeof fileConfig.host === 'string' && fileConfig.host) || process.env.MDE_WORKBENCH_HOST || (opts.secure || opts.root ? '127.0.0.1' : '0.0.0.0');
   const mode = opts.mode || process.env.MDE_WORKBENCH_MODE || 'execution';
   if (!['knowledge', 'execution'].includes(mode)) throw new Error('--mode must be knowledge or execution');
   // --site: a read-only site for every project this Workbench serves (see context.ts's `site`).
@@ -622,7 +622,7 @@ async function cmdStartWorkbench(opts) {
   const { startWorkbench } = await import(pathToFileURL(WORKBENCH_MAIN).href);
   // --config: the Workbench's configuration file (port, host, plugins, site, project access); see workbench-config.ts.
   const config = opts.config ? path.resolve(opts.config) : undefined;
-  await startWorkbench({ project, port: String(port), host, mode, ...(site ? { site: true } : {}), ...(config ? { config } : {}) });
+  await startWorkbench({ ...(!opts.root || opts.project ? { project } : {}), ...(opts.root ? { root: path.resolve(opts.root) } : {}), ...(opts.secure ? { secure: true } : {}), port: String(port), host, mode, ...(site ? { site: true } : {}), ...(configFile ? { config: configFile } : {}) });
   return 0;
 }
 
@@ -666,7 +666,7 @@ Usage:
   mde cost [project] [--transcripts <dir>] [--dry-run]
   mde pages [project] [--dry-run]
   mde migrate-features [project] [--write]
-  mde workbench [project] [--port <n>] [--host <h>] [--mode <knowledge|execution>] [--site] [--config <file>]
+  mde workbench [project] [--root <folder>] [--secure] [--port <n>] [--host <h>] [--mode <knowledge|execution>] [--site] [--config <file>]
   mde runtime [project] [--port <n>] [--host <h>]
   mde --version
 
@@ -736,6 +736,9 @@ configuration, workbench.config.json in the project folder (or --config <file>),
 host, switches its plugins (changedFiles, edit, aiAssist, logs), and restricts which project folders
 it serves (accessRoot, folders). --port wins over the file's port, which wins over MDE_WORKBENCH_PORT. --site serves every project read-only: no file watching, no edits, no log files, and AI
 Assist in demo mode.
+--root restricts project selection to that folder. --secure requires a root and a loopback listener
+behind a dedicated HTTPS origin (MDE_WORKBENCH_PUBLIC_ORIGIN). A key is supplied by the operator
+or generated at interactive startup. Hosted mode is a review prototype, not approved for public exposure.
 In execution mode the Workbench also serves the MDE runtime's API for the application (/model, /api/<entity> and its operations, /use-cases/<name>/run). A frontend on a local development server may call it directly; MDE_RUNTIME_ORIGINS (comma-separated, or *) replaces the allowed local origins.
 --mode knowledge opens Specs and Workbench editing without application persistence or CRUD execution. The default is execution, which loads its runtime plugin only when requested.
 
@@ -753,9 +756,9 @@ ${architectures.length ? architectures.map((a) => `  ${a.id}${a.default ? ' (rec
 export function parseArgs(argv) {
   const [command, ...raw] = argv;
   const rest = raw.flatMap(arg => arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg]);
-  const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode', '--config', '--target', '--since', '--transcripts']);
+  const valueFlags = new Set(['--stack', '--strategy', '--architecture', '--name', '--port', '--host', '--mode', '--config', '--target', '--since', '--transcripts', '--root']);
   for (let i = 0; i < rest.length; i++) if (valueFlags.has(rest[i]) && (!rest[i + 1] || rest[i + 1].startsWith('--'))) throw new Error(`${rest[i]} requires a value`);
-  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, write: false, noCommit: false, allowDowngrade: false, check: false, site: false, config: null, port: null, host: null, mode: null };
+  const opts = { command, project: null, stack: null, strategy: null, architecture: null, name: null, nonInteractive: false, dryRun: false, write: false, noCommit: false, allowDowngrade: false, check: false, site: false, config: null, port: null, host: null, mode: null, root: null, secure: false };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--stack') opts.stack = rest[++i] ?? null;
@@ -770,6 +773,8 @@ export function parseArgs(argv) {
     else if (a === '--allow-downgrade') opts.allowDowngrade = true;
     else if (a === '--check') opts.check = true;
     else if (a === '--site') opts.site = true;
+    else if (a === '--secure') opts.secure = true;
+    else if (a === '--root') opts.root = rest[++i];
     else if (a === '--config') opts.config = rest[++i] ?? null;
     else if (a === '--target') opts.target = rest[++i] ?? null;
     else if (a === '--since') opts.since = rest[++i] ?? null;
