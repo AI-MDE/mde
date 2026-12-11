@@ -415,6 +415,7 @@ export function createApp(opts) {
     specs: './specs',
     app: './app',
     work: './work',
+    notes: './work/notes',   // the user's annotations, read by the agent, the Workbench and the runtime
     evidence: './evidence',
     method: './method',
     mde: { createdWith: version }, // the tools version that created it; the Method version is method/VERSION.md

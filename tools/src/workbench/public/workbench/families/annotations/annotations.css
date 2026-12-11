@@ -339,3 +339,9 @@ body.suggest-mode #doc .suggest-editable { outline: 1px dashed color-mix(in srgb
 body.suggest-mode #doc .suggest-editable:focus { outline: 2px solid var(--accent, #2563eb); background: color-mix(in srgb, var(--accent, #2563eb) 5%, transparent); }
 
 #suggestMode.is-suggesting { background: var(--accent, #2563eb); color: var(--text-on-accent, #fff); border-color: var(--accent, #2563eb); }
+
+/* Send to the agent (annotations.js sendToAgent), and the agent's answer under its annotation */
+.annotation-op-send { color: var(--accent, #2457c5); }
+.annotation-answer { display: block; flex-basis: 100%; margin: 4px 0 2px 4px; padding: 4px 8px; border-left: 3px solid var(--accent, #2457c5); background: var(--bg-hover, #f3f4f6); font-size: 12px; white-space: pre-wrap; }
+.annotation-send-all { list-style: none; padding-top: 4px; }
+.annotation-send-all button { font-size: 12px; }

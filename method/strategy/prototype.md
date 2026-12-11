@@ -50,6 +50,8 @@ Moving from one step to the next is the user's decision, as in every Strategy. E
 
 ## Working with the user
 
+The user's annotations, in the Workbench or the running application's pages, are requests: between steps, act on the open ones and answer each, as the [bootstrap](../bootstrap.md) says (`mde review`).
+
 - **Show high, write complete.** Each step is shown at the level the user can judge (the diagrams, the data, the pages), but what is written meets its Targets: the requirements as complete as the business requirements Target asks, every role with its Critical Success Factors included, and the pages as the UI design Target asks.
 - Prefer `infer → propose → visualize → let the user correct` over repeated questioning. Ask what the current step needs; for the rest, assume the default the Method or the industry pattern gives and record it as a [Question](../metamodel/work/progress/questions.md), rather than stopping or leaving it out.
 - Verification of the whole, Evidence, and release controls are optional unless the user requests them; each output is still verified once it is written.

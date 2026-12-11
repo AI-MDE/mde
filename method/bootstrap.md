@@ -5,7 +5,7 @@ This is the entry point for an AI agent working with an MDE initiative.
 ## Bootstrap
 
 1. Read the root MDE manifest (`mde.json`).
-   - `mde.json` identifies and locates the five top-level MDE areas: Specs, App, Work, Evidence, and Method.
+   - `mde.json` identifies and locates the five top-level MDE areas: Specs, App, Work, Evidence, and Method, and the **notes** folder (`notes`, the user's annotations; left out, `<work>/notes`).
    - It is a locator, not a second source of application or Method knowledge. Do not place architecture, technology stack, features, Meta-model internals, Strategy definitions, runtime settings, navigation, or view configuration in it.
    - Resolve Method and its Meta-model through the `method` path rather than declaring the Meta-model separately in `mde.json`.
    - **If `mde.json` does not exist**, treat the initiative as new or not yet migrated and help establish the MDE context before normal work proceeds.
@@ -19,6 +19,7 @@ This is the entry point for an AI agent working with an MDE initiative.
    **Verify your own work, in every Strategy.** When a piece of work is done, run `mde verify --current` yourself, fix everything it reports, and run it once more; a failure that remains after one fix is a Finding ([Verifying and auditing](strategy/guided.md#verifying-and-auditing)). Never ask the user to run a check, test, or build you can run; only when your environment cannot run commands at all, say what to run. **Only `mde verify` writes the Evidence Package** (`evidence/README.md`, `evidence/package.json`): never write or edit it yourself; a package it did not write is refused.
 6. Update the owning area: durable knowledge in Specs, executable realization in App, and execution context in Work. Produce Evidence only when the selected Strategy calls for it. Never present an unrun or missing check as passed, and never satisfy a check with its shape alone: a placeholder file, a stub, an empty handler, or a diagram of what does not exist passes no check; the audit reports it as fake.
 7. Reassess the Goal and, when it changes, select and record the Strategy appropriate to the new Goal.
+8. **The user's annotations are requests, in every Strategy.** They are in the notes folder `mde.json` names (`notes`; left out, `<work>/notes`): `annotations.jsonl` (on documents) and `page-annotations.jsonl` (on pages, the Workbench's and the running application's). Read them from there, never another place. Between steps (never in the middle of one), act on the open ones as [`mde review`](commands/review.md) says: make each change where it belongs, then mark it done with where the change went (`destination`) and your answer for the user (`answer`), which the Workbench shows under the annotation. One that changes the Goal or needs a decision is a Question, its answer saying so.
 
 ## What to read
 
@@ -26,7 +27,7 @@ Read what the work in hand needs. Most of the Method is source material for its 
 
 | When | Read |
 |---|---|
-| Every session | this file; `work/goal.md` and `work/targets.json`; `work/current/README.md` and `work/current/status.md`; the selected Strategy |
+| Every session | this file; `work/goal.md` and `work/targets.json`; `work/current/README.md` and `work/current/status.md`; the selected Strategy; the user's open [annotations](metamodel/work/feedback/annotation.md): the `*.jsonl` files in the notes folder `mde.json` names (`notes`; left out, `<work>/notes`), each line one annotation, those not `done` |
 | Working in a step | its page in `strategy/stages/` |
 | Producing or changing a kind of output | the Target in `targets/` whose *Applies when* matches it (the step page names them); before writing a Spec, its concept in `metamodel/` (`metamodel/index.md` lists them) |
 | Choosing the optional Features a concept needs, or realizing them | the index, `optional-features/catalog.json` (or `optional-features/index.md`); a Feature's own file only once a Spec applies it |

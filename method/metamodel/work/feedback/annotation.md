@@ -11,7 +11,7 @@ A note the user attaches in the Workbench: to a document, a section of it, or an
 
 ## Location
 
-`work/notes/annotations.jsonl` (notes on documents) and `work/notes/page-annotations.jsonl` (notes on page elements), one JSON object per line, written by the Workbench.
+In the notes folder `mde.json` names (`notes`; left out, `<work>/notes`): `annotations.jsonl` (notes on documents) and `page-annotations.jsonl` (notes on page elements), one JSON object per line, written by the Workbench and by the running application's *Send to the agent*. The agent, the Workbench and the runtime all take the folder from `mde.json`, so they always agree.
 
 ## Structure
 

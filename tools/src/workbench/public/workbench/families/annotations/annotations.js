@@ -318,12 +318,42 @@ function renderDetailsPageAnnotations(onPage) {
             <span class="annotation-note">${escapeHtml(annotation.note || "")}</span>
           </button>
           <span class="annotation-ops">
+            ${isDone ? "" : `<button type="button" class="annotation-op annotation-op-send" data-annotation-send="${id}" title="Send to the agent: copies a prompt to paste into your AI agent, in this project's folder" aria-label="Send to the agent">➤</button>`}
             <button type="button" class="annotation-op annotation-op-edit" data-annotation-edit="${id}" title="Edit" aria-label="Edit annotation">✎</button>
           </span>
+          ${annotation.answer ? `<span class="annotation-answer"><b>Agent:</b> ${escapeHtml(annotation.answer)}${annotation.destination ? ` <small>(${escapeHtml(annotation.destination)})</small>` : ""}</span>` : ""}
         </li>`;
-      }).join("")
+      }).join("") + (onPage.filter((a) => !a.done).length > 1
+        ? `<li class="annotation-send-all"><button type="button" class="annotation-op" data-annotation-send="*">➤ Send the ${onPage.filter((a) => !a.done).length} open ones to the agent</button></li>` : "")
     : `<li class="annotation-empty">No annotations on this page.</li>`;
   if (list.dataset.rendered !== html) { list.innerHTML = html; list.dataset.rendered = html; }
+}
+
+// "Send to the agent" (the hand-off by copy and paste: the agent works in this project's folder, where the annotations
+// are, work/notes/page-annotations.jsonl): a prompt naming the annotation (or every open one on this page) is copied, to
+// paste into the agent. The agent makes the change, then marks each done with where it went (destination) and its
+// answer (answer), which shows under the annotation here (the Method's Annotation).
+async function sendToAgent(which) {
+  const open = annotationState.annotations.filter((a) => a && !a.done && (a.pagePath || "") === (annotationPagePath() || ""));
+  const chosen = which === "*" ? open : annotationState.annotations.filter((a) => a && a.id === which);
+  if (!chosen.length) return;
+  const one = (a) => {
+    const t = a.target || {};
+    const where = [t.tag ? `<${t.tag}>` : "", t.text ? `"${String(t.text).slice(0, 80)}"` : "", t.markup ? `the text "${String(t.markup.quote).slice(0, 80)}"` : ""].filter(Boolean).join(" ");
+    return `- ${a.id}: "${a.note}"${a.pagePath ? ` on ${a.pagePath}` : ""}${where ? `, at ${where}` : ""}${a.screenshot ? ` (screenshot: ${a.screenshot})` : ""}`;
+  };
+  const prompt = [
+    `Act on ${chosen.length === 1 ? "this annotation" : `these ${chosen.length} annotations`}, in work/notes/page-annotations.jsonl:`,
+    ...chosen.map(one),
+    "",
+    "Make each change where it belongs (the Specs first), or say why not. Then mark each done in that file: \"done\": true, where the change went in \"destination\", and your answer for me in \"answer\".",
+  ].join("\n");
+  try {
+    await navigator.clipboard.writeText(prompt);
+    setAnnotationStatus(`Copied: paste it into your AI agent, working in this project's folder. Its answer will show here.`);
+  } catch {
+    window.prompt("Copy this, and paste it into your AI agent:", prompt);
+  }
 }
 
 // Shared marker builder (used by both doc markers and app/iframe markers).
@@ -782,6 +812,13 @@ async function initAnnotations() {
   document.getElementById("detailsPageAnnotationList")?.addEventListener("click", async (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+    const sendButton = target.closest("[data-annotation-send]");
+    if (sendButton) {
+      event.preventDefault();
+      event.stopPropagation();
+      await sendToAgent(sendButton.dataset.annotationSend);
+      return;
+    }
     const editButton = target.closest("[data-annotation-edit]");
     if (editButton) {
       event.preventDefault();
