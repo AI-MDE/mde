@@ -64,13 +64,14 @@ export interface PickerOptions {
   folders?: string[];
   /** Where repositories opened from GitHub are cloned (GitHubWorkspace.ts); defaults from accessRoot. */
   clonesRoot?: string;
+  hosted?: boolean;
 }
-export function createPickerRoutes({ allows = (_project: string) => true, readOnly = false, accessRoot = null, folders = [], clonesRoot }: PickerOptions = {}) {
+export function createPickerRoutes({ allows = (_project: string) => true, readOnly = false, accessRoot = null, folders = [], clonesRoot, hosted = false }: PickerOptions = {}) {
   const restricted = Boolean(accessRoot) || folders.length > 0;
   // Opening from GitHub clones a new folder: not on a read-only site, and not when the configuration
   // names its project folders (a clone is never one of them).
   const cloner = new GitHubCloner(clonesRoot ?? GitHubCloner.rootFor(accessRoot));
-  const canClone = !readOnly && folders.length === 0;
+  const canClone = !hosted && !readOnly && folders.length === 0;
   // "Open folder…" and "New folder…" browse the folders (FolderBrowser.ts), within the access root when there is one.
   const browser = new FolderBrowser(accessRoot);
   const listed = () => (folders.length
@@ -95,7 +96,8 @@ export function createPickerRoutes({ allows = (_project: string) => true, readOn
     // The picker page itself — served at "/" only as a fallback (main.ts only reaches this route
     // set once project resolution already failed for "/").
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/picker")) {
-      html(res, fs.readFileSync(path.join(pickerPublicDir, "index.html"), "utf8"));
+      const page = fs.readFileSync(path.join(pickerPublicDir, "index.html"), "utf8");
+      html(res, hosted ? page.replace("</body>", '<form method="post" action="/auth/logout" style="padding:1rem;text-align:center"><button type="submit">Sign out</button></form></body>') : page);
       return true;
     }
 
