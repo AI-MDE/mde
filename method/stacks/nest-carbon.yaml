@@ -9,8 +9,8 @@ api: rest-json
 database: postgres
 frontend: react
 ui: carbon            # UI profile: carbon-ui.md
-auth: mde-auth        # @ai-mde/auth: AuthModule.forRoot (/nest), PgUserStore (/pg); the user-account Feature's users, login, sessions, the /auth routes; AUTH_* in .env
-help: mde-help        # @ai-mde/help: HelpModule.forRoot({ project, auth }) (/nest) serves /help/route?path=; useHelp (/react) in Carbon's right-hand panel
+auth: mde-auth        # @omnibuilder/auth: AuthModule.forRoot (/nest), PgUserStore (/pg); the user-account Feature's users, login, sessions, the /auth routes; AUTH_* in .env
+help: mde-help        # @omnibuilder/help: HelpModule.forRoot({ project, auth }) (/nest) serves /help/route?path=; useHelp (/react) in Carbon's right-hand panel
 build: vite
 
 testing:
@@ -19,7 +19,7 @@ testing:
 
 # The optional Features a shared package realizes on this stack. Every other optional Feature an
 # application applies is realized in its own code, from the Feature's description, and proven by
-# the scenarios its promises ask for. user-account: @ai-mde/auth.
+# the scenarios its promises ask for. user-account: @omnibuilder/auth.
 features:
   - user-account
   - online-help

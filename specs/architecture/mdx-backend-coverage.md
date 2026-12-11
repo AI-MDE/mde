@@ -8,7 +8,7 @@ date: 2026-12-10
 # MDX backend: the Method's Features it covers
 
 **MDX** is the MDE runtime framework (`mdex`, branch `framework-first`). This page covers only its backend,
-`@ai-mde/runtime`, the part that serves the API. The UI (**MDEX UI**: the pages, the page set, `@ai-mde/pages`) is
+`@omnibuilder/runtime`, the part that serves the API. The UI (**MDEX UI**: the pages, the page set, `@omnibuilder/pages`) is
 out of scope here.
 
 The question: of the build Features in `method/features/`, which does the backend make true for every application
@@ -32,7 +32,7 @@ otherwise.
   `employees`). The database's unique and foreign-key violations come back as 409. The store creates no entity
   table: the application's migrations do. Only MDX's own data is `jsonb`: the audit history (`mde_history`, a
   snapshot of the record per change) and the users (`mde_documents`).
-- **Logins** come from `@ai-mde/auth` and **help** from `@ai-mde/help`. Each has an optional Nest adapter; the
+- **Logins** come from `@omnibuilder/auth` and **help** from `@omnibuilder/help`. Each has an optional Nest adapter; the
   runtime uses neither.
 - **The seam to cut for the UI split:** `HttpApi` also serves the pages (`PageServer`) on the same port.
 
@@ -50,7 +50,7 @@ otherwise.
 **Optional Features** (`method/optional-features/`): 15 of 40 are realized in `src/features/FeatureRegistry.ts`
 (5 with their own code, 10 by the engine). About 6 more are built but aren't in the registry, so `/meta` reports
 them as not realized: `comments`, `work-items`, `assignment` (`src/work/`), `outbox`, `inbox` (`src/events/`),
-`search`, and `online-help` (`@ai-mde/help`). The registry and §8 of `runtime-application-architecture.md` need
+`search`, and `online-help` (`@omnibuilder/help`). The registry and §8 of `runtime-application-architecture.md` need
 bringing in line with the code.
 
 ## By Feature
@@ -221,7 +221,7 @@ run time; Nest's come from decorated classes written by hand. Nest wouldn't repl
 ### Three ways to integrate
 
 1. **Nest hosts MDX as a module** (recommended). MDX's core stays framework-free: model, engine, store, events.
-   A thin package, `@ai-mde/nest`, gives `MdxModule.forRoot({ specs })`, the same way `AuthModule.forRoot({ auth })`
+   A thin package, `@omnibuilder/nest`, gives `MdxModule.forRoot({ specs })`, the same way `AuthModule.forRoot({ auth })`
    already does for logins (`packages/auth/src/nest/AuthModule.ts`):
    - the model loaded and the engine made at bootstrap, each a provider (`@Inject(MDX_ENGINE)`);
    - MDX's API mounted as middleware on Nest's HTTP adapter, so the generic routes, `/meta` and the refusals stay
@@ -238,7 +238,7 @@ run time; Nest's come from decorated classes written by hand. Nest wouldn't repl
 
 ### Entity Classes and Nest: compatible, by one rule
 
-An Entity Class is plain TypeScript: it extends `EntityClass`, imports only `@ai-mde/runtime`, has no decorators,
+An Entity Class is plain TypeScript: it extends `EntityClass`, imports only `@omnibuilder/runtime`, has no decorators,
 is constructed by MDX (`constructor(engine, entity)`) and called by the engine with `ctx`. Under Nest (way 1) the
 engine still constructs and calls it, so **every Entity Class runs unchanged, with or without Nest.**
 
@@ -246,7 +246,7 @@ The one thing that would break it is Nest's constructor injection (`@Injectable`
 Mailer)`): decorators, a build step, and no longer runnable on plain MDX. So the rule, for the Method and the
 agent:
 
-- **An Entity Class imports only `@ai-mde/runtime`, and reaches anything external through `ctx`:**
+- **An Entity Class imports only `@omnibuilder/runtime`, and reaches anything external through `ctx`:**
   `ctx.service<Mailer>("mailer")`. On plain MDX it resolves from MDX's container; under Nest, from Nest's. The
   agent writes the same code for both.
 - **What would change shape under Nest** is only an application's own routes (`AppRoutes` handlers, such as
@@ -278,17 +278,17 @@ agent:
 
 **MDX stays on plain Node for now.** Nest would mostly repeat what MDX's container and `AppRoutes` do, and bring
 a build step and a second way of working to every application. **Nest stays an option for the framework:** way
-1 (`@ai-mde/nest`, Nest hosting MDX) remains the plan if it comes. Revisit when an application needs a message
+1 (`@omnibuilder/nest`, Nest hosting MDX) remains the plan if it comes. Revisit when an application needs a message
 broker or a production deployment, or if `nest-carbon` and MDX are to share one backend.
 
 What is done now, so that later costs nothing:
 
 - `ctx.service(name)` in MDX, for the adapter gap;
-- the Method's rule for Entity Classes: only `@ai-mde/runtime`, external services through `ctx`.
+- the Method's rule for Entity Classes: only `@omnibuilder/runtime`, external services through `ctx`.
 
 ### Open decisions
 
-- **Decided (2026-12-10): `@ai-mde/nest` is not built now** (above). If it comes: a new stack
+- **Decided (2026-12-10): `@omnibuilder/nest` is not built now** (above). If it comes: a new stack
   (`mde-runtime-nest`), or the `mde-runtime` stack's host.
 - **Decided (2026-12-10): the database is relational, never JSON documents.** The application's records already
   are; the users and the audit history move to tables too.

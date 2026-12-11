@@ -22,6 +22,14 @@ generated **once**. Every application on that architecture is a thin layer on it
 entity's children are its composition relationships, and a profile page is proposed for each entity
 that has compositions.
 
+**The design, exactly as written** (decided 2026-12-11: "don't add logic of your own, use whatever agent gave you";
+"make this an important rule when working in runtime"). The framework does what the design says and nothing it
+doesn't: no derived names or labels, no loose matching, no fallbacks or defaults invented to cover a gap. A design that
+is incomplete or inconsistent is used as written, so the gap shows, and is reported (`mde verify`, the design check the
+runtime makes at start) for the agent to correct in the specs. Two corrections that set the rule: deriving "Full name"
+from `fullName` (2026-12-10), and comparing a record's state to a transition's `from` while ignoring case, to cover a
+design that spelled its states "Under assessment" and its data "under assessment" (2026-12-11).
+
 **The framework is open source.** The user who takes an application away takes its code (the design
 and the subclasses) and depends on the framework. There is no translation to full code.
 
@@ -44,7 +52,7 @@ Each phase below removes one of these costs.
 
 ## Phase 1: the framework, on the Node runtime (mdex)
 
-The framework is `c:\mde\ws\mdex`: `@ai-mde/runtime`, `@ai-mde/auth`, `@ai-mde/help` and `@ai-mde/pages`
+The framework is `c:\mde\ws\mdex`: `@omnibuilder/runtime`, `@omnibuilder/auth`, `@omnibuilder/help` and `@omnibuilder/pages`
 (the pages, in `packages/pages`; until 0.1.0 they were `c:\mde\page-framework`).
 
 | # | Step | Done when |
@@ -61,9 +69,9 @@ The framework is `c:\mde\ws\mdex`: `@ai-mde/runtime`, `@ai-mde/auth`, `@ai-mde/h
 
 **Progress:**
 - Step 1 done (2026-12-09): see [pages by convention, What exists today](../design/framework/pages-by-convention.md#what-exists-today).
-- Step 2 done (2026-12-09): `@ai-mde/runtime` 0.9.1 (mdex `CHANGELOG.md`), tools 0.4.47. The tests
+- Step 2 done (2026-12-09): `@omnibuilder/runtime` 0.9.1 (mdex `CHANGELOG.md`), tools 0.4.47. The tests
   are written; the user runs them.
-- Steps 3 to 5 done (2026-12-09): `@ai-mde/runtime` 0.10.0, tools 0.4.48.
+- Steps 3 to 5 done (2026-12-09): `@omnibuilder/runtime` 0.10.0, tools 0.4.48.
   - The starter, through `mde init --stack mde-runtime`.
   - The App Runner, `mdex-app`.
   - The probe's endpoints.
@@ -82,9 +90,9 @@ The framework is `c:\mde\ws\mdex`: `@ai-mde/runtime`, `@ai-mde/auth`, `@ai-mde/h
   runtime's roadmap.
 - Step 7, first release, done (2026-12-09): `page-framework` 0.1.0 reads the runtime and draws a
   profile page for each root, and `RuntimeApp` draws the whole application. The starter uses it
-  (`@ai-mde/runtime` 0.12.0); tools 0.4.50. What is left is in
+  (`@omnibuilder/runtime` 0.12.0); tools 0.4.50. What is left is in
   [pages by convention, Built](../design/framework/pages-by-convention.md#built-2026-12-09).
-- The pages moved into mdex (2026-12-09): `@ai-mde/pages` 0.2.0 (`packages/pages`), a package beside the runtime and
+- The pages moved into mdex (2026-12-09): `@omnibuilder/pages` 0.2.0 (`packages/pages`), a package beside the runtime and
   not inside it, so the runtime stays server-only. The two are tested together
   (`packages/pages/test/runtime-contract.test.mjs`). The starter depends on it like the other packages (runtime
   0.12.1, tools 0.4.51). `c:\mde\page-framework` is retired; its history up to 0.1.0 is there.
@@ -106,7 +114,7 @@ The framework is `c:\mde\ws\mdex`: `@ai-mde/runtime`, `@ai-mde/auth`, `@ai-mde/h
 
 - Step 7, second release (2026-12-09): designed dashboards drawn by convention, and the application's
   UI choices in `specs/design/ui.json` (navigation per role, style, profile overrides) served at `GET /ui`
-  (`@ai-mde/pages` 0.3.0, runtime 0.13.2, tools 0.4.54). Left: wizards by convention, a design system,
+  (`@omnibuilder/pages` 0.3.0, runtime 0.13.2, tools 0.4.54). Left: wizards by convention, a design system,
   `?include=`.
 - The page catalog (2026-12-09, runtime 0.13.3, pages 0.4.0, tools 0.4.55): every page and what it performs; a
   link names an entity and a function ([pages by convention](../design/framework/pages-by-convention.md#the-page-catalog)).

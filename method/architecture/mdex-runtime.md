@@ -1,8 +1,9 @@
 ---
 type: architecture
-name: mdex-runtime
+name: mdex-application
 title: An application on the MDE runtime
-description: The application is its design and the MDE runtime's framework (@ai-mde/runtime, @ai-mde/pages, @ai-mde/auth). The framework is the architecture; the application writes its design, Entity Classes only for what the design can't say, its seed and its tests. It runs on the mde-runtime stack, with its data in JSON files or in PostgreSQL.
+description: What every application built with MDE provides, our default and preferred architecture, so that MDE's tools, the Workbench, the audit, and the user can work with it. The application is its design on the MDE runtime's framework, which is its architecture; it runs on the mde-runtime stack, with its data in JSON files or in PostgreSQL.
+default: true
 stacks:
   - mde-runtime
   - mde-runtime-postgres
@@ -17,7 +18,7 @@ layers:
 
 The architecture is the framework's, not proposed for each application: the runtime reads the design as data and
 gives the API, validation, rules, transactions, refusals, persistence (JSON or PostgreSQL), logins and authorization;
-`@ai-mde/pages` draws the pages from the design; the starter and the App Runner give the tooling. Choosing it chooses
+`@omnibuilder/pages` draws the pages from the design; the starter and the App Runner give the tooling. Choosing it chooses
 the MDE runtime, and only where its data is kept is asked: [`mde-runtime`](../stacks/mde-runtime.yaml), JSON files (a
 prototype, a demo; the default), or [`mde-runtime-postgres`](../stacks/mde-runtime-postgres.yaml), PostgreSQL,
 relational throughout (the application itself; the AI writes its migrations). `mde init` and the Workbench's setup
@@ -25,9 +26,9 @@ offer only those two.
 
 | Layer | What it is | Written by |
 |---|---|---|
-| The design | `specs/design/`: a `design.json` per capability, `authorization.json`, `catalog.json`, `ui.json` | the AI, from the requirements |
-| The runtime | `@ai-mde/runtime`: the API (`/api`, `/meta`), rules, transactions, persistence, logins (`@ai-mde/auth`) | the framework |
-| The pages | `@ai-mde/pages`: a profile page per main entity, dashboards, navigation by role, designed in place | the framework; pages of the application's own only where a profile page can't serve |
+| The design | `specs/design/`: a `design.json` per capability, `authorization.json`, `catalog.json`, `ui.json`, `pages/<page id>.json` | the AI, from the requirements |
+| The runtime | `@omnibuilder/runtime`: the API (`/api`, `/meta`), rules, transactions, persistence, logins (`@omnibuilder/auth`) | the framework |
+| The pages | `@omnibuilder/pages`: a profile page per main entity, dashboards, navigation by role, designed in place | the framework; pages of the application's own only where a profile page can't serve |
 | Entity Classes | `app/backend/`: a code rule's method, a custom operation, a hook | the AI, only where needed |
 
 **What it is held to:** the [`mdex` Target](../targets/app/mdex.md), with the application design and UI design

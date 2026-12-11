@@ -1,5 +1,5 @@
 // The MDE runtime ships the design schema and the Feature catalog it validates a design against
-// (@ai-mde/runtime's schemas/, mde specs/architecture/framework-first.md), for an application started
+// (@omnibuilder/runtime's schemas/, mde specs/architecture/framework-first.md), for an application started
 // with no Method copy. They must be the Method's: a change to the Method's is copied there too.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const method = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "method");
-const shipped = (file) => createRequire(import.meta.url).resolve(`@ai-mde/runtime/schemas/${file}`);
+const shipped = (file) => createRequire(import.meta.url).resolve(`@omnibuilder/runtime/schemas/${file}`);
 const same = (a, b) => JSON.stringify(JSON.parse(fs.readFileSync(a, "utf8"))) === JSON.stringify(JSON.parse(fs.readFileSync(b, "utf8")));
 
 test("the runtime's shipped design schema is the Method's", () => {

@@ -231,7 +231,7 @@ These are worth keeping, trimmed. They improve the requirements, and everything 
 - base path and same-origin API
 - app-start contract and `/__mde/health`
 - `.env` and `SERVER_SOURCE`
-- the dev login modes with `@ai-mde/auth`
+- the dev login modes with `@omnibuilder/auth`
 - the role switcher
 - stable selectors and named regions, which annotations use
 - the runtime scripts

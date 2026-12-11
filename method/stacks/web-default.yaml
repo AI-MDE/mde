@@ -9,7 +9,7 @@ api: rest-json
 database: postgres
 frontend: react
 build: vite
-auth: mde-auth          # @ai-mde/auth: NodeAuthRoutes (/node) on Express, PgUserStore (/pg); the user-account Feature's users, login, sessions, the /auth routes; AUTH_* in .env
+auth: mde-auth          # @omnibuilder/auth: NodeAuthRoutes (/node) on Express, PgUserStore (/pg); the user-account Feature's users, login, sessions, the /auth routes; AUTH_* in .env
 
 testing:
   unit: vitest
@@ -17,7 +17,7 @@ testing:
 
 # The optional Features a shared package realizes on this stack. Every other optional Feature an
 # application applies is realized in its own code, from the Feature's description, and proven by
-# the scenarios its promises ask for. user-account: @ai-mde/auth.
+# the scenarios its promises ask for. user-account: @omnibuilder/auth.
 features:
   - user-account
 

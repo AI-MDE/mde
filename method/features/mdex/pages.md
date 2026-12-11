@@ -13,7 +13,7 @@ default: n/a
 
 ## Purpose
 
-On the MDE runtime the pages are the framework's (`@ai-mde/pages`): a profile page per main entity, dashboards,
+On the MDE runtime the pages are the framework's (`@omnibuilder/pages`): a profile page per main entity, dashboards,
 navigation by role, designed in place. The application writes a page of its own only for what they can't do.
 
 ## Applicability
@@ -24,16 +24,21 @@ Applies to an application on the `mde-runtime` stack with a user interface.
 
 - **By convention, with no page written:** each main entity's profile (its list, the chosen record, the records that
   refer to it, its parts edited in place), the operations each role may run, dashboards from the design's measures,
-  and a menu per role. `ui.json` chooses what the conventions leave open: `navigation` per role, `profiles` (columns,
-  filters, hidden fields, children), dashboards.
-- **Layouts** are the page designer's, saved in `ui.json` (`layouts`) by whoever designs the page in place: never
-  written by the agent.
+  and a menu per role. What the conventions leave open is chosen in the UI definition, **one file per page**:
+  `specs/design/ui.json` holds only what is the whole application's (`navigation` per role, `style`), and
+  `specs/design/pages/<page id>.json` each page the conventions don't give as it is: a profile page's overrides
+  (`entity`, and `profile`: columns, filters, hidden fields, children), a dashboard or a page of the application's own
+  (`page`). A page that needs nothing has no file. Each is valid against `@omnibuilder/runtime/schemas/ui.schema.json`
+  (`$defs/pageFile` for a page's file); `mde verify` checks them as the runtime will.
+- **Layouts** are the page designer's, saved in the page's own file (`layout`, `panels`) by whoever designs the page in
+  place: never written by the agent.
 - **A page of its own, only for what a profile page can't do** (a step-by-step flow, a measure no condition can say):
   a page JSON (its `context`, `lookups`, `panels`, `layout`) passed to `<RuntimeApp pages={{ … }} />`, using the
   framework's panel types or the application's own registered ones (`Extensions`). Every call to the runtime goes
   through one module, `app/frontend/src/api.ts`.
-- **A link names an entity and a function,** never a page: the page catalog (`mde pages`) says which page performs
-  it.
+- **A link names an entity and a function,** never a page: the page set you wrote in the UI design (its pages, the
+  entity or use case each serves) says which page performs it; the running application serves the same as its page
+  catalog (`/meta/ui/catalog`). `mde pages` writes that catalog to a file only when there is a capability design.
 - Help comes from each attribute's and entity's `description` in the design: write descriptions for what the name
   doesn't make obvious.
 

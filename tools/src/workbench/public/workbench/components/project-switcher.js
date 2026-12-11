@@ -1,7 +1,8 @@
 // Header project switcher: shows the current folder and drops down the registered projects plus
 // "Open folder…" / "New folder…". Uses the same picker endpoints as the standalone /picker page
 // (GET /picker/projects, POST /picker/open, /new?folder=), which are reachable from a resolved
-// project too. A browser can't choose an absolute folder path, so both actions take a typed path.
+// project too. A browser can't choose an absolute folder path, so both take a path, typed or found by browsing the
+// folders below the field (GET /picker/folders: one folder's subfolders, MDE projects marked ◆; a click goes into one).
 // "From GitHub…" takes owner/repo or a github.com URL (POST /picker/github makes or refreshes a
 // shallow, read-only clone first, see src/services/GitHubWorkspace.ts); offered only when the
 // server says it can clone (canClone).
@@ -54,6 +55,7 @@ async function renderMenu() {
       <input type="text" placeholder="Absolute folder path" aria-label="Folder path">
       <button type="submit">Go</button>
       <div class="project-switcher-error" hidden></div>
+      <div class="project-switcher-browse" hidden></div>
     </form>` : ""}`;
   const form = menu.querySelector("form");
   if (!form) return;
@@ -66,11 +68,39 @@ async function renderMenu() {
     github: "owner/repo or a github.com URL (opens read-only)",
   };
   let mode = "open";
+  const browse = form.querySelector(".project-switcher-browse");
+  // The folders, one level at a time: the path above, the way up, the drives, and the subfolders (projects marked).
+  async function showFolders(folder) {
+    const query = folder ? `path=${encodeURIComponent(folder)}` : `near=${encodeURIComponent(currentRoot())}`;
+    let data;
+    try {
+      const res = await fetch(`/picker/folders?${query}`);
+      data = await res.json();
+      if (!res.ok) { error.textContent = data.error || "Could not list that folder."; error.hidden = false; return; }
+    } catch { error.textContent = "Could not reach the server."; error.hidden = false; return; }
+    error.hidden = true;
+    input.value = data.path;
+    browse.innerHTML = `
+      <div class="project-switcher-here" title="${escapeHtml(data.path)}">${data.project ? "◆ " : ""}${escapeHtml(data.path)}</div>
+      ${data.roots.length ? `<div class="project-switcher-roots">${data.roots.map((r) => `<button type="button" class="quiet" data-folder="${escapeHtml(r)}">${escapeHtml(r)}</button>`).join("")}</div>` : ""}
+      <ul class="project-switcher-folders">
+        ${data.parent ? `<li><button type="button" data-folder="${escapeHtml(data.parent)}" title="Up to ${escapeHtml(data.parent)}">⬑ ..</button></li>` : ""}
+        ${data.folders.map((f) => `<li><button type="button" data-folder="${escapeHtml(f.path)}" title="${escapeHtml(f.path)}${f.project ? " (an MDE project)" : ""}">${f.project ? "◆" : "📁"} ${escapeHtml(f.name)}</button></li>`).join("")}
+        ${data.folders.length ? "" : '<li class="project-switcher-empty">No folders here.</li>'}
+      </ul>`;
+    browse.hidden = false;
+  }
+  browse.addEventListener("click", (event) => {
+    const target = event.target.closest("[data-folder]");
+    if (target) showFolders(target.dataset.folder);
+  });
   menu.querySelectorAll("[data-switcher-action]").forEach((b) => b.addEventListener("click", () => {
     mode = b.dataset.switcherAction;
     input.placeholder = placeholders[mode];
     error.hidden = true;
     form.hidden = false;
+    browse.hidden = true;
+    if (mode === "open" || mode === "new") showFolders(null);
     input.focus();
   }));
   form.addEventListener("submit", async (event) => {

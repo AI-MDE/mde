@@ -3,7 +3,7 @@
 // starts the application (that is the App Runner's).
 //
 //   read(path)   { running, status, ms, body }: the application's answer, or running: false when nothing answers
-//   pages()      every page the application draws, built as its pages build them (@ai-mde/pages' templatePages, from
+//   pages()      every page the application draws, built as its pages build them (@omnibuilder/pages' templatePages, from
 //                /model and /meta/ui, saved layouts applied), with who may use each (the catalog)
 //
 // It reads as the Workbench: with the token the runtime wrote beside its log at its start, so every record is seen.
@@ -57,8 +57,8 @@ export class AppMetaService {
     if (!model.running) return { running: false, url: this.url, error: model.error };
     if (model.status !== 200) return { running: true, url: this.url, error: `GET /model: ${model.status}` };
     let framework: { RuntimeModel: { from(m: unknown): unknown }; templatePages(model: unknown, ui: unknown): Record<string, unknown> };
-    try { framework = await import("@ai-mde/pages/runtime" as string); }
-    catch { return { running: true, url: this.url, error: "The pages framework is not installed in the Workbench: run npm install in the tools folder (it adds @ai-mde/pages)." }; }
+    try { framework = await import("@omnibuilder/pages/runtime" as string); }
+    catch { return { running: true, url: this.url, error: "The pages framework is not installed in the Workbench: run npm install in the tools folder (it adds @omnibuilder/pages)." }; }
     const def = (ui.status === 200 ? ui.body : {}) as { pages?: unknown; profiles?: unknown; layouts?: Record<string, { layout: unknown; panels?: Record<string, unknown> }> };
     const m = framework.RuntimeModel.from(model.body);
     // The pages its templates make, as the application's RuntimeApp builds them: the built-in ones first (dashboards,

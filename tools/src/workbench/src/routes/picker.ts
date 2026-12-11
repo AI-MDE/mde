@@ -15,6 +15,7 @@ import { body, send, html } from "../server/http.ts";
 import { listRegisteredProjects, pruneMissingProjects, resolveRegisteredProject } from "../server/registry.ts";
 import { setProjectCookie } from "../server/request-project.ts";
 import { GitHubCloner, GitHubReference } from "../services/GitHubWorkspace.ts";
+import { FolderBrowser } from "../services/FolderBrowser.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pickerPublicDir = path.join(here, "..", "..", "public", "picker");
@@ -70,6 +71,8 @@ export function createPickerRoutes({ allows = (_project: string) => true, readOn
   // names its project folders (a clone is never one of them).
   const cloner = new GitHubCloner(clonesRoot ?? GitHubCloner.rootFor(accessRoot));
   const canClone = !readOnly && folders.length === 0;
+  // "Open folder…" and "New folder…" browse the folders (FolderBrowser.ts), within the access root when there is one.
+  const browser = new FolderBrowser(accessRoot);
   const listed = () => (folders.length
     ? folders.filter((f) => hasManifest(f) || hasContent(f)).map((f) => entryFor(accessRoot, f))
     : projectsUnder(accessRoot as string)).filter((p) => allows(p.path));
@@ -100,6 +103,20 @@ export function createPickerRoutes({ allows = (_project: string) => true, readOn
       if (restricted) { send(res, 200, { projects: listed(), canOpen: false, canCreate: false, canClone: false }); return true; }
       pruneMissingProjects();
       send(res, 200, { projects: listRegisteredProjects().filter((p) => allows(p.path)), canOpen: !readOnly, canCreate: !readOnly, canClone, clonesRoot: canClone ? cloner.root : null });
+      return true;
+    }
+
+    // One folder's subfolders, for "Open folder…" and "New folder…": GET /picker/folders?path=<folder> (none: where
+    // browsing starts, or near ?near=<a project's folder>) → { path, parent, project, folders: [{ name, path, project }], roots }.
+    if (req.method === "GET" && url.pathname === "/picker/folders") {
+      if (readOnly) { send(res, 403, { error: "This Workbench opens no folder by path." }); return true; }
+      try {
+        const asked = url.searchParams.get("path");
+        const near = url.searchParams.get("near");
+        send(res, 200, browser.list(asked || browser.start(near ? path.dirname(near.replace(/[\\/]mde\.json$/, "")) : null)));
+      } catch (error) {
+        send(res, (error as { status?: number }).status || 500, { error: (error as Error).message });
+      }
       return true;
     }
 

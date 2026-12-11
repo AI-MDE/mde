@@ -53,6 +53,17 @@ filled" is never a genuine verdict on its own.
 
 - Does the navigation diagram show every page of the agreed page set, each role's entry, and the links between them, and nothing else?
 
+### Usefulness and fit to the domain  `[feature: ui-design-usefulness]`
+
+Judged from the screens, not the files: every page as each role sees it, from the screenshots the audit takes ([`mde audit`](../../commands/audit.md), *The UI is judged from its screens*); each verdict names its screenshot.
+
+- Does each role's landing page show what that role must act on first, from its success factors and use cases, rather than a list of entities?
+- Can each role reach the use cases it performs often in one step from its landing page, with the records a step needs together on one page?
+- Do lists show, filter and sort by what the role decides by, and are lists people work through ordered by what comes first?
+- Is every label people see (titles, menus, columns, fields, buttons) the business's own word, never an identifier or a generic name?
+- Is each action offered on the record it changes, only when its state and the role allow it?
+- Would someone who works in this domain recognize their way of working in these pages (its queues, reviews and hand-offs, the industry pattern's), and is anything they would expect missing?
+
 ### UI page patterns (bounded-first composition)  `[feature: ui-patterns]`
 
 - Does every page select one preferred pattern (no more than two composed unless the use case requires more), or document why `Custom` is needed?

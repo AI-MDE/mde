@@ -31,7 +31,7 @@ export function cssEscape(value) {
   return typeof CSS !== "undefined" && CSS.escape ? CSS.escape(value) : String(value).replace(/[^a-zA-Z0-9_-]/g, (c) => "\\" + c);
 }
 
-// How a clicked element is described and found again is the UI framework's (@ai-mde/pages src/anchor.js, served
+// How a clicked element is described and found again is the UI framework's (@omnibuilder/pages src/anchor.js, served
 // at /annotation-anchor.mjs), shared with the applications' own notes: its id, then its data-testid, then its DOM path
 // from `root` (or document.body). `selector` keeps the path, as annotations saved before were written.
 export function describeTarget(element, root = null) {

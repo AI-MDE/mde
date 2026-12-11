@@ -1,17 +1,17 @@
 name: mde-runtime-postgres
 
-description: The MDE runtime (@ai-mde/runtime). The application is its design, read as data; the framework gives the API, the pages, logins, the tooling and the App Runner. The AI writes the design, Entity Classes only for what the design can't say, the seed, and tests. Its data in PostgreSQL, relational throughout: each entity a table, from the migrations the AI writes (app/migrations/*.sql); MDX's own data (the users, the history, the business events) in its own mde_ tables. For the application itself. The same on JSON files is the mde-runtime stack.
+description: The MDE runtime (@omnibuilder/runtime). The application is its design, read as data; the framework gives the API, the pages, logins, the tooling and the App Runner. The AI writes the design, Entity Classes only for what the design can't say, the seed, and tests. Its data in PostgreSQL, relational throughout: each entity a table, from the migrations the AI writes (app/migrations/*.sql); MDX's own data (the users, the history, the business events) in its own mde_ tables. For the application itself. The same on JSON files is the mde-runtime stack.
 
 language: typescript
 runtime: node
 
 # What the framework gives: never written by the application.
-backend: mde-runtime   # @ai-mde/runtime runs specs/design/ (capability designs, authorization.json, ui.json): the API, validation, rules, transactions, refusals. No backend code but Entity Classes
+backend: mde-runtime   # @omnibuilder/runtime runs specs/design/ (capability designs, authorization.json, ui.json and pages/): the API, validation, rules, transactions, refusals. No backend code but Entity Classes
 api: mde-runtime       # /api/<Entity>[/<id>] to read and change; POST /api/<Entity>/<operation>; /meta (the application describing itself; /meta/api is its OpenAPI 3.1); /model
-frontend: mde-pages    # @ai-mde/pages: a profile page per main entity, dashboards and navigation from ui.json, designed in place (layouts saved in ui.json); a page of the application's own only where a profile page cannot serve
+frontend: mde-pages    # @omnibuilder/pages: a profile page per main entity, dashboards and navigation from ui.json and a file per page (pages/<id>.json), designed in place (layouts saved in the page's file); a page of the application's own only where a profile page cannot serve
 database: postgres     # MDE_PERSISTENCE=postgres, written by mde prepare; DATABASE_URL, or DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, in .env (the user's: never invented). At start the runtime applies app/migrations/*.sql not yet applied, in name order (recorded in mde_migrations), makes its own mde_ tables, and loads app/data/seed.json when every entity's table is empty
-auth: mde-auth          # @ai-mde/auth: AUTH_MODE none (x-role, before users) or local (logins, once an entity applies user-account); AUTH_SECRET, AUTH_BYPASS, AUTH_ADMIN_ROLE, AUTH_SUPER_USER_ROLE; /auth routes
-help: mde-help         # @ai-mde/help: the user guide's section beside each page, and the design's facts for the caller; the pages' "?" from each attribute's description
+auth: mde-auth          # @omnibuilder/auth: AUTH_MODE none (x-role, before users) or local (logins, once an entity applies user-account); AUTH_SECRET, AUTH_BYPASS, AUTH_ADMIN_ROLE, AUTH_SUPER_USER_ROLE; /auth routes
+help: mde-help         # @omnibuilder/help: the user guide's section beside each page, and the design's facts for the caller; the pages' "?" from each attribute's description
 log: app/logs/runtime.log  # MDE_LOG_LEVEL: error, warn (refusals, with code and rule), info (every request; default), debug
 
 # The starter (mde init --stack mde-runtime writes it): package.json, app/backend/app.ts, app/frontend/, app/tests/,

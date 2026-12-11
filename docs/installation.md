@@ -75,10 +75,20 @@ Application repositories must not contain their own installation of the MDE engi
 
 ## Target user experience (after npm publication)
 
+Create an application without installing anything first:
+
+```bash
+npx @omnibuilder/mde init insurance-app
+```
+
+`npx` fetches the CLI, runs `mde init`, and leaves nothing installed. The new application's `package.json` names the
+framework packages (`@omnibuilder/runtime`, `@omnibuilder/pages`, …) by version, so its `npm install` gets them from
+npm. To keep using `mde` (the Workbench, `mde verify`), install it once instead.
+
 Install MDE once on the workstation:
 
 ```bash
-npm install -g @ai-mde/mde
+npm install -g @omnibuilder/mde
 ```
 
 Verify the installation:
@@ -140,7 +150,7 @@ The physical location of the global npm package is controlled by npm and the ope
 The published MDE package contains the executable product and a canonical copy of the Method:
 
 ```text
-@ai-mde/mde
+@omnibuilder/mde
 ├── bin
 ├── dist
 ├── method
@@ -209,7 +219,7 @@ MDE is therefore installed once, while the Method is copied once per application
 
 ## Application dependency model
 
-The application must not depend on `@ai-mde/mde` in its own `package.json` merely to run MDE commands. MDE is a workstation tool.
+The application must not depend on `@omnibuilder/mde` in its own `package.json` merely to run MDE commands. MDE is a workstation tool.
 
 The application's own package files contain only dependencies needed by the generated or maintained application, such as its chosen backend, UI framework, persistence libraries, and test tools.
 
@@ -245,7 +255,7 @@ mde --version
 After npm publication, registry installations can instead use:
 
 ```bash
-npm install -g @ai-mde/mde@latest
+npm install -g @omnibuilder/mde@latest
 ```
 
 Updating MDE must never silently replace an application's `method/` directory.
@@ -272,7 +282,7 @@ Before this installation model becomes the README default, the product packaging
 
 | Requirement | Status |
 |---|---|
-| Publishable package metadata using the MDE product name, not the earlier MDEX naming | done: `@ai-mde/mde` |
+| Publishable package metadata using the MDE product name, not the earlier MDEX naming | done: `@omnibuilder/mde` |
 | An `mde` executable exposed through `package.json` `bin` | done |
 | Compiled CLI, Workbench, and runtime output in the published package | done: `dist/` |
 | The canonical `method/` tree (and `docs/`) in the published package | done |
@@ -288,7 +298,7 @@ Before this installation model becomes the README default, the product packaging
 Once these conditions are satisfied, the top-level README should replace the clone/build/global-install instructions with the two-command user model:
 
 ```bash
-npm install -g @ai-mde/mde
+npm install -g @omnibuilder/mde
 mde init <application>
 ```
 

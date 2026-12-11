@@ -1,6 +1,6 @@
 {
-  "name": "@ai-mde/mde",
-  "version": "0.4.81",
+  "name": "@omnibuilder/mde",
+  "version": "0.4.97",
   "description": "MDE CLI, Workbench, Method, and runtime tooling",
   "type": "module",
   "bin": {
@@ -32,11 +32,12 @@
     "walkthrough": "node scripts/workbench-walkthrough.mjs",
     "vendor:codemirror": "node scripts/vendor-codemirror.mjs",
     "typecheck": "tsc --noEmit",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "publish:all": "node scripts/publish-all.mjs"
   },
   "dependencies": {
-    "@ai-mde/pages": "file:../../mdex/packages/pages",
-    "@ai-mde/runtime": "file:../../mdex/packages/runtime",
+    "@omnibuilder/pages": "file:../../mdex/packages/pages",
+    "@omnibuilder/runtime": "file:../../mdex/packages/runtime",
     "@hpcc-js/wasm-graphviz": "^1.29.2",
     "pg": "^8.23.0"
   },

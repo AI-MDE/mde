@@ -1,9 +1,8 @@
 ---
 type: architecture
-name: mdex-application
+name: multi-layered
 title: MDE application contract
-description: What every application built with MDE provides, whatever its architecture, so that MDE's tools, the Workbench, the audit, and the user can work with it. The architecture itself is proposed by the builder, in the stack's idiom, and confirmed by the user.
-default: true
+description: Multi-layered Architecture, with custom options. The builder proposes the layers, in the idiom of any stack you choose, and you confirm them; it provides what every MDE application provides (this contract).
 layers:
   - Proposed for each application, in the stack's idiom
 ---
@@ -40,7 +39,7 @@ The pages and the API run under a configurable folder (`/<app>/`, `/<app>/api/`)
 - The server resolves the acting principal once, at its request boundary (who is acting: id, roles, tenant, and the scope attributes the operations need), and enforces the [Authorization](../metamodel/design/model/authorization.md) derived from the use cases there, at every entry point, through one mechanism. The UI reflects what is permitted; it is never the only check.
 - The server decides whether the caller may run an operation before it validates the input or looks the record up. In development, `{api}/__mde/session` signs in a seeded person of a given role, for the acceptance probe ([formats](formats.md#the-acceptance-probe)), and answers 404 otherwise.
 - The login follows the mode the server reports: a picker of the seeded people (no authentication, or a development bypass that still issues a real session), or a sign-in form ([login page](../features/web-ui/dev-login-page.md)). A development bypass is off in production, and that is tested.
-- On a Node stack, [`@ai-mde/auth`](../stacks/README.md#authentication-on-node-ai-mdeauth) provides all of it.
+- On a Node stack, [`@omnibuilder/auth`](../stacks/README.md#authentication-on-node-ai-mdeauth) provides all of it.
 
 ### 7. One request context, in the logs
 

@@ -27,13 +27,6 @@ title: Verification — ui-design
   Then every diagram the Method requires of the navigation must be delivered, and every rendered SVG current
   ```
 
-### Operation coverage  `[feature: ui-design-operation-coverage]`
-
-- `ui-design-operation-coverage/use-cases-proven` [ui-design · check] Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, Scenarios row)?
-  ```check
-  Then every `use-case` and every business rule must be proven by a scenario
-  ```
-
 ### The page set  `[feature: ui-design-the-page-set]`
 
 - `ui-design-the-page-set/page-set-recorded` [ui-design · check] With a user interface: is the page set recorded in `specs/design/page-set.md`, the pages the built ones are measured against (`mde verify`, Page set row)?

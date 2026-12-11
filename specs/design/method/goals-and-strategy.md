@@ -1,5 +1,10 @@
 # Goals and Strategy: one Goal per result, one Strategy with dials
 
+**Step 1 built 2026-12-10 (Method 0.7.12, tools 0.4.82):** the Goal's `result` (requirements, **design**,
+prototype, build) gives its Targets (`method/targets/results.json`) and where the work stops; `mde init` starts with a
+Requirements Goal. Question 1 is answered: yes, a **Design** result, with no code. The dials and presets (§2) are not
+built yet; the Strategies stay as they are, deciding rigor and suggesting steps.
+
 **Proposed 2026-12-09**, for review before the Method changes (the user: "we are mixing goals a bit,
 requirement+prototype, should separate them"; and earlier "why not merge them and let user choose", "define Goal ->
 Strategy -> give agent freedom, verify at end of achieving goal or at every stage"). Against Method 0.7.3.
@@ -30,6 +35,7 @@ A Goal names its **result**, and the result gives its Targets:
 | Result | Targets | Starts from | Done when |
 |---|---|---|---|
 | **Requirements** | business requirements | a brief, or inputs | the requirements are complete and verified; the user approves them |
+| **Design** (added 2026-12-10) | business requirements (kept), architecture, the architecture's design Targets | approved requirements | the architecture confirmed and every capability designed and verified, no code; the user approves the design |
 | **Prototype** | UI design, Prototype | approved requirements | the user judges the demonstration |
 | **Build** | the architecture's (from the stack, those whose conditions hold) | approved requirements (and a prototype's specs and pages, when there is one) | the Goal claimed, its Targets verified (and audited, as the Strategy says); the user decides |
 
@@ -95,7 +101,7 @@ checked.
 | `mde init` | its first Goal a **Requirements** Goal, with its Targets; the preset chosen applies to the Goals after it |
 | `mde update` | converts an application's `strategy: prototype | guided` to the preset of the same name, and its Goal to a result |
 | `bootstrap.md` | reads the Goal's result and the dials, not "the selected Strategy" |
-| `stacks/mde-runtime.yaml` | brought up to date (the starter, the App Runner, `@ai-mde/pages`, `/meta`, the builder's guide), and a Build result on it |
+| `stacks/mde-runtime.yaml` | brought up to date (the starter, the App Runner, `@omnibuilder/pages`, `/meta`, the builder's guide), and a Build result on it |
 
 ## Open questions
 

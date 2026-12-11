@@ -2,10 +2,17 @@
 // dependency: initPanelControls() calls initRightTabs() (the Details/System tab-switching
 // machinery, staying in app.js since it's not layout-specific), so that's injected the same
 // callback way every other extracted module receives its app-shell dependencies.
+import { CoreCommand } from "../core/CoreCommand.js";
+
 let initRightTabs = () => {};
 
 export function init(deps) {
   ({ initRightTabs } = deps);
+  // A component that writes in the Details panel (an annotation) asks for it to be shown: opened if collapsed, on its tab.
+  deps.extensions?.commands.register("core", { id: CoreCommand.ShowDetails, label: "Show the Details panel", run: () => {
+    setRightCollapsed(false);
+    deps.setRightTab?.("details");
+  } });
 }
 
 function setNavCollapsed(collapsed) {

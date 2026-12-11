@@ -6,7 +6,7 @@ status: built (2026-12-10: runtime 0.24.0, UI framework 0.25.0, tools 0.4.81, Me
 
 # The Share component
 
-One component of the UI framework (`@ai-mde/pages`), with its API in the runtime (`@ai-mde/runtime`), that lets a
+One component of the UI framework (`@omnibuilder/pages`), with its API in the runtime (`@omnibuilder/runtime`), that lets a
 person, from any page:
 
 1. **leave a note** on the page, an element of it, or the record shown: a **thread** others reply to (an annotation), which can also be handed to the project's AI;
@@ -31,7 +31,8 @@ simple: what's left out is listed at the end.
   - **open or resolved:** whoever sees it can resolve or reopen it; resolved threads are hidden, and shown again on a
     switch; only a comment's author edits or deletes it;
   - **where they show:** a small numbered marker on each anchored element; a record's threads under its details; a
-    count in the header opens the list of the page's threads;
+    count in the header opens the list of the page's threads, docked beside the page as a panel of the layout
+    (the page makes room for it; its edge drags it wider or narrower, the width kept in the browser);
   - **Send to the agent** (as Claude's "Send to Claude"): a thread handed to the project's AI as a request ("this
     field should be required"). It lands where the agent reads requests today, the Workbench's notes, with the page,
     the element, the record and the screenshot; the agent's answer comes back as a reply.
@@ -123,7 +124,7 @@ Each note and message carries the request's correlation ID.
 - **Reads:** the stores read all of a collection and filter (the Store interface has no query on documents yet); a
   query by page, record or person is for when the numbers need it. Postgres keeps everything relational
   (`mde_annotations`, `mde_annotation_comments`, `mde_messages`, `mde_message_recipients`).
-- **The anchor** (`@ai-mde/pages/anchor`, `Anchor.describe` / `Anchor.find`): `{ id?, testid?, path, text, tag }`;
+- **The anchor** (`@omnibuilder/pages/anchor`, `Anchor.describe` / `Anchor.find`): `{ id?, testid?, path, text, tag }`;
   found by id, then test id, then path. The Workbench serves it at `/annotation-anchor.mjs`, and its
   `annotation-core.mjs` delegates to it (keeping `selector` for what was saved before).
 

@@ -136,7 +136,12 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
   }
   const chosenIds = chosen ? new Set(chosen.map((t) => t.id)) : null;
   const target_ = chosen ? chosen.map((t) => t.id).join(', ') : null;
-  const specsOnly = Boolean(chosen) && chosen.every((t) => STAGES.indexOf(t.stage) >= 0 && STAGES.indexOf(t.stage) < STAGES.indexOf('skeleton'));
+  // Targets whose output is Specs (stages before the skeleton) need no build or tests: those chosen, or, in a full run,
+  // every Target whose work has begun (completed or in progress, in work/targets.json): a requirements or design Goal,
+  // or a prototype or build whose later Targets are not started yet or delayed.
+  const specsStage = (t) => STAGES.indexOf(t.stage) >= 0 && STAGES.indexOf(t.stage) < STAGES.indexOf('skeleton');
+  const kept = chosen ?? (() => { const o = evidenceOutline(project, manifest); return o.dated ? o.targets.filter((t) => t.state === 'due' || t.state === 'in-progress') : null; })();
+  const specsOnly = Boolean(kept?.length) && kept.every(specsStage);
   // Results go to the Evidence area (metamodel/evidence/): logs and the Test Report under tests/,
   // and the Evidence Package (README.md) as the reviewer's entry page.
   const evidenceDir = path.resolve(project, manifest.evidence || 'evidence');
@@ -168,7 +173,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
     return { check, status, detail: run.timedOut ? `timed out after ${Math.round(timeoutMs / 1000)}s` : `exit ${run.exitCode}, ${run.seconds}s`, log: rel(log) };
   };
   for (const role of ROLES) {
-    if (specsOnly) { checks.push({ check: role, summary: true, status: 'skipped', detail: `not needed for ${target_}` }); continue; }
+    if (specsOnly) { checks.push({ check: role, summary: true, status: 'skipped', detail: `not needed for ${target_ ?? `a Goal whose Targets are Specs (${kept.map((t) => t.id).join(', ')})`}` }); continue; }
     if (!found || !found.scripts[role]) {
       checks.push({ check: role, status: 'missing', detail: `no "${role}" script in package.json (project root or ${manifest.app || 'app'}/)` });
       continue;
@@ -269,6 +274,23 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
     const probe = await runProbe({ project, manifest });
     const probeReport = writeProbeReport(probe, path.join(evidenceDir, 'probe', 'authorization.md'));
     checks.push({ check: 'probe', ...(probe.status === 'unavailable' ? { summary: true, status: 'skipped' } : { status: probe.status }), detail: probe.status === 'unavailable' ? `not run: ${probe.detail}` : probe.detail, report: rel(probeReport) });
+  }
+
+  // The design as the MDE runtime will judge it at start (runtime-design.ts): on the runtime's stacks, whenever there is
+  // a design, during the design as well as after (a Design Goal's ui.json is checked before anything is built on it).
+  {
+    const stack = evidenceOutline(project, manifest).architecture.stack;
+    const specs = path.resolve(project, manifest.specs || 'specs');
+    if (/^mde-runtime/.test(String(stack || ''))) {
+      const { RuntimeDesign } = await import('./runtime-design.ts');
+      const judged = new RuntimeDesign(specs);
+      if (judged.present) {
+        const { checked, problems } = judged.check();
+        checks.push({ check: 'runtime-design', status: problems.length ? 'failed' : 'passed',
+          detail: problems.length ? `the runtime would refuse to start: ${problems.length} problem${problems.length === 1 ? '' : 's'} (${problems.slice(0, 3).join('; ')}${problems.length > 3 ? '; …' : ''})` : `the runtime accepts ${checked.join(', ')}`,
+          problems });
+      }
+    }
   }
 
   // The Features' checks (feature-checks.mjs), each proved as its route says, from the application's
@@ -464,7 +486,7 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
     '',
     `Produced by \`mde verify\` at ${at}${commit ? `, commit \`${commit}\`${dirty ? ' plus uncommitted changes' : ''}` : ', not in a Git repository'}.`,
     '',
-    `For: ${outline.goal.scope === 'whole' ? 'the whole application' : `the capabilities ${outline.goal.scope.capabilities.join(', ')}`}, ${outline.strategy.id ? `under the ${outline.strategy.title} Strategy` : 'with no Strategy selected'}${outline.stage ? `, at the ${outline.stage} stage` : ''}${outline.strategy.verification === 'optional' ? ' (verification optional: information, not a gate)' : ''}.${outline.fallback ? ' No architecture Targets are recorded, so every Target is shown.' : ''}${outline.goalTargets.outOfStep ? ` **The Goal is out of step with its Strategy and architecture**${outline.goalTargets.extra.length ? `: it holds ${outline.goalTargets.extra.join(', ')}, which they no longer give` : ''}${outline.goalTargets.missing.length ? `${outline.goalTargets.extra.length ? ';' : ':'} they give ${outline.goalTargets.missing.join(', ')}, which it neither keeps nor leaves out` : ''}. Review \`work/targets.json\`.` : outline.goalTargets.recorded ? ' The Targets are those the Goal records.' : ' The Goal does not record its Targets yet; they come from the Strategy and the architecture.'}${outline.slice && outline.dated ? ` Slice **${outline.slice.id}**${outline.slice.scope ? ` (${[...(outline.slice.scope.capabilities || []), ...(outline.slice.scope.useCases || [])].join(', ')})` : ''}: only the Targets completed in it are graded; those in progress are shown.` : ''}`,
+    `For: ${outline.goal.scope === 'whole' ? 'the whole application' : `the capabilities ${outline.goal.scope.capabilities.join(', ')}`}${outline.goal.result ? ` (a ${outline.goal.result} Goal)` : ''}, ${outline.strategy.id ? `under the ${outline.strategy.title} Strategy` : 'with no Strategy selected'}${outline.stage ? `, at the ${outline.stage} stage` : ''}${outline.strategy.verification === 'optional' ? ' (verification optional: information, not a gate)' : ''}.${outline.fallback ? ' No architecture Targets are recorded, so every Target is shown.' : ''}${outline.goalTargets.outOfStep ? ` **The Goal is out of step with its Strategy and architecture**${outline.goalTargets.extra.length ? `: it holds ${outline.goalTargets.extra.join(', ')}, which they no longer give` : ''}${outline.goalTargets.missing.length ? `${outline.goalTargets.extra.length ? ';' : ':'} they give ${outline.goalTargets.missing.join(', ')}, which it neither keeps nor leaves out` : ''}. Review \`work/targets.json\`.` : outline.goalTargets.recorded ? ' The Targets are those the Goal records.' : ' The Goal does not record its Targets yet; they come from the Strategy and the architecture.'}${outline.slice && outline.dated ? ` Slice **${outline.slice.id}**${outline.slice.scope ? ` (${[...(outline.slice.scope.capabilities || []), ...(outline.slice.scope.useCases || [])].join(', ')})` : ''}: only the Targets completed in it are graded; those in progress are shown.` : ''}`,
     '',
     // The audit, summed, before the Targets: what a second agent judged genuine and fake.
     '## Audit', '',

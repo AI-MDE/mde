@@ -1,4 +1,4 @@
-import type { EntityMap, PageDefinition } from "@ai-mde/runtime/model-types";
+import type { EntityMap, PageDefinition } from "@omnibuilder/runtime/model-types";
 import fs from "node:fs";
 import path from "node:path";
 import { normalizeEntityView } from "./layout.ts";

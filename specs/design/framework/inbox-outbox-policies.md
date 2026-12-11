@@ -21,7 +21,7 @@ From bpmnServer4 3.9:
 - `docs/design/OWF-outbox-services-correlation.md` (the inbox and the outbox);
 - `policy-architecture.md`, `security-policies.md`, `notification-policies.md`, `assignment.md` (the policies).
 
-It changes the MDE runtime (`@ai-mde/runtime`) and the design (the Method). OWF stays the reference, not a dependency.
+It changes the MDE runtime (`@omnibuilder/runtime`) and the design (the Method). OWF stays the reference, not a dependency.
 
 ## What OWF has, and what the runtime has
 
@@ -33,7 +33,7 @@ It changes the MDE runtime (`@ai-mde/runtime`) and the design (the Method). OWF 
 
 ## 1. The outbox: keep it, add OWF's refinements
 
-**Built 2026-12-09 in `@ai-mde/runtime` 0.20.0:** giving up, discard, the correlation id sent out. The Messages view
+**Built 2026-12-09 in `@omnibuilder/runtime` 0.20.0:** giving up, discard, the correlation id sent out. The Messages view
 waits for the inbox, so it shows both.
 
 The runtime's outbox is OWF's pattern already. What it adds:

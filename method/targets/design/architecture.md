@@ -49,6 +49,7 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 ### Content  `[feature: architecture-content]`
 
 - The overview states the stack, the structure in the stack's idiom with its dependency direction, the decisions this application needs (each with its reason, the alternative turned down, and the business need it serves), where each shared implementation of a Feature lives and how an entity's code reaches it ([Engineering for reuse](../../features/server/engineering-for-reuse.md)), and how each item of the [MDE application contract](../../architecture/overview.md) is met.
+- **It links what it relies on, never only names it:** the architecture it was chosen from (`method/architecture/<file>.md` in the application's Method copy), the stack (`method/stacks/<stack>.yaml`), and the framework's own guide when the stack has one (the stack's `guide`, such as the MDE runtime's *Building an application*), so a reader goes from the decision to the document that defines it. A Target, Feature or contract item it says it meets is linked the same way.
 - It records decisions, not a restatement of the contract, of general practice, of the requirements, or of the code's file layout. A small application keeps it all in the overview; a topic gets its own file only when it outgrows it.
 
 ### Diagrams  `[feature: architecture-diagrams]`
@@ -61,7 +62,7 @@ The rows of the Evidence Package this Target owns: what `mde verify` measures an
 
 The architecture is proposed for this application and confirmed by the user before anything is built on it ([MDE application contract](../../architecture/overview.md#the-proposal)).
 
-- The selections `mde init` writes (`Selected architecture: mdex-application`, `Selected stack: nest-carbon`) are inputs: the stack is taken or proposed, and the architecture written for this application, never copied from the Method.
+- The selections `mde init` writes (`Selected architecture: multi-layered`, `Selected stack: nest-carbon`) are inputs: the stack is taken or proposed, and the architecture written for this application, never copied from the Method.
 - Language, runtime, frameworks, database, UI framework, build tools, hosting and protocols are the application's decisions, recorded in its architecture; `mde.json` only locates areas.
 - Recording a proposal does not mean the user confirmed it; the confirmation is recorded in Work. Later changes to the Method's contract or stacks do not change the application's decisions; consult them again only for a missing decision or a requested change.
 

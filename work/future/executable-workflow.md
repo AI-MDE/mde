@@ -13,7 +13,7 @@ impacts:
   - prototype
 ---
 
-> **On hold (2026-10-27, Method 0.3.157).** This Feature is not part of the Method: it was taken out so applications are built without it. Its full implementation is kept on the `bpmn-process-mode` branch (mde; Method 0.3.155, tools 0.3.224: this Feature, `method/verification/process-steps.mjs`, the schema's `processes`, `tools/src/cli/process-facts.mjs`, the engine's grants in `authorization.mjs`, `process-checks.test.js`) and on `bpmn-integration` (mdex: the runtime's process mode, `@ai-mde/process-bpmn`, the vendored engine). To resume: revert the 0.3.157 change on the working branch, or merge `bpmn-process-mode`, and move this file back to `method/features/business-requirements/`.
+> **On hold (2026-10-27, Method 0.3.157).** This Feature is not part of the Method: it was taken out so applications are built without it. Its full implementation is kept on the `bpmn-process-mode` branch (mde; Method 0.3.155, tools 0.3.224: this Feature, `method/verification/process-steps.mjs`, the schema's `processes`, `tools/src/cli/process-facts.mjs`, the engine's grants in `authorization.mjs`, `process-checks.test.js`) and on `bpmn-integration` (mdex: the runtime's process mode, `@omnibuilder/process-bpmn`, the vendored engine). To resume: revert the 0.3.157 change on the working branch, or merge `bpmn-process-mode`, and move this file back to `method/features/business-requirements/`.
 
 
 # Executable workflow
@@ -43,7 +43,7 @@ Applies to a workflow whose front matter says `executable: true`, and, through i
 
 ## Impact on architecture
 
-- **An Architecture Decision Record names the process engine:** on the MDE runtime, BPMN Server through `@ai-mde/process-bpmn` (`MDE_PROCESSES=bpmn`); another stack names its own.
+- **An Architecture Decision Record names the process engine:** on the MDE runtime, BPMN Server through `@omnibuilder/process-bpmn` (`MDE_PROCESSES=bpmn`); another stack names its own.
 - **The engine is the application's component, not its owner:** it reaches the application only through its API, as a principal of its own whose grants the Authorization gives; it writes no business table; the application's work items are its tasks; its own state (instances, definitions, locks, timers) is in the application's database.
 - **Its events:** a business event starts a process, completes its task, or wakes its wait (the design's subscriptions); a process reports a business event through the application's API. Between processes, messages stay in the engine.
 
@@ -77,7 +77,7 @@ Applies to a workflow whose front matter says `executable: true`, and, through i
 
 ## Impact on prototype
 
-- On the MDE runtime, an application with a process sets `MDE_PROCESSES=bpmn` (@ai-mde/process-bpmn): the runtime deploys each process of the design when it starts, at its version, runs it on the application's work items as its own principal (`processEngine`), and keeps its state in the application's database.
+- On the MDE runtime, an application with a process sets `MDE_PROCESSES=bpmn` (@omnibuilder/process-bpmn): the runtime deploys each process of the design when it starts, at its version, runs it on the application's work items as its own principal (`processEngine`), and keeps its state in the application's database.
 
 ## Verify
 

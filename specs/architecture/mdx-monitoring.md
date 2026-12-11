@@ -19,7 +19,7 @@ One user action, followed by its correlation ID (built: runtime 0.22.0):
 
 | Tier | What is measured |
 |---|---|
-| **Page** | The action and its calls (sent with `X-Correlation-Id`; `@ai-mde/pages`) |
+| **Page** | The action and its calls (sent with `X-Correlation-Id`; `@omnibuilder/pages`) |
 | **API** | Each request: route, entity, operation, role, status, duration |
 | **Engine** | Each operation: entity, operation, rules checked, refusal and its rule, duration |
 | **Store** | Each read and write: entity, kind, rows, duration; each transaction's commit or rollback, retries |
@@ -59,7 +59,7 @@ Jaeger, Grafana (Tempo, Prometheus), Datadog, a cloud's. Unset, nothing leaves t
 
 ### 4. The pages, the first tier
 
-`@ai-mde/pages` sends `traceparent` (W3C) with each action's calls, so the page's span is the trace's root. The
+`@omnibuilder/pages` sends `traceparent` (W3C) with each action's calls, so the page's span is the trace's root. The
 page's own timings (from click to drawn) go with the next call. Asked of the pages session when this is built.
 
 ## Scope and order

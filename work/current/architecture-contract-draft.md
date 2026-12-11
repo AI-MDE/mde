@@ -57,7 +57,7 @@ has templates for an item, use them rather than writing it again.
      only reflects it.
    - The login follows the mode the server reports: a picker of the seeded people (no
      authentication, or a development bypass that issues a real session), or a sign-in form
-     ([login page](../features/web-ui/dev-login-page.md)). On a Node stack, `@ai-mde/auth` provides
+     ([login page](../features/web-ui/dev-login-page.md)). On a Node stack, `@omnibuilder/auth` provides
      all of it.
 
 7. **One request context, in the logs.** Each request gets a correlation id and its principal at

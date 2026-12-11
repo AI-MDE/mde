@@ -55,7 +55,7 @@ Below the build, test and run status, four tabs:
 - **Meta model:** the parts `/meta` lists, each with its runtime schema; the entities with their attributes, states,
   operations and relationships (a composition marked). Each answer can be opened in the Workbench's JSON viewer
   (json-view: tables for what repeats, a labeled structure for the rest, the source folded below).
-- **Pages:** (the Workbench needs `@ai-mde/pages`, a dependency of the tools: `npm install` there) every page the application draws, built as its pages build them (`@ai-mde/pages`' `templatePages`: the built-in
+- **Pages:** (the Workbench needs `@omnibuilder/pages`, a dependency of the tools: `npm install` there) every page the application draws, built as its pages build them (`@omnibuilder/pages`' `templatePages`: the built-in
   templates, dashboards and profiles, then any registered; from `/model` and `/meta/ui`, saved layouts applied), with who may use each (the page catalog).
   For the page chosen:
   - its **data map**: the panels, the context between them (a list *chooses*, the others read `where field =

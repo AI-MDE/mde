@@ -2,7 +2,7 @@ import { packageRoot, knowledgeRoot, repositoryRoot, workbenchRoot } from '../..
 // Startup resolves project configuration and filesystem locations only. Executable
 // models, authored runtime catalogs and persistence belong to the lazy runtime plugin.
 import fs from "node:fs";
-import { runtimeEnvironmentOf } from "@ai-mde/runtime/store";
+import { runtimeEnvironmentOf } from "@omnibuilder/runtime/store";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isWithin } from "../security/safe-path.ts";
@@ -230,7 +230,7 @@ export async function buildCoreContext(cliArgs: CliArgs, root: string) {
 
   const resolveAppPath = (value: string | undefined) => (value ? path.resolve(appConfigDir, value) : undefined) as string;
   const requirementsDir = resolveAppPath(area(manifest.specs, "requirements"));
-  // Where the entities and use cases are is the runtime's to know (@ai-mde/runtime/meta:
+  // Where the entities and use cases are is the runtime's to know (@omnibuilder/runtime/meta:
   // specFolders); the Workbench passes on only folders workbench.json configures in its place
   // (null: the runtime's).
   const entityDirs = configured.Application?.specs?.entities ? resolveSliceDirs(resolveAppPath, specs.entities) : null;

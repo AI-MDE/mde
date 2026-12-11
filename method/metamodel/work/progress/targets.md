@@ -37,7 +37,7 @@ The first level is the Target (by its id); the second is a scope of the work on 
 }
 ```
 
-**The Targets.** Every Target the Goal takes is listed, and every one of the architecture's it does not: what the Strategy's logic keeps from the architecture's, as agreed with the user ([Strategy](strategy.md#which-targets-how-rigorously)). A Target the Strategy and architecture give that is not listed makes the Goal out of step. An empty file (`{}`) means the Goal's Targets are not settled yet (before the architecture is chosen): the tools derive them from the Strategy and the architecture, and the Evidence page says the Goal does not record them.
+**The Targets.** Every Target the Goal takes is listed, and every one of the architecture's it does not: what the Strategy's logic keeps from the architecture's, as agreed with the user ([Strategy](strategy.md#which-targets-how-rigorously)). A Target the Strategy and architecture give that is not listed makes the Goal out of step. An empty file (`{}`) means the Goal's Targets are not settled yet (before the architecture is chosen): the tools derive them from the Goal's [result](goal.md#results) (else the Strategy) and the architecture, and the Evidence page says the Goal does not record them. A Target the result does not take is never checked for this Goal: a requirements Goal never checks a build.
 
 **The scopes.** Each record is for one scope of the work on its Target:
 

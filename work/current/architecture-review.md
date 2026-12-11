@@ -23,7 +23,7 @@ About 5,700 words of architecture guidance, plus the stack presets and the archi
 | Source | Words | What it is |
 |---|---|---|
 | `architecture/overview.md` (`mdex-application`, the only architecture) | 812 | Capability slices that each own their layers; the dependency direction; one request context (correlation id, principal, transaction) |
-| `architecture/domain-and-access.md` | 1,015 | Transactions owned by services; concurrency; one identity context; authentication (the `@ai-mde/auth` details); one access enforcer; the dev bypass |
+| `architecture/domain-and-access.md` | 1,015 | Transactions owned by services; concurrency; one identity context; authentication (the `@omnibuilder/auth` details); one access enforcer; the dev bypass |
 | `architecture/ui.md` | 1,437 | Generic UI advice, then the **UI conventions** (pages generated from ABEs, use cases and roles) and the **page vocabulary** (patterns, Canvas, Panel, actions) |
 | `architecture/business-events.md` | 598 | One shared recorder, an immutable journal, the outbox |
 | `architecture/persistence.md` | 462 | A repository per capability; keys, migrations, seeds |
@@ -76,7 +76,7 @@ The model chose Clean Architecture:
 - no base path
 - no start contract or `/__mde/health`
 - no `.env` contract
-- no `@ai-mde/auth`-style login modes
+- no `@omnibuilder/auth`-style login modes
 - no MDE runtime scripts
 
 It used Razor Pages rather than the React the stack names, and it was never put through `mde verify` or an audit. So the Workbench can't start it, proxy it, log in to it or test it.
@@ -158,7 +158,7 @@ Some of the architecture guidance is not general advice. It is MDE's product, an
 
 - **The runtime contract:** base path, start and health, `.env`, scripts, seed shape. Today this is in Features, not in `architecture/`, but it is the contract's core.
 - **Identity:**
-  - On Node, `@ai-mde/auth` and its modes.
+  - On Node, `@omnibuilder/auth` and its modes.
   - On every stack:
     - the dev login picker and the bypass modes the Workbench and tests use;
     - the people who log in are the records that apply User Account;
@@ -173,7 +173,7 @@ Some of the architecture guidance is not general advice. It is MDE's product, an
 | Item | Action |
 |---|---|
 | `architecture/overview.md` | **Replace** with the MDE application contract; the layering advice goes to the audit as questions |
-| `architecture/domain-and-access.md` | **Split**: identity, authorization and the dev login go to the contract; `@ai-mde/auth` detail to the Node stacks; transactions and concurrency are dropped (the model's own judgment, audited) |
+| `architecture/domain-and-access.md` | **Split**: identity, authorization and the dev login go to the contract; `@omnibuilder/auth` detail to the Node stacks; transactions and concurrency are dropped (the model's own judgment, audited) |
 | `architecture/ui.md` | **Move** the UI conventions and page vocabulary to the UI design Target; drop the generic UI advice (it is in the Web UI Features already) |
 | `architecture/business-events.md` | **Shorten** to the guarantee (recorded, immutable, atomic with the change, delivery separate) in the contract; the recorder and outbox mechanics become an example |
 | `architecture/persistence.md` | **Drop**: seed and runnable setup are in the contract; the rest is generic |

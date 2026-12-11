@@ -15,7 +15,7 @@ The test model: a `Customer` (name, tier enum, active boolean, credit number), a
 
 ## What the application says of itself: `/meta`
 
-The runtime schemas (`@ai-mde/runtime/schemas/`; mde `specs/design/framework/runtime-schemas.md`). C1 and C2 stay: they
+The runtime schemas (`@omnibuilder/runtime/schemas/`; mde `specs/design/framework/runtime-schemas.md`). C1 and C2 stay: they
 are the runtime's compiled view, which their callers (the Workbench, the pages) rely on.
 
 - M1 `GET /meta` lists the parts `data-model`, `use-cases`, `access-control` and `ui`, each with its runtime schema's

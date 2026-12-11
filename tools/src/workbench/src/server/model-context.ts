@@ -8,7 +8,7 @@ import { knowledgeRoot } from "../../../paths.mjs";
 export async function buildModelContext(core: CoreCtx) {
   const {
     loadArchitecture, loadRoles, validateArchitecture, loadFeatureCatalog, featuresFor, loadCapabilities, loadApplication,
-  } = await import("@ai-mde/runtime/meta");
+  } = await import("@omnibuilder/runtime/meta");
   // The Workbench's own design data: the ERD layout, page layouts and definitions. Notes belong
   // to the annotations component (families/annotations/).
   const { loadDiagram, saveDiagram: saveDiagramFile } = await import("../design-data/diagram.ts");
@@ -30,8 +30,8 @@ export async function buildModelContext(core: CoreCtx) {
 
   // The application's data, in the store the project's .env asks for (MDE_PERSISTENCE): the JSON
   // store (app/data/data.json), or the application's PostgreSQL database.
-  const { createStore, persistenceMode } = await import("@ai-mde/runtime/store");
-  const { createEngine } = await import("@ai-mde/runtime/engine");
+  const { createStore, persistenceMode } = await import("@omnibuilder/runtime/store");
+  const { createEngine } = await import("@omnibuilder/runtime/engine");
   const persistence = persistenceMode(core.runtimeEnvironment);
   const store = createStore({ entities }, core.runtimeEnvironment, core.dataFile);
   const engine = createEngine({ entities, useCases, store });

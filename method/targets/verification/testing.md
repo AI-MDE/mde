@@ -84,6 +84,13 @@ title: Verification — testing
 
 - `testing-running-the-tests/commands-recorded` [testing · ask] Are test commands recorded and `mde:test` declared, with scoped tests run for the verification activity and the full required suite before guided release?
 
+### Operation coverage  `[feature: ui-design-operation-coverage]`
+
+- `ui-design-operation-coverage/use-cases-proven` [testing · check] Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, Scenarios row)?
+  ```check
+  Then every `use-case` and every business rule must be proven by a scenario
+  ```
+
 ### UI execution screenshots  `[feature: ui-screenshots]`
 
 - `ui-screenshots/screenshots-captured` [testing · ask] Does every UI scenario have a screenshot from the actual run, pass or fail, with missing captures reported?

@@ -102,6 +102,26 @@ A built page realizes its use cases and entities with real behavior: usable labe
 
 Understand the purpose, actors, inputs, actions, and navigation before choosing pages. The page set follows from the actual users, business outcomes, entities, and use cases by the UI conventions: entity list and detail, parent and children, task, matching, and dashboard pages, as the use cases need them. Reuse existing pages and avoid unnecessary pages and duplicate interactions. The set is what the application routes; it is not recorded in a separate design document.
 
+### Usefulness and fit to the domain  `[feature: ui-design-usefulness]`
+
+- **Each role starts where its work is.** A role's landing page shows what it must act on first, from its success
+  factors and the use cases it starts (a claims adjuster's claims awaiting assessment, most urgent first), not a list
+  of every entity it may read.
+- **Pages follow the work, not the data model.** A use case a role performs often is reached in one step from its
+  landing page; the records it needs together are on one page (the claim, its assessment and its decision), not one
+  page per entity to visit in turn.
+- **Lists show what people decide by.** A list's columns, filters and order are the ones the role chooses a record by
+  (status, urgency, due date, amount), not the attributes in their declared order; a list people work through is
+  sorted by what comes first.
+- **The business's words, everywhere.** Every title, menu entry, column, field and button is what people in this
+  business call it (the entity's `name` and `plural`, an operation's bold name, an attribute's Name), never an
+  identifier, a technical name or a generic one ("Item", "Record").
+- **Actions where they are needed, and only then.** A state change is offered on the record, when its state allows it,
+  to the role that may make it; a page shows no action a role cannot take.
+- **The domain's own way of working.** When the domain has an industry pattern, the pages follow how that business
+  works (its queues, its reviews, its hand-offs); anything the pattern's users would expect and the design leaves out
+  is named.
+
 ### UI page patterns (bounded-first composition)  `[feature: ui-patterns]`
 
 Patterns are proven page shapes, not a substitute for business analysis: the use case supplies the purpose, subject, context, business objects, rules, and outcome; the pattern supplies the shape.

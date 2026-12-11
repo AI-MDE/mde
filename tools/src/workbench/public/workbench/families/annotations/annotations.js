@@ -14,6 +14,7 @@ import { escapeHtml } from "../../services/dom.js";
 import { getCurrentPath, setCurrentPath } from "../../services/router.js";
 import { ViewRegistry } from "../../services/view-registry.js";
 import { WorkbenchEvent } from "../../core/extensions/WorkbenchEvent.js";
+import { CoreCommand } from "../../core/CoreCommand.js";
 import { AnnotationsChrome } from "./AnnotationsChrome.js";
 
 // What other parts of the Workbench may ask of annotations, by id (core/Commands.js). Not exported:
@@ -46,6 +47,8 @@ let currentPage = null;
 let pageMode = null;
 /** @type {import("../../core/CurrentDocument.js").CurrentDocument | null} */
 let currentDocument = null;
+/** @type {import("../../core/Commands.js").Commands | null} */
+let commands = null;
 
 export function init(deps) {
   ({
@@ -54,6 +57,7 @@ export function init(deps) {
     projectApiUrl, normalizeNavPath, updateTreeReviewIcons, currentPage, pageMode, currentDocument,
   } = deps);
   events = deps.extensions.events;
+  commands = deps.extensions.commands;
   AnnotationsChrome.contributeTo(deps.extensions);
   deps.extensions.commands.register("annotations", { id: AnnotationsCommand.OpenView, label: "Show all annotations", run: () => loadAnnotationsView() });
   deps.extensions.commands.register("annotations", { id: AnnotationsCommand.SetMode, label: "Annotate", run: ({ on } = {}) => setAnnotationMode(on ?? !annotationState.mode) });
@@ -443,7 +447,8 @@ function openAnnotationEditor(target, annotation = null) {
   const meta = document.getElementById("annotationTargetMeta");
   const section = document.getElementById("details-page-annotations-section");
   // The section is in the core's Details slot; file-details.js places the slot (its newest render
-  // always puts it back), so it is not moved from here.
+  // always puts it back), so it is not moved from here. The editor must be seen: the right panel is opened if collapsed.
+  void commands?.run(CoreCommand.ShowDetails);
   if (section) section.hidden = false;
   if (editor) editor.hidden = false;
   if (note) {

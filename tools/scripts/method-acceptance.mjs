@@ -90,7 +90,7 @@ async function score(project, expect, bin) {
   check("entity specs declare type: entity", entityFiles.length && !nonEntity.length, nonEntity.join(", "));
   let entities = null;
   try {
-    const { loadEntities } = await import("@ai-mde/runtime/meta");
+    const { loadEntities } = await import("@omnibuilder/runtime/meta");
     entities = await loadEntities(entityDir);
     check("the runtime reads every entity spec", true, `${entities.size} entities`);
   } catch (error) { check("the runtime reads every entity spec", false, error.message); }
@@ -120,8 +120,8 @@ async function score(project, expect, bin) {
       const warnings = [];
       const warn = console.warn; console.warn = (m) => warnings.push(String(m));
       try {
-        const { JsonStore } = await import("@ai-mde/runtime/store");
-        const { createEngine, loadSeed } = await import("@ai-mde/runtime/engine");
+        const { JsonStore } = await import("@omnibuilder/runtime/store");
+        const { createEngine, loadSeed } = await import("@omnibuilder/runtime/engine");
         const store = new JsonStore({ entities });
         await loadSeed(createEngine({ entities, store }), seedFile);
         const counts = await Promise.all([...entities.keys()].map(async (n) => `${n} ${(await store.all(n)).length}`));

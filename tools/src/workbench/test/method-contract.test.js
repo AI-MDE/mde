@@ -113,7 +113,7 @@ test("index.md lists every type definition by its path", () => {
 test("every type that `mde init` writes has a definition in the model", () => {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), "mde-contract-"));
   const target = path.join(project, "app");
-  const result = createApp({ project: target, frameworkDir: packageRoot, name: "Contract", gitOptions: { mode: "none" }, architecture: { id: "mdex-application" }, stack: { id: "nest-carbon" } });
+  const result = createApp({ project: target, frameworkDir: packageRoot, name: "Contract", gitOptions: { mode: "none" }, architecture: { id: "multi-layered" }, stack: { id: "nest-carbon" } });
   assert.equal(result.ok, true);
   const used = new Set();
   const walk = (dir) => {

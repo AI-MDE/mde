@@ -1,9 +1,9 @@
-import type { EntityMap, SourceMap, ModelField, EntityDefinition } from "@ai-mde/runtime/model-types";
+import type { EntityMap, SourceMap, ModelField, EntityDefinition } from "@omnibuilder/runtime/model-types";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { validateArchitecture } from "@ai-mde/runtime/meta";
-import { RULE_CONDITIONS } from "@ai-mde/runtime/meta";
+import { validateArchitecture } from "@omnibuilder/runtime/meta";
+import { RULE_CONDITIONS } from "@omnibuilder/runtime/meta";
 
 export class EntityDesignService {
   entities: EntityMap;

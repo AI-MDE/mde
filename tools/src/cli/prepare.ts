@@ -31,10 +31,11 @@ import os from "node:os";
 import net from "node:net";
 import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { AppRunner } from "@ai-mde/runtime/runner";
-import { Starter } from "@ai-mde/runtime/starter";
-import { loadApplication, loadModel, hasModel } from "@ai-mde/runtime/meta";
-import { PostgresDocuments, PostgresStore, connectionFrom } from "@ai-mde/runtime/store";
+import { AppRunner } from "@omnibuilder/runtime/runner";
+import { Starter } from "@omnibuilder/runtime/starter";
+import { loadApplication, loadModel, hasModel } from "@omnibuilder/runtime/meta";
+import { RuntimeDesign } from "./runtime-design.ts";
+import { PostgresDocuments, PostgresStore, connectionFrom } from "@omnibuilder/runtime/store";
 
 export type StepStatus = "passed" | "failed" | "skipped";
 export type StepResult = { step: string; status: StepStatus; detail: string; data?: Record<string, unknown> };
@@ -44,7 +45,7 @@ const ROLES: Record<string, string> = {
   "mde:install": "npm install", "mde:build": "mdex-app build", "mde:test": "mdex-app test",
   "mde:start": "mdex-app start", "mde:health": "mdex-app status",
 };
-const FRAMEWORK = ["@ai-mde/runtime", "@ai-mde/auth", "@ai-mde/help", "@ai-mde/pages"];
+const FRAMEWORK = ["@omnibuilder/runtime", "@omnibuilder/auth", "@omnibuilder/help", "@omnibuilder/pages"];
 /** The stacks prepare readies, and the persistence each takes. */
 const STACKS: Record<string, "json" | "postgres"> = { "mde-runtime": "json", "mde-runtime-postgres": "postgres" };
 type Json = Record<string, any>;
@@ -138,7 +139,7 @@ export class Preparer {
   #stackStep(): StepResult {
     const overview = path.join(this.#specs, "architecture", "overview.md");
     const text = fs.existsSync(overview) ? fs.readFileSync(overview, "utf8") : "";
-    this.#stack = text.match(/^stack:\s*([\w-]+)/m)?.[1] ?? text.match(/Selected stack:\s*`?([\w-]+)`?/)?.[1] ?? null;
+    this.#stack = text.match(/^stack:\s*([\w-]+)/m)?.[1] ?? text.match(/Selected stack:\s*\[?`?([\w-]+)/)?.[1] ?? null;
     if (!this.#stack) return { step: "stack", status: "failed", detail: "the architecture names no stack (specs/architecture/overview.md): confirm the architecture first" };
     if (!STACKS[this.#stack]) return { step: "stack", status: "failed", detail: `no preparer for the ${this.#stack} stack yet: only ${Object.keys(STACKS).join(" and ")}` };
     this.#persistenceMode = STACKS[this.#stack];
@@ -148,6 +149,12 @@ export class Preparer {
   async #designStep(): Promise<StepResult> {
     // The design alone, as the runtime validates it (its Entity Classes are the application's class's, checked when it
     // starts, in the dry run); before a design, the requirements.
+    // The whole design as the runtime will judge it at start: the capability designs, ui.json, authorization.json.
+    const judged = new RuntimeDesign(this.#specs);
+    if (judged.present) {
+      const { problems } = judged.check();
+      if (problems.length) return { step: "design", status: "failed", detail: `the runtime would refuse this design (${problems.length} problem${problems.length === 1 ? "" : "s"}):\n  ${problems.slice(0, 20).join("\n  ")}${problems.length > 20 ? `\n  … and ${problems.length - 20} more` : ""}`, data: { problems } };
+    }
     const app = (hasModel(this.#specs) ? { ...loadModel(this.#specs), source: "design" } : await loadApplication(this.#specs)) as unknown as Json;
     const entities = [...(app.entities?.keys?.() ?? Object.keys(app.entities ?? {}))] as string[];
     if (!entities.length) return { step: "design", status: "failed", detail: "the application has no entity yet: there is no design (specs/design/capabilities/*/design.json) and the requirements define none (specs/requirements/capabilities/). mde prepare readies the environment for a design: run it once the architecture is confirmed and the first capability is designed" };
@@ -194,7 +201,7 @@ export class Preparer {
     const pkg = fs.readFileSync(path.join(this.project, "package.json"), "utf8");
     const hash = crypto.createHash("sha256").update(pkg).digest("hex").slice(0, 16);
     const last = this.#lastRecord()?.steps?.find((s: StepResult) => s.step === "install")?.data?.packageHash;
-    const installed = fs.existsSync(path.join(this.project, "node_modules", "@ai-mde", "runtime", "package.json"));
+    const installed = fs.existsSync(path.join(this.project, "node_modules", "@omnibuilder", "runtime", "package.json"));
     const versionsNow = () => Object.fromEntries(FRAMEWORK.map((p) => { try { return [p, JSON.parse(fs.readFileSync(path.join(this.project, "node_modules", p, "package.json"), "utf8")).version]; } catch { return [p, null]; } }));
     if (installed && last === hash) return { step: "install", status: "passed", detail: "installed already, package.json unchanged", data: { packageHash: hash, ran: false, versions: versionsNow() } };
     this.#log("  npm install …");
@@ -203,13 +210,13 @@ export class Preparer {
     const versions = versionsNow();
     const missing = Object.entries(versions).filter(([, v]) => !v).map(([p]) => p);
     if (missing.length) return { step: "install", status: "failed", detail: `installed, but ${missing.join(", ")} can't be found` };
-    return { step: "install", status: "passed", detail: `npm install: ${Object.entries(versions).map(([p, v]) => `${p.replace("@ai-mde/", "")} ${v}`).join(", ")}`, data: { packageHash: hash, ran: true, versions } };
+    return { step: "install", status: "passed", detail: `npm install: ${Object.entries(versions).map(([p, v]) => `${p.replace("@omnibuilder/", "")} ${v}`).join(", ")}`, data: { packageHash: hash, ran: true, versions } };
   }
 
   /** The skeleton (mdex apps/skeleton), beside the framework the project uses. */
   #skeletonDir(): string | null {
     try {
-      const runtime = fs.realpathSync(path.join(this.project, "node_modules", "@ai-mde", "runtime"));
+      const runtime = fs.realpathSync(path.join(this.project, "node_modules", "@omnibuilder", "runtime"));
       const dir = path.resolve(runtime, "..", "..", "apps", "skeleton");
       return fs.existsSync(path.join(dir, "specs")) ? dir : null;
     } catch { return null; }
@@ -455,7 +462,7 @@ export class Preparer {
     if (!fs.existsSync(file)) return;
     const pick = (name: string) => report.steps.find((s) => s.step === name);
     const env = pick("env")?.data as Json | undefined, install = pick("install")?.data as Json | undefined, persistence = pick("persistence")?.data as Json | undefined;
-    const runtime = install?.versions?.["@ai-mde/runtime"];
+    const runtime = install?.versions?.["@omnibuilder/runtime"];
     const line = report.passed
       ? `- **Prepared** ${report.at.slice(0, 16).replace("T", " ")} UTC by \`mde prepare\`: ${runtime ? `runtime ${runtime}, ` : ""}installed, persistence ${persistence?.mode ?? "json"}, logins ${env?.authMode ?? "none"}, the skeleton's smoke test and the dry run passed (evidence/prepare/prepare.json). Build on it: don't install, configure or probe the environment.`
       : `- **Not prepared** ${report.at.slice(0, 16).replace("T", " ")} UTC: \`mde prepare\` failed at ${report.steps.find((s) => s.status === "failed")?.step}: ${report.steps.find((s) => s.status === "failed")?.detail}`;

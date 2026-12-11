@@ -1,9 +1,9 @@
 # Pages: extensions, add-ons and search
 
 **Proposed 2026-12-09.** The direction was agreed with the user in the bpmnServer4 session and handed over from
-there. It covers `@ai-mde/pages` (`mdex/packages/pages`).
+there. It covers `@omnibuilder/pages` (`mdex/packages/pages`).
 
-**Proof of concept, built 2026-12-09 in `@ai-mde/pages` 0.12.0** (the user: "we need proof of concept in our demo,
+**Proof of concept, built 2026-12-09 in `@omnibuilder/pages` 0.12.0** (the user: "we need proof of concept in our demo,
 extended search panel, a gantt chart panel, a kanban"):
 
 - **Core 1, panel types:** the `Extensions` registry, with the built-ins in it, read by the page, the page check and
@@ -92,7 +92,7 @@ OWF B59). What goes inside its blocks is open.
 
 Each piece below is marked:
 
-- **core**: in `@ai-mde/pages`, used by every application;
+- **core**: in `@omnibuilder/pages`, used by every application;
 - **add-on**: optional, turned on per page or panel. An add-on keeps its own storage and is never part of the page's
   data or its Save.
 
@@ -111,7 +111,7 @@ B and P numbers) and `docs/design/ui-3.9.md` ("Cases").
 | Operations | create, update, remove and the model's other operations, sent with the page's one Save or at once; none asks for input | `orchestrator.js` `save`, `run` |
 | Authorization | the model's roles per operation; the super-user role (`AUTH_SUPER_USER_ROLE`) passes them all; the server decides | `Page.jsx` roles; [super-user.md](super-user.md) |
 | A person's own view | layout sizes, folds and columns, kept in the browser | `src/react/panelView.js` |
-| Help | the page catalog from the model and specs | `@ai-mde/help` `PageCatalog` |
+| Help | the page catalog from the model and specs | `@omnibuilder/help` `PageCatalog` |
 
 So part of the search work is done: plain values in the context (core 2a) and the first piece of OWF search (filters kept in
 the address).
@@ -123,7 +123,7 @@ the address).
 All three are registered the same way: one **extension** object passed once, or exported by a package.
 
 ```js
-import { Extensions } from '@ai-mde/pages';
+import { Extensions } from '@omnibuilder/pages';
 Extensions.shared.add({ controls: [...], panels: [...], templates: [...], pages: [...], addons: [...] });
 ```
 
@@ -282,7 +282,7 @@ These build on the Filter panel (0.10.0) and core 2a and 2b.
 
 | Add-on | What | Start from |
 |---|---|---|
-| **Help** | a context-sensitive "?" on a page, panel or field, from the model's descriptions and the specs | `@ai-mde/help` `PageCatalog` |
+| **Help** | a context-sensitive "?" on a page, panel or field, from the model's descriptions and the specs | `@omnibuilder/help` `PageCatalog` |
 | **Annotations** | comments pinned to a page, panel, record or field, in threads, resolvable | OWF T15 (Discussion), T22 |
 | **Share** | a link to exactly what is seen (the page, its choices, filters and view), or a read-only share to a person or group | OWF T7, T13 |
 | **Bookmark, follow, watch** | be told when a record or a view's rows are new, changed or gone | OWF T7, T13, T22 |
@@ -321,5 +321,5 @@ Bulk actions and List | Board come after step 3, when a user asks for them.
 - **Who may make a view or a queue** for others: administrators, or anyone who may design (the designer today is open to
   anyone signed in).
 - **OWF as a user.** OWF would join through an extension package: its model of cases, tasks and models, a source over
-  `/api/v3`, and mostly wrapped panels. That isn't decided, and nothing above depends on it. `@ai-mde/pages` is not on
+  `/api/v3`, and mostly wrapped panels. That isn't decided, and nothing above depends on it. `@omnibuilder/pages` is not on
   npm yet.

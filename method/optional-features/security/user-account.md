@@ -29,7 +29,7 @@ A user is the profile of a person who logs in, kept beside the business records.
 
 ## Realizations
 
-- **mde-auth**: `@ai-mde/auth`: on the MDE runtime, the runtime realizes it from the design (`user-account` in the entity's `features`); on a Node backend (NestJS, Express), the services that change the entity call its `UserProvisioner` in the same transaction, with a `UserStore` over the application's tables.
+- **mde-auth**: `@omnibuilder/auth`: on the MDE runtime, the runtime realizes it from the design (`user-account` in the entity's `features`); on a Node backend (NestJS, Express), the services that change the entity call its `UserProvisioner` in the same transaction, with a `UserStore` over the application's tables.
 
 An application chooses one, or its own, and records it in its catalog (`specs/design/catalog.json`).
 

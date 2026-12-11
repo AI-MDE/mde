@@ -8,7 +8,7 @@ backend: workers
 api: http-json
 database: d1
 frontend: web
-auth: per application   # @ai-mde/auth is not proven on Workers (it uses node:crypto's scrypt, and has no D1 UserStore): choose and record the mechanism
+auth: per application   # @omnibuilder/auth is not proven on Workers (it uses node:crypto's scrypt, and has no D1 UserStore): choose and record the mechanism
 
 testing:
   unit: vitest

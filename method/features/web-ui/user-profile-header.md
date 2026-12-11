@@ -27,7 +27,7 @@ Applies to relevant pages and UI interactions. Respect the selected UI architect
 
 ## Impact on web-ui
 
-- The shell shows who is acting: a user-profile control at the top right of the header on every page (in the shell, not per page), with an avatar (image, or initials as fallback) and the user's display label, and a menu with sign out and, where the role switcher applies, switch user. It shows the current identity; it is not authentication. With a login (`@ai-mde/auth`), the user is `GET /auth/me`'s: its name, its roles, and the records it is (the Employee who is me); sign out is `POST /auth/logout`.
+- The shell shows who is acting: a user-profile control at the top right of the header on every page (in the shell, not per page), with an avatar (image, or initials as fallback) and the user's display label, and a menu with sign out and, where the role switcher applies, switch user. It shows the current identity; it is not authentication. With a login (`@omnibuilder/auth`), the user is `GET /auth/me`'s: its name, its roles, and the records it is (the Employee who is me); sign out is `POST /auth/logout`.
 
 ## Audit
 

@@ -1,29 +1,29 @@
 ---
-title: Prototype
+title: Streamlined
 description: Show the application before building it: requirements and UI design to the same Targets as any Strategy, run on the MDE runtime against JSON data, its pages the framework's, instead of a built backend. Evidence is optional.
 order: 1
 targets: [business-requirements, ui-design, prototype]
 verification: optional
 ---
 
-# Prototyping Strategy
+# Streamlined Strategy
 
-Use this Strategy when the current Goal is to discover, demonstrate, or refine a prototype: the application shown to the user, and corrected, before it is built. The Goal names the desired result.
+Use this Strategy when the current Goal is to discover, demonstrate, or refine a prototype: the application shown to the user, and corrected, before it is built. The Goal names the desired result: **a Requirements Goal under Prototype is its first step only**, the requirements and their diagrams, and stops there, with no sample data, pages, scripts or `mde prepare` ([Results](../metamodel/work/progress/goal.md#results)).
 
 **The requirements and the UI design are not lighter than in any other Strategy.** They meet the same Targets ([business requirements](../targets/requirements/business-requirements.md), [UI design](../targets/design/ui-design.md)), so what the user approves in a prototype is what the build starts from. Nothing else of the build is required: no architecture, application, API, or persistence design, and no API, server, or persistence, which the MDE runtime stands in for; and the verification of the whole is optional.
 
 ## How a prototype is made
 
-By default a prototype runs on the MDE runtime against JSON data, with no backend code and no SQL: the [`mde-runtime`](../stacks/mde-runtime.yaml) stack, begun from its starter (`mde init --stack mde-runtime`), whose pages are the framework's (`@ai-mde/pages`) and which the App Runner runs (`npm start`, or the Workbench's App view). It follows the [Prototype](../targets/app/prototype.md) Target, which this Strategy always applies, in four steps, each shown to the user and corrected before the next. The steps are this Strategy's stages: Status names the step the work is in, and moving on from one is the user's approval, as for any stage:
+By default a prototype runs on the MDE runtime against JSON data, with no backend code and no SQL: the [`mde-runtime`](../stacks/mde-runtime.yaml) stack, begun from its starter (`mde init --stack mde-runtime`), whose pages are the framework's (`@omnibuilder/pages`) and which the App Runner runs (`npm start`, or the Workbench's App view). It follows the [Prototype](../targets/app/prototype.md) Target, which this Strategy always applies, in four steps, each shown to the user and corrected before the next. The steps are this Strategy's stages: Status names the step the work is in, and moving on from one is the user's approval, as for any stage:
 
 1. **Use cases and the data model**, as diagrams: the main entities and how they relate, then each capability's entities.
 2. **The data, with navigation**: the primary entities, each with a data profile and connected sample data the user browses, from a list to a record to its related records. On the runtime, then run `mde prepare` (it installs, writes `.env`, and dry-runs the application), before the user tries it.
 3. **The site navigation**: the page set the UI conventions give, proposed for the user to confirm, and drawn as the [navigation diagram](../metamodel/design/diagrams/navigation-diagram.md).
-4. **The web pages**: on the runtime, the framework's, drawn from the design with no page written: a profile page per main entity, dashboards and a menu per role, chosen in `ui.json` and designed in place. A page of the application's own only where a profile page can't serve. On a full stack, a frontend the AI generates from the agreed page set.
+4. **The web pages**: on the runtime, the framework's, drawn from the design with no page written: a profile page per main entity, dashboards and a menu per role, chosen in the UI definition (`ui.json`, a file per page in `specs/design/pages/`) and designed in place. A page of the application's own only where a profile page can't serve. On a full stack, a frontend the AI generates from the agreed page set.
 
 The prototype is usable as soon as the sample data of step 2 exists: the runtime runs the design as written, and the user tries the application in its own pages (`npm start`), with no code. Step 4 is then about choosing what the conventions leave open (`ui.json`), and pages of the application's own where they're needed.
 
-Everything behind the pages comes from the Specs and the JSON data; a correction about meaning is made there, and a correction about the pages in `ui.json`, the designer, or a page of the application's own.
+Everything behind the pages comes from the Specs and the JSON data; a correction about meaning is made there, and a correction about the pages in the page's file (`specs/design/pages/`), the designer, or a page of the application's own.
 
 Choosing the build's stack is optional during a prototype. On the runtime, the prototype can become the application itself: a Guided Goal on the same `mde-runtime` stack builds on it ([the `mdex` Target](../targets/app/mdex.md)). For a full stack, steps 1 to 3 carry over, and the build writes its own pages in its frontend technology and UI profile (for example React with Carbon).
 
@@ -42,11 +42,11 @@ A prototype takes the outcomes the build's [steps](guided.md#the-work) produce; 
 | Design | the UI design, as in every Strategy: the page set and each role's dashboard (step 3); Authorization from the use cases; no other design | the same |
 | App skeleton and tooling | the starter (`mde init --stack mde-runtime`), run by the App Runner | generated, runnable with one command |
 | Backend | the runtime, and the seed data: step 2 | generated |
-| Frontend | the framework's pages (`@ai-mde/pages`), and pages of its own only where needed: step 4 | generated |
+| Frontend | the framework's pages (`@omnibuilder/pages`), and pages of its own only where needed: step 4 | generated |
 | Testing | none required; informal checks welcome | none required; the run before reporting |
 | Docs | optional | optional |
 
-Moving from one step to the next is the user's decision, as in every Strategy. Each step's output is verified once it is written, not after each file, as in every Strategy: `mde verify --current` for the Targets this Strategy keeps (the business requirements, the UI design, and the Prototype Target), run by the agent itself, fixed, and verified again; the same failure after a fix is reported. The verification of the whole and its Evidence are optional.
+Moving from one step to the next is the user's decision, as in every Strategy. Each step's output is verified once it is written, not after each file, as in every Strategy: `mde verify --current` for the Targets this Strategy keeps (the business requirements, the UI design, and the Prototype Target), run by the agent itself, fixed, and verified again; the same failure after a fix is reported. **A failure that remains is a Finding, and the work goes on:** under this Strategy a check is information for the user, never a stop, unless it is a guardrail (nothing passed by its shape, no check weakened, nothing invented); say what fails and why in Status, and move to the next step when the user does. The verification of the whole and its Evidence are optional.
 
 ## Working with the user
 

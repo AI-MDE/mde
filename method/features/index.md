@@ -179,12 +179,13 @@ Every build Feature, by area, with the Targets it is compiled into. An agent rea
 - [Actions and their target](ui-design/actions-and-their-target.md) `ui-design-actions-and-their-target` — ui-design
 - [Maintenance](ui-design/maintenance.md) `ui-design-maintenance` — ui-design
 - [Navigation diagram](ui-design/navigation-diagram.md) `ui-design-navigation-diagram` — ui-design
-- [Operation coverage](ui-design/operation-coverage.md) `ui-design-operation-coverage` — ui-design
+- [Operation coverage](ui-design/operation-coverage.md) `ui-design-operation-coverage` — ui-design, testing
 - [Page baseline recommendations](ui-design/page-defaulting.md) `page-defaulting` — ui-design
 - [The built page](ui-design/the-built-page.md) `ui-design-the-built-page` — ui-design
 - [The page set](ui-design/the-page-set.md) `ui-design-the-page-set` — ui-design
 - [UI page patterns (bounded-first composition)](ui-design/ui-patterns.md) `ui-patterns` — ui-design
 - [Use-case wizards](ui-design/use-case-wizards.md) `use-case-wizards` — ui-design, web-ui, prototype
+- [Usefulness and fit to the domain](ui-design/usefulness.md) `ui-design-usefulness` — ui-design
 
 ## ui-shared
 

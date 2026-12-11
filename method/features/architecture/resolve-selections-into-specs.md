@@ -18,7 +18,7 @@ The architecture is proposed for the application in front of it, in its stack's 
 
 The architecture is proposed for this application and confirmed by the user before anything is built on it ([MDE application contract](../../architecture/overview.md#the-proposal)).
 
-- The selections `mde init` writes (`Selected architecture: mdex-application`, `Selected stack: nest-carbon`) are inputs: the stack is taken or proposed, and the architecture written for this application, never copied from the Method.
+- The selections `mde init` writes (`Selected architecture: multi-layered`, `Selected stack: nest-carbon`) are inputs: the stack is taken or proposed, and the architecture written for this application, never copied from the Method.
 - Language, runtime, frameworks, database, UI framework, build tools, hosting and protocols are the application's decisions, recorded in its architecture; `mde.json` only locates areas.
 - Recording a proposal does not mean the user confirmed it; the confirmation is recorded in Work. Later changes to the Method's contract or stacks do not change the application's decisions; consult them again only for a missing decision or a requested change.
 

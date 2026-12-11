@@ -27,7 +27,7 @@ The module may instead export the application itself, a class extending the runt
 
 ```ts
 // app/backend/app.ts
-import { Application, GrantAuthorizer } from "@ai-mde/runtime";
+import { Application, GrantAuthorizer } from "@omnibuilder/runtime";
 import { Employee } from "./Employee.ts";
 
 export class HRPrototype extends Application {
@@ -72,7 +72,7 @@ For each operation of an entity's design that is neither CRUD nor a transition, 
 
 ```ts
 // app/backend/Employee.ts
-import { EntityClass } from "@ai-mde/runtime";
+import { EntityClass } from "@omnibuilder/runtime";
 
 export class Employee extends EntityClass {
   /** Employee.assignSkill: gives the employee a skill, at a level (design: inputs skill, level). */

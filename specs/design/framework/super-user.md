@@ -1,7 +1,7 @@
 # The super-user
 
-**Decided 2026-12-09** (the user: "need the concept of super-user, bypass security"). Built in `@ai-mde/auth` 0.3.0,
-`@ai-mde/runtime` 0.19.0 and `@ai-mde/pages` 0.9.0.
+**Decided 2026-12-09** (the user: "need the concept of super-user, bypass security"). Built in `@omnibuilder/auth` 0.3.0,
+`@omnibuilder/runtime` 0.19.0 and `@omnibuilder/pages` 0.9.0.
 
 ## What it is
 

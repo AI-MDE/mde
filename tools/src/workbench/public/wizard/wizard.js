@@ -130,7 +130,7 @@ function effectiveArchitecture() {
   const list = state.setup.architectures;
   return state.answers.architecture || list.find((a) => a.default) || list[0] || null;
 }
-// An architecture that names its stack (mdex-runtime: the MDE runtime) chooses it, and its step is skipped.
+// An architecture that names its stack (mdex-application: the MDE runtime) chooses it, and its step is skipped.
 // The stacks the architecture runs on: one chooses it (the step is passed over); several are the only ones offered.
 function architectureStacks() {
   const ids = effectiveArchitecture()?.stacks ?? [];

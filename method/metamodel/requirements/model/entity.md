@@ -19,6 +19,21 @@ One file per entity, in the MDE Markdown DSL, under its home [Capability](capabi
 
 Earlier layouts read the same way, with no migration: an ABE folder (`<capability>/<abe>/`, before Method 0.7.0) is an entity's folder, and `specs/requirements/entities/<entity>.md` is still read.
 
+## Names
+
+Its front matter names it three ways, each written by the author, none derived:
+
+```yaml
+title: SettlementDecision          # the identifier: the design, the code, the API and links use it
+name: Settlement decision          # what people call one: the label on every page, menu and button
+plural: Settlement decisions       # what people call several: lists and menus
+```
+
+**States** are spelled exactly alike wherever they appear: the States list, the Transitions, and the values of the enum attribute that holds them (`Under assessment` in all three, never `under assessment` in one); the runtime and the pages compare them as written.
+
+Each operation's business name is its bold name in **Operations** (`**Request further investigation**`): shown as
+written, on its button. Each attribute's is its Name column.
+
 ## Structure
 
 - Purpose

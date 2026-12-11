@@ -45,6 +45,11 @@ title: Verification — mdex
 
 ### Tests through the API, against the running application  `[feature: mdex-tests]`
 
+- `mdex-tests/use-cases-proven` [mdex · check] Is every use case, and every operation it invokes, proven by a test tagged with the use case or the `entity.op`, and every business rule by one tagged `@rule:<id>` (`mde verify`, Scenarios row)?
+  ```check
+  Then every `use-case` and every business rule must be proven by a scenario
+  ```
+
 - `mdex-tests/tests-passed` [mdex · check] Did the last `mde:test` pass?
   ```check
   Then the last `mde:test` must have passed

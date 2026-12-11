@@ -102,7 +102,7 @@ runtime instead of its source, and a starter. With those in place, the same tria
 **The re-run, hr-runtime2** (set up 2026-12-09, `samples/hr-runtime2`): the same requirements and the same
 rules of a fair comparison. What changes is what the framework now gives:
 - the starter, already in the folder;
-- the pages, drawn by `@ai-mde/pages`;
+- the pages, drawn by `@omnibuilder/pages`;
 - the guide, read instead of the source;
 - the runtime's fixes.
 
@@ -131,7 +131,7 @@ grid, and two runs are compared only along one axis.
 |---|---|---|
 | **None** | Everything, on a fixed full stack (.NET 10, layered, PostgreSQL, React; hr-dot-net2's) | One fixed build prompt; "Do not follow the MDE Method's process" (hr-runtime's) |
 | **Thin** | The design JSON, Entity Classes, the seed, tests **and its pages**, on the MDE runtime's engine (hr-runtime's) | `mde init`'s pointers and the bootstrap, the Strategy, Targets and `mde verify --current`, in **one session**, with **no audits and no per-step sub-agents**; the Evidence is information, not a gate (Prototype's rigor) |
-| **Rich** | The design JSON, Entity Classes, the seed and tests **only**: the starter, the App Runner, `@ai-mde/pages` and the builder's guide do the rest (hr-runtime2's) | `mde go <goal>` under Guided: each step and capability in its own sub-agent, verified, the requirements and the first capability audited by a second agent, the Evidence Package |
+| **Rich** | The design JSON, Entity Classes, the seed and tests **only**: the starter, the App Runner, `@omnibuilder/pages` and the builder's guide do the rest (hr-runtime2's) | `mde go <goal>` under Guided: each step and capability in its own sub-agent, verified, the requirements and the first capability audited by a second agent, the Evidence Package |
 
 ### What the runs so far tell, per cell
 
@@ -190,7 +190,7 @@ before anything is concluded.
 
 1. **The Method can't run Guided on the runtime yet.** The `mde-runtime` stack puts only the Prototype Targets in scope
    (business requirements, UI design, prototype). Runs 3 and 5 need it to describe the runtime as it is now: the
-   starter, the App Runner, `@ai-mde/pages`, `/meta`, the builder's guide (mde
+   starter, the App Runner, `@omnibuilder/pages`, `/meta`, the builder's guide (mde
    `specs/architecture/agent-sequence-flow.md`, gap 1). They also need a Guided path on it: which Targets apply when
    the framework writes the pages and the API.
 2. **The thin Method needs its definition in the Method:** a Strategy, or Prototype's rigor named for the Goal, so

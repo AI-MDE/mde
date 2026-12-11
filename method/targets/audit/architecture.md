@@ -37,6 +37,7 @@ filled" is never a genuine verdict on its own.
 
 - Is each decision made for this application, with its reason and the alternative turned down, and does the code built on it bear it out?
 - Is each item of the MDE application contract met as the architecture says?
+- Does it link the documents it relies on (its architecture preset, its stack, the framework's guide), rather than only naming them?
 
 ### Diagrams  `[feature: architecture-diagrams]`
 

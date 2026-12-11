@@ -68,6 +68,19 @@ test("a Target left out by the Goal is not kept; an empty file means the Targets
   assert.equal(readWorkTargets(dir, {}, frontMatter).targets, "pending");
 });
 
+test("a Goal's result gives its Targets: a requirements Goal never takes a build Target; a design Goal takes the architecture's design Targets", () => {
+  const goal = (result) => `---\ntype: goal\ntitle: T\nresult: ${result}\nstrategy: prototype\n---\n\n# Goal\n`;
+  const stackOverview = "---\ntype: architecture\nstack: x\ntargets: [business-requirements, architecture, application-design, ui-design, api, web-ui]\n---\n\n# Architecture\n";
+  const dir = project({ "specs/architecture/overview.md": stackOverview, "work/goal.md": goal("requirements"), "work/targets.json": "{}\n" });
+  const kept = () => evidenceOutline(dir, {}).targets.filter((t) => t.state !== "not-kept").map((t) => t.id).sort();
+  assert.deepEqual(kept(), ["business-requirements"], "not the Streamlined Strategy's ui-design and prototype");
+  assert.match(evidenceOutline(dir, {}).targets.find((t) => t.id === "api").why, /not part of a requirements Goal/);
+  fs.writeFileSync(path.join(dir, "work", "goal.md"), goal("design"));
+  assert.deepEqual(kept(), ["application-design", "architecture", "business-requirements", "ui-design"]);
+  fs.writeFileSync(path.join(dir, "work", "goal.md"), goal("build"));
+  assert.deepEqual(kept(), ["api", "application-design", "architecture", "business-requirements", "ui-design", "web-ui"]);
+});
+
 test("the first shape of work/targets.json is read, and converted to records", () => {
   const dir = project({
     "specs/architecture/overview.md": overview,

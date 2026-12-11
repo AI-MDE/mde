@@ -31,7 +31,7 @@ application starts (`npm start`) and shows its pages before anything is written.
 
 | What | Where |
 |---|---|
-| The design, compiled from the requirements | `specs/design/`: a `design.json` per capability, `authorization.json` (`mde authorization`), `catalog.json`, and `ui.json` for what the conventions don't choose |
+| The design, compiled from the requirements | `specs/design/`: a `design.json` per capability, `authorization.json` (`mde authorization`), `catalog.json`, `ui.json` (navigation, style) and a file per page in `pages/` for what the conventions don't choose |
 | Entity Classes, only for what the design can't say | `app/backend/` (see the Entity Classes Feature) |
 | Sample records | `app/data/seed.json` |
 | Tests of its rules and of who may do what | `app/tests/` (see the tests Feature) |

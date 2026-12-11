@@ -16,7 +16,7 @@ stage: capabilities
 
 ## Purpose
 
-What a good application on the MDE runtime looks like, and how to check it: the application is its design and the framework (`@ai-mde/runtime`, `@ai-mde/pages`, `@ai-mde/auth`), and the AI writes only what the framework can't know. On this stack it takes the place of the API, persistence, server, web UI, testing and run-app Targets, whose Features describe code the framework already is. The design itself is held by the application design and UI design Targets, as on any stack.
+What a good application on the MDE runtime looks like, and how to check it: the application is its design and the framework (`@omnibuilder/runtime`, `@omnibuilder/pages`, `@omnibuilder/auth`), and the AI writes only what the framework can't know. On this stack it takes the place of the API, persistence, server, web UI, testing and run-app Targets, whose Features describe code the framework already is. The design itself is held by the application design and UI design Targets, as on any stack.
 
 It governs: the Entity Classes, the seed, the tests, the pages of the application's own, and the starter's files.
 
@@ -56,7 +56,7 @@ An application made before the starter declared them (runtime 0.21) adds these f
 
 | What | Where |
 |---|---|
-| The design, compiled from the requirements | `specs/design/`: a `design.json` per capability, `authorization.json` (`mde authorization`), `catalog.json`, and `ui.json` for what the conventions don't choose |
+| The design, compiled from the requirements | `specs/design/`: a `design.json` per capability, `authorization.json` (`mde authorization`), `catalog.json`, `ui.json` (navigation, style) and a file per page in `pages/` for what the conventions don't choose |
 | Entity Classes, only for what the design can't say | `app/backend/` (see the Entity Classes Feature) |
 | Sample records | `app/data/seed.json` |
 | Tests of its rules and of who may do what | `app/tests/` (see the tests Feature) |
@@ -89,16 +89,21 @@ code needs (a dependency of an Entity Class).
 
 - **By convention, with no page written:** each main entity's profile (its list, the chosen record, the records that
   refer to it, its parts edited in place), the operations each role may run, dashboards from the design's measures,
-  and a menu per role. `ui.json` chooses what the conventions leave open: `navigation` per role, `profiles` (columns,
-  filters, hidden fields, children), dashboards.
-- **Layouts** are the page designer's, saved in `ui.json` (`layouts`) by whoever designs the page in place: never
-  written by the agent.
+  and a menu per role. What the conventions leave open is chosen in the UI definition, **one file per page**:
+  `specs/design/ui.json` holds only what is the whole application's (`navigation` per role, `style`), and
+  `specs/design/pages/<page id>.json` each page the conventions don't give as it is: a profile page's overrides
+  (`entity`, and `profile`: columns, filters, hidden fields, children), a dashboard or a page of the application's own
+  (`page`). A page that needs nothing has no file. Each is valid against `@omnibuilder/runtime/schemas/ui.schema.json`
+  (`$defs/pageFile` for a page's file); `mde verify` checks them as the runtime will.
+- **Layouts** are the page designer's, saved in the page's own file (`layout`, `panels`) by whoever designs the page in
+  place: never written by the agent.
 - **A page of its own, only for what a profile page can't do** (a step-by-step flow, a measure no condition can say):
   a page JSON (its `context`, `lookups`, `panels`, `layout`) passed to `<RuntimeApp pages={{ … }} />`, using the
   framework's panel types or the application's own registered ones (`Extensions`). Every call to the runtime goes
   through one module, `app/frontend/src/api.ts`.
-- **A link names an entity and a function,** never a page: the page catalog (`mde pages`) says which page performs
-  it.
+- **A link names an entity and a function,** never a page: the page set you wrote in the UI design (its pages, the
+  entity or use case each serves) says which page performs it; the running application serves the same as its page
+  catalog (`/meta/ui/catalog`). `mde pages` writes that catalog to a file only when there is a capability design.
 - Help comes from each attribute's and entity's `description` in the design: write descriptions for what the name
   doesn't make obvious.
 
@@ -128,12 +133,16 @@ code needs (a dependency of an Entity Class).
   `npm run verify` starts it, then runs them; `mde:test` (`mdex-app test`) runs them against it running, which is
   what `mde verify` calls: **start it first** (`npm start`), since `mde verify` starts nothing.
 - **What to prove:**
-  - **each business rule:** one change it accepts and one it refuses, the refusal's `rule` being the rule's id;
+  - **each use case:** its main flow walked through the API, as its roles would, in one test named with the use case's
+    tag (`@<use-case>`) and each operation it performs (`@<entity>.<operation>`);
+  - **each business rule:** one change it accepts and one it refuses, the refusal's `rule` being the rule's id, the test
+    named with `@rule:<id>` (and `@refusal` for the refused one);
   - **each operation:** a role that may run it, and one that may not (`403`);
   - **each custom operation and code rule** an Entity Class holds.
 - **Who is calling:** with `AUTH_MODE=none`, the `x-role` header; with logins, `POST /api/__mde/session { "role" }`
   gives a token to send as `Authorization: Bearer`.
 - **A refusal** is `{ code, message, rule? }` with its status: `400`, `401`, `403`, `404`, `409`, `422`.
+- **Tags in the test's name** are what `mde verify` counts: `test("@assign-employee-to-project @assignment.create …", …)`.
 - **Never** change a test to make a run pass.
 
 ## Verify and Audit

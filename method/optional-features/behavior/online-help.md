@@ -25,7 +25,7 @@ There is one user documentation: the [user guide](../../features/documentation/u
 
 ## Realizations
 
-- **mde-help**: `@ai-mde/help`. The MDE runtime serves `/help/route?path=` from its loaded model; a NestJS application imports `HelpModule.forRoot({ project, auth })`; the pages add `<HelpPanel path={…} />` (or `useHelp`, in a panel of their own) once, in their layout.
+- **mde-help**: `@omnibuilder/help`. The MDE runtime serves `/help/route?path=` from its loaded model; a NestJS application imports `HelpModule.forRoot({ project, auth })`; the pages add `<HelpPanel path={…} />` (or `useHelp`, in a panel of their own) once, in their layout.
 
 An application chooses one, or its own, and records it in its catalog (`specs/design/catalog.json`).
 

@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseEnv } from "node:util";
 import { findScriptsDir } from "../../../cli/verify.mjs";
-import { AppRunner } from "@ai-mde/runtime/runner";
+import { AppRunner } from "@omnibuilder/runtime/runner";
 
 export const APP_ACTIONS = { build: "mde:build", test: "mde:test", start: "mde:start" } as const;
 // An application on the MDE runtime: the App Runner's commands, as the starter's package.json names them.

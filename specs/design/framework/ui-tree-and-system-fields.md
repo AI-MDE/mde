@@ -7,7 +7,7 @@ date: 2026-12-10
 
 # UI framework: a tree for nested records; system fields read-only
 
-**The UI framework** is `@ai-mde/pages` (mdex `packages/pages`), owned by this work from 2026-12-10.
+**The UI framework** is `@omnibuilder/pages` (mdex `packages/pages`), owned by this work from 2026-12-10.
 
 ## 1. A tree for nested records (projects with sub-projects)
 

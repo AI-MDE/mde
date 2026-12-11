@@ -1,0 +1,27 @@
+{
+  "type": "goal-results",
+  "description": "What a Goal produces (its `result`, work/goal.md front matter) and the Targets that result holds it to (metamodel/work/progress/goal.md#results). `targets`: those always taken; `architecture`: true takes all of the architecture's Targets; `stages`: the architecture's Targets of those stages (targets/catalogue.json), or, before an architecture is recorded, the catalogue's Targets of those stages whose needs are met. Read by the tools when work/targets.json does not list the Goal's Targets.",
+  "results": {
+    "requirements": {
+      "title": "Requirements",
+      "produces": "The business requirements, complete and verified, for the user to approve.",
+      "targets": ["business-requirements"]
+    },
+    "design": {
+      "title": "Design",
+      "produces": "The architecture, confirmed, and the design of the application from its approved requirements: the application design and the UI design, and the API and persistence designs where the stack has them. No code.",
+      "targets": ["business-requirements", "architecture"],
+      "stages": ["design"]
+    },
+    "prototype": {
+      "title": "Prototype",
+      "produces": "The application shown before it is built, for the user to judge: the requirements and the UI design, run on the MDE runtime.",
+      "targets": ["business-requirements", "ui-design", "prototype"]
+    },
+    "build": {
+      "title": "Build",
+      "produces": "The application, built, tested and verified, from its approved requirements (and design, when a Design Goal made it).",
+      "architecture": true
+    }
+  }
+}

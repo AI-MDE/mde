@@ -301,7 +301,7 @@ guide, and puts the new `mdex` Target in scope, whose Framework first Feature st
    - `mde runtime` on port 3092, with "optional pages in React, step 4 only".
 
    It doesn't mention:
-   - `@ai-mde/pages` (the framework's pages by convention, the designer, extensions);
+   - `@omnibuilder/pages` (the framework's pages by convention, the designer, extensions);
    - the App Runner (`mdex-app start`) and the starter (`mde init --stack mde-runtime`);
    - `/meta`;
    - the runtime's guide for builders (`mdex/docs/building-an-application.md`).

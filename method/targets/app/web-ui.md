@@ -78,7 +78,7 @@ When the application has roles or users, it has a `/login` page and one shared r
 - Any route other than `/login` redirects there without an acting identity, then continues to the requested page. Once a real mechanism is on, a `401` from any call returns to `/login`, and sign out invalidates the session on the server before clearing client state.
 - Turning authentication on is additive: the picker, the seeded people, and the guard survive; only where identity comes from changes.
 - Tests log in through the page (or a documented shortcut establishing the same identity), using stable selectors for the chooser, the fields, and submit.
-- With `@ai-mde/auth` (the MDE runtime, or a Node backend using it), the server reports the mode at `GET /auth/settings` (`mode`: `none` or `local`; `bypass`). The picker is `GET /auth/users` and `POST /auth/login-as`, listing the users by name and roles (the records that are people, by [User Account](../../optional-features/security/user-account.md), and the seed's `$users`); the form is `POST /auth/login`; the guard asks `GET /auth/me`; sign out is `POST /auth/logout`.
+- With `@omnibuilder/auth` (the MDE runtime, or a Node backend using it), the server reports the mode at `GET /auth/settings` (`mode`: `none` or `local`; `bypass`). The picker is `GET /auth/users` and `POST /auth/login-as`, listing the users by name and roles (the records that are people, by [User Account](../../optional-features/security/user-account.md), and the seed's `$users`); the form is `POST /auth/login`; the guard asks `GET /auth/me`; sign out is `POST /auth/logout`.
 
 ### End-to-end tests with screenshots  `[feature: end-to-end-tests]`
 
@@ -160,7 +160,7 @@ Drive the application in a browser: each change survives a reload and shows in t
 
 ### User profile in header (avatar, top-right)  `[feature: user-profile-header]`
 
-- The shell shows who is acting: a user-profile control at the top right of the header on every page (in the shell, not per page), with an avatar (image, or initials as fallback) and the user's display label, and a menu with sign out and, where the role switcher applies, switch user. It shows the current identity; it is not authentication. With a login (`@ai-mde/auth`), the user is `GET /auth/me`'s: its name, its roles, and the records it is (the Employee who is me); sign out is `POST /auth/logout`.
+- The shell shows who is acting: a user-profile control at the top right of the header on every page (in the shell, not per page), with an avatar (image, or initials as fallback) and the user's display label, and a menu with sign out and, where the role switcher applies, switch user. It shows the current identity; it is not authentication. With a login (`@omnibuilder/auth`), the user is `GET /auth/me`'s: its name, its roles, and the records it is (the Employee who is me); sign out is `POST /auth/logout`.
 
 ### Architecture conformance  `[feature: web-ui-architecture-conformance]`
 

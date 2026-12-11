@@ -63,7 +63,7 @@ When the application has roles or users, it has a `/login` page and one shared r
 - Any route other than `/login` redirects there without an acting identity, then continues to the requested page. Once a real mechanism is on, a `401` from any call returns to `/login`, and sign out invalidates the session on the server before clearing client state.
 - Turning authentication on is additive: the picker, the seeded people, and the guard survive; only where identity comes from changes.
 - Tests log in through the page (or a documented shortcut establishing the same identity), using stable selectors for the chooser, the fields, and submit.
-- With `@ai-mde/auth` (the MDE runtime, or a Node backend using it), the server reports the mode at `GET /auth/settings` (`mode`: `none` or `local`; `bypass`). The picker is `GET /auth/users` and `POST /auth/login-as`, listing the users by name and roles (the records that are people, by [User Account](../../optional-features/security/user-account.md), and the seed's `$users`); the form is `POST /auth/login`; the guard asks `GET /auth/me`; sign out is `POST /auth/logout`.
+- With `@omnibuilder/auth` (the MDE runtime, or a Node backend using it), the server reports the mode at `GET /auth/settings` (`mode`: `none` or `local`; `bypass`). The picker is `GET /auth/users` and `POST /auth/login-as`, listing the users by name and roles (the records that are people, by [User Account](../../optional-features/security/user-account.md), and the seed's `$users`); the form is `POST /auth/login`; the guard asks `GET /auth/me`; sign out is `POST /auth/logout`.
 
 ## Audit
 

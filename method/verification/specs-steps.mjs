@@ -75,6 +75,11 @@ export const steps = [
       const out = [];
       for (const f of files) {
         const d = doc(facts, f), text = d.text, p = (problem) => out.push({ where: f, problem });
+        // What people call it, one and many (Method 0.7.19): the front matter's `name` and `plural`, its `title` the identifier.
+        const said = (k) => String(d.fields?.[k] ?? '').trim();
+        if (!said('name')) p('no business name: `name:` in its front matter says what people call one (`Settlement decision`); `title:` is its identifier');
+        else if (said('name') === said('title')) p(`its business name is its identifier (\`${said('name')}\`): \`name:\` says what people call it`);
+        if (!said('plural')) p('no plural: `plural:` in its front matter says what people call several (`Settlement decisions`)');
         const attrs = table(section(text, 'Attributes'));
         if (!attrs) { p('no `## Attributes` table'); continue; }
         if (!attrs.head.includes('name')) p('the Attributes table has no `Name` column: `Attribute | Name | Type | Required | Description`, Name being what people call each attribute');
@@ -109,16 +114,17 @@ export const steps = [
           }
         }
         const states = [...(section(text, 'States') || '').matchAll(/^\s*[-*]\s+\*\*([^*]+)\*\*/gm)].map((m) => m[1].trim());
-        const known = new Set(states.map((s) => s.toLowerCase()));
+        // Spelled exactly the same everywhere (Method 0.7.19): the runtime and the pages compare a record's state as written.
+        const known = new Set(states);
         for (const m of (section(text, 'Transitions') || '').matchAll(/^\s*[-*]\s+(.+?)\s*(?:→|->)\s*(.+?)\s*:\s*([^(\n]+)/gm)) {
-          for (const s of [...m[1].split(','), m[2]].map((x) => x.replace(/[`*]/g, '').trim()).filter(Boolean)) if (!known.has(s.toLowerCase())) p(`the transition \`${m[0].trim().replace(/^[-*]\s+/, '')}\` names \`${s}\`, which is not one of its States`);
+          for (const s of [...m[1].split(','), m[2]].map((x) => x.replace(/[`*]/g, '').trim()).filter(Boolean)) if (!known.has(s)) p(`the transition \`${m[0].trim().replace(/^[-*]\s+/, '')}\` names \`${s}\`, which is not one of its States`);
         }
         if (states.length) {
           const holder = attrs.rows.find((r) => {
-            const t = typeOf(r), values = (t.match(/^enum\s*\((.+)\)$/i)?.[1] || (t.toLowerCase() === 'enum' ? r.description || '' : '')).split(/[,;]/).map((v) => v.replace(/[`*.]/g, '').trim().toLowerCase());
-            return states.every((s) => values.includes(s.toLowerCase()));
+            const t = typeOf(r), values = (t.match(/^enum\s*\((.+)\)$/i)?.[1] || (t.toLowerCase() === 'enum' ? r.description || '' : '')).split(/[,;]/).map((v) => v.replace(/[`*.]/g, '').trim());
+            return states.every((s) => values.includes(s));
           });
-          if (!holder) p(`no enum attribute holds its states (${list(states)})`);
+          if (!holder) p(`no enum attribute holds its states as they are spelled (${list(states)}): the attribute's values and the States must be written exactly alike, case included`);
         }
       }
       return out.length ? problems(out) : { detail: `${files.length} entities well formed` };

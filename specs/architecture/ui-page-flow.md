@@ -7,7 +7,7 @@ status: current (2026-12-10; UI framework 0.20.0, Method 0.7.10)
 # How the pages come about
 
 The companion of [how agents get their instructions](agent-sequence-flow.md), for the pages. It covers the `mde-runtime`
-stacks (the application on MDX), whose pages are drawn by **the UI framework** (`@ai-mde/pages`).
+stacks (the application on MDX), whose pages are drawn by **the UI framework** (`@omnibuilder/pages`).
 
 ## In one sentence
 

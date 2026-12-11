@@ -4,7 +4,7 @@ import { resolveMdeDirectory } from '../paths.mjs';
 import { snapshotBaseline, methodVersion } from './method-baseline.mjs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { Starter } from '@ai-mde/runtime/starter';
+import { Starter } from '@omnibuilder/runtime/starter';
 
 function exists(p) { try { return fs.existsSync(p); } catch { return false; } }
 function isFile(p) { try { return fs.statSync(p).isFile(); } catch { return false; } }
@@ -64,7 +64,7 @@ export function listStackPresets(frameworkDir) {
 }
 
 // An architecture a project can choose is a method/architecture/*.md file whose frontmatter has a
-// `name` (today only overview.md: mdex-application). Its id is that name.
+// `name` (mdex-application, the MDE runtime; multi-layered, the contract). Its id is that name.
 export function listArchitecturePresets(frameworkDir) {
   const dir = path.join(resolveMdeDirectory(frameworkDir), 'method', 'architecture');
   if (!exists(dir)) return [];
@@ -106,21 +106,34 @@ export const STRATEGY_FOR_RIGOR = { soft: 'guided', strong: 'guided', controlled
 // work/current/README.md links to the chosen Method-owned Strategy.
 export function strategyLine(selection, prefix = '../../method') {
   const id = STRATEGY_FOR_RIGOR[selection] || selection;
-  if (id === 'prototype') return `[Prototyping Strategy](${prefix}/strategy/prototype.md).`;
+  if (id === 'prototype') return `[Streamlined Strategy](${prefix}/strategy/prototype.md).`;
   if (id === 'guided') return `[Guided Strategy](${prefix}/strategy/guided.md).`;
   return `No Strategy selected yet; choose [Prototype](${prefix}/strategy/prototype.md) or [Guided](${prefix}/strategy/guided.md).`;
 }
 
-// Suggested Goal phrasings for the wizard's radio list (mockup's "Suggested goals") — plain
-// templates filled with the application name; "Custom" is always the free-text fallback and is
-// not part of this list.
-export function suggestedGoals(name) {
+// Suggested Goals for the wizard's radio list and `mde init`'s prompt, each with the result it produces
+// (method/targets/results.json): one Goal per result, the requirements first. "Custom" is always the
+// free-text fallback and is not part of this list; a custom Goal has no result until the agent proposes one.
+export function suggestedGoalResults(name) {
   return [
-    `Build the initial ${name} application from requirements.`,
-    `Define and validate the ${name} application requirements.`,
-    `Prototype the ${name} application.`,
-    `Extend an existing ${name} application.`,
+    { label: 'Requirements only', text: 'Write the business requirements.', result: 'requirements' },
+    { label: 'Design only', text: 'Design a new application from its approved requirements.', result: 'design' },
+    { label: 'Prototype', text: 'Prototype a new application.', result: 'prototype' },
+    { label: 'Build', text: 'Build a new application from its approved requirements and design.', result: 'build' },
+    { label: 'Extend', text: 'Extend an existing application.', result: 'build' },
   ];
+}
+
+export function suggestedGoals(name) {
+  return suggestedGoalResults(name).map((g) => g.text);
+}
+
+/** The result of a Goal: the one given, else the suggestion it is, else requirements when no Goal is written; none for a custom one. */
+export function goalResult(name, goalText, given = null) {
+  if (given) return given;
+  const text = goalText?.trim();
+  if (!text) return 'requirements';
+  return suggestedGoalResults(name).find((g) => g.text === text)?.result ?? null;
 }
 
 // --- git -------------------------------------------------------------------------------------
@@ -207,11 +220,11 @@ function baselineCommit(project, message) {
 // No workbench.json is written: the Workbench derives its defaults (navigation, spec folders,
 // built-in views) from mde.json, and a project may add workbench.json at its root later to override them.
 
-function goalMdContents(name, requirements, goalText) {
+function goalMdContents(name, requirements, goalText, result) {
   const lines = [
-    '---', 'type: goal', `title: ${name}`, '---', '',
+    '---', 'type: goal', `title: ${name}`, ...(result ? [`result: ${result}`] : []), '---', '',
     '# Goal', '',
-    goalText?.trim() || `Build the initial ${name} application from requirements.`, '',
+    goalText?.trim() || suggestedGoalResults(name)[0].text, '',
   ];
   return lines.join('\n');
 }
@@ -219,8 +232,10 @@ function goalMdContents(name, requirements, goalText) {
 // work/targets.json: the Goal's Targets, a record per Target and scope (method/metamodel/work/progress/targets.md),
 // empty until the architecture is settled. Each record's dates are added as its work is started and
 // completed (the agent), verified (`mde verify`) and audited (`mde audit`).
-export function workTargetsContents() {
-  // No Target yet: the agent lists the Goal's once the architecture is settled (method/metamodel/work/progress/targets.md).
+export function workTargetsContents(result = null) {
+  // A requirements Goal is held to the business requirements alone, settled now, so nothing derives a build check for
+  // it. Any other: no Target yet; the agent lists the Goal's once the architecture is settled (targets.md).
+  if (result === 'requirements') return `${JSON.stringify({ 'business-requirements': { '*': {} } }, null, 2)}\n`;
   return '{}\n';
 }
 
@@ -273,12 +288,15 @@ export function architectureOverviewContents(architecture, stack, strategy = nul
   const targets = strategy !== 'prototype' && stack?.targets?.length
     ? ['## Targets in scope', '', `From the \`${stack.id}\` stack; drop any this application does not use. See \`method/targets/\`.`, '', ...stack.targets.map((t) => `- ${t}`), '']
     : [];
+  // Each choice links the document that defines it (the Method's architecture-content Feature): the preset and the
+  // stack in the application's own Method copy (../../method from specs/architecture/), and the framework's guide.
+  const guide = typeof stack?.guide === 'string' ? stack.guide.split(/\s+#/)[0].trim() || null : null;
   return [
-    '---', 'type: architecture', 'title: Application architecture', '---', '',
+    '---', 'type: architecture', 'title: Application architecture', ...(stack ? [`stack: ${stack.id}`] : []), '---', '',
     '# Application architecture', '',
     '## Decision or principle', '',
-    ...(architecture ? [`Selected architecture: ${architecture.id}.`, ''] : []),
-    ...(stack ? [`Selected stack: ${stack.id}.`, ''] : []),
+    ...(architecture ? [`Selected architecture: [${architecture.id}](../../method/architecture/${path.basename(architecture.file)})${architecture.title ? `, ${architecture.title.replace(/^./, (c) => c.toLowerCase())}` : ''}.`, ''] : []),
+    ...(stack ? [`Selected stack: [${stack.id}](../../method/stacks/${stack.id}.yaml).${guide ? ` The framework's guide: [Building an application](${guide}).` : ''}`, ''] : []),
     ...targets,
   ].join('\n');
 }
@@ -347,7 +365,8 @@ export function frameworkVersion(frameworkDir) {
  * @param {string} [opts.name] - defaults to the folder's own name
  * @param {string} [opts.requirements] - free-text requirements statement (seeds specs/requirements/domain.md)
  * @param {{name:string, content:Buffer|string}[]} [opts.inputs] - files the requirements are drawn from, copied into specs/requirements/inputs/
- * @param {string} [opts.goal] - free-text Goal (defaults to a generated "Build the initial ... " sentence)
+ * @param {string} [opts.goal] - free-text Goal (defaults to the requirements Goal, "Write the ... business requirements.")
+ * @param {string} [opts.result] - what the Goal produces (requirements, design, prototype, build); else from the suggestion its text is
  * @param {{id:string,file:string}|null} [opts.strategy] - from listStrategyPresets()
  * @param {{id:string,layers?:string[]}|null} [opts.architecture] - from listArchitecturePresets()
  * @param {{id:string}|null} [opts.stack] - from listStackPresets()
@@ -411,8 +430,9 @@ export function createApp(opts) {
 ${agentsMdContents()}`);
   // No slash commands: the Method's commands are text the user types (`mde verify`), in any agent;
   // AGENTS.md (and CLAUDE.md) name them.
-  write('work/goal.md', goalMdContents(name, opts.requirements, opts.goal));
-  write('work/targets.json', workTargetsContents());
+  const result = goalResult(name, opts.goal, opts.result);
+  write('work/goal.md', goalMdContents(name, opts.requirements, opts.goal, result));
+  write('work/targets.json', workTargetsContents(result));
   const strategyLink = strategyLine(opts.strategy?.id);
   write('work/current/README.md', currentWorkMdContents(strategyLink));
   write('specs/README.md', specsReadmeContents());
@@ -444,7 +464,7 @@ ${agentsMdContents()}`);
   else if (!/^\/?\.env\s*$/m.test(fs.readFileSync(gitignorePath, 'utf8'))) fs.appendFileSync(gitignorePath, '\n# This machine\'s configuration; .env.example is committed\n.env\n');
 
   // On the MDE runtime, the framework's starter: the App Runner's commands, the application's class,
-  // the pages' shell and data-access module, a first test (@ai-mde/runtime/starter). Nothing the folder
+  // the pages' shell and data-access module, a first test (@omnibuilder/runtime/starter). Nothing the folder
   // already has is overwritten (mde specs/architecture/framework-first.md, step 3).
   if (onRuntime) {
     const starter = new Starter({ name, project });

@@ -41,7 +41,7 @@ date: 2026-12-10
 
 - Each is a stack file in `method/stacks/`; the second differs only in `database: postgres` and its `.env`
   contract (`DATABASE_URL`, or `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`).
-- **The `mdex-runtime` architecture offers both:** choosing it asks only which database, not the stack
+- **The `mdex-application` architecture offers both** (named `mdex-runtime` until Method 0.7.14): choosing it asks only which database, not the stack
   (`stack:` in its front matter becomes a list; the first is the default).
 - **`mde prepare` writes `MDE_PERSISTENCE` from the stack,** never a guess; a `.env` that disagrees with the stack
   is reported.
@@ -53,7 +53,7 @@ date: 2026-12-10
 Made by MDX (`CREATE TABLE IF NOT EXISTS`, at start and by `mde prepare`), named `mde_…`, never written by the
 agent's migrations.
 
-**The users** (`@ai-mde/auth`'s `UserData`):
+**The users** (`@omnibuilder/auth`'s `UserData`):
 
 ```sql
 mde_users       (id text PRIMARY KEY, email text NOT NULL UNIQUE, name text NOT NULL, status text NOT NULL,
@@ -96,7 +96,7 @@ their types in `src/events/` when built.
 - **`Store` keeps `document`, `documents`, `putDocument`**, so `RuntimeUserStore` and `StoreEventOutbox` are
   unchanged and run in the store's transactions. On PostgreSQL each collection the runtime names maps to its own
   tables (`store/PostgresDocuments.ts`); an unknown collection is an error. There is no generic document table.
-- **The users** are `@ai-mde/auth`'s `PgUserStore`, made relational (`mde_users`, `mde_users_roles`,
+- **The users** are `@omnibuilder/auth`'s `PgUserStore`, made relational (`mde_users`, `mde_users_roles`,
   `mde_users_links`, `mde_users_link_roles`): one schema for MDX and for any backend that uses the package.
 - **The events:** `mde_events` (with its `message` whole in `jsonb`), `mde_event_subscriptions` and
   `mde_event_subscription_types`, `mde_event_deliveries`, `mde_event_attempts`. The sequence is the events' own
@@ -130,7 +130,7 @@ the ids `uuid`, but the seed's ids are `e1`, `c1` …, so the migration used `te
 ## Order (built)
 
 1. The stacks and `mde prepare` (Method and tools).
-2. The users relational (`PgUserStore`, `@ai-mde/auth`).
-3. The history and the outbox relational (`@ai-mde/runtime`); `document*` removed from `Store`.
+2. The users relational (`PgUserStore`, `@omnibuilder/auth`).
+3. The history and the outbox relational (`@omnibuilder/runtime`); `document*` removed from `Store`.
 4. The seed on PostgreSQL; the skeleton's migrations.
 5. The tests on both: the runtime's suites and `mde prepare`'s smoke step.

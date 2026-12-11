@@ -1,7 +1,7 @@
 # Render Blueprint: the read-only MDE Workbench (tools/), as a web service.
 #
 # The tools depend on the MDE runtime by path (tools/package.json:
-# "@ai-mde/runtime": "file:../../mdex/packages/runtime"), which lives in the mdex repository. Render
+# "@omnibuilder/runtime": "file:../../mdex/packages/runtime"), which lives in the mdex repository. Render
 # clones only this repository, so the build clones mdex beside it, where that path points
 # (rootDir tools/ is /opt/render/project/src/tools; ../../mdex is /opt/render/project/mdex), and
 # installs it. Then the tools install. Nothing is built: the packages' exports name their source, and

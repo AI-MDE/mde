@@ -27,7 +27,7 @@ A model proposed from them starts closer to what the business needs, and asks th
 - Add what the business needs and the common model does not carry: the pattern's *concepts applications typically add* are the usual candidates, defined in the application's own Specs, each specializing the canonical concept the pattern names. A relationship the catalog marks `review` is an open question to decide for the application, not a given.
 - Use the pattern's modeling questions to find the policy the business has not stated, and add them to the Questions with the default the pattern suggests ([Questions](../../metamodel/work/progress/questions.md)). Check the model against the pattern's anti-patterns.
 - Record what informed the model in the Domain's `## Industry patterns` section ([Domain](../../metamodel/requirements/model/domain.md)): each pattern and variant used, what was taken from it, and what was deliberately left out. When no pattern matches, say so there.
-- When the catalog cannot be reached (no network, no access), say so to the user, record it in the Domain, and elicit without it.
+- When the catalog cannot be reached (no network, no access), say so to the user, record it in the Domain, and elicit without it: the brief's words, in their plain business meaning, are then the source ([Entity](entity.md), *Nothing invented*). An unreachable catalog never stops the requirements.
 
 ## Impact on prototype
 

@@ -881,7 +881,7 @@
         "id": "business-requirements-entity/entity-model",
         "alias": "business-requirements-entity.1",
         "feature": "business-requirements-entity",
-        "text": "Does every entity have an attributes table with types of the Method, a business Name for every attribute, and a key, a Display label naming its attributes (not the bare id), its relationships as the table (Related, Role, Cardinality, Kind, Cascade) with valid values linking real entities, transitions only between its declared states, and an enum attribute holding those states (`mde verify`, Entity model row)?",
+        "text": "Does every entity have a business name and plural in its front matter, an attributes table with types of the Method, a business Name for every attribute, and a key, a Display label naming its attributes (not the bare id), its relationships as the table (Related, Role, Cardinality, Kind, Cascade) with valid values linking real entities, transitions only between its declared states, and an enum attribute holding those states spelled exactly as the States are, case included (`mde verify`, Entity model row)?",
         "needs": [],
         "measures": [
           "Entity model"
@@ -1616,8 +1616,23 @@
         "route": "ask"
       },
       {
-        "id": "mdex-tests/tests-passed",
+        "id": "mdex-tests/use-cases-proven",
         "alias": "mdex-tests.1",
+        "feature": "mdex-tests",
+        "text": "Is every use case, and every operation it invokes, proven by a test tagged with the use case or the `entity.op`, and every business rule by one tagged `@rule:<id>` (`mde verify`, Scenarios row)?",
+        "needs": [],
+        "measures": [
+          "Scenarios"
+        ],
+        "target": "mdex",
+        "route": "check",
+        "steps": [
+          "Then every `use-case` and every business rule must be proven by a scenario"
+        ]
+      },
+      {
+        "id": "mdex-tests/tests-passed",
+        "alias": "mdex-tests.2",
         "feature": "mdex-tests",
         "text": "Did the last `mde:test` pass?",
         "needs": [],
@@ -1630,7 +1645,7 @@
       },
       {
         "id": "mdex-tests/rules-and-roles-tested",
-        "alias": "mdex-tests.2",
+        "alias": "mdex-tests.3",
         "feature": "mdex-tests",
         "text": "Is each business rule proven accepted and refused, and each operation allowed and refused per role, through the API?",
         "needs": [],
@@ -2718,6 +2733,21 @@
         "route": "ask"
       },
       {
+        "id": "ui-design-operation-coverage/use-cases-proven",
+        "alias": "ui-design-operation-coverage.1",
+        "feature": "ui-design-operation-coverage",
+        "text": "Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, Scenarios row)?",
+        "needs": [],
+        "measures": [
+          "Scenarios"
+        ],
+        "target": "testing",
+        "route": "check",
+        "steps": [
+          "Then every `use-case` and every business rule must be proven by a scenario"
+        ]
+      },
+      {
         "id": "ui-screenshots/screenshots-captured",
         "alias": "ui-screenshots.1",
         "feature": "ui-screenshots",
@@ -2818,21 +2848,6 @@
         "route": "check",
         "steps": [
           "Then every diagram the Method requires of the navigation must be delivered, and every rendered SVG current"
-        ]
-      },
-      {
-        "id": "ui-design-operation-coverage/use-cases-proven",
-        "alias": "ui-design-operation-coverage.1",
-        "feature": "ui-design-operation-coverage",
-        "text": "Is every use case, and every operation it invokes, proven by a test scenario tagged with the use case or the `entity.op` (`mde verify`, Scenarios row)?",
-        "needs": [],
-        "measures": [
-          "Scenarios"
-        ],
-        "target": "ui-design",
-        "route": "check",
-        "steps": [
-          "Then every `use-case` and every business rule must be proven by a scenario"
         ]
       },
       {

@@ -17,7 +17,7 @@ Allow an explicitly selected environment or data source to be changed without re
 
 ## Applicability
 
-Applies to a preview or prototype requested for the scope, and to the application its pages are carried into. A prototype's data source is the MDE runtime by default (the [Prototyping Strategy](../../strategy/prototype.md)); otherwise the application's own backend. Any other substitute requires an explicit project decision.
+Applies to a preview or prototype requested for the scope, and to the application its pages are carried into. A prototype's data source is the MDE runtime by default (the [Streamlined Strategy](../../strategy/prototype.md)); otherwise the application's own backend. Any other substitute requires an explicit project decision.
 
 ## Impact on web-ui
 

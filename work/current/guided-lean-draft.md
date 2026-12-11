@@ -102,7 +102,7 @@ Assess the prototype against this Goal and the Targets in scope, record the asse
 Work, and take the steps still needed. Two things a prototype on the MDE runtime stands in for do
 not carry over: its data access (the frontend's data module switches to the application's own API
 by `SERVER_SOURCE=api`), and its identity (the build resolves the principal at its own request
-boundary; on a Node stack with `@ai-mde/auth`, the users and sessions carry over). Neither works in
+boundary; on a Node stack with `@omnibuilder/auth`, the users and sessions carry over). Neither works in
 the build because it worked in the prototype.
 ```
 

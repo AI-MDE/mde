@@ -2,6 +2,63 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-11 — 0.4.97 — **`mde check-app`, step 1: every page, for every role** ([spec](../specs/design/tools/check-app.md)). For each role of the access control, its menu and every page on it are opened in a headless browser (Playwright), checked (no error shown, no failed request, no script error, finished loading, the menu entry opening its own page) and photographed, `evidence/check-app/screens/<role>/<page>.png`; the catalog's pages on no menu are listed. Report: `evidence/check-app/report.md`. The application is started if it isn't, and stopped after. `--role <role>` checks one. Next: the API part, then the use-case stories.
+
+2026-12-11 — 0.4.96 — Two Workbench and `mde init` fixes (Method 0.7.17):
+
+- **Writing an annotation opens the right panel** (Ralph). The annotation editor is in the Details panel: when that panel was collapsed, clicking an element to annotate opened an editor nobody could see. A core command, `core.showDetails` (`core/CoreCommand.js`, registered by `layout-controls.js`), opens the panel on its Details tab; the annotations component runs it whenever its editor opens, without importing the layout.
+- **The architecture `mde init` writes links its documents** (Ralph: "specs architecture docs should refer to the proper doc"): the architecture preset and the stack in the application's own Method copy, and the framework's guide (the stack's `guide`), with `stack:` in the front matter. `mde verify` and `mde prepare` read a linked stack name too.
+
+2026-12-11 — 0.4.95 — **Fix: a full `mde verify` on a prototype or build whose later Targets haven't begun ran the build** (the insurance run: requirements done, UI design and prototype delayed; verify reported the project partial because "the mdex-app command is unavailable"). A full run now needs the build, lint and tests only once a Target past the Specs (from the skeleton on) has begun: completed or in progress in `work/targets.json`. 0.4.90 covered only Goals whose Targets are all Specs.
+
+2026-12-11 — 0.4.94 — **`mde init` ends simply** (Ralph: "should change folder for me, prompt me to launch the Workbench, show me what to tell the agent after"):
+
+- what was made in four lines: the folder and its file count, the Goal (with its result), the architecture, stack and Strategy, git;
+- **Next:** the one `cd` to make (no program can change its terminal's folder), then what to say to the agent, `mde go` (or `mde proceed` to approve each step);
+- **"Open the Workbench now? [Y/n]"**: yes opens the new application in the Workbench already running on its port (3091, or `MDE_WORKBENCH_PORT`), or starts one there, and opens it in the browser; no prints the command for later. `--non-interactive` asks nothing.
+- The old "Next" lines (`/proceed <your goal>`, slash commands retired) are gone, and the long list of created files.
+
+2026-12-11 — 0.4.93 — **One file per page** (Method 0.7.16, runtime 0.27.0): `mde verify`'s and `mde prepare`'s design check covers `specs/design/pages/` with `ui.json`; `mde pages` says where a page is declared; the Workbench's App view names the page's file where its layout is saved.
+
+2026-12-11 — 0.4.92 — **The design is checked as the runtime will judge it** (the `req-only` prototype: a Design Goal had "verified" a `ui.json` the runtime refused, and `mde prepare` passed its design step, then failed its dry run with only "did not become healthy").
+
+- `RuntimeDesign` (`runtime-design.ts`): the capability designs (`loadModel`), `ui.json` (`UiDefinition`, against `ui.schema.json`) and `authorization.json` (its runtime schema), each problem naming its file, as the runtime checks them when it starts.
+- **`mde verify`** reports it as the `runtime-design` check on the MDE runtime's stacks whenever there is a design, during a Design Goal too; a problem fails the run.
+- **`mde prepare`** stops at its design step with the problems listed, before installing or starting anything.
+- With runtime 0.26.1, a dry run that doesn't come up quotes the application's own startup error.
+
+2026-12-10 — 0.4.91 — **Open folder… browses the folders** ([spec](../specs/design/workbench/project-switcher.md)). The project switcher's *Open folder…* and *New folder…* list the folders below the path field, starting beside the current project (or at the access root): a click goes into one and fills the path, `⬑ ..` goes up, the drives are offered on Windows, and MDE projects are marked ◆. `GET /picker/folders` (`FolderBrowser`), never above the configuration's access root. The spec also records where *From GitHub…* clones (`<accessRoot>/github/…` or `~/.mdex/clones/…`) and that opening it again from GitHub is its refresh.
+
+2026-12-10 — 0.4.90 — **Fix: a full `mde verify` on a requirements or design Goal ran the build and the tests** (the `req-only` audit: "the project lacks out-of-scope build/test scripts", so it failed). When every Target the Goal's result keeps is a Specs Target (before the skeleton), a full run skips the build, lint and tests, as `--current` already did.
+
+2026-12-10 — 0.4.89 — `mde init` first says which `mde` it is and where it runs from: `mde 0.4.89, method 0.7.14 (<install folder>)`, then `running <the file run>` (resolved through links: a global install, a checkout, or npx's cache), so a stale or unexpected one shows before anything is written.
+
+2026-12-10 — 0.4.88 — **`mde init`'s questions, as reviewed** (Method 0.7.14):
+
+- the suggested Goals no longer carry the application's name ("1. Requirements only: Write the business requirements.", "2. Design only: Design a new application from its approved requirements.", …);
+- "For the goal '…'" before the Strategy question, and the Strategies by name: **Streamlined** (id `prototype`) and Guided;
+- the architectures: **1. `mdex-application` (recommended)**, the application on the MDE runtime, which then offers only its stacks (`mde-runtime`, recommended, or `mde-runtime-postgres`); **2. `multi-layered`**, *Multi-layered Architecture, with custom options*, on any stack.
+
+2026-12-10 — 0.4.87 — `mde init` names each suggested Goal by its result: **1. Requirements only** (the default), 2. Design only, 3. Prototype, 4. Build, 5. Extend, each followed by the Goal it writes.
+
+2026-12-10 — 0.4.86 — **The CLI carries its framework:** `npm run publish:all` publishes `@omnibuilder/mde` with built copies of `@omnibuilder/runtime` and `@omnibuilder/pages` inside it (`bundleDependencies`, with auth, help and pg), so `npx @omnibuilder/mde init` fetches nothing else and doesn't wait on their own staged releases. It does this in a staging copy (the framework packed and installed into the unpacked CLI), so `tools/package.json` keeps naming them by path and is never edited; `scripts/package-deps.mjs` (0.4.85's swap) is gone. An application still gets runtime and pages from npm.
+
+2026-12-10 — 0.4.85 — **Fix: the published CLI named its framework by path.** 0.4.84 went to npm with `@omnibuilder/runtime` and `@omnibuilder/pages` as `file:../../mdex/packages/…`, so `npx @omnibuilder/mde init` failed (*Cannot find package '@omnibuilder/runtime'*): npm reads the dependencies for the registry before `prepack`, where the swap to versions ran. `npm run publish:all` now swaps them before npm starts, checks each `@omnibuilder` version it names is on npm, and puts the paths back after; `prepack` only builds. Publish the CLI with the script, never a bare `npm publish`.
+
+2026-12-10 — 0.4.84 — **`npm run publish:all`** (`scripts/publish-all.mjs`): publishes the framework packages (auth, help, runtime, pages) then the CLI, in that order; skips a version already on npm; sets aside files git doesn't track under a package's `src/` while packing (so work in progress, such as an unfinished module, neither breaks the build nor ships); stops at the first failure. `--dry-run` shows what each would publish; `--otp <code>` for an account with two-factor publishing.
+
+2026-12-10 — 0.4.83 — **`npx @omnibuilder/mde init <name>`** (Method 0.7.13).
+
+- **The CLI is `@omnibuilder/mde`** (was `@ai-mde/mde`), and the framework packages it uses and new applications depend on are `@omnibuilder/runtime` and `@omnibuilder/pages` (with `@omnibuilder/auth` and `@omnibuilder/help`). Nothing is published yet: [the release guide](../docs/developer/README.md#the-framework-packages-come-first) says the order, framework first, then the CLI.
+- **Packing the CLI names its framework by version:** while developing it names them by path (`file:../../mdex/packages/…`); its `prepack` swaps each for the version that package has (`scripts/package-deps.mjs publish`) and its `postpack` puts the paths back, so the tarball installs from npm.
+- `docs/installation.md` gives the `npx` start; the release guide, the order and the swap.
+- A local checkout keeps working without an `npm install`: `node_modules/@omnibuilder/*` were linked beside the old `@ai-mde/*` ones; a fresh `npm install` makes them for good.
+
+2026-12-10 — 0.4.82 — **The Goal's result decides its Targets** (Method 0.7.12; [spec](../specs/design/method/goals-and-strategy.md)).
+
+- **`mde init` writes a Requirements Goal by default:** `result: requirements` and "Write the … business requirements.", with `work/targets.json` holding only `business-requirements`. Its suggested Goals are one per result (requirements, design, prototype, build, extend); a custom Goal gets no result, for the agent to propose (`suggestedGoalResults`, `goalResult` in `app-scaffold.mjs`; the Workbench's setup wizard gets the same).
+- **The outline takes the Goal's Targets from its result** (`method/targets/results.json`), else the Strategy as before (`readResults`, `resultTargets` in `evidence-outline.mjs`). A Target the result doesn't take is shown "not part of a requirements Goal" and never checked, so `mde verify --current` on a requirements Goal runs no build or tests. `mde verify` names the Goal's result in its "For:" line.
+
 2026-12-10 — 0.4.81 — **The Share component's Workbench side** (Method 0.7.11; runtime 0.24.0, UI framework 0.25.0; [spec](../specs/design/framework/share-component.md)).
 
 - **The anchoring is the UI framework's:** how a note's element is described and found again (its id, then its `data-testid`, then its DOM path) is `@ai-mde/pages/anchor`, served at `/annotation-anchor.mjs`; `annotation-core.mjs`'s `describeTarget` and `resolveTarget` delegate to it (a saved `selector` still finds its element).

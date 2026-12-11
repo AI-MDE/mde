@@ -1,6 +1,6 @@
 ---
 title: Guided
-description: Build the application. Agree the requirements, confirm the architecture, then build it one capability at a time, each designed, built and tested together and verified when done. The requirements and the first capability are audited before the rest is built on them; the rest when the Goal is claimed. Releases are verified.
+description: Agree the requirements, confirm the architecture, then build it one capability at a time, each designed, built and tested together and verified when done. The requirements and the first capability are audited before the rest is built on them; the rest when the Goal is claimed. Releases are verified.
 order: 2
 targets: architecture
 verification: staged
@@ -29,7 +29,9 @@ The Method's Strategy for building the application; [Prototype](prototype.md) sh
 
 [Release](stages/release.md) follows when the user asks for one.
 
-Take what the Goal needs, skip the rest, and say which: a Goal to fix a page starts at that capability. Revisit an earlier step when the work finds a gap in it. A step names an outcome, not a kind of code: what the runtime or the stack already provides is not built again.
+Take what the Goal needs, skip the rest, and say which: a Goal to fix a page starts at that capability.
+
+**A Design Goal** (`result: design`, [Results](../metamodel/work/progress/goal.md#results)) takes the approved requirements as they are, then the Architecture step, then each capability's **design** only: its application design (and API and persistence designs where the stack has them), and the UI design (the page set, the navigation; on the MDE runtime, `ui.json` and a file per page in `specs/design/pages/`). It builds nothing: no skeleton, no `mde prepare`, no sample data, no code, no tests. Each design is verified as written (`mde verify --current`); the requirements and the first capability's design are audited, as in a build. It is done when every capability in scope is designed and verified, and the user approves the design; the Build Goal after it starts from that design, at the skeleton. Revisit an earlier step when the work finds a gap in it. A step names an outcome, not a kind of code: what the runtime or the stack already provides is not built again.
 
 **The Targets' records.** `work/targets.json` holds a record per Target and scope ([Work Targets](../metamodel/work/progress/targets.md)): set `started` when its work begins, and `completed` when that work is done and its verification passes. `verified` and `audited` are written by the tools.
 
@@ -73,7 +75,7 @@ The user's feedback in the Workbench ([reviews](../metamodel/work/feedback/revie
 Assess the prototype against this Goal and the Targets in scope: what is present and sufficient, incomplete, missing, or inapplicable. Record the assessment, the selected Strategy, and the Goal's Targets in Current Work, then take the steps still needed; switching Strategy approves nothing the user has not seen. Carry forward the agreed requirements, sample data, and pages. Two things a prototype on the MDE runtime stands in for do not carry over:
 
 - **Data.** The frontend's data module calls the runtime; with the application's own backend it calls `API_BASE`, `SERVER_SOURCE=api`, the pages unchanged ([data sources](../features/prototyping/data-source-switch.md)). A page that calls the runtime itself is a gap.
-- **Identity.** The build resolves the principal at its own request boundary and enforces the Authorization there ([contract, item 6](../architecture/overview.md#6-identity)); on a Node stack with `@ai-mde/auth`, the users, the login page and the sessions carry over. The role switcher stays a development affordance, never the source of identity.
+- **Identity.** The build resolves the principal at its own request boundary and enforces the Authorization there ([contract, item 6](../architecture/overview.md#6-identity)); on a Node stack with `@omnibuilder/auth`, the users, the login page and the sessions carry over. The role switcher stays a development affordance, never the source of identity.
 
 ## User authority
 

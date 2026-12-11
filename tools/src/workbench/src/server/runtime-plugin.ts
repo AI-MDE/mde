@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { CoreCtx } from "./context.ts";
 import { buildModelContext } from "./model-context.ts";
 import { buildPluginDispatchers } from "./plugins.ts";
-import { createRoutes } from "@ai-mde/runtime/api";
+import { createRoutes } from "@omnibuilder/runtime/api";
 import { Files } from "../services/Files.ts";
 import { workbenchRoot } from "../../../paths.mjs";
 import path from "node:path";

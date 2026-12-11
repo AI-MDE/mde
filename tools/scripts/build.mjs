@@ -25,7 +25,7 @@ function copyTree(source, destination) {
     if (!/\.(ts|js|mjs)$/.test(entry.name)) { fs.copyFileSync(input, target); continue; }
     let code = fs.readFileSync(input, 'utf8');
     if (entry.name.endsWith('.ts')) code = stripTypeScriptTypes(code, { mode: 'transform', sourceUrl: input });
-    // The runtime is its own package, @ai-mde/runtime (the mdex repository), imported by its
+    // The runtime is its own package, @omnibuilder/runtime (the mdex repository), imported by its
     // package name and shipped compiled; only the tools' own relative .ts imports are rewritten here.
     code = code.replace(/(["'])(\.{1,2}\/[^"']*)\.ts\1/g, '$1$2.js$1');
     fs.writeFileSync(target, code);

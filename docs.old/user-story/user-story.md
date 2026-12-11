@@ -11,7 +11,7 @@ It is intentionally brief, since you have limitless possibliites to interact wit
 ### Installation
 
 ``` bash
-npm install -g @ai-mde/mde
+npm install -g @omnibuilder/mde
 ```
 
 ### Initialize an application

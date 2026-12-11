@@ -49,7 +49,7 @@ title: Verification — business-requirements
 
 ### Entity  `[feature: business-requirements-entity]`
 
-- `business-requirements-entity/entity-model` [business-requirements · check] Does every entity have an attributes table with types of the Method, a business Name for every attribute, and a key, a Display label naming its attributes (not the bare id), its relationships as the table (Related, Role, Cardinality, Kind, Cascade) with valid values linking real entities, transitions only between its declared states, and an enum attribute holding those states (`mde verify`, Entity model row)?
+- `business-requirements-entity/entity-model` [business-requirements · check] Does every entity have a business name and plural in its front matter, an attributes table with types of the Method, a business Name for every attribute, and a key, a Display label naming its attributes (not the bare id), its relationships as the table (Related, Role, Cardinality, Kind, Cascade) with valid values linking real entities, transitions only between its declared states, and an enum attribute holding those states spelled exactly as the States are, case included (`mde verify`, Entity model row)?
   ```check
   Given the application has requirements
   Then every `entity` must have typed attributes, each with a business name, a key, a `display-label` naming its attributes, its relationships as the table, and its states held by an enum attribute

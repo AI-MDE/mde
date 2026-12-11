@@ -12,10 +12,10 @@ import { html } from "../server/http.ts";
 
 /**
  * Modules the Workbench's pages import from the framework's packages, by the path they ask for: how a note's element
- * is described and found again is the UI framework's (@ai-mde/pages/anchor), shared with the applications' pages.
+ * is described and found again is the UI framework's (@omnibuilder/pages/anchor), shared with the applications' pages.
  */
 const PACKAGE_MODULES: Record<string, string> = {
-  "/annotation-anchor.mjs": "@ai-mde/pages/anchor",
+  "/annotation-anchor.mjs": "@omnibuilder/pages/anchor",
 };
 
 function escapeAttr(value: string): string {

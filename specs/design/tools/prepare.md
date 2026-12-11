@@ -32,7 +32,7 @@ Each step reports passed or failed, with what it found; a failure stops the step
 |---|---|---|---|
 | 1 | **The project** | `mde.json`; its Method against the installed one (an older one: suggests `mde update`) | no manifest |
 | 2 | **The stack and the design** | the stack from `specs/architecture/overview.md`; the design valid against the runtime's schemas (`specs/design/`), as the runtime will load it | no stack confirmed; the design doesn't load |
-| 3 | **The framework** | the `@ai-mde/*` packages resolve (by path to an mdex beside it, or a published version); the starter's files present (missing ones written, none overwritten); the five script roles declared | a package can't be found |
+| 3 | **The framework** | the `@omnibuilder/*` packages resolve (by path to an mdex beside it, or a published version); the starter's files present (missing ones written, none overwritten); the five script roles declared | a package can't be found |
 | 4 | **Install** | `npm install`, only when `node_modules` is missing or `package.json` changed since the last prepare | it fails |
 | 5 | **Persistence** | `json`: the data folder writable. `postgres`: connect with `.env`'s settings, create the database when missing, create the runtime's own tables (`mde_documents`, `mde_history`) up front | it can't connect |
 | 6 | **Logins**, from the design | an entity applies `user-account` → `AUTH_MODE=local`: `AUTH_SECRET` written to `.env` when missing (random, 32+ characters; `.env` is never committed), `AUTH_ADMIN_ROLE` named, the seed's `$users` holding an administrator; in development `AUTH_DEV_PASSWORD` and `AUTH_BYPASS=1`. No `user-account` → `AUTH_MODE=none` | logins are needed and no administrator can sign in |
@@ -49,7 +49,7 @@ Each step reports passed or failed, with what it found; a failure stops the step
   `AUTH_SESSION_HOURS`. Nothing stores them. A session can't be revoked before it expires (a disabled user is
   refused at each request); five wrong passwords lock an email for 15 minutes, in the process's memory.
 - **Server-side sessions** (a session store, revocable, shared across instances) would be a change to
-  `@ai-mde/auth`, decided apart from this.
+  `@omnibuilder/auth`, decided apart from this.
 
 ## The skeleton application
 
@@ -85,6 +85,6 @@ tests of each. Everything agents rely on, in miniature.
    `mde prepare` follows it, stopping, or assuming local defaults, when PostgreSQL's settings are missing.
 3. **Server-side sessions: later, before production, not part of `mde prepare`.** Stateless sessions serve
    prototypes, demos, benchmarks and internal tools. Before an application with real users goes to production,
-   `@ai-mde/auth` gets a session store (the store's documents, beside the users), revoked on logout and when a
+   `@omnibuilder/auth` gets a session store (the store's documents, beside the users), revoked on logout and when a
    user is disabled, with a shared lockout, behind an option (`AUTH_SESSIONS=server`; stateless stays the default).
    Prepare then needs nothing more: the store already holds documents.

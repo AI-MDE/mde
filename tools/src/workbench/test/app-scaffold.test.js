@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import {
-  createApp, listStackPresets, listStrategyPresets, listArchitecturePresets, detectGit, suggestedGoals,
+  createApp, listStackPresets, listStrategyPresets, listArchitecturePresets, detectGit, suggestedGoals, goalResult,
 } from "../../cli/app-scaffold.mjs";
 import { methodVersion, readBaseline } from "../../cli/method-baseline.mjs";
 import { knowledgeRoot } from "../../paths.mjs";
@@ -31,7 +31,7 @@ function makeScratchDir(prefix) {
 test("listStackPresets / listStrategyPresets / listArchitecturePresets read the real catalogs", () => {
   const stacks = listStackPresets(FRAMEWORK_DIR);
   assert.ok(stacks.some((s) => s.id === "nest-carbon"));
-  assert.ok(!stacks.some((s) => s.id === "prototype"), "a prototype is a mode of the Prototyping Strategy, not a stack");
+  assert.ok(!stacks.some((s) => s.id === "prototype"), "a prototype is a mode of the Streamlined Strategy, not a stack");
   assert.deepEqual(stacks.find((s) => s.id === "mde-runtime")?.targets, ["business-requirements", "ui-design", "prototype"], "the technology a prototype runs on by default: no backend to build");
   assert.ok(stacks.every((s) => typeof s.description === "string"));
 
@@ -45,6 +45,13 @@ test("listStackPresets / listStrategyPresets / listArchitecturePresets read the 
 });
 
 function isAbsolutePathToRealFile(p) { return path.isAbsolute(p) && fs.existsSync(p) && fs.statSync(p).isFile(); }
+
+test("goalResult: no Goal written is a requirements Goal; a suggestion carries its result; a custom Goal has none", () => {
+  assert.equal(goalResult("Acme", ""), "requirements");
+  assert.equal(goalResult("Acme", "Design a new application from its approved requirements."), "design");
+  assert.equal(goalResult("Acme", "Make me something nice"), null);
+  assert.equal(goalResult("Acme", "Make me something nice", "build"), "build");
+});
 
 test("suggestedGoals fills the application name into each template", () => {
   const goals = suggestedGoals("Acme");
@@ -139,7 +146,7 @@ test("createApp: a minimal call (no stack/strategy/architecture/requirements/goa
 test("createApp: a full call (requirements, goal, strategy, architecture, stack, git init+commit) wires everything through", () => {
   const dir = makeScratchDir("full-");
   const strategy = listStrategyPresets(FRAMEWORK_DIR).find((s) => s.id === "guided");
-  const architecture = listArchitecturePresets(FRAMEWORK_DIR).find((a) => a.id === "mdex-application");
+  const architecture = listArchitecturePresets(FRAMEWORK_DIR).find((a) => a.id === "multi-layered");
   const stack = listStackPresets(FRAMEWORK_DIR).find((s) => s.id === "nest-carbon");
   const result = createApp({
     project: dir, frameworkDir: FRAMEWORK_DIR, name: "Full App",
@@ -154,7 +161,7 @@ test("createApp: a full call (requirements, goal, strategy, architecture, stack,
   assert.equal(result.committed, true);
 
   assert.match(fs.readFileSync(path.join(dir,"specs/architecture/overview.md"),"utf8"), /nest-carbon/);
-  assert.match(fs.readFileSync(path.join(dir,"specs/architecture/overview.md"),"utf8"), /mdex-application/);
+  assert.match(fs.readFileSync(path.join(dir,"specs/architecture/overview.md"),"utf8"), /multi-layered/);
 
   const goalMd = fs.readFileSync(path.join(dir, "work", "goal.md"), "utf8");
   assert.match(goalMd, /Build the initial Full App application\./);
@@ -190,7 +197,7 @@ test("createApp: Prototype selects its own Strategy and omits Targets and Eviden
   });
   assert.equal(result.ok, true);
   const current = fs.readFileSync(path.join(dir, "work/current/README.md"), "utf8");
-  assert.match(current, /\[Prototyping Strategy\]\(.+strategy\/prototype\.md\)/);
+  assert.match(current, /\[Streamlined Strategy\]\(.+strategy\/prototype\.md\)/);
   assert.ok(!fs.existsSync(path.join(dir, "evidence/README.md")));
   const architecture = fs.readFileSync(path.join(dir, "specs/architecture/overview.md"), "utf8");
   assert.doesNotMatch(architecture, /Targets in scope/);
@@ -280,7 +287,7 @@ test("on the MDE runtime, init writes the framework's starter: the App Runner's 
   assert.equal(result.ok, true);
   const pkg = JSON.parse(fs.readFileSync(path.join(project, "package.json"), "utf8"));
   for (const command of ["start", "stop", "status", "restart", "build", "verify"]) assert.equal(pkg.scripts[command], `mdex-app ${command}`);
-  assert.match(pkg.dependencies["@ai-mde/runtime"], /^(file:|\^)/, "the framework, by path from its repository or by version");
+  assert.match(pkg.dependencies["@omnibuilder/runtime"], /^(file:|\^)/, "the framework, by path from its repository or by version");
   assert.match(fs.readFileSync(path.join(project, "app", "backend", "app.ts"), "utf8"), /export class LeaveDesk extends Application/);
   for (const file of ["app/frontend/index.html", "app/frontend/src/api.ts", "app/tests/health.test.ts", "tsconfig.json"]) assert.ok(fs.existsSync(path.join(project, file)), file);
   assert.match(fs.readFileSync(path.join(project, ".env.example"), "utf8"), /^MDE_RUNTIME_PORT=3092$/m);

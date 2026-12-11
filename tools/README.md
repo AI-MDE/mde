@@ -7,7 +7,7 @@ MDE provides a reusable engineering Method and a Workbench for inspecting applic
 The agreed product installation model is a single workstation-level MDE installation:
 
 ```bash
-npm install -g @ai-mde/mde
+npm install -g @omnibuilder/mde
 mde --version
 ```
 
@@ -38,7 +38,7 @@ nvm and upgrading from Node 18, follow [Node setup](../docs/installation.md#ubun
 With nvm, run npm without `sudo`.
 
 ```bash
-git clone https://github.com/AI-MDE/mde.git
+git clone https://github.com/omnibuilder/mde.git
 cd mde/tools
 npm install                   # prepare automatically runs the build
 npm install -g .              # install this checkout, not a registry package
@@ -145,9 +145,9 @@ The build strips TypeScript types and copies static assets. It also copies Metho
 this only matters for a *packaged* install (below); running from a git clone, `mde/method` and
 `mde/docs` are already real, visible siblings one level up, and that's what the CLI actually
 reads from (see `src/paths.mjs`'s `knowledgeRoot`). The MDE runtime is its own package,
-`@ai-mde/runtime` (`packages/runtime` in the `mdex` monorepo, a sibling of `mde` in the
+`@omnibuilder/runtime` (`packages/runtime` in the `mdex` monorepo, a sibling of `mde` in the
 workspace), a dependency of these tools (`file:../../mdex/packages/runtime` while local). The tools import it only by its package name and its
-boundaries (`@ai-mde/runtime/meta`, `/engine`, `/store`, `/api`, `/server`, `/json-schema`,
+boundaries (`@omnibuilder/runtime/meta`, `/engine`, `/store`, `/api`, `/server`, `/json-schema`,
 `/model-types`), which are compiled: after changing the runtime, run `npm run build` in `mdex`
 (or `npm run watch` in `mdex/packages/runtime` while working on it).
 

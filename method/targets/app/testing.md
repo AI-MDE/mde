@@ -120,6 +120,10 @@ Use the unit runner for isolated internal behavior; executable behavioral scenar
 - `mde:test` runs every suite (setup such as a database included), so a person, an agent, or `mde verify` runs them without asking; the commands are in the developer README.
 - A failing, skipped, or missing required test is a [Finding](../../metamodel/work/feedback/finding.md): fix it or record it; never delete, skip, or weaken one. Each Evidence item below its Want is work: close it, or delay it in `work/targets.json` with a reason; never lower a Want.
 
+### Operation coverage  `[feature: ui-design-operation-coverage]`
+
+- Every use case, and every operation it invokes, is proven by a test scenario tagged with the use case or the `entity.op`, and every business rule by one that accepts and one that refuses. A test proves what was built, so this is the testing Target's, not the UI design's: a design or a prototype has no tests to prove it with (Method 0.7.18).
+
 ### UI execution screenshots  `[feature: ui-screenshots]`
 
 - Every UI scenario leaves screenshots from the actual run, pass or fail, as [end-to-end tests](../../features/testing/end-to-end-tests.md) says; a missing capture is reported, never replaced by a stale or generated image.

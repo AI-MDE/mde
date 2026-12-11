@@ -71,7 +71,7 @@ After changing a Feature in `method/features/`, recompile the Targets: `node ../
 The public package is:
 
 ```text
-@ai-mde/mde
+@omnibuilder/mde
 ```
 
 The package exposes:
@@ -82,7 +82,40 @@ mde
 
 through the `bin` entry in `tools/package.json`.
 
-The `@ai-mde` npm scope must exist and the publisher must have permission to publish public packages in that scope before the first release.
+The `@omnibuilder` npm scope must exist and the publisher must have permission to publish public packages in that scope before the first release.
+
+## The framework packages come first
+
+A new application depends on the framework packages from the mdex repository: `@omnibuilder/auth`,
+`@omnibuilder/help`, `@omnibuilder/runtime` and `@omnibuilder/pages` (the starter names them by version when the CLI
+runs from npm). The CLI depends on `@omnibuilder/runtime` and `@omnibuilder/pages` too. So each release publishes, in
+this order, every framework package whose version is not on npm yet, then the CLI:
+
+```bash
+# in mdex, each package's own folder; its prepack builds dist/ and points exports and bin at it, its postpack back
+cd packages/auth    && npm publish --access public
+cd ../help          && npm publish --access public
+cd ../runtime       && npm publish --access public
+cd ../pages         && npm publish --access public
+# then the CLI, from mde/tools (below)
+```
+
+`npm run publish:all` in `tools/` does all of it (`scripts/publish-all.mjs`): it skips a version already on npm,
+sets aside files git doesn't track under a package's `src/` while packing, and stops at the first failure.
+`npm run publish:all -- --dry-run` shows what each would publish.
+
+While developing, the CLI names its framework packages by path (`file:../../mdex/packages/runtime`). Publish it with
+`npm run publish:all`, never a bare `npm publish`. The script publishes it from a staging copy: it packs runtime and
+pages (built, as npm installs them), installs them into the unpacked CLI, names them by version and **bundles them**
+(`bundleDependencies`, with what they depend on: auth, help, pg). So `npx @omnibuilder/mde` fetches nothing else and
+works even while a framework release is still staged; `tools/package.json` is never changed. An application still gets
+runtime and pages from npm, so they are published too, first.
+
+Users then start an application with no installation at all:
+
+```bash
+npx @omnibuilder/mde init my-app
+```
 
 ## What the published package contains
 
@@ -121,7 +154,7 @@ npm pack
 Install that tarball globally on a clean test environment:
 
 ```bash
-npm install -g ./ai-mde-mde-<version>.tgz
+npm install -g ./omnibuilder-mde-<version>.tgz
 mde --version
 ```
 
@@ -139,7 +172,7 @@ Verify that:
 - `mde.json` points to `./method`;
 - the selected Strategy points into the local Method;
 - Workbench opens correctly;
-- the application does not depend on `@ai-mde/mde` in its own package dependencies.
+- the application does not depend on `@omnibuilder/mde` in its own package dependencies.
 
 ## Versioning
 
@@ -163,7 +196,7 @@ Review the generated Git commit/tag before pushing it.
 
 ## Authentication
 
-Log in to the npm account that has publish rights to the `@ai-mde` scope:
+Log in to the npm account that has publish rights to the `@omnibuilder` scope:
 
 ```bash
 npm login
@@ -187,15 +220,15 @@ npm publish --access public
 After publishing, verify:
 
 ```bash
-npm view @ai-mde/mde version
-npm view @ai-mde/mde dist-tags
+npm view @omnibuilder/mde version
+npm view @omnibuilder/mde dist-tags
 ```
 
 Then test the registry artifact rather than the local checkout:
 
 ```bash
-npm uninstall -g @ai-mde/mde
-npm install -g @ai-mde/mde@latest
+npm uninstall -g @omnibuilder/mde
+npm install -g @omnibuilder/mde@latest
 mde --version
 ```
 
@@ -215,7 +248,7 @@ npm publish --access public --tag next
 Users can then explicitly test:
 
 ```bash
-npm install -g @ai-mde/mde@next
+npm install -g @omnibuilder/mde@next
 ```
 
 ## Publishing safety rules
@@ -228,14 +261,14 @@ Do not publish when:
 - `npm pack --dry-run` contains unexpected files;
 - initialization does not create an application-owned Method;
 - package identity still contains obsolete MDEX naming;
-- the npm publisher does not control the `@ai-mde` scope.
+- the npm publisher does not control the `@omnibuilder` scope.
 
 ## After publishing
 
 Once the npm installation has been verified on a clean workstation, update the root project README so the primary user instructions become:
 
 ```bash
-npm install -g @ai-mde/mde
+npm install -g @omnibuilder/mde
 mde init my-app
 ```
 

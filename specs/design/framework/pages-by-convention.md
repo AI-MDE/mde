@@ -1,8 +1,8 @@
 # Pages by convention
 
-**Status:** partly built (2026-12-09, `@ai-mde/pages` 0.2.0 in mdex, formerly `page-framework`, see "Built" below). The rest is
+**Status:** partly built (2026-12-09, `@omnibuilder/pages` 0.2.0 in mdex, formerly `page-framework`, see "Built" below). The rest is
 still proposed. This is the UI part of the thin-framework approach. The
-framework (the MDE runtime and `@ai-mde/pages`, open source) draws an application's pages from its
+framework (the MDE runtime and `@omnibuilder/pages`, open source) draws an application's pages from its
 model. The AI recommends the navigation and the style, and writes only the exceptions, as subclasses
 of the framework's page and panel classes.
 
@@ -148,8 +148,8 @@ only process mode, which is on hold.
 
 ## Built (2026-12-09)
 
-In `@ai-mde/pages` (mdex `packages/pages`, 0.2.0; it was `c:\mde\page-framework` 0.1.0), which the runtime's
-starter uses (`@ai-mde/runtime` 0.12.1):
+In `@omnibuilder/pages` (mdex `packages/pages`, 0.2.0; it was `c:\mde\page-framework` 0.1.0), which the runtime's
+starter uses (`@omnibuilder/runtime` 0.12.1):
 
 - **`RuntimeModel`** reads the runtime's `GET /model`: properties and their controls, read-only
   fields, operations with their roles, and the relationships with their Kind.
@@ -166,7 +166,7 @@ starter uses (`@ai-mde/runtime` 0.12.1):
 - **Lookups keep the id and show the label.**
 - `mde init --stack mde-runtime` writes `main.tsx` as `<RuntimeApp />`.
 
-Then (`@ai-mde/pages` 0.3.0, `@ai-mde/runtime` 0.13.2):
+Then (`@omnibuilder/pages` 0.3.0, `@omnibuilder/runtime` 0.13.2):
 
 - **Dashboards by convention:** a designed page of kind `dashboard` with its `measures` is drawn as a
   `Measures` panel per entity, for the page's roles. A measure is a count, sum, average, least or most,
@@ -241,7 +241,7 @@ An estimate, to be measured by re-running the hr-runtime trial:
 ## What a role may not read
 
 A page reads every list its panels and lookups name. A list the person's roles may not read is refused by the runtime
-(403); the page leaves it out, hides its panels, and draws the rest (`@ai-mde/pages` 0.8.1). The runtime is the
+(403); the page leaves it out, hides its panels, and draws the rest (`@omnibuilder/pages` 0.8.1). The runtime is the
 authority, so an application's own authorizer is followed too. An HR administrator's Employee profile, for example,
 has no Performance reviews panel, because only a people manager may read them. A lookup refused leaves its references
 shown by their value. Any other failure of a read still fails the page.

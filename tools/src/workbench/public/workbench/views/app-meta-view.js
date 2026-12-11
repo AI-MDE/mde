@@ -145,7 +145,7 @@ function pages() {
   if (!state.page || !p.pages[state.page]) state.page = ids[0];
   const page = p.pages[state.page];
   const picker = `<label class="appmeta-pick">Page <select data-meta-page>${ids.map((id) => `<option value="${esc(id)}" ${id === state.page ? "selected" : ""}>${esc(p.pages[id].title ?? id)} (${esc(id)})</option>`).join("")}</select></label>
-    <span class="appstatus-muted">${page.pattern ? esc(page.pattern) : "page"}${page.saved ? " · layout saved in ui.json" : ""} · for ${esc(page.roles?.length ? page.roles.join(", ") : "every role")}</span>
+    <span class="appstatus-muted">${page.pattern ? esc(page.pattern) : "page"}${page.saved ? ` · layout saved in pages/${esc(page.id ?? "")}.json` : ""} · for ${esc(page.roles?.length ? page.roles.join(", ") : "every role")}</span>
     <a class="appstatus-link" href="${esc(`${p.url}/?page=${encodeURIComponent(state.page)}`)}" target="_blank" rel="noreferrer">Open ↗</a>`;
   const tabs = `<div class="appmeta-tabs appmeta-subtabs">${PAGE_TABS.map(([t, l]) => `<button type="button" class="${state.pageTab === t ? "chosen" : ""}" data-meta-page-tab="${t}">${l}</button>`).join("")}</div>`;
   const body = { map: () => dataMap(page), panels: () => panelsOf(page), apis: () => pageApis(page), data: () => pageData(page) }[state.pageTab]();

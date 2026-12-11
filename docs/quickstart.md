@@ -14,7 +14,7 @@ npm install -g .      # installs this checkout; keep the dot
 mde --version         # the tools' version, and the Method's
 ```
 
-Once MDE is on npm, this becomes `npm install -g @ai-mde/mde`, once per workstation ([Installation](installation.md)).
+Once MDE is on npm, this becomes `npm install -g @omnibuilder/mde`, once per workstation ([Installation](installation.md)).
 
 With nvm, run npm without `sudo`. For an existing release checkout or an old version still appearing after installation, see [Installation troubleshooting](installation.md#if-the-command-still-reports-an-old-version).
 

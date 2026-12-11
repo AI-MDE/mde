@@ -5,8 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import readline from 'node:readline';
+import { spawn } from 'node:child_process';
 import {
-  createApp, listStackPresets, listStrategyPresets, listArchitecturePresets, detectGit, suggestedGoals, STRATEGY_FOR_RIGOR,
+  createApp, listStackPresets, listStrategyPresets, listArchitecturePresets, detectGit, suggestedGoals, suggestedGoalResults, STRATEGY_FOR_RIGOR,
 } from './app-scaffold.mjs';
 import { updateApp, UPDATE_AI_PROMPT } from './update-app.mjs';
 import { methodVersion } from './method-baseline.mjs';
@@ -19,6 +20,7 @@ import { runProbe, writeProbeReport } from './probe.mjs';
 import { methodChanges } from './changelog.mjs';
 import { BuildCost } from './build-cost.ts';
 import { Preparer } from './prepare.ts';
+import { AppChecker } from './check-app/AppChecker.ts';
 import { PageCatalogFile } from './page-catalog.ts';
 
 import { packageRoot, workbenchRoot, resolveMdeDirectory, knowledgeRoot, sourceMethodDir } from '../paths.mjs';
@@ -41,6 +43,11 @@ function cliVersion() {
 // notice — `--version` printing it makes that mistake visible immediately.
 function installPath() {
   try { return fs.realpathSync(FRAMEWORK_DIR); } catch { return FRAMEWORK_DIR; }
+}
+
+// The file actually run: the `mde` command resolved through any link (a global install's, npx's cache).
+function execPath() {
+  try { return fs.realpathSync(process.argv[1]); } catch { return process.argv[1]; }
 }
 
 // Both versions: the tools (this CLI and Workbench, from package.json) and the Method it installs
@@ -114,7 +121,8 @@ async function pickFromCatalog(kind, dirLabel, presets, requested, nonInteractiv
   }
   if (nonInteractive || !presets.length) return { ok: true, value: presets.find((p) => p.default) || null };
   process.stdout.write(`\nSelect a ${kind} (per ${dirLabel}):\n`);
-  presets.forEach((p, i) => process.stdout.write(`  ${i + 1}. ${p.id}${p.default ? ' (recommended)' : ''}${p.description ? ` — ${p.description}` : ''}\n`));
+  // A Strategy by its name (Streamlined, Guided; its id is prototype, guided); an architecture or a stack by its id.
+  presets.forEach((p, i) => process.stdout.write(`  ${i + 1}. ${kind === 'strategy' ? p.title || p.id : p.id}${p.default ? ' (recommended)' : ''}${p.description ? ` — ${p.description}` : ''}\n`));
   process.stdout.write(`  0. ${decideLaterLabel}\n`);
   const suggestedIndex = suggestedId ? presets.findIndex((p) => p.id === suggestedId) : -1;
   const defaultChoice = suggestedIndex >= 0 ? suggestedIndex + 1 : presets.length === 1 ? 1 : (presets.findIndex((p) => p.default) + 1 || 0);
@@ -138,9 +146,10 @@ async function promptRequirements(nonInteractive) {
 
 async function promptGoal(name, nonInteractive) {
   if (nonInteractive) return '';
-  const suggestions = suggestedGoals(name);
+  const offered = suggestedGoalResults(name);
+  const suggestions = offered.map((g) => g.text);
   process.stdout.write('\nGoal — suggested:\n');
-  suggestions.forEach((g, i) => process.stdout.write(`  ${i + 1}. ${g}\n`));
+  offered.forEach((g, i) => process.stdout.write(`  ${i + 1}. ${g.label}: ${g.text}\n`));
   process.stdout.write(`  0. Custom (type your own)\n\nSelection [1]: `);
   const answer = await promptAsync('');
   const n = Number.parseInt(answer, 10);
@@ -192,6 +201,10 @@ export async function initTarget(opts) {
 }
 
 async function cmdInitApp(opts) {
+  // First, which mde this is and where it runs from (a global install, a checkout, npx's cache), so a stale or
+  // unexpected one is seen before it writes anything.
+  log(versionLine());
+  log(`  running ${execPath()}`);
   const target = await initTarget(opts);
   if (target.error) { process.stderr.write(`${target.error}\n`); closePrompts(); return 2; }
   const project = target.project;
@@ -206,6 +219,7 @@ async function cmdInitApp(opts) {
     requirements = await promptRequirements(opts.nonInteractive);
     goal = await promptGoal(name, opts.nonInteractive);
 
+    if (goal && !opts.nonInteractive) process.stdout.write(`\nFor the goal '${goal}'`);
     const strategyResult = await pickFromCatalog('strategy', 'mde/method/strategy/', strategies, STRATEGY_FOR_RIGOR[opts.strategy] || opts.strategy, opts.nonInteractive, 'Decide later (no Strategy chosen yet)', /^prototype\b/i.test(goal) ? 'prototype' : null);
     if (!strategyResult.ok) return 1;
     strategy = strategyResult.value;
@@ -214,7 +228,7 @@ async function cmdInitApp(opts) {
     if (!architectureResult.ok) return 1;
     architecture = architectureResult.value;
 
-    // An architecture that names its stacks (mdex-runtime: the MDE runtime, on JSON files or PostgreSQL) chooses
+    // An architecture that names its stacks (mdex-application: the MDE runtime, on JSON files or PostgreSQL) chooses
     // among them only: one is taken without asking, several are the only ones offered (the first the default).
     if (architecture?.stacks?.length) {
       const allowed = architecture.stacks.map((id) => stacks.find((s) => s.id === id)).filter(Boolean);
@@ -245,24 +259,59 @@ async function cmdInitApp(opts) {
     return 1;
   }
 
-  for (const relPath of result.created) log(`Created ${path.join(project, relPath)}`);
-  if (stack) log(`Stack: ${stack.id}${stack.description ? ` — ${stack.description}` : ''}`);
-  if (architecture) log(`Architecture: ${architecture.id}${architecture.description ? ` — ${architecture.description}` : ''}`);
-  if (strategy) log(`Strategy: ${strategy.id} — referenced from work/current/README.md`);
-  else log('Strategy: none selected — choose a Strategy for the Goal in work/current/README.md.');
-  if (result.freshRepo) log(`git init (new repository, branch: ${result.branchCreated})`);
-  else if (result.branchCreated) log(`git checkout -b ${result.branchCreated}`);
-  if (result.committed) log('git commit (baseline: mde init)');
+  // What was made, in a few lines; then what to tell the agent, and the Workbench, if wanted (afterInit).
   log('');
-  log(`Next:`);
-  log(`  mde workbench ${JSON.stringify(project)}`);
-  if (strategy) {
-    log(`  Then, with your AI tool open in ${JSON.stringify(project)} — it already knows your Goal and Strategy — say: "define the requirements" (or /build).`);
-  } else {
-    log(`  Then, with your AI tool open in ${JSON.stringify(project)}, say: /proceed <your goal>`);
-    log(`  (equivalent natural language works too — see mde/method/commands/proceed.md)`);
+  log(`Created ${name}: ${result.created.length} files in ${project}`);
+  const goalFile = fs.readFileSync(path.join(project, 'work', 'goal.md'), 'utf8');
+  const goalResult = goalFile.match(/^result:\s*(\S+)/m)?.[1];
+  const goalText = goalFile.split(/^# Goal\s*$/m)[1]?.trim().split(/\r?\n/)[0] || goal;
+  log(`  Goal: ${goalText || '(none written yet)'}${goalResult ? ` (result: ${goalResult})` : ''}`);
+  log(`  ${[architecture && `Architecture: ${architecture.id}`, stack && `Stack: ${stack.id}`, `Strategy: ${strategy ? strategy.title || strategy.id : 'not chosen yet (the agent will ask)'}`].filter(Boolean).join(' · ')}`);
+  if (result.freshRepo || result.committed) log(`  Git: ${result.freshRepo ? `new repository (${result.branchCreated})` : result.branchCreated ? `branch ${result.branchCreated}` : 'existing repository'}${result.committed ? ', first commit made' : ''}`);
+  return afterInit({ project, nonInteractive: opts.nonInteractive });
+}
+
+// After `mde init`: the one folder change to make (a program can't change its terminal's folder), what to say to the
+// agent, and the Workbench on the new application, when wanted: opened in the one already running, or started.
+async function afterInit({ project, nonInteractive }) {
+  const here = path.relative(process.cwd(), project) || '.';
+  const cd = here === '.' ? null : `cd ${/\s/.test(here) ? JSON.stringify(here) : here}`;
+  log('');
+  log('Next:');
+  if (cd) log(`  ${cd}`);
+  log('  Open your AI agent (Claude Code, Codex, ...) in that folder and say:');
+  log('      mde go');
+  log('  It reads the Goal, works toward it, and stops when it is reached. Say `mde proceed` instead to approve each step.');
+  if (nonInteractive) { log(`  The Workbench: mde workbench ${JSON.stringify(project)}`); return 0; }
+  const answer = (await promptAsync('\nOpen the Workbench now? [Y/n] ')).toLowerCase();
+  closePrompts();
+  if (answer.startsWith('n')) { log(`  Later: mde workbench ${JSON.stringify(project)}`); return 0; }
+  const port = Number(process.env.MDE_WORKBENCH_PORT || 3091);
+  const url = `http://localhost:${port}/?folder=${encodeURIComponent(project.replace(/\\/g, '/'))}`;
+  // A Workbench already running here serves several projects: open the new one in it.
+  if (await workbenchAnswers(port)) {
+    await fetch(`http://127.0.0.1:${port}/picker/open`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: project }) }).catch(() => null);
+    log(`Opening it in the Workbench already running on port ${port}: ${url}`);
+    openInBrowser(url);
+    return 0;
   }
-  return 0;
+  const code = await cmdStartWorkbench({ project, port: String(port) });
+  log(`Opening ${url} (Ctrl+C stops the Workbench)`);
+  openInBrowser(url);
+  return code;
+}
+
+/** Whether an MDE Workbench answers on this port (its project picker). */
+async function workbenchAnswers(port) {
+  try { const r = await fetch(`http://127.0.0.1:${port}/picker/projects`, { signal: AbortSignal.timeout(1500) }); return r.ok && Array.isArray((await r.json()).projects); }
+  catch { return false; }
+}
+
+/** Opens a page in the person's default browser (they asked to, at the prompt). */
+function openInBrowser(url) {
+  const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  try { spawn(cmd, args, { detached: true, stdio: 'ignore', windowsVerbatimArguments: process.platform === 'win32' }).unref(); }
+  catch { log(`Open ${url} in your browser.`); }
 }
 
 // --- update-app ----------------------------------------------------------------------
@@ -421,6 +470,20 @@ async function cmdPrepare(opts) {
   return report.passed ? 0 : 1;
 }
 
+// `mde check-app [project] [--role <role>]`: the application tested mechanically from its design (check-app/AppChecker.ts;
+// mde specs/design/tools/check-app.md): every role's menu and every page on it, opened in a headless browser, checked and
+// photographed. Exit 0 when everything passed.
+async function cmdCheckApp(opts) {
+  const project = path.resolve(opts.project || process.cwd());
+  log(`Checking ${project}`);
+  const report = await new AppChecker(project, { role: opts.role || null, log }).run();
+  const failed = report.pages.filter((p) => p.status === 'failed').length;
+  const navProblems = report.navigation.reduce((n, r) => n + r.problems.length, 0);
+  if (report.error) log(`Could not check: ${report.error}`);
+  else log(`${report.passed ? 'Passed' : 'Failed'}: ${report.pages.length - failed} of ${report.pages.length} pages, for ${report.roles.length} roles${navProblems ? `; ${navProblems} navigation problem(s)` : ''}${report.onNoMenu.length ? `; ${report.onNoMenu.length} page(s) on no menu` : ''}. Report: evidence/check-app/report.md`);
+  return report.passed ? 0 : 1;
+}
+
 function cmdCost(opts) {
   const project = path.resolve(opts.project || process.cwd());
   let manifest = {};
@@ -561,7 +624,7 @@ async function cmdStartWorkbench(opts) {
 }
 
 // `mde runtime [project] [--port <n>] [--host <h>]`: the MDE runtime on its own port, for one
-// application, with no Workbench (@ai-mde/runtime/server). The port: --port, else MDE_RUNTIME_PORT (.env),
+// application, with no Workbench (@omnibuilder/runtime/server). The port: --port, else MDE_RUNTIME_PORT (.env),
 // else 3092; the store: MDE_PERSISTENCE (.env), json or postgres.
 async function cmdStartRuntime(opts) {
   const project = path.resolve(opts.project || process.cwd());
@@ -570,7 +633,7 @@ async function cmdStartRuntime(opts) {
   const port = Number(opts.port || process.env.MDE_RUNTIME_PORT || 3092);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be an integer from 1 to 65535');
   const host = opts.host || '127.0.0.1';
-  const { startRuntime } = await import('@ai-mde/runtime/server');
+  const { startRuntime } = await import('@omnibuilder/runtime/server');
   // The Method these tools ship, for an application with no Method copy of its own.
   const { server } = await startRuntime({ project, port, host, methodDir: path.join(knowledgeRoot, 'method') });
   // The runtime serves until it is stopped (Ctrl+C, or its process ended).
@@ -596,6 +659,7 @@ Usage:
   mde probe [project]
   mde check [project]
   mde prepare [project]
+  mde check-app [project] [--role <role>]
   mde cost [project] [--transcripts <dir>] [--dry-run]
   mde pages [project] [--dry-run]
   mde migrate-features [project] [--write]
@@ -708,6 +772,7 @@ export function parseArgs(argv) {
     else if (a === '--since') opts.since = rest[++i] ?? null;
     else if (a === '--transcripts') opts.transcripts = rest[++i] ?? null;
     else if (a === '--port') opts.port = rest[++i] ?? null;
+    else if (a === '--role') opts.role = rest[++i] ?? null;
     else if (a === '--host') opts.host = rest[++i] ?? null;
     else if (a === '--mode') {
       opts.mode = rest[++i] ?? null;
@@ -740,6 +805,7 @@ export async function main(argv) {
     case 'check': return await cmdCheck(opts);
     case 'cost': return cmdCost(opts);
     case 'prepare': return await cmdPrepare(opts);
+    case 'check-app': return await cmdCheckApp(opts);
     case 'pages': return cmdPages(opts);
     case 'migrate-features': return cmdMigrateFeatures(opts);
     case 'workbench': return await cmdStartWorkbench(opts);

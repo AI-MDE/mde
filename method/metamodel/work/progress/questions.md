@@ -25,6 +25,6 @@ Group questions under topic headings. Each question has the question, an answer 
 
 - A question is **open** while its `**Answer:**` is blank.
 - A question is **answered** once content follows `**Answer:**`.
-- `**Default:**` states the assumption that will be used if the question stays open, so work can continue and the assumption stays visible.
+- `**Default:**` states the assumption that will be used if the question stays open, so work can continue and the assumption stays visible. A default is something the work can go on with: "don't define X until the business names it" is not one when X is what the Goal must produce (the roles, the entities, the use cases of the requirements); propose the plain reading as the default instead.
 
 How questions are asked, kept, and resolved is in the [Guided Strategy](../../../strategy/guided.md#questions).

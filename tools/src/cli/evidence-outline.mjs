@@ -61,7 +61,34 @@ export function readGoal(project, manifest = {}) {
   if (!strategy) strategy = read(path.join(work, 'current', 'README.md'))?.match(/strategy\/(prototype|guided|controlled)\.md/)?.[1] || null;
   if (strategy === 'controlled') strategy = 'guided'; // Controlled is retired into Guided (Method 0.3.165)
   const w = readWorkTargets(project, manifest, frontMatter);
-  return { title: fm.title || null, strategy, scope: w.scope, targets: w.targets, leftOut: w.leftOut, work: w };
+  // What the Goal produces (requirements, design, prototype, build): it gives the Targets.
+  const result = typeof fm.result === 'string' && fm.result.trim() ? fm.result.trim().toLowerCase() : null;
+  return { title: fm.title || null, result, strategy, scope: w.scope, targets: w.targets, leftOut: w.leftOut, work: w };
+}
+
+/**
+ * What each Goal result produces and the Targets it holds the Goal to (method/targets/results.json): the
+ * application's Method copy, else the tools' own. None when neither has the file (a Method from before results).
+ */
+export function readResults(project, manifest = {}) {
+  const file = methodFile(project, manifest, 'targets/results.json');
+  try { return file ? JSON.parse(fs.readFileSync(file, 'utf8')).results || {} : {}; } catch { return {}; }
+}
+
+/**
+ * The Targets a Goal's result holds it to: those it always takes, the architecture's when it takes them all, and the
+ * architecture's of its stages (before an architecture is recorded, the catalogue's of those stages whose needs are
+ * met). Null for no result, or one the Method does not know: the Strategy's logic applies then.
+ */
+export function resultTargets(result, results, architectureTargets, cat, facts = {}) {
+  const def = result ? results[result] : null;
+  if (!def) return null;
+  if (def.architecture) return [...architectureTargets];
+  const stages = def.stages || [];
+  const ofStages = architectureTargets.length
+    ? architectureTargets.filter((id) => stages.includes(cat.get(id)?.stage))
+    : [...cat.values()].filter((t) => stages.includes(t.stage) && (t.needs || []).every((n) => facts[n])).map((t) => t.id);
+  return [...new Set([...(def.targets || []), ...ofStages])];
 }
 
 /** The Strategy's Target logic and rigor, from its front matter (defaults for a Method copy that predates them). */
@@ -83,7 +110,7 @@ export function readArchitectureTargets(project, manifest = {}) {
   const text = read(path.join(specs, 'architecture', 'overview.md'));
   const fm = frontMatter(text);
   if (Array.isArray(fm.targets) && fm.targets.length) return { stack: fm.stack || null, targets: fm.targets, from: 'overview' };
-  const stack = fm.stack || text?.match(/Selected stack:\s*([\w-]+)/)?.[1] || null;
+  const stack = fm.stack || text?.match(/Selected stack:\s*\[?`?([\w-]+)/)?.[1] || null;
   const yaml = stack ? read(methodFile(project, manifest, `stacks/${stack}.yaml`)) : null;
   const list = yaml?.match(/^targets:\n((?:\s+-\s+.+\n?)+)/m)?.[1].split('\n').map((l) => l.replace(/^\s*-\s*/, '').trim()).filter(Boolean) || [];
   return { stack, targets: list, from: list.length ? 'stack' : 'none' };
@@ -128,7 +155,9 @@ export function evidenceOutline(project, manifest = {}) {
   // What the Strategy's logic gives from the architecture, and what the Goal records. The Goal's
   // record is the contract; the derivation is checked against it, so a Goal left behind by a change
   // of Strategy or architecture is shown as out of step until it is reviewed.
-  const derived = strategy.targets === 'architecture' ? architecture.targets : Array.isArray(strategy.targets) ? strategy.targets : [];
+  // The Goal's result decides them when it names one; else the Strategy's logic.
+  const byResult = resultTargets(goal.result, readResults(project, manifest), architecture.targets, cat, facts);
+  const derived = byResult ?? (strategy.targets === 'architecture' ? architecture.targets : Array.isArray(strategy.targets) ? strategy.targets : []);
   const recorded = Array.isArray(goal.targets) && goal.targets.length;
   const goalTargets = {
     recorded: Boolean(recorded), pending: goal.targets === 'pending',
@@ -167,7 +196,7 @@ export function evidenceOutline(project, manifest = {}) {
     const state = dropped || unmet.length ? 'not-kept'
       : work.legacy ? (at > reached ? 'later' : 'due')
       : !started.length ? 'later' : open.length ? 'in-progress' : 'due';
-    const why = dropped ? (id in goal.leftOut ? `left out by the Goal, not part of this strategy${goal.leftOut[id] ? `: ${goal.leftOut[id]}` : ''}` : 'not part of this strategy')
+    const why = dropped ? (id in goal.leftOut ? `left out by the Goal, not part of this strategy${goal.leftOut[id] ? `: ${goal.leftOut[id]}` : ''}` : byResult ? `not part of a ${goal.result} Goal` : 'not part of this strategy')
       : unmet.length ? `needs ${unmet.join(', ')}`
       : state === 'later' ? (work.legacy ? `its stage (${t.stage}) is not reached` : 'not started')
       : state === 'in-progress' ? `in progress: ${open.map((r) => (r.scope === '*' ? 'its work' : r.scope)).join(', ')} not completed` : null;
