@@ -8,7 +8,7 @@ status: proposed (revised 2026-12-11)
 
 Hand-off B of [agent hand-off](../../architecture/agent-handoff.md): an agent without local access to the project folder works remotely through MCP. MDE supplies the Method; MCP supplies generic engineering services. All writes, commands and tests use the same server-side project and environment.
 
-The human owner first authenticates to the [hosted Workbench root](project-access.md). That single human session can select any project within the root; an issued MCP key remains restricted to one project and Goal. CLI and Workbench should share the authorization service; MCP can run independently of the browser interface.
+The human owner first authenticates to one project in the [hosted Workbench](project-access.md) with that folder's own key. The browser session cannot access other projects; an issued MCP key is separately restricted to one project and Goal. CLI and Workbench should share the authorization service; MCP can run independently of the browser interface.
 
 ## Authorization: connect an agent
 
