@@ -58,7 +58,7 @@ export interface WorkbenchConfig {
 }
 
 
-export function configFileFor(cliArgs: { config?: unknown; project?: unknown }): string | null {
+export function configFileFor(cliArgs: { config?: unknown; project?: unknown; root?: unknown }): string | null {
   const target = configTargetFor(cliArgs);
   return target.named || fs.existsSync(target.file) ? target.file : null;
 }
@@ -68,14 +68,14 @@ export function configFileFor(cliArgs: { config?: unknown; project?: unknown }):
  * MDE_WORKBENCH_CONFIG (named), else workbench.config.json in the folder it was started for, which
  * need not exist yet. The Settings page (workbench-settings.ts) saves there.
  */
-export function configTargetFor(cliArgs: { config?: unknown; project?: unknown }): { file: string; named: boolean } {
+export function configTargetFor(cliArgs: { config?: unknown; project?: unknown; root?: unknown }): { file: string; named: boolean } {
   const explicit = (typeof cliArgs.config === "string" && cliArgs.config) || process.env.MDE_WORKBENCH_CONFIG;
   if (explicit) return { file: path.resolve(explicit), named: true };
-  const folder = typeof cliArgs.project === "string" && cliArgs.project ? path.resolve(cliArgs.project) : process.cwd();
+  const folder = typeof cliArgs.project === "string" && cliArgs.project ? path.resolve(cliArgs.project) : typeof cliArgs.root === "string" ? path.resolve(cliArgs.root) : process.cwd();
   return { file: path.join(folder, "workbench.config.json"), named: false };
 }
 
-export function loadWorkbenchConfig(cliArgs: { config?: unknown; project?: unknown; site?: unknown; root?: unknown; secure?: unknown }): WorkbenchConfig {
+export function loadWorkbenchConfig(cliArgs: { config?: unknown; project?: unknown; root?: unknown; site?: unknown; secure?: unknown }): WorkbenchConfig {
   const file = configFileFor(cliArgs);
   let raw: any = {};
   if (file) {
@@ -86,14 +86,14 @@ export function loadWorkbenchConfig(cliArgs: { config?: unknown; project?: unkno
   const base = file ? path.dirname(file) : process.cwd();
   const rootValue = typeof cliArgs.root === "string" && cliArgs.root.trim() ? path.resolve(cliArgs.root) : typeof raw.accessRoot === "string" && raw.accessRoot.trim() ? path.resolve(base, raw.accessRoot) : null;
   const accessRoot = rootValue ? canonicalPath(rootValue) : null;
-  if (cliArgs.secure && (!accessRoot || !fs.statSync(accessRoot, { throwIfNoEntry: false })?.isDirectory())) throw new Error("Secure Workbench requires an existing access root");
+  if (cliArgs.secure && (!accessRoot || accessRoot === path.parse(accessRoot).root || !fs.statSync(accessRoot, { throwIfNoEntry: false })?.isDirectory())) throw new Error("Secure Workbench requires an existing access root");
   const folders: string[] = Array.isArray(raw.folders) ? raw.folders.filter((x: unknown) => typeof x === "string" && x.trim()).map((x: string) => path.resolve(accessRoot || base, x)) : [];
   const same = (a: string, b: string) => (process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b);
   if (accessRoot && folders.some(f => !withinRoot(accessRoot, f))) throw new Error("Configured project folder lies outside access root");
   const allows = (project: string) => {
     const resolved = path.resolve(project);
     const folder = path.basename(resolved).toLowerCase() === "mde.json" ? path.dirname(resolved) : resolved;
-    if (accessRoot && (!withinRoot(accessRoot, folder) || !withinRoot(accessRoot, resolved))) return false;
+    if (accessRoot && (!withinRoot(accessRoot, folder) || !withinRoot(accessRoot, resolved) || !withinRoot(accessRoot, path.join(folder, "mde.json")))) return false;
     if (folders.length) return folders.some((f) => { try { return same(canonicalPath(f), canonicalPath(folder)); } catch { return false; } });
     return true;
   };
