@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { canonicalPath, withinRoot } from "./root-boundary.mjs";
 import { FamilyManifest, FamilySwitches } from "./families.ts";
 import { DeclaredSettings } from "./family-settings.ts";
 import { type SearchIndexMode } from "../services/ContentSearch.ts";
@@ -74,7 +75,7 @@ export function configTargetFor(cliArgs: { config?: unknown; project?: unknown }
   return { file: path.join(folder, "workbench.config.json"), named: false };
 }
 
-export function loadWorkbenchConfig(cliArgs: { config?: unknown; project?: unknown; site?: unknown }): WorkbenchConfig {
+export function loadWorkbenchConfig(cliArgs: { config?: unknown; project?: unknown; site?: unknown; root?: unknown; secure?: unknown }): WorkbenchConfig {
   const file = configFileFor(cliArgs);
   let raw: any = {};
   if (file) {
@@ -83,15 +84,18 @@ export function loadWorkbenchConfig(cliArgs: { config?: unknown; project?: unkno
     catch (error) { throw new Error(`Workbench configuration ${file} could not be read: ${(error as Error).message}`); }
   }
   const base = file ? path.dirname(file) : process.cwd();
-  const accessRoot = typeof raw.accessRoot === "string" && raw.accessRoot.trim() ? path.resolve(base, raw.accessRoot) : null;
+  const rootValue = typeof cliArgs.root === "string" && cliArgs.root.trim() ? path.resolve(cliArgs.root) : typeof raw.accessRoot === "string" && raw.accessRoot.trim() ? path.resolve(base, raw.accessRoot) : null;
+  const accessRoot = rootValue ? canonicalPath(rootValue) : null;
+  if (cliArgs.secure && (!accessRoot || !fs.statSync(accessRoot, { throwIfNoEntry: false })?.isDirectory())) throw new Error("Secure Workbench requires an existing access root");
   const folders: string[] = Array.isArray(raw.folders) ? raw.folders.filter((x: unknown) => typeof x === "string" && x.trim()).map((x: string) => path.resolve(accessRoot || base, x)) : [];
   const same = (a: string, b: string) => (process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b);
-  const inside = (root: string, p: string) => { const r = path.relative(root, p); return r === "" || (!r.startsWith("..") && !path.isAbsolute(r)); };
+  if (accessRoot && folders.some(f => !withinRoot(accessRoot, f))) throw new Error("Configured project folder lies outside access root");
   const allows = (project: string) => {
     const resolved = path.resolve(project);
     const folder = path.basename(resolved).toLowerCase() === "mde.json" ? path.dirname(resolved) : resolved;
-    if (folders.length) return folders.some((f) => same(f, folder));
-    return accessRoot ? inside(process.platform === "win32" ? accessRoot.toLowerCase() : accessRoot, process.platform === "win32" ? folder.toLowerCase() : folder) : true;
+    if (accessRoot && (!withinRoot(accessRoot, folder) || !withinRoot(accessRoot, resolved))) return false;
+    if (folders.length) return folders.some((f) => { try { return same(canonicalPath(f), canonicalPath(folder)); } catch { return false; } });
+    return true;
   };
   const access = { accessRoot, folders, allows };
   const site = cliArgs.site === true || cliArgs.site === "true" || process.env.MDE_WORKBENCH_SITE === "1" || raw.site === true;
