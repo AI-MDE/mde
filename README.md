@@ -8,7 +8,11 @@ MDE gives an AI coding agent (Claude Code, Codex, and others) an engineering met
 
 ## MDE in a nutshell
 
-MDE brings together the **Method** (deliverables, methodology, templates and quality gates), **Workbench** (explore, monitor, direct, review and collaborate), **MDEX Runtime** and **UI framework** (reusable application components), and **Omni Workflow** (independent business process engine, where needed). Prefer reusable, tested components over repeatedly generating equivalent code.
+MDE closes the gap between business intent and executable software from both directions: it turns informal conversations into structured business specifications, and raises implementation to the level of reusable, engineered and tested capabilities. AI concentrates on composing, configuring, integrating and implementing what is unique to the application rather than repeatedly generating equivalent code.
+
+MDE brings together the **Method** (deliverables, methodology, templates and quality gates), **Workbench** (explore, monitor, direct, review and collaborate), **MDEX Runtime** and **UI framework** (reusable application components), and **Omni Workflow** (independent business process engine, where needed).
+
+**The goal is better software, not more code.**
 
 See the [product summary and component diagrams](docs/product-summary.md#mde-in-a-nutshell) and [what the Method supplies](method/README.md#the-method-in-a-nutshell).
 
