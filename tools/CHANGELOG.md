@@ -2,7 +2,7 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
-2026-12-11 — 0.4.102 — **The notes folder is `mde.json`'s** (Method 0.7.24): the Workbench's annotations read and write the folder `mde.json` names (`notes`; left out, `<work>/notes`), as the agent and the running application do; `workbench.json`'s `Application.specs.notes`, which only the Workbench knew, is no longer read. `mde init` writes `"notes": "./work/notes"`.
+2026-12-11 — 0.4.102 — **The notes folder is `mde.json`'s** (Method 0.7.25): the Workbench's annotations read and write the folder `mde.json` names (`notes`; left out, `<work>/notes`), as the agent and the running application do; `workbench.json`'s `Application.specs.notes`, which only the Workbench knew, is no longer read. `mde init` writes `"notes": "./work/notes"`.
 
 2026-12-11 — 0.4.101 — **Workbench annotations go to the AI agent, and its answer comes back** (Ralph). Each open annotation in the Details panel has ➤ *Send to the agent*, and the page's open ones together *Send the N open ones*: a prompt naming them (their id, note, page, element or text, screenshot) is copied, to paste into the agent working in the project's folder, the hand-off by copy and paste. It asks the agent to make each change, then mark it done in `work/notes/page-annotations.jsonl` with `destination` and its `answer` (the Method's Annotation), and the answer then shows under the annotation. MCP, the other hand-off, is still to build.
 
