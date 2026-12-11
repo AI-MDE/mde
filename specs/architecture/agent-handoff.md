@@ -39,6 +39,8 @@ The agent uses the project-scoped MCP interface to read, list, write, delete and
 
 ### Safety and access
 
+In hosted mode, the owner authenticates once to a [root-scoped Workbench](../design/workbench/project-access.md). This human credential is never an MCP credential. Agent authorization is project-scoped. The Workbench remains installed and available; MCP does not require the browser interface to be running.
+
 The Workbench generates an expiring, revocable key for the selected project and Goal with read/write/execute scopes. The agent receives the MCP URL and configures the key in its client. All paths and jobs are scoped to that project. Commands run in an isolated, non-root environment, not the host. A program allowlist is not a sandbox. Calls and outcomes are logged outside the project. Apache and PM2 deployment are delegated to the proposed MDE deployment command and a restricted privileged helper, not exposed as MCP administration tools.
 
 ### Reaching the Workbench
