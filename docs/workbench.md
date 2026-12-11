@@ -87,6 +87,18 @@ There are several ways to tell the AI what is wrong, none of which holds the wor
 - **Review** a set of Specs: from the review menu in the top bar, create a review of Requirements, Architecture, Design, or App. By default it reviews the working tree against the last commit, and shows how many files changed before you create it. Then step through its concepts (◀ ▶ in the right panel), giving each a status (Looks correct, Needs change, Needs clarification, Not applicable) and a note. Reviews are kept in `work/reviews/`.
 - **Ask** with ✨ **AI Assist**, about the page on screen. **End-User** explains the application; **Designer** answers about the model and how to change it. **Pop out** moves the conversation to its own window, and **Dock** brings it back. Each answer shows the tokens it used.
 
+## Working with AI: three access methods
+
+Open **AI Assist** in the top bar, then expand **AI access methods**.
+
+| Method | How to use it |
+|---|---|
+| AI Assist | Chat directly in the Workbench using the configured Claude or Codex CLI; End-User and Designer are chat modes, not connection methods. |
+| Local agent | Open the project folder in an agent with filesystem access. Copy the local agent prompt from the panel. |
+| External agent (MCP) | For agents without folder access, copy the MCP prompt and configure an authorized MCP connection in the external client. |
+
+The MCP prototype is local-only: an operator starts the service for a disposable project, configures its key, and connects a compatible local client. Do not expose the prototype to the Internet. The Workbench does not yet create or revoke MCP keys or display verified connection status. The planned Connect an agent workflow will bind read/write/execute permissions and expiry to a selected project and Goal. See the [agent hand-off architecture](../specs/architecture/agent-handoff.md) and [MCP design](../specs/design/workbench/mcp-server.md). Never paste access keys into chat.
+
 ## Ports
 
 Every port is set in the `.env` at the project root (`mde init` writes it, with a committed `.env.example`):
