@@ -18,7 +18,7 @@ The Workbench supports three ways to work with AI. AI Assist is the built-in con
 | **B. MCP** (to build) | The Workbench serves the project as an MCP server. The user gets a link and a key, adds them to the agent, and the agent reads its instructions and writes its results through the server's tools | Agents without the folder: ChatGPT, Claude on the web, any MCP client |
 
 **Not taken:**
-- **Running the agent as a process and monitoring it:** it ties the Workbench to particular command-line agents, and B's call log gives the same view for any agent.
+- **A dedicated builder-process orchestration interface:** not required for external agent hand-off; AI Assist retains its existing CLI-backed chat, and MCP provides agent-independent access.
 - **A plain HTTP API (OpenAPI, Custom GPT Actions):** what MCP does, tied to one vendor's import.
 - **Git as the channel** (a cloud agent clones, pushes, opens a pull request): not needed now.
 - **SSH:** read-only is useless (the agent must write); write access is the whole machine.
