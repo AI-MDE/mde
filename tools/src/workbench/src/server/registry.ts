@@ -127,10 +127,10 @@ function stillHasContent(appConfigPath: string): boolean {
 // (the first time a path is passed in, before it's been registered) — in the latter case this
 // also auto-registers it, per this session's "auto-register on first successful resolution"
 // decision, so the caller never has to register explicitly before resolving.
-export function resolveRegisteredProject(token: string | null | undefined): RegisteredProject | null {
+export function resolveRegisteredProject(token: string | null | undefined, allows: (project: string) => boolean = () => true): RegisteredProject | null {
   if (!token) return null;
   const byId = listRegisteredProjects().find((p) => p.id === token);
-  if (byId) return byId;
+  if (byId) return allows(byId.path) ? byId : null;
   // Not a known id — treat it as a path, but ONLY if it actually looks like one (has a path
   // separator or a drive letter): a short, bare token with neither (e.g. a stale/unknown id, or a
   // typo) must return null outright, never silently resolve via path.resolve()'s cwd-joining as
@@ -139,6 +139,7 @@ export function resolveRegisteredProject(token: string | null | undefined): Regi
   // unknown id like "not-a-real-id-and-not-a-path" must stay null, not resolve to cwd).
   if (!/[/\\]/.test(token) && !/^[a-zA-Z]:/.test(token)) return null;
   let candidate = path.resolve(token);
+  if (!allows(candidate)) return null;
   const stat = fs.statSync(candidate, { throwIfNoEntry: false });
   if (stat?.isDirectory()) candidate = path.join(candidate, "mde.json");
   // Neither a folder nor a manifest's path: nothing to open (its parent folder having content
@@ -149,7 +150,7 @@ export function resolveRegisteredProject(token: string | null | undefined): Regi
   // mde.json — otherwise main.ts's defaultProject fallback (resolveRegisteredProject(defaultProject),
   // where defaultProject IS such a not-yet-existing mde.json path) can never resolve it, and every
   // request 404s despite the project having already been registered at startup.
-  if (!stillHasContent(candidate)) return null;
+  if (!allows(candidate) || !stillHasContent(candidate)) return null;
   // A path already registered resolves without writing: every request names its project, and
   // lastSeen (the picker's order) needs refreshing only now and then, not per request.
   const resolved = path.resolve(candidate);
