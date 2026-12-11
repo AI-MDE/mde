@@ -25,13 +25,15 @@ It opens on `http://localhost:3091`, or the port in the project's `.env` (`MDE_W
 
 ## Hosted Workbench (review implementation)
 
-For a server, the proposed hosted mode starts the Workbench with a single filesystem root and one human access key:
+For a server, hosted mode serves projects within one filesystem root, with a separate human access key per project:
 
 ```sh
+mde workbench-key /home/mde/apps/hr --root /home/mde/apps
+export MDE_WORKBENCH_PUBLIC_ORIGIN=https://workbench.example.com
 mde workbench --root /home/mde/apps --secure
 ```
 
-Sign in once, then browse and switch projects within that root. An MCP agent still receives its own project-scoped credential. Configure a dedicated HTTPS origin and a restricted Linux service account/container. See the [hosted access design](../specs/design/workbench/project-access.md) for operator prerequisites, implementation limitations and acceptance requirements. Do not expose the review prototype remotely before security testing is complete.
+Enter a project's key to open that folder only. To switch projects, sign out or visit /auth/login and enter the other project's key. Restart the service after generating or rotating a key. An MCP agent still receives its own project-scoped credential. Configure a dedicated HTTPS origin and a restricted Linux service account/container. See the [hosted access design](../specs/design/workbench/project-access.md) for operator prerequisites, implementation limitations and acceptance requirements. Do not expose the review prototype remotely before security testing is complete.
 
 ## The screen
 
