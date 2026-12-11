@@ -3,6 +3,8 @@ import { packageRoot, repositoryRoot, workbenchRoot } from '../../../paths.mjs';
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { loadProjectKeys, projectAllows } from "./project-keys.mjs";
+import { createHostedAuth } from "./hosted-auth.mjs";
 import { fileURLToPath } from "node:url";
 import { parseCliArgs, resolveAppConfigPath, type CliArgs } from "./context.ts";
 import { getOrBuildBundle, closeAllBundles } from "./project-bundle.ts";
@@ -23,7 +25,9 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
   // This machine only, by default: listening on every interface (--host 0.0.0.0) is a choice.
   const host = (cliArgs.host as string) || process.env.MDE_WORKBENCH_HOST || "127.0.0.1";
   // The first check on every request: a known Host, and no cross-site request (RequestGuard.ts).
-  const guard = RequestGuard.fromEnvironment(host);
+  const secure = cliArgs.secure === true || cliArgs.secure === "true";
+  const publicOrigin = secure ? process.env.MDE_WORKBENCH_PUBLIC_ORIGIN || "" : "";
+  const guard = RequestGuard.fromEnvironment(host, secure ? { ...process.env, MDE_WORKBENCH_ALLOWED_HOSTS: [process.env.MDE_WORKBENCH_ALLOWED_HOSTS, new URL(publicOrigin).hostname].filter(Boolean).join(",") } : process.env);
   const refused = (req: http.IncomingMessage, res: http.ServerResponse) => {
     const reason = guard.refusal(req);
     if (!reason) return false;
@@ -41,7 +45,13 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
   const config = loadWorkbenchConfig(cliArgs);
   cliArgs.workbenchConfig = config;
   const site = config.site;
-  const pickerRoutes = createPickerRoutes({ allows: config.allows, readOnly: config.site, accessRoot: config.accessRoot, folders: config.folders });
+  if (secure && (site || !config.accessRoot || !["127.0.0.1", "::1", "localhost"].includes(host))) throw new Error("Secure Workbench requires an existing root, loopback host and no public site mode");
+  let hostedAuth: ReturnType<typeof createHostedAuth> | null = null;
+  if (secure) {
+    delete process.env.MDE_WORKBENCH_KEY;
+    hostedAuth = createHostedAuth({ projectKeys: loadProjectKeys(config.accessRoot!, config.allows), origin: publicOrigin });
+  }
+  const pickerRoutes = createPickerRoutes({ allows: config.allows, readOnly: config.site, accessRoot: config.accessRoot, folders: config.folders, hosted: secure });
   // Plugins and families saved on the Settings page apply at once: every project is built again,
   // with them, on its next request.
   const settings = new WorkbenchSettings(config, cliArgs, () => closeAllBundles());
@@ -83,18 +93,25 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
     const url = new URL(req.url || "/", `http://${req.headers.host}`);
 
     (async () => {
+      // Authenticate before ANY shared/project/management route, including rendered pages.
+      if (hostedAuth && await hostedAuth.handle(req, res, url)) return;
       // Rendered project pages name their project in the path, not the cookie (see page-view.ts).
-      if (servePageView(req, res, url)) return;
+      const boundManifest: string | null = hostedAuth?.projectFor(req) ?? null;
+      if (secure && !boundManifest) { res.writeHead(401); res.end("Project authentication required"); return; }
+      const allows = (candidate: string) => config.allows(candidate) && (!boundManifest || projectAllows(boundManifest, candidate));
+      if (servePageView(req, res, url, allows)) return;
       // The Workbench's stylesheets and scripts need no project: served before one is resolved.
       if (serveSharedAsset(sharedAssets, req, res, url)) return;
       const requested = url.searchParams.get("folder");
+      // A project session cannot administer the server or browse/create other folders.
+      if (secure && (url.pathname === "/new" || url.searchParams.get("setup") === "1" || url.pathname.startsWith("/wizard") || url.pathname === "/picker/folders" || url.pathname === "/picker/open" || url.pathname === "/picker/github" || (url.pathname === "/api/workbench-settings" && req.method !== "GET"))) { res.writeHead(403); res.end("Operator-only route"); return; }
       if (site) {
         const creates = url.pathname === "/new" || url.searchParams.get("setup") === "1" || url.pathname.startsWith("/wizard");
         const opens = req.method !== "GET" && url.pathname.startsWith("/picker/");
         if (creates || opens) { refuse(res); return; }
       }
       // A folder outside what the configuration allows is never opened, nor even registered.
-      if (requested && looksLikePath(requested) && !config.allows(requested)) { notFound(res); return; }
+      if (requested && looksLikePath(requested) && !allows(requested)) { notFound(res); return; }
       if (["/wizard.js", "/wizard.css"].includes(url.pathname)) {
         if (await createWizardRoutes({ root, frameworkDir: packageRoot, project: root })(req, res, url)) return;
       }
@@ -121,13 +138,14 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
       // for every project, so answered before (and whatever) a project resolves.
       if (await settings.handle(req, res, url)) return;
       if (url.pathname === "/picker" || url.pathname.startsWith("/picker/") || url.pathname === "/picker.js" || url.pathname === "/picker.css") {
-        if (await pickerRoutes(req, res, url)) return;
+        const scopedPicker = boundManifest ? createPickerRoutes({ allows, readOnly: true, accessRoot: config.accessRoot, folders: [path.dirname(boundManifest)], hosted: true }) : pickerRoutes;
+        if (await scopedPicker(req, res, url)) return;
       }
 
       const explicitOnly = url.pathname === "/" || url.pathname === "/index.html";
       const requestedFolder = url.searchParams.get("folder");
-      let project = resolveProjectForRequest(req, res, url, { explicitOnly });
-      if (project && !config.allows(project.path)) { notFound(res); return; }
+      let project = resolveProjectForRequest(req, res, url, { explicitOnly, allows });
+      if (project && !allows(project.path)) { notFound(res); return; }
       if (requestedFolder && !project) {
         res.statusCode = 404;
         res.end("Project folder not found. Open /picker to choose a folder or create a project.");
@@ -139,11 +157,13 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
       // (no launch-time default) still falls through to the picker below when nothing resolves.
       // The default obeys the configuration like any other project: one outside accessRoot/folders
       // (the folder the server happened to start in) is not served; the picker is shown instead.
-      if (!project && defaultProject && config.allows(defaultProject)) {
-        project = resolveRegisteredProject(defaultProject);
+      const fallback = boundManifest || defaultProject;
+      if (!project && fallback && allows(fallback)) {
+        project = resolveRegisteredProject(fallback, allows);
         if (project) setProjectCookie(res, project);
       }
 
+      if (secure && !project) { notFound(res); return; }
       if (!project) {
         // No project resolved at all: the picker (list registered projects / open one by path).
         // Every route under it (picker.js/css, /picker/projects, /picker/open) also has to work
@@ -161,7 +181,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
       // "open by path" — found real content there; see registry.ts's stillHasContent). Only the
       // former goes to the setup wizard; the latter falls through to buildContext(), which
       // synthesizes a default manifest for it (see context.ts's own comment on hasManifest).
-      if (!site && !fs.existsSync(appConfigPath) && isEffectivelyEmpty(path.dirname(appConfigPath))) {
+      if (!secure && !site && !fs.existsSync(appConfigPath) && isEffectivelyEmpty(path.dirname(appConfigPath))) {
         // Registered once, but mde.json (and everything else) is gone now — send this one request
         // to the setup wizard scoped to that same folder rather than erroring, since re-running the
         // wizard there is the natural recovery.
@@ -217,7 +237,9 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
   for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, onSignal);
 
   const launchAppConfigPath = resolveAppConfigPath(cliArgs, root);
-  if (fs.existsSync(launchAppConfigPath) && !config.allows(launchAppConfigPath)) {
+  if (secure || (config.accessRoot && !cliArgs.project && !cliArgs.app)) {
+    server.listen(port, host, () => logStartup(`MDE Workbench listening on ${host}:${port} — root: ${config.accessRoot}`));
+  } else if (!config.allows(launchAppConfigPath)) {
     // A project outside what the configuration allows is never the default: the picker lists what is.
     server.listen(port, host, () => {
       logStartup(`MDE Workbench listening on ${host}:${port} — ${launchAppConfigPath} is outside the configured access, so no default project; open the picker to choose one.`);
@@ -247,6 +269,7 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
     // port, IN THIS SAME PROCESS — same fix as before multi-project serving existed ("refresh got
     // me back to the wizard" / "switched to full workbench then died"), just handing off to the
     // multi-project server this time instead of a single-project one.
+    if (!config.allows(launchAppConfigPath)) throw new Error("Setup folder is outside the configured access root");
     const project = path.dirname(launchAppConfigPath);
     const wizardRoutes = createWizardRoutes({
       root, frameworkDir: packageRoot, project,
@@ -264,7 +287,10 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
     const wizardServer = http.createServer((req, res) => {
       if (refused(req, res)) return;
       const url = new URL(req.url || "/", `http://${req.headers.host}`);
-      wizardRoutes(req, res, url).then((handled) => {
+      (async () => {
+        if (hostedAuth && await hostedAuth.handle(req, res, url)) return true;
+        return wizardRoutes(req, res, url);
+      })().then((handled) => {
         if (!handled) { res.statusCode = 404; res.end("Not found"); }
       }).catch((err) => {
         res.statusCode = err?.status || 500;

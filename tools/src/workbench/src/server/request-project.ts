@@ -34,7 +34,7 @@ function parseCookies(req: IncomingMessage): Record<string, string> {
 // list down to "records where folder = my-app" (i.e. none), the multi-project resolution
 // mechanism breaking the very data it was routing to. "folder" is reserved at this layer, the
 // same way "actor"/"role" are reserved as headers rather than filterable fields.
-export function resolveProjectForRequest(req: IncomingMessage, res: ServerResponse, url: URL, opts: { explicitOnly?: boolean } = {}): RegisteredProject | null {
+export function resolveProjectForRequest(req: IncomingMessage, res: ServerResponse, url: URL, opts: { explicitOnly?: boolean; allows?: (project: string) => boolean } = {}): RegisteredProject | null {
   const fromQuery = url.searchParams.get("folder");
   const token = fromQuery || (opts.explicitOnly ? null : parseCookies(req)[PROJECT_COOKIE]);
   if (fromQuery) {
@@ -43,7 +43,7 @@ export function resolveProjectForRequest(req: IncomingMessage, res: ServerRespon
     req.url = rest;
   }
   if (!token) return null;
-  const project = resolveRegisteredProject(token);
+  const project = resolveRegisteredProject(token, opts.allows);
   if (project) setProjectCookie(res, project);
   return project;
 }

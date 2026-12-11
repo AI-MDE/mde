@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { resolveRegisteredProject } from "../server/registry.ts";
+import { withinRoot } from "../server/root-boundary.mjs";
 
 export const PAGE_VIEW_PREFIX = "/view/";
 
@@ -33,20 +34,20 @@ export function pageViewUrl(projectDir: string, relPath: string): string {
   return PAGE_VIEW_PREFIX + token + "/" + relPath.split(/[\\/]+/).filter(Boolean).map(encodeURIComponent).join("/");
 }
 
-export function servePageView(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
+export function servePageView(req: IncomingMessage, res: ServerResponse, url: URL, allows?: (project: string) => boolean): boolean {
   if (req.method !== "GET" || !url.pathname.startsWith(PAGE_VIEW_PREFIX)) return false;
   const notFound = () => { res.statusCode = 404; res.setHeader("content-type", "text/plain; charset=utf-8"); res.end("Not found"); return true; };
   const [token, ...segments] = url.pathname.slice(PAGE_VIEW_PREFIX.length).split("/");
   let manifestPath: string;
   try { manifestPath = Buffer.from(token || "", "base64url").toString("utf8"); } catch { return notFound(); }
-  const project = resolveRegisteredProject(manifestPath);
+  const project = resolveRegisteredProject(manifestPath, allows);
   if (!project) return notFound();
   const projectDir = path.dirname(path.resolve(project.path));
   let parts: string[];
   try { parts = segments.map(decodeURIComponent); } catch { return notFound(); }
   if (!parts.length || parts.some((p) => !p || p.startsWith(".") || /[\\/]/.test(p))) return notFound();
   const file = path.resolve(projectDir, ...parts);
-  if (path.relative(projectDir, file).startsWith("..")) return notFound();
+  if (!withinRoot(projectDir, file)) return notFound();
   const contentType = PAGE_CONTENT_TYPES[path.extname(file).toLowerCase()];
   if (!contentType || !fs.existsSync(file) || !fs.statSync(file).isFile()) return notFound();
   res.writeHead(200, {

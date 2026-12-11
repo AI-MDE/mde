@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { canonicalPath, withinRoot } from "../server/root-boundary.mjs";
 
 export type FolderEntry = { name: string; path: string; project: boolean };
 export type FolderListing = { path: string; parent: string | null; project: boolean; folders: FolderEntry[]; roots: string[] };
@@ -16,7 +17,7 @@ export class FolderBrowser {
 
   /** `accessRoot`: the folder the Workbench serves projects inside (none: the whole machine). */
   constructor(accessRoot: string | null) {
-    this.#root = accessRoot ? path.resolve(accessRoot) : null;
+    this.#root = accessRoot ? canonicalPath(accessRoot) : null;
   }
 
   /** Where browsing starts: the access root, else the folder given, else the home folder. */
@@ -43,8 +44,7 @@ export class FolderBrowser {
 
   #within(p: string): boolean {
     if (!this.#root) return true;
-    const rel = path.relative(this.#root, p);
-    return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+    return withinRoot(this.#root, p);
   }
 
   /** The drives of a Windows machine, to move between them; none elsewhere, or within an access root. */

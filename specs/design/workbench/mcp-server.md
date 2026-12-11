@@ -1,52 +1,46 @@
 ---
 type: design
-title: The Workbench's MCP server — an agent without the folder builds the Goal
-status: proposed (decisions 2026-12-10)
+title: The Workbench's MCP server — remote engineering workspace
+status: proposed (revised 2026-12-11)
 ---
 
 # The Workbench's MCP server
 
-Hand-off B of [agent hand-off](../../architecture/agent-handoff.md): an agent that can't open the project folder
-(ChatGPT, Claude on the web, any MCP client) works on it through the Workbench. **Kept simple.**
+Hand-off B of [agent hand-off](../../architecture/agent-handoff.md): an agent without local access to the project folder works remotely through MCP. MDE supplies the Method; MCP supplies generic engineering services. All writes, commands and tests use the same server-side project and environment.
 
-## Decided (Ralph, 2026-12-10)
+The human owner first authenticates to one project in the [hosted Workbench](project-access.md) with that folder's own key. The browser session cannot access other projects; an issued MCP key is separately restricted to one project and Goal. CLI and Workbench should share the authorization service; MCP can run independently of the browser interface.
 
-- **Authentication: a bearer key.** No OAuth.
-- **Access: everything under the project folder**, read and write. Nothing outside it.
+## Authorization: connect an agent
 
-## What it is
+In the Workbench, select an existing project and Goal, choose read/write/execute permissions, set an expiry, and generate a random high-entropy key. Show the MCP URL and key once, plus the prompt "Build this project's Goal: start with bootstrap." Configure the key in the client, never in chat or a URL. Store only its hash and scope outside the project. A key is bound to one project and Goal, not a caller-supplied path. Revocation, expiry and scope are enforced on every request; revoke cancels that connection's active jobs. Log tool calls, paths, command arguments, job lifecycle and outcomes without secrets or source contents. Show these in the Workbench. Client-dependent authentication (e.g. OAuth) may require a compatible bridge; a static bearer key is the initial contract, not a guarantee of ChatGPT connector support.
 
-- **One endpoint** on the Workbench: `POST /mcp` (MCP's Streamable HTTP transport), on the Workbench's own port.
-- **The key:** made by the Workbench for one project, shown once on the "Connect an agent" screen, sent by the agent
-  as `Authorization: Bearer <key>`. Kept hashed in the project's Workbench settings (never in the project, never
-  committed). Revoked there, which ends it at once. A request without the key, or with a revoked one, is `401`.
-- **Reached from outside:** only through a tunnel the user starts (Cloudflare Tunnel, ngrok) to the Workbench's port.
-  The Workbench starts none and opens nothing itself.
+## Environment and deployment boundary
 
-## The tools
+Linux, Node.js 24+, MDE/MDEX and app dependencies are installed by the operator. Git, npm, grep/ripgrep and Playwright with a browser are available. Serve Streamable HTTP at /mcp, bind to loopback by default, and expose via an operator-configured HTTPS proxy or tunnel. The agent never administers the host.
 
-| Tool | Input | Does |
+Apache or a compatible proxy serves applications under URL folders. PM2 is the preferred application process manager. The proposed MDE CLI command `mde deploy` and restart/status/stop options own port assignment, base paths, PM2 lifecycle, proxy registration, config validation, graceful reload, health checks and URL reporting. The [Apache folder deployment Feature](../../../method/features/deployment/apache-folder-deploy.md) exists, but the CLI command is not yet implemented. Any privileged operations use an operator-installed, narrowly scoped helper that validates the project's registered route; no general sudo, Apache config editing or host restart via MCP. No separate Apache or PM2 MCP tools.
+
+## Tool contract
+
+| Tool | Input | Result |
 |---|---|---|
-| `bootstrap` | — | The project's `bootstrap.md`: the agent's first read, as in the folder |
-| `read` | `path` | A file's text, by its path in the project (`method/…`, `specs/…`, `work/…`) |
-| `list` | `path` (default the project) | A folder's entries: name, file or folder, size |
-| `write` | `path`, `content` | Writes the file whole (made with its folders when missing) |
-| `delete` | `path` | Removes a file |
-| `run` | `command` | One of the `mde` commands the bootstrap names (`verify --current`, `prepare`, `check`, `authorization`, `cost`…), in the project; its output. No shell, no other program |
+| bootstrap | none | Project bootstrap.md; first read |
+| list | path (default .) | Directory entries |
+| read | path | Text and revision |
+| write | path, content, optional expected revision | Whole-file write, new revision |
+| delete | path, optional expected revision | Remove a file |
+| search | pattern, path, literal (default true) | Bounded grep/ripgrep matches with file and line |
+| run | program, args | Job ID; command runs in assigned project |
+| run_status | jobId, output offset | State, bounded incremental output, exit code, next offset |
+| run_cancel | jobId | Cancel the job and process group |
+| status | none | Goal, work state, environment versions and verification references |
 
-**Paths:** relative to the project folder. One that leaves it (`..`, an absolute path, a link pointing out) is
-refused. Inside it, no other limit: the Method's rules about what the agent writes stay the Method's.
+A run may invoke MDE, npm, Node, Git, grep/ripgrep and Playwright, using operator-configured programs and argument arrays, not a shell. It supports mde prepare, mde verify --current, npm test, npm run build and Playwright tests; browser interaction and HTTP smoke checks can initially run as scripts in the workspace. Separate interactive browser/HTTP tools and screenshot delivery are optional extensions. Return actual stdout/stderr and exit status, never claim success before the process finishes. Bound output, runtime, concurrent jobs and retained results. The agent can read generated Evidence but may not fabricate it; only the verification tool owns Evidence.
 
-## Seen in the Workbench
+## Execution isolation
 
-- **Connect an agent** (the wizard's last screen, and the project's menu): the URL to give the agent (the tunnel's
-  address + `/mcp`), the key with a Copy button, and the prompt to paste ("Build this project's Goal: start with the
-  `bootstrap` tool."). Make a new key; revoke it.
-- **The agent's calls, live:** each call, as it happens: the tool, the path or command, the time, and its outcome;
-  `run`'s output on a click. Kept in `work/logs/mcp.log`, so the user sees what was done.
-- The files the agent writes appear in the Workbench as any change in the folder does.
+File tools reject absolute paths, traversal and symlinks; secrets, server logs and credentials are outside the workspace. Use revision checks to avoid overwriting changed files. File guards alone are not a sandbox: npm, Node, Git and test scripts can execute arbitrary project code. Run commands in a disposable, non-root container or equivalent OS isolation with only the assigned project mounted, a separate home, resource limits, restricted network, no Docker socket, cloud credentials or host administrative access. Keep the MCP host and credentials outside that execution boundary. Deployment requests cross a narrow separately authorized service boundary. Never expose a prototype on the Internet before these controls are verified.
 
-## Not in it
+## First implementation and acceptance
 
-No OAuth, no per-path permissions, no edits by line (`write` is whole files), no running other programs, no
-background agent started by the Workbench. Each can come later if a real use needs it.
+The standalone prototype under tools/mcp/ implements one configured project/key, scoped permissions, search, whole-file access, jobs and Streamable HTTP using the MCP SDK. It is a development harness, not the production authorization lifecycle, Workbench UI or sandbox. Required production acceptance: key expiry/revocation and cross-project denial, traversal and symlink rejection, real MCP client discovery and calls, mde prepare/verify and failing/passing application tests with captured exit status, Playwright browser test and URL/health verification through mde deploy. Record actual results. Until isolation and authentication integration are complete, use only a trusted disposable test workspace on loopback.

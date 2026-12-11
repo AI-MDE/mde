@@ -64,13 +64,14 @@ export interface PickerOptions {
   folders?: string[];
   /** Where repositories opened from GitHub are cloned (GitHubWorkspace.ts); defaults from accessRoot. */
   clonesRoot?: string;
+  hosted?: boolean;
 }
-export function createPickerRoutes({ allows = (_project: string) => true, readOnly = false, accessRoot = null, folders = [], clonesRoot }: PickerOptions = {}) {
-  const restricted = readOnly && (Boolean(accessRoot) || folders.length > 0);
+export function createPickerRoutes({ allows = (_project: string) => true, readOnly = false, accessRoot = null, folders = [], clonesRoot, hosted = false }: PickerOptions = {}) {
+  const restricted = Boolean(accessRoot) || folders.length > 0;
   // Opening from GitHub clones a new folder: not on a read-only site, and not when the configuration
   // names its project folders (a clone is never one of them).
   const cloner = new GitHubCloner(clonesRoot ?? GitHubCloner.rootFor(accessRoot));
-  const canClone = !readOnly && folders.length === 0;
+  const canClone = !hosted && !readOnly && folders.length === 0;
   // "Open folder…" and "New folder…" browse the folders (FolderBrowser.ts), within the access root when there is one.
   const browser = new FolderBrowser(accessRoot);
   const listed = () => (folders.length
@@ -95,12 +96,13 @@ export function createPickerRoutes({ allows = (_project: string) => true, readOn
     // The picker page itself — served at "/" only as a fallback (main.ts only reaches this route
     // set once project resolution already failed for "/").
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/picker")) {
-      html(res, fs.readFileSync(path.join(pickerPublicDir, "index.html"), "utf8"));
+      const page = fs.readFileSync(path.join(pickerPublicDir, "index.html"), "utf8");
+      html(res, hosted ? page.replace("</body>", '<form method="post" action="/auth/logout" style="padding:1rem;text-align:center"><button type="submit">Sign out</button></form></body>') : page);
       return true;
     }
 
     if (req.method === "GET" && url.pathname === "/picker/projects") {
-      if (restricted) { send(res, 200, { projects: listed(), canOpen: false, canCreate: false, canClone: false }); return true; }
+      if (restricted) { send(res, 200, { projects: listed(), canOpen: !readOnly, canCreate: !readOnly, canClone, clonesRoot: canClone ? cloner.root : null }); return true; }
       pruneMissingProjects();
       send(res, 200, { projects: listRegisteredProjects().filter((p) => allows(p.path)), canOpen: !readOnly, canCreate: !readOnly, canClone, clonesRoot: canClone ? cloner.root : null });
       return true;
@@ -133,7 +135,7 @@ export function createPickerRoutes({ allows = (_project: string) => true, readOn
         const reference = GitHubReference.parse(typeof data?.repository === "string" ? data.repository : "");
         if (!allows(cloner.cloneOf(reference))) { send(res, 403, { error: `Clones go to ${cloner.root}, which this Workbench does not serve.` }); return true; }
         const opened = await cloner.open(reference);
-        const resolved = resolveRegisteredProject(opened.project);
+        const resolved = resolveRegisteredProject(opened.project, allows);
         if (!resolved) { send(res, 404, { error: `${reference} was cloned to ${opened.clone}, but ${opened.project} has nothing to open.` }); return true; }
         setProjectCookie(res, resolved);
         send(res, 200, { project: resolved, outcome: opened.outcome, clone: opened.clone, readOnly: opened.readOnly, ...(opened.warning ? { warning: opened.warning } : {}) });
@@ -154,7 +156,7 @@ export function createPickerRoutes({ allows = (_project: string) => true, readOn
       const token = typeof data?.path === "string" ? data.path.trim() : "";
       if (!token) throw badRequest("A project path is required");
       if (!allows(token)) { send(res, 404, { error: `No mde.json found at ${token}` }); return true; }
-      const resolved = resolveRegisteredProject(token);
+      const resolved = resolveRegisteredProject(token, allows);
       if (!resolved) { send(res, 404, { error: `No mde.json found at ${token}` }); return true; }
       setProjectCookie(res, resolved);
       send(res, 200, { project: resolved });

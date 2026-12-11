@@ -414,6 +414,7 @@ function renderDone() {
     <p class="wiz-hint">Created ${d.created.length} files${d.freshRepo ? " and a new git repository" : ""}${d.committed ? " (committed)" : ""}.</p>
     <p id="wizHandoffStatus">Switching this server over to the real Workbench…</p>
     <p class="wiz-hint">Then, with your AI tool open in this folder, ${nextStep}.</p>
+    <p class="wiz-hint">In the Workbench, open AI Assist → AI access methods for the built-in assistant, a local agent, or external MCP (local prototype only).</p>
   </div>`;
 }
 

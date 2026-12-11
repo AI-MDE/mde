@@ -179,6 +179,54 @@ function ensureAssistModels(panel, agent) {
     .catch(() => { assistModelLists[agent] = []; })
     .finally(() => { delete assistModelLoads[agent]; if (agent === assistAgent) refreshAssistModelSelect(panel); });
 }
+// Access methods are distinct from the End-User/Designer chat modes.
+// This is an honest hand-off UI: the external MCP prototype is operator-started;
+// do not issue credentials through the Workbench until its admin boundary exists.
+const LOCAL_AGENT_PROMPT = "Read bootstrap.md and follow the project's Goal and Method. Start with mde proceed.";
+const REMOTE_AGENT_PROMPT = "Use the connected MDE MCP server. Call bootstrap first, follow the project's Goal and Method, and run verification on the server.";
+function agentAccessHtml() {
+  const root = document.body?.dataset.projectRoot || "";
+  return `
+    <details class="ai-assist-access" style="padding:6px 10px">
+      <summary>AI access methods</summary>
+      <div style="display:grid;gap:10px;margin:8px 0">
+        <section>
+          <strong>1. AI Assist</strong>
+          <p>Chat here using the configured Claude or Codex CLI. Select End-User or Designer below.</p>
+        </section>
+        <section>
+          <strong>2. Local agent</strong>
+          <p>Open the project in Claude Code, Codex or another agent with folder access.</p>
+          ${root ? `<code style="overflow-wrap:anywhere">${escapeHtml(root)}</code>` : ""}
+          <p><button type="button" class="ai-assist-new-chat" data-copy-agent-prompt="local">Copy agent prompt</button></p>
+        </section>
+        <section>
+          <strong>3. External agent (MCP)</strong>
+          <p><strong>Local prototype only.</strong> An operator must start the MCP service for this project. Remote access, Workbench key issuance and revocation are not enabled yet.</p>
+          <p>Local test endpoint: <code>http://127.0.0.1:3092/mcp</code>. Configure the operator-issued key in a compatible client, not in chat.</p>
+          <p>Do not expose the prototype remotely. Production requires isolated execution and authenticated project-scoped access.</p>
+          <button type="button" class="ai-assist-new-chat" data-copy-agent-prompt="remote">Copy MCP agent prompt</button>
+        </section>
+      </div>
+      <p id="aiAssistAccessStatus" role="status" aria-live="polite"></p>
+    </details>`;
+}
+function wireAgentAccess(panel) {
+  panel.querySelectorAll("[data-copy-agent-prompt]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const prompt = button.dataset.copyAgentPrompt === "remote" ? REMOTE_AGENT_PROMPT : LOCAL_AGENT_PROMPT;
+      const status = panel.querySelector("#aiAssistAccessStatus");
+      try {
+        await navigator.clipboard.writeText(prompt);
+        if (status) status.textContent = "Prompt copied.";
+      } catch {
+        // Clipboard may be unavailable on a non-secure origin. Show text to copy instead.
+        if (status) status.textContent = prompt;
+      }
+    });
+  });
+}
+
 function assistPanelHtml() {
   return `
     <div class="ai-assist-head">
@@ -189,6 +237,7 @@ function assistPanelHtml() {
         : `<button type="button" id="aiAssistPopOut" class="ai-assist-new-chat" title="Open AI Assist in its own window">Pop out ⧉</button>`}
       <button type="button" id="aiAssistClose" class="ai-assist-close" title="Close" aria-label="Close">×</button>
     </div>
+    ${agentAccessHtml()}
     <div class="ai-assist-agent-row">
       <select id="aiAssistAgent" class="ai-assist-agent-select" title="Which CLI answers your question" aria-label="Agent">${assistAgentOptionsHtml()}</select>
       <select id="aiAssistModel" class="ai-assist-model-select" title="Which model the CLI uses" aria-label="Model">${assistModelOptionsHtml()}</select>
@@ -222,6 +271,7 @@ function renderAssistMessages(panel) {
   messages.scrollTop = messages.scrollHeight;
 }
 function wireAssistPanel(panel) {
+  wireAgentAccess(panel);
   // `panel` here is #aiAssistBody (see initAiAssist) — the drawer's own hidden/shown state lives
   // on its outer #aiAssistPanel wrapper (which also now hosts the resize handle as a sibling of
   // this body), so Close has to reach for that ancestor by id rather than toggling `panel` itself.

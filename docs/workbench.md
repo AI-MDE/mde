@@ -23,6 +23,18 @@ It opens on `http://localhost:3091`, or the port in the project's `.env` (`MDE_W
 
 ![The Workbench: the tree, an entity's specification, and its details](assets/workbench/entity-spec.png)
 
+## Hosted Workbench (review implementation)
+
+For a server, hosted mode serves projects within one filesystem root, with a separate human access key per project:
+
+```sh
+mde workbench-key /home/mde/apps/hr --root /home/mde/apps
+export MDE_WORKBENCH_PUBLIC_ORIGIN=https://workbench.example.com
+mde workbench --root /home/mde/apps --secure
+```
+
+Enter a project's key to open that folder only. To switch projects, sign out or visit /auth/login and enter the other project's key. Restart the service after generating or rotating a key. An MCP agent still receives its own project-scoped credential. Configure a dedicated HTTPS origin and a restricted Linux service account/container. See the [hosted access design](../specs/design/workbench/project-access.md) for operator prerequisites, implementation limitations and acceptance requirements. Do not expose the review prototype remotely before security testing is complete.
+
 ## The screen
 
 | Where | What |
@@ -86,6 +98,18 @@ There are several ways to tell the AI what is wrong, none of which holds the wor
 - **Mark up text**: select some text in a document and click **Annotate**, or click **Annotate** first and then select the text. Choose **Replace** (and type the new text), **Delete**, **Insert after** (and type what to add), or **Comment**. The file is never changed: the change is kept as your annotation, and the page shows it as markup, with deleted text struck through in red and new text underlined in green. Click a markup to open it; closing the annotation hides its markup.
 - **Review** a set of Specs: from the review menu in the top bar, create a review of Requirements, Architecture, Design, or App. By default it reviews the working tree against the last commit, and shows how many files changed before you create it. Then step through its concepts (◀ ▶ in the right panel), giving each a status (Looks correct, Needs change, Needs clarification, Not applicable) and a note. Reviews are kept in `work/reviews/`.
 - **Ask** with ✨ **AI Assist**, about the page on screen. **End-User** explains the application; **Designer** answers about the model and how to change it. **Pop out** moves the conversation to its own window, and **Dock** brings it back. Each answer shows the tokens it used.
+
+## Working with AI: three access methods
+
+Open **AI Assist** in the top bar, then expand **AI access methods**.
+
+| Method | How to use it |
+|---|---|
+| AI Assist | Chat directly in the Workbench using the configured Claude or Codex CLI; End-User and Designer are chat modes, not connection methods. |
+| Local agent | Open the project folder in an agent with filesystem access. Copy the local agent prompt from the panel. |
+| External agent (MCP) | For agents without folder access, copy the MCP prompt and configure an authorized MCP connection in the external client. |
+
+The MCP prototype is local-only: an operator starts the service for a disposable project, configures its key, and connects a compatible local client. Do not expose the prototype to the Internet. The Workbench does not yet create or revoke MCP keys or display verified connection status. The planned Connect an agent workflow will bind read/write/execute permissions and expiry to a selected project and Goal. See the [agent hand-off architecture](../specs/architecture/agent-handoff.md) and [MCP design](../specs/design/workbench/mcp-server.md). Never paste access keys into chat.
 
 ## Ports
 
