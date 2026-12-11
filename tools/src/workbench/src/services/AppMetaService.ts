@@ -10,9 +10,9 @@
 // With no token, as the application's super-user role when /meta names one.
 import fs from "node:fs";
 import path from "node:path";
+import { RuntimeAddress } from "./RuntimeAddress.ts";
 
 const BYPASS_HEADER = "x-mde-bypass-authorization";
-const DEFAULT_RUNTIME_PORT = 3092;
 const TIMEOUT_MS = 4000;
 
 export type AppAnswer = { running: boolean; status: number; ms: number; url: string; body: unknown; error?: string };
@@ -22,17 +22,16 @@ export class AppMetaService {
   static readonly PATHS: RegExp[] = [/^\/health$/, /^\/meta(\/[a-z0-9-]+){0,3}$/, /^\/model$/, /^\/api\/[A-Z][A-Za-z0-9]*$/];
 
   readonly #project: string;
-  readonly #url: URL;
   readonly #logFile: string;
   #superUserRole: string | null = null;
 
   constructor(ctx: { appConfigDir: string; runtimeEnvironment: Record<string, string | undefined>; runtimeLogFile: string }) {
     this.#project = ctx.appConfigDir;
-    const env = ctx.runtimeEnvironment ?? {};
-    this.#url = new URL(env.MDE_RUNTIME_URL || `http://127.0.0.1:${env.MDE_RUNTIME_PORT || DEFAULT_RUNTIME_PORT}`);
     this.#logFile = ctx.runtimeLogFile;
   }
 
+  /** Where the application runs: its .env read each time, so a port changed after the project opened is the one read. */
+  get #url(): URL { return RuntimeAddress.of(this.#project); }
   get url(): string { return this.#url.origin; }
 
   static allowed(pathname: string): boolean { return AppMetaService.PATHS.some((p) => p.test(pathname)); }

@@ -10,7 +10,7 @@
 // an operation's button by its name (its title); a new record by the panel's add button; changes by Save.
 import fs from "node:fs";
 import path from "node:path";
-import type { Browser, Page } from "playwright";
+import type { Browser, Locator, Page } from "playwright";
 import { UiDefinition } from "@omnibuilder/runtime/meta";
 import type { RoleAccess } from "./RoleSessions.ts";
 import type { Scenario, ScenarioStep } from "./ScenarioFiles.ts";
@@ -82,9 +82,10 @@ export class StoriesCheck {
     await page.goto(this.#address(access, UiDefinition.profileId(s.entity), key ? { [ctx]: key } : {}), { timeout: 60_000 });
     await this.#settle(page);
     if (s.record && s.record !== "created") {
-      const row = page.locator("[data-panel] tbody tr").filter({ hasText: s.record }).first();
-      if (!(await row.count())) throw new Error(`no ${s.entity} "${s.record}" in its list`);
-      await row.click();
+      const rows = page.locator("[data-panel] tbody tr");
+      const at = await StoriesCheck.#rowOf(rows, s.record);
+      if (at < 0) throw new Error(`no ${s.entity} "${s.record}" in its list`);
+      await rows.nth(at).locator("td").first().click();
       await this.#settle(page);
     }
     const action = op.action;
@@ -120,6 +121,18 @@ export class StoriesCheck {
       const at = new URL(page.url()).searchParams.get(ctx);
       if (at) created.set(s.entity, at);
     }
+  }
+
+  /** The row a record's label names: its cells read as people see them, one after another (a label made of two
+   *  attributes, "Ava Chen", spans two cells), with what an editable cell holds (an input's value, a select's choice). */
+  static async #rowOf(rows: Locator, label: string): Promise<number> {
+    const want = label.replace(/\s+/g, " ").trim().toLowerCase();
+    const texts = await rows.evaluateAll((trs) => trs.map((tr) => Array.from(tr.querySelectorAll("td")).map((td) => {
+      const field = td.querySelector("input, select, textarea") as HTMLInputElement | HTMLSelectElement | null;
+      if (!field) return (td as HTMLElement).innerText;
+      return field instanceof HTMLSelectElement ? field.selectedOptions[0]?.text ?? "" : field.value;
+    }).join(" ")));
+    return texts.findIndex((t) => t.replace(/\s+/g, " ").toLowerCase().includes(want));
   }
 
   /** The values entered, each in the field its attribute is labelled with (its Name); a reference chosen by its label. */

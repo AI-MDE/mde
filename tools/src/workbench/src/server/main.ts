@@ -27,9 +27,12 @@ export async function startWorkbench(cliArgs: CliArgs = {}) {
   const refused = (req: http.IncomingMessage, res: http.ServerResponse) => {
     const reason = guard.refusal(req);
     if (!reason) return false;
+    // Said in the log with where the request came from, so a refusal a person meets can be traced to its link or page.
+    const h = req.headers;
+    console.warn(`Refused (${reason}): ${req.method} ${req.url} host=${h.host ?? "-"} sec-fetch-site=${h["sec-fetch-site"] ?? "-"} sec-fetch-dest=${h["sec-fetch-dest"] ?? "-"} origin=${h.origin ?? "-"} referer=${h.referer ?? "-"}`);
     res.statusCode = 403;
     res.setHeader("content-type", "text/plain; charset=utf-8");
-    res.end(`Refused (${reason}).`);
+    res.end(`Refused (${reason}): this request came from another site${h.referer || h.origin ? ` (${h.origin ?? new URL(String(h.referer)).origin})` : ", which didn't say which"}. Open the Workbench from its own address, ${h.host ? `http://${h.host}/` : "its address"}.`);
     return true;
   };
 

@@ -213,6 +213,15 @@
                   "type": "string"
                 }
               },
+              "valueNames": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "What people call each value, by value: a code and its name (\"Adpt\": \"Adopted\"). The value is stored and sent; the name is shown. Each key is one of `values`."
+              },
               "column": {
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9_]*$"

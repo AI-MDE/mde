@@ -18,7 +18,7 @@ export class LazyRuntimePlugin {
   constructor(core: CoreCtx) { this.core = core; }
   private records() {
     const c = this.core;
-    return this.appRuntime ??= new AppRuntime(c.appConfigDir, c.runtimeEnvironment, { dataFile: c.dataFile, seedFile: c.seedFile, logFile: c.runtimeLogFile, entityDirs: c.entityDirs, useCaseDirs: c.useCaseDirs });
+    return this.appRuntime ??= new AppRuntime(c.appConfigDir, { dataFile: c.dataFile, seedFile: c.seedFile, logFile: c.runtimeLogFile, entityDirs: c.entityDirs, useCaseDirs: c.useCaseDirs });
   }
   get status() { return this.state; }
   async ensure(): Promise<Runtime> {

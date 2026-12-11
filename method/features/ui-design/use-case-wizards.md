@@ -22,6 +22,10 @@ A user should be able to start from what they want to do, not from where the dat
 - Each use case is a **wizard**: its steps from its Spec, named as the Spec names them for a person (never operation ids), each embedding the application's own page for that step (the same page used outside the wizard, without the application's menus): **Choose** the subject (the list, filtered by the preconditions; skipped when the use case creates it), **each step of the flow**, then the **Outcome** (the record in its new state, linked). An alternative flow is a branch; a step with nothing to do is skipped.
 - A step that needs a page the application lacks is a gap in the page set, built as a page of its own. The use case stays reachable from its record's page too.
 
+## On the MDE runtime
+
+The framework realizes this Feature itself: **How do I…**, on every role's menu, lists the use cases the role is an actor of, and *Follow these steps* walks each one on the entity pages, from its Spec. Design no wizard or use-case page for it, and put none on a menu: a page of kind `page` with no panels is drawn by nothing, and `mde verify` reports it (`design-coverage`). Each role's menu offers the pages of the entities its use cases invoke (or a page related to them).
+
 ## Impact on web-ui
 
 - **The shell** shows the steps, the current one and the subject chosen, with Back, Next and Cancel, and renders the step's page as a nested view of the same application (an `<iframe>` only for another application's page, on the same origin).

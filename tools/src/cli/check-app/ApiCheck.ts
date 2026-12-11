@@ -54,9 +54,23 @@ export class ApiCheck {
           }
         }
       }
+      this.#strayValues(entity, e, records);
       await this.#transitions(entity, e, records, headers, grants);
     }
     return this.#results;
+  }
+
+  /** Each enum attribute's records against its declared values: a value the design doesn't declare (data written before
+   *  the values were, a placeholder, a word where a code is declared) is shown as written and offered by no filter or
+   *  choice. Compared as written, never loosely; the state attribute is the transitions' to judge. */
+  #strayValues(entity: string, e: Json, records: Json[]) {
+    for (const [attr, a] of Object.entries(e.attributes ?? {}) as [string, Json][]) {
+      const declared: string[] = a?.values ?? [];
+      if (!declared.length || attr === e.stateAttribute) continue;
+      const strays = [...new Set(records.map((r) => r[attr]).filter((v) => v != null && v !== "" && !declared.includes(String(v))).map(String))];
+      if (strays.length) this.#results.push({ role: "-", entity, operation: "values", call: `the records' ${attr}`, expected: `one of ${declared.join(", ")}`, got: null, status: "failed",
+        note: `${strays.length} value${strays.length === 1 ? "" : "s"} the design doesn't declare: ${strays.slice(0, 6).join(", ")}${strays.length > 6 ? ", …" : ""}` });
+    }
   }
 
   /** Each transition, by a role granted it: refused from a state it doesn't leave, accepted from one it does. */
@@ -73,6 +87,13 @@ export class ApiCheck {
       const role = this.#roles.find((r) => headers.has(r) && grants(op, r) === "Yes");
       if (!role) continue;
       const from: string[] = [].concat(t.from ?? []);
+      // a transition from a state the design doesn't declare ("Planned, Active" written as one state) is never offered
+      const undeclared = declared.length ? from.filter((s) => !declared.includes(s)) : [];
+      if (undeclared.length) {
+        this.#results.push({ role, entity, operation: op, call: `POST /api/${entity}/${op}`, expected: `from one of ${declared.join(", ")}`, got: null, status: "failed",
+          note: `its transition leaves from ${undeclared.map((s) => `"${s}"`).join(", ")}, not a state the design declares: it can never run (one transition per from-state)` });
+        continue;
+      }
       const wrong = records.find((r) => stateOf(r) !== undefined && !from.includes(stateOf(r)));
       if (wrong) {
         const got = await this.#status("POST", `/api/${entity}/${encodeURIComponent(op)}`, headers.get(role)!, { id: wrong.id });

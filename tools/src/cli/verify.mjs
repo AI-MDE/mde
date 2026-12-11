@@ -290,6 +290,31 @@ export async function verify({ project, timeoutMs = 10 * 60_000, target = null, 
           detail: problems.length ? `the runtime would refuse to start: ${problems.length} problem${problems.length === 1 ? '' : 's'} (${problems.slice(0, 3).join('; ')}${problems.length > 3 ? '; …' : ''})` : `the runtime accepts ${checked.join(', ')}`,
           problems });
       }
+      // Whether the design reaches every entity (design-coverage.ts): each readable by a role and found from its menu,
+      // and every page on a menu one the framework draws. It starts either way; the people using it can't find the rest.
+      const { DesignCoverage } = await import('./design-coverage.ts');
+      const coverage = new DesignCoverage(specs);
+      const found = coverage.present ? coverage.check() : null;
+      if (found) {
+        const parts = [
+          found.unreadable.length && `${found.unreadable.length} no role may read (no use case invokes them: ${found.unreadable.slice(0, 6).join(', ')}${found.unreadable.length > 6 ? ', …' : ''})`,
+          found.unreachable.length && `${found.unreachable.length} on no menu of a role that reads them, nor related to one (${found.unreachable.slice(0, 6).join(', ')}${found.unreachable.length > 6 ? ', …' : ''})`,
+          found.undrawn.length && `${found.undrawn.length} page${found.undrawn.length === 1 ? '' : 's'} on a menu the framework draws nothing for (${found.undrawn.join(', ')}: a use case is served by its How do I… guide and its entities' pages)`,
+          found.mutual.length && `${found.mutual.length} pair${found.mutual.length === 1 ? '' : 's'} of entities each referencing the other with a column of its own (${found.mutual.slice(0, 4).join('; ')}${found.mutual.length > 4 ? '; …' : ''}): one is the other's reverse view; keep the reference on the entity whose table holds the column, the other side's list is derived`,
+          found.flatTree.length && `${found.flatTree.length} with a parent kept as a number (${found.flatTree.join(', ')}): make it the parent reference to the entity itself, with the hierarchy Feature, so it is drawn and kept as a tree`,
+        ].filter(Boolean);
+        checks.push({ check: 'design-coverage', status: parts.length ? 'failed' : 'passed',
+          detail: parts.length ? `of ${found.entities} entities, ${parts.join('; ')}` : `every one of ${found.entities} entities is readable and found from a menu`, problems: [...found.unreadable.map((e) => `unreadable: ${e}`), ...found.unreachable.map((e) => `unreachable: ${e}`), ...found.undrawn.map((p) => `undrawn: ${p}`), ...found.mutual.map((p) => `reverse view: ${p}`), ...found.flatTree.map((e) => `parent as a number: ${e}`)] });
+      }
+      // Built on a prepared environment (bootstrap rule 2): once a Target past the Specs has begun, `mde prepare` has
+      // passed. Whatever route the work took (a Requirements Goal turned into a Prototype, a reverse-engineered model),
+      // an application that was never prepared has no packages, database or port checked, and nothing else explains why.
+      if (!specsOnly) {
+        let prepared = null;
+        try { prepared = JSON.parse(fs.readFileSync(path.join(evidenceDir, 'prepare', 'prepare.json'), 'utf8')); } catch { /* never prepared */ }
+        checks.push({ check: 'prepared', status: prepared?.passed ? 'passed' : 'failed',
+          detail: prepared?.passed ? `mde prepare passed ${String(prepared.at).slice(0, 16).replace('T', ' ')} UTC` : prepared ? 'mde prepare did not pass: run it again and fix what it reports (evidence/prepare/prepare.json)' : 'not prepared: run mde prepare (it installs, writes .env, creates the database, checks the port and the design, and dry-runs the application)' });
+      }
     }
   }
 

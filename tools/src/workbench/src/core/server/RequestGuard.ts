@@ -16,7 +16,7 @@ export type RefusalReason = (typeof RefusalReason)[keyof typeof RefusalReason];
  *   the configuration names. A DNS-rebinding page reaches the Workbench under its own domain
  *   name, so its requests carry that name and are refused.
  * - **A cross-site request** (the browser's `Sec-Fetch-Site: cross-site`) is refused, unless the
- *   runtime's CORS policy allows its origin. That stops another web page from making the
+ *   runtime's CORS policy allows its origin (its Origin header, else its Referer's: a link followed sends no Origin). That stops another web page from making the
  *   Workbench act, even with a plain link or image, which sends no Origin header.
  *
  * Requests from the Workbench's own pages are same-origin; those from a generated frontend on a
@@ -48,8 +48,18 @@ export class RequestGuard {
   refusal(req: IncomingMessage): RefusalReason | null {
     if (!this.knownHost(req.headers.host)) return RefusalReason.UnknownHost;
     const site = String(req.headers["sec-fetch-site"] || "").toLowerCase();
-    if (site === "cross-site" && !this.cors.allowedOrigin(this.headerValue(req.headers.origin) || undefined)) return RefusalReason.CrossSite;
+    if (site === "cross-site" && !this.cors.allowedOrigin(this.originOf(req))) return RefusalReason.CrossSite;
     return null;
+  }
+
+  /** Where a request comes from: its Origin, else its Referer's origin. Following a link (a page navigation) sends no
+   *  Origin: from a local page (the application at 127.0.0.1, the Workbench at localhost, two sites to the browser)
+   *  the Referer still says where, so it passes as a request from that page would; another site's stays refused. */
+  private originOf(req: IncomingMessage): string | undefined {
+    const origin = this.headerValue(req.headers.origin);
+    if (origin) return origin;
+    const referer = this.headerValue(req.headers.referer);
+    try { return referer ? new URL(referer).origin : undefined; } catch { return undefined; }
   }
 
   private knownHost(header: string | undefined): boolean {

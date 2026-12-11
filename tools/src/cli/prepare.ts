@@ -32,6 +32,7 @@ import net from "node:net";
 import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { AppRunner } from "@omnibuilder/runtime/runner";
+import { BlockedPorts } from "@omnibuilder/runtime/app";
 import { Starter } from "@omnibuilder/runtime/starter";
 import { loadApplication, loadModel, hasModel } from "@omnibuilder/runtime/meta";
 import { RuntimeDesign } from "./runtime-design.ts";
@@ -331,14 +332,24 @@ export class Preparer {
   }
 
   async #port(): Promise<StepResult> {
+    const port = Number(this.#env().get("MDE_RUNTIME_PORT") || 3092);
+    // A port browsers and fetch refuse (4045 …): the application would start, and nobody could open it. It moves.
+    if (BlockedPorts.has(port)) {
+      for (let next = port + 1; next < port + 100; next++) {
+        if (BlockedPorts.has(next) || (await portInUse(next))) continue;
+        const env = this.#env();
+        env.set("MDE_RUNTIME_PORT", String(next), `This application's port: ${port} is one browsers and fetch refuse to connect to`);
+        env.save();
+        return { step: "port", status: "passed", detail: `${port} is a port browsers and fetch refuse; this application moved to ${next} (MDE_RUNTIME_PORT in .env)`, data: { port: next, moved: port, running: false } };
+      }
+    }
     const runner = new AppRunner(this.project, { log: () => {} });
     const status = await runner.status();
-    const port = Number(this.#env().get("MDE_RUNTIME_PORT") || 3092);
     if (status.status === "running") return { step: "port", status: "passed", detail: `${port}: this application runs there already; the dry run uses it and leaves it running`, data: { port, running: true } };
     if (!(await portInUse(port))) return { step: "port", status: "passed", detail: `${port} free`, data: { port, running: false } };
     // Held by another program (another application, most often): this project moves, the other is left alone.
     for (let next = port + 1; next < port + 100; next++) {
-      if (await portInUse(next)) continue;
+      if (BlockedPorts.has(next) || (await portInUse(next))) continue;
       const env = this.#env();
       env.set("MDE_RUNTIME_PORT", String(next), `This application's port: ${port} was held by another program when mde prepare ran`);
       env.save();

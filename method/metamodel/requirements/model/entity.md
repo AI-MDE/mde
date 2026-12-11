@@ -57,7 +57,7 @@ Attributes use `Attribute | Name | Type | Required | Description`, optionally fo
 The MDE runtime runs an entity from this spec as written (so a prototype, and the Workbench's live data, need no other definition of it), once sample data exists for it: a spec alone has no records to show. It reads:
 
 - **Display label**: the attributes it names label each record, in lists and in the records that refer to it; without one, the runtime guesses (an attribute called `name` or `title`, else first and last name, else the first required text).
-- **Attributes**: a Type of `uuid`, `string`, `text`, `number`, `integer`, `decimal`, `boolean`, `date`, or `datetime`; `enum`, with its values listed in the Description (`Full-time, Part-time, Contractor`) or as `enum(A, B)`; another entity's name, for a reference (also written `Client ref`); or `target`, what a contributed concept is about: a record, a design element or a passage ([Feature](../../shared/feature.md#a-feature-that-contributes-concepts)). `id` (or the first `uuid` attribute) is the key.
+- **Attributes**: a Type of `uuid`, `string`, `text`, `number`, `integer`, `decimal`, `boolean`, `date`, or `datetime`; `enum`, with its values listed in the Description (`Full-time, Part-time, Contractor`) or as `enum(A, B)`; when the values are codes, each with what people call it, `enum(Adpt = Adopted, Ref = Referred)` (the code is kept and sent, the name shown); another entity's name, for a reference (also written `Client ref`); or `target`, what a contributed concept is about: a record, a design element or a passage ([Feature](../../shared/feature.md#a-feature-that-contributes-concepts)). `id` (or the first `uuid` attribute) is the key.
 - **Relationships**: a table, one row per related entity:
 
   ```markdown

@@ -1,0 +1,25 @@
+# The features of the MDE tools (the mde CLI and the Workbench): what each does, and where it is coded, documented and
+# tested. Kept with every change (../AGENTS.md); checked by src/workbench/test/catalog.test.js, so `npm test` fails on
+# a broken reference. rules.yml says how each behaves, one rule at a time.
+#
+# id: lowercase, hyphenated. paths are from this folder (tools/); a doc may name a heading (#its-anchor).
+
+areas:
+  verify: mde verify — the checks of a design and an application
+  workbench: The Workbench — serving a project's files and its application
+
+features:
+# ------------------------------------------------------------------------------------------------------------ verify
+  - id: design-coverage
+    area: verify
+    name: "Design coverage"
+    what: "Reports what a design leaves people unable to see or find (entities no role reads, or no menu leads to; pages nothing draws), reverse views kept as relationships, and parents kept as numbers."
+    code: [src/cli/design-coverage.ts, src/cli/verify.mjs]
+    tests: [src/workbench/test/design-coverage.test.js]
+# --------------------------------------------------------------------------------------------------------- workbench
+  - id: request-guard
+    area: workbench
+    name: "The request guard"
+    what: "Every request to the Workbench comes from a known host and from no other site: a link followed from a local page passes."
+    code: [src/workbench/src/core/server/RequestGuard.ts, src/workbench/src/core/server/CorsPolicy.ts, src/workbench/src/server/main.ts]
+    tests: [src/workbench/test/request-guard.test.js]

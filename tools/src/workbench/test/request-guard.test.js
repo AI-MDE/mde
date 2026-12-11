@@ -17,7 +17,7 @@ test("request guard: this machine's names and any IP address are known hosts; an
   assert.equal(new RequestGuard(["workbench.lan"]).refusal(request({ host: "workbench.lan:3091" })), null, "a configured name is known");
 });
 
-test("request guard: a cross-site request is refused, even with no Origin; same-origin, same-site and typed URLs pass", () => {
+test("@holds:cross-site-refused @never:cross-site-refused request guard: a cross-site request is refused, even with no Origin; same-origin, same-site and typed URLs pass", () => {
   const guard = new RequestGuard();
   const host = "127.0.0.1:3091";
   assert.equal(guard.refusal(request({ host, "sec-fetch-site": "cross-site" })), RefusalReason.CrossSite, "an <img> on another site sends no Origin");
@@ -45,4 +45,12 @@ test("the Workbench listens on this machine only by default", () => {
   const main = fs.readFileSync(fileURLToPath(new URL("../src/server/main.ts", import.meta.url)), "utf8");
   assert.match(main, /process\.env\.MDE_WORKBENCH_HOST \|\| "127\.0\.0\.1"/);
   assert.doesNotMatch(main, /\|\| "0\.0\.0\.0"/);
+});
+
+test("@holds:local-link-passes request guard: a link followed from a local page (no Origin, its Referer local) passes; another site's stays refused", () => {
+  const guard = new RequestGuard();
+  const host = "localhost:3091";
+  assert.equal(guard.refusal(request({ host, "sec-fetch-site": "cross-site", referer: "http://127.0.0.1:4046/?page=x" })), null, "the application at 127.0.0.1, another site than localhost");
+  assert.equal(guard.refusal(request({ host, "sec-fetch-site": "cross-site", referer: "https://evil.example/page" })), RefusalReason.CrossSite);
+  assert.equal(guard.refusal(request({ host, "sec-fetch-site": "cross-site", referer: "not a url" })), RefusalReason.CrossSite);
 });

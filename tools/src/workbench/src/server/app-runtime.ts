@@ -14,6 +14,7 @@ import path from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import { codeRoot } from "../../../paths.mjs";
 import { HttpError } from "./http.ts";
+import { RuntimeAddress } from "../services/RuntimeAddress.ts";
 
 const CLI = path.join(codeRoot, "cli", "index.mjs");
 const BYPASS_HEADER = "x-mde-bypass-authorization";
@@ -22,10 +23,8 @@ const BYPASS_HEADER = "x-mde-bypass-authorization";
 export type RuntimePaths = { dataFile: string; seedFile: string; logFile: string; entityDirs?: string[] | null; useCaseDirs?: string[] | null };
 
 // The runtime's own default port (its Config), where a project whose .env names none has it, and its pages look for it.
-const DEFAULT_RUNTIME_PORT = 3092;
 
 export class AppRuntime {
-  private readonly url: URL;
   private starting: Promise<void> | null = null;
   private child: ChildProcess | null = null;
   private readonly project: string;
@@ -33,11 +32,12 @@ export class AppRuntime {
   // The runtime's rules, as the application's pages and `mde runtime` follow them: at the .env's
   // MDE_RUNTIME_URL, else on its MDE_RUNTIME_PORT, else on the runtime's default port (3092).
   // Never an address of the Workbench's own choosing, or its own.
-  constructor(project: string, environment: Record<string, string | undefined>, paths: RuntimePaths) {
+  constructor(project: string, paths: RuntimePaths) {
     this.project = project;
     this.paths = paths;
-    this.url = new URL(environment.MDE_RUNTIME_URL || `http://127.0.0.1:${environment.MDE_RUNTIME_PORT || DEFAULT_RUNTIME_PORT}`);
   }
+  /** Where the runtime runs: the project's .env read each time, so a port changed after the project opened is the one used. */
+  private get url(): URL { return RuntimeAddress.of(this.project); }
   private get logDir() { return path.dirname(this.paths.logFile); }
 
   /** The token the runtime wrote beside its log when it started (`.runtime-token`), read each time: it is new at every start. */

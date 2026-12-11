@@ -2,6 +2,26 @@
 
 Changes to the `mde` CLI and the Workbench, newest first. The version is in `package.json`; the Method has its own version and changelog in `method/`.
 
+2026-12-11 — 0.4.112 — **The development policy, as OWF's** ([AGENTS.md](../AGENTS.md)): with every change, its tests, [features.yml](features.yml) and [rules.yml](rules.yml), checked by `src/workbench/test/catalog.test.js` (runtime 0.27.9's `Catalog`). Tests for design-coverage, and for the request guard's local link, tagged with their rules.
+
+2026-12-11 — 0.4.111 — **check-app checks every enum's stored values** (`values`): a record holding a value its attribute doesn't declare (a placeholder, a word where a code is declared, data written before the values were) fails, as a stray state did.
+
+2026-12-11 — 0.4.110 — **A refused request says where it came from.** The Workbench logs each refusal with its address and its Sec-Fetch-Site, Sec-Fetch-Dest, Origin and Referer, and the page says which site it came from and to open the Workbench from its own address.
+
+2026-12-11 — 0.4.109 — **A link from a local page opens the Workbench.** Following a link sends no Origin, so the request guard refused one from the application (127.0.0.1, another site to the browser than localhost) as cross-site ("Refused (cross-site)"). A request without Origin is now judged by its Referer's origin: a local page passes, as its requests did; another site's link or image stays refused.
+
+2026-12-11 — 0.4.108 — **`design-coverage` finds reversed relationships and flat trees** (Method 0.7.27): two entities each referencing the other with a column of its own (one is the other's reverse view, with a column the source never had), and a parent kept as a number (`parentOrganizationId`) rather than a reference to the entity itself. The framework drew such an entity as a tree from its first self-reference, a reversed one whose column is always empty, so every record showed as a root.
+
+2026-12-11 — 0.4.107 — **`mde verify` reports `design-coverage` and `prepared`** (Method 0.7.26). `design-coverage` (design-coverage.ts): the entities no role may read (no use case invokes them, so their pages are hidden and their API closed), those no menu of a role that reads them leads to, and the pages on a menu the framework draws nothing for. `prepared`: once a Target past the Specs has begun, `mde prepare` has passed.
+
+2026-12-11 — 0.4.106 — **`mde prepare` moves an application off a port browsers refuse** (runtime 0.27.4): its port step moves `MDE_RUNTIME_PORT` from a blocked port (4045 …) to the next free one, and never moves an application onto one.
+
+2026-12-11 — 0.4.105 — **`mde authorization` lists every entity.** An entity no use case invokes (a reference table a reverse-engineered model brings) was left out of `authorization.json`, and the runtime refused to start ("names no grants for …, which would be open to every role"). Every entity and each of its operations is now written; one no use case invokes is listed with no roles, so nobody may run it.
+
+2026-12-11 — 0.4.104 — **The Workbench reads the application's port each time** (runtime 0.27.3): the App view's status, its Server/APIs/Meta panels and the runtime proxy read the project's `.env` (`MDE_RUNTIME_URL`, else `MDE_RUNTIME_PORT`) on each use (`RuntimeAddress`), where they kept the value read when the project opened: a port set later (by the agent or `mde prepare`) was ignored and the default 3092 shown, with another application's details.
+
+2026-12-11 — 0.4.103 — **check-app: a story finds a record as people see it; a transition from an undeclared state fails.** A story's record is matched against its row's cells read one after another, editable cells by what they hold, so a label of two attributes ("Ava Chen") and a role in an editable grid are found. The API check fails a transition whose `from` is not a declared state ("Planned, Active" written as one state: the runtime never offers it), where it used to note "no record to try it on".
+
 2026-12-11 — 0.4.102 — **The notes folder is `mde.json`'s** (Method 0.7.25): the Workbench's annotations read and write the folder `mde.json` names (`notes`; left out, `<work>/notes`), as the agent and the running application do; `workbench.json`'s `Application.specs.notes`, which only the Workbench knew, is no longer read. `mde init` writes `"notes": "./work/notes"`.
 
 2026-12-11 — 0.4.101 — **Workbench annotations go to the AI agent, and its answer comes back** (Ralph). Each open annotation in the Details panel has ➤ *Send to the agent*, and the page's open ones together *Send the N open ones*: a prompt naming them (their id, note, page, element or text, screenshot) is copied, to paste into the agent working in the project's folder, the hand-off by copy and paste. It asks the agent to make each change, then mark it done in `work/notes/page-annotations.jsonl` with `destination` and its `answer` (the Method's Annotation), and the answer then shows under the annotation. MCP, the other hand-off, is still to build.

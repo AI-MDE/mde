@@ -27,7 +27,7 @@ Applies to an application on the `mde-runtime` stack with a user interface.
   and a menu per role. What the conventions leave open is chosen in the UI definition, **one file per page**:
   `specs/design/ui.json` holds only what is the whole application's (`navigation` per role, `style`), and
   `specs/design/pages/<page id>.json` each page the conventions don't give as it is: a profile page's overrides
-  (`entity`, and `profile`: columns, filters, hidden fields, children), a dashboard or a page of the application's own
+  (`entity`, and `profile`: columns, filters, hidden fields, children, and `sequence`, the attribute that keeps its records in order: its list, or its tree with children within their parent, is in that order, people move a record up or down (and, in a tree, drag it under another parent, its children following), and Save writes the new order), a dashboard or a page of the application's own
   (`page`). A page that needs nothing has no file. Each is valid against `@omnibuilder/runtime/schemas/ui.schema.json`
   (`$defs/pageFile` for a page's file); `mde verify` checks them as the runtime will.
 - **Layouts** are the page designer's, saved in the page's own file (`layout`, `panels`) by whoever designs the page in

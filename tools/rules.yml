@@ -1,0 +1,40 @@
+# How the MDE tools behave, one rule each, and the tests that prove it. features.yml says what they do; this says how.
+# A test names the rule it proves in its title: @holds:<id> (it holds) and @never:<id> (what it forbids doesn't happen).
+# Kept with every change (../AGENTS.md); checked by src/workbench/test/catalog.test.js.
+#
+# status: holds (proved by its tests) | decision (proposed; the code does otherwise today) | open (not yet settled or verified)
+# feature: the features.yml ids it belongs to.
+
+areas:
+  verify: mde verify
+  workbench: The Workbench
+
+rules:
+# ------------------------------------------------------------------------------------------------------------ verify
+  - id: coverage-reported
+    area: verify
+    feature: [design-coverage]
+    rule: "design-coverage names each entity no role reads, each no menu leads to, each page nothing draws, each reverse view and each parent kept as a number."
+    status: holds
+  - id: coverage-clean
+    area: verify
+    feature: [design-coverage]
+    rule: "A design that reaches every entity, with its parents as references, reports nothing."
+    status: holds
+  - id: prepared
+    area: verify
+    feature: [design-coverage]
+    rule: "Once a Target past the Specs has begun, verify fails `prepared` until mde prepare has passed."
+    status: open
+# --------------------------------------------------------------------------------------------------------- workbench
+  - id: cross-site-refused
+    area: workbench
+    feature: [request-guard]
+    rule: "A request from another site is refused, even with no Origin, unless the CORS policy allows its origin."
+    never: "another site's link or image making the Workbench act"
+    status: holds
+  - id: local-link-passes
+    area: workbench
+    feature: [request-guard]
+    rule: "A link followed from a local page (no Origin; its Referer local) passes."
+    status: holds
