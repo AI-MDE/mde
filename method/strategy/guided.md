@@ -47,7 +47,7 @@ Take what the Goal needs, skip the rest, and say which: a Goal to fix a page sta
 | The first capability done | `mde verify`, and the audit of the architecture and of that capability's Targets (its designs, API, persistence, server, web UI, tests) | its patterns are the ones the other capabilities copy: a systemic Finding is fixed once, not in every capability |
 | Each later capability done | `mde verify` | it was built on audited patterns |
 | The Goal claimed | `mde verify`, and the audit of every Target not audited since its last change, once | nothing more is built on them: a late Finding is a local fix |
-| After an audit's Findings are fixed | a focused re-audit of those Findings only (`mde audit F-019 F-020`) | the rest was judged already |
+| After any audit | its Findings fixed by you where no decision of the user's is needed, then a focused re-audit of those Findings only (`mde audit F-019 F-020`), once ([audit](../commands/audit.md), step 6) | a Finding is cheapest fixed while its report is fresh; the rest was judged already |
 | Before a release | `mde verify`, and the audit of every Target whose audit is older than its last change | [Release](stages/release.md) |
 
 Only `mde verify` writes the Evidence. A capability is done when its Targets pass; the first is done when its audit finds nothing fake too, or the user waives what remains.
