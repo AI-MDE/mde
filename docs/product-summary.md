@@ -6,6 +6,41 @@ MDE (Method-Driven Engineering) is an open-source, AI-assisted software engineer
 
 **The objective of the Software Factory is not to generate more software. It is to engineer better software.** People concentrate on what the business needs and make consequential decisions. AI carries out the engineering work, guided by the Method.
 
+### Positioning: closing the gap between intent and implementation
+
+Conventional chat-to-code development leaves a large translation gap between a person's informal description of the business and the code that implements it. AI must interpret the conversation, resolve requirements, make design decisions, generate implementation and verify the result. These activities are necessary, but their intermediate knowledge may remain implicit or scattered.
+
+MDE narrows that gap from both directions:
+
+- **From the top — structure the WHAT.** AI converts informal business conversations into explicit, human-understandable specifications: capabilities, entities, relationships, use cases, rules and roles. People can inspect, correct and evolve this knowledge without reading implementation code.
+- **From the bottom — raise the HOW.** Reusable, engineered and tested components encapsulate technical complexity and operational capabilities. With MDEX, application designs drive the runtime and the standard dynamic pages; OWF supplies workflow capabilities when needed.
+- **In the middle — AI composes the application.** The remaining engineering work is primarily design, configuration, composition, integration and the implementation of genuinely application-specific functionality. The Method guides that work and establishes its deliverables and quality gates; the Workbench makes the specifications, decisions, progress and results visible.
+
+```mermaid
+flowchart LR
+    subgraph Conventional["Conventional chat-to-code"]
+        direction TB
+        H1["Human: informal conversation"] --> T1["AI: interpret intent"]
+        T1 --> T2["Translate into requirements and design"]
+        T2 --> T3["Generate implementation"]
+        T3 --> T4["Correct and test"]
+        T4 --> K1["Application code"]
+    end
+    subgraph MDE["MDE: narrow the translation gap"]
+        direction TB
+        H2["Human: informal conversation"] --> S["Structured business specifications"]
+        S --> C["AI: design, configure, compose and integrate"]
+        C <-- R["Reusable, tested capabilities"]
+        R <-- K2["Encapsulated implementation code"]
+    end
+```
+
+The diagram represents levels of abstraction, not elapsed time or a mandatory engineering sequence. The Method and Workbench support the top-down path; reusable runtime, UI and workflow components support the bottom-up path. Neither replaces architectural judgment or the need to write new code when a capability is missing.
+
+The analogy is the integrated circuit: engineers build increasingly sophisticated systems by combining previously engineered components rather than repeatedly assembling individual transistors. AI makes both the engineering of reusable capabilities and their intelligent composition more accessible.
+
+**MDE does not merely accelerate the translation from intent to code. It reduces how much translation and new code are needed.**
+
 ### Five cooperating components
 
 | Component | Primary responsibility | Source |
@@ -92,11 +127,11 @@ The existing [Status contract](../method/metamodel/work/progress/status.md) reco
 
 ### C, D and E — reusable application components
 
-Prefer reusable, tested components over repeatedly generating equivalent code. AI maintains the design and writes specialized code only where the chosen framework lacks a capability. The MDEX Runtime executes the design as written; the UI framework presents it; OWF handles business processes when needed. A gap in the design is reported rather than hidden by invented business semantics. See [Framework first](../specs/architecture/framework-first.md).
+Prefer reusable, tested components over repeatedly generating equivalent code. AI maintains the design and writes specialized code only where the chosen framework lacks a capability. The MDEX Runtime executes the design as written; the UI framework renders standard application pages dynamically rather than requiring the agent to generate them individually; OWF handles business processes when needed. A gap in the design is reported rather than hidden by invented business semantics. See [Framework first](../specs/architecture/framework-first.md).
 
 ## Value
 
-MDE gives AI-assisted development durable engineering context around the code. It helps teams preserve business understanding, connect intent to implementation, assess change impact, make architectural decisions visible and verify results. This reduces dependence on isolated conversations, individual memory, tickets and source-code archaeology. The objective is coherent, explainable, repeatable, reviewable engineering without sacrificing AI's speed and flexibility.
+MDE gives AI-assisted development durable engineering context above the code and reusable capabilities beneath the application design. It helps teams preserve business understanding, connect intent to implementation, assess change impact, make architectural decisions visible and verify results. This reduces dependence on isolated conversations, individual memory, tickets and source-code archaeology, as well as repeated implementation of equivalent functionality. The objective is coherent, explainable, repeatable, reviewable engineering without sacrificing AI's speed and flexibility.
 
 ## Three ways of working with MDE
 
@@ -115,6 +150,8 @@ A project owns its editable Method. A unified Strategy with configurable rigor d
 ## Proof, not claims
 
 Quality gates produce reviewable results: for example, a report stating which operations and use cases were actually tested, which checks passed, which failed, and which have not run. Verification is automated, audit is independent AI judgment, and review is human judgment. Completeness is evaluated against applicable required outputs. A reviewer can inspect the underlying Evidence rather than relying on an agent's assertion that work is done.
+
+The framework-first philosophy also applies to testing: prove reusable components at the component level, then concentrate application verification on business rules, use cases, authorization choices, configuration, integrations and custom functionality. Standard dynamic pages need application-specific integration and smoke checks, not repeated tests of every generic control. Reuse of component-level evidence is a direction for the Method, subject to the exact component version, tested contract and supported configuration; it does not waive current applicable quality gates or remove the need to verify the assembled application.
 
 ## Adaptive by design
 
