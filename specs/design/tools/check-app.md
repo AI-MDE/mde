@@ -1,7 +1,7 @@
 ---
 type: design
 title: mde check-app — the application tested mechanically from its design, and a story per use case
-status: step 1 built (2026-12-11, tools 0.4.97): pages and navigation; the rest proposed
+status: steps 1 to 3 built (2026-12-11, tools 0.4.97-0.4.99): pages, navigation, the API, the stories; the Method's part (step 4) proposed
 ---
 
 # `mde check-app`
@@ -60,6 +60,24 @@ The one part that isn't mechanical is the data a step enters (an amount, a reaso
 (the design is used exactly as written: [framework first](../../architecture/framework-first.md)). The agent writes a
 short scenario per use case, agreed with the requirements, in `specs/design/scenarios/<use-case>.yaml`:
 
+The scenario is Markdown, as the rest of the Specs (decided while building: no YAML reader in the tools, and the Specs
+are Markdown): front matter naming the use case and its actor, then a table:
+
+```markdown
+---
+type: scenario
+useCase: conduct-performance-review
+actor: peopleManager
+---
+| Step | Operation | Record | Values |
+|---|---|---|---|
+| 1 | Employee.read | Morgan Lee | |
+| 2 | PerformanceReview.create | | employee: Morgan Lee; reviewDate: 2026-12-15; summary: … |
+| 3 | PerformanceReview.read | created | |
+```
+
+(The first sketch, in YAML, kept for its comments:)
+
 ```yaml
 useCase: report-a-claim           # the use case's file name
 actor: client                     # one of its actors, a role
@@ -116,6 +134,30 @@ needs no scratch copy of the data.
 First run, on req-only: 11 of 12 pages passed for 3 roles; the people manager's Employee page asked for the employee's
 assignments (`GET /api/Assignment`, refused 403) for a tab the role may not see and the page didn't show: the pages read
 data for a panel they leave out (a UI framework fault, reported to fix).
+
+## Built: step 2 (tools 0.4.98)
+
+The API part, on a scratch copy of the data (`ScratchApp`: the application started in this process on a free port,
+`MDE_RUNTIME_PATHS` pointing its data and log at a temporary folder, its pages not served; the running application,
+its records and the Workbench's token untouched). `ApiCheck`, from `/model` alone: each entity's list and one record,
+allowed or refused (403) per role as its grants say; each change a role isn't granted, refused (403); each transition
+refused from a state it doesn't leave and accepted from one it does, the record then in its `to` state; a Conditional
+grant called and noted, not judged; records in states the design doesn't declare, failed by entity (states compared as
+written). PostgreSQL: not run yet (the open question 1).
+
+First runs: req-only, 40 calls as the design says. insurance, 843 for 10 roles, and 10 entities whose records hold
+states the design doesn't declare (the spelling mismatch; Agent's `available`/`busy` against `Active`/`Inactive`).
+
+## Built: step 3 (tools 0.4.99)
+
+`ScenarioFiles` reads the scenarios; `StoriesCheck` plays each through the pages, from the design alone: the entity's
+profile page (`UiDefinition.profileId`), a record chosen by its label in a list, a field by its label (the attribute's
+Name), an operation's button by its name, a new record by its panel's add button, changes by Save; the new record's key
+read from the address for `created`. On a scratch copy with the pages served. Each step's screenshot, and the story
+in `app/docs/stories/<use-case>.md`. A use case with no outcome stated says so; nothing is made up.
+
+First run: req-only, three trial scenarios written by the MDE session (its agent writes them), all three played to
+their outcome; the people manager's new review saved and shown, on the scratch copy only.
 
 ## The order of work
 

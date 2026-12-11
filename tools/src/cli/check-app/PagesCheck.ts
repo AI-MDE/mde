@@ -7,6 +7,7 @@ import path from "node:path";
 import type { Browser, Page } from "playwright";
 import type { RoleAccess } from "./RoleSessions.ts";
 import type { NavigationResult, PageResult } from "./types.ts";
+import { Screenshot } from "./Screenshot.ts";
 
 /** How long a page may take to settle, and to show its first content. */
 const SETTLE_MS = 15_000;
@@ -76,7 +77,7 @@ export class PagesCheck {
       if (shown && shown !== id) navigation.problems.push(`the menu entry for ${id} opens ${shown}`);
       const file = path.join(this.#screens, PagesCheck.#safe(access.role || "all"), `${PagesCheck.#safe(id)}.png`);
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      await page.screenshot({ path: file, fullPage: true });
+      await Screenshot.take(page, file);
       screenshot = path.relative(this.#project, file).split(path.sep).join("/");
     } catch (error) {
       problems.push(`did not open: ${(error as Error).message.split("\n")[0]}`);

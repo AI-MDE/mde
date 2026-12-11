@@ -1,3 +1,3 @@
 # Method version
 
-0.7.21
+0.7.22

@@ -480,7 +480,10 @@ async function cmdCheckApp(opts) {
   const failed = report.pages.filter((p) => p.status === 'failed').length;
   const navProblems = report.navigation.reduce((n, r) => n + r.problems.length, 0);
   if (report.error) log(`Could not check: ${report.error}`);
-  else log(`${report.passed ? 'Passed' : 'Failed'}: ${report.pages.length - failed} of ${report.pages.length} pages, for ${report.roles.length} roles${navProblems ? `; ${navProblems} navigation problem(s)` : ''}${report.onNoMenu.length ? `; ${report.onNoMenu.length} page(s) on no menu` : ''}. Report: evidence/check-app/report.md`);
+  else {
+    const calls = report.api.length, callsFailed = report.api.filter((c) => c.status === 'failed').length;
+    log(`${report.passed ? 'Passed' : 'Failed'}: pages ${report.pages.length - failed} of ${report.pages.length} passed, for ${report.roles.length} role(s)${navProblems ? `; ${navProblems} navigation problem(s)` : ''}${calls ? `; API ${calls - callsFailed} of ${calls} as the design says` : ''}${report.notRun ? `; not run: ${Object.keys(report.notRun).join(', ')}` : ''}${report.onNoMenu.length ? `; ${report.onNoMenu.length} page(s) on no menu` : ''}. Report: evidence/check-app/report.md`);
+  }
   return report.passed ? 0 : 1;
 }
 
